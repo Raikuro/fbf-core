@@ -13,7 +13,7 @@ import sqlite3
 import uuid
 from collections import OrderedDict
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -31,6 +31,10 @@ from .errors import (
     StaleExecutionAttemptError,
     StudyNotFoundError,
     UnsupportedSerializationError,
+)
+from .policy_data import (
+    allocation_policy_from_parameters,
+    withdrawal_policy_from_parameters,
 )
 from .schema import ALL_DDL, SCHEMA_VERSION
 
@@ -304,6 +308,7 @@ def experiments_semantically_equivalent(
 
 
 if TYPE_CHECKING:
+    from fbf.core.domain.model.asset import AssetClass
     from fbf.core.domain.model.dataset import Dataset
     from fbf.core.execution.pipeline.simulation import SimulationResult
     from fbf.core.execution.result import ResearchExecutionResult
@@ -462,28 +467,49 @@ class SQLiteRepository:
         self.db_path = db_path
         self._initialize_schema()
 
-    def _connect(self, timeout: int = 5) -> sqlite3.Connection:
-        """Create a SQLite connection with v0.4 required pragmas."""
+    def _open_connection(self, timeout: int = 5) -> sqlite3.Connection:
+        """Open a SQLite connection with the required pragmas."""
         try:
             conn = sqlite3.connect(self.db_path, timeout=timeout)
         except sqlite3.Error as exc:
             raise PersistenceError(f"Database connection failed: {exc}") from exc
-        conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.execute("PRAGMA synchronous = NORMAL")
+        try:
+            conn.execute("PRAGMA foreign_keys = ON")
+            conn.execute("PRAGMA journal_mode = WAL")
+            conn.execute("PRAGMA synchronous = NORMAL")
+        except BaseException:
+            with suppress(BaseException):
+                conn.close()
+            raise
         return conn
 
-    def _connect_immediate(self) -> sqlite3.Connection:
-        """Create an immediate transaction connection."""
+    @contextmanager
+    def _connect(self, timeout: int = 5) -> Iterator[sqlite3.Connection]:
+        """Open a repository-owned connection and close it on every path."""
+        conn = self._open_connection(timeout)
         try:
-            conn = sqlite3.connect(self.db_path)
-        except sqlite3.Error as exc:
-            raise PersistenceError(f"Database connection failed: {exc}") from exc
-        conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.execute("PRAGMA synchronous = NORMAL")
-        conn.execute("BEGIN DEFERRED")
-        return conn
+            yield conn
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    @contextmanager
+    def _connect_immediate(self) -> Iterator[sqlite3.Connection]:
+        """Open a repository-owned ``BEGIN IMMEDIATE`` write transaction."""
+        conn = self._open_connection()
+        conn.isolation_level = None
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            yield conn
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def _initialize_schema(self) -> None:
         """Initialize database schema and reject incompatible databases."""
@@ -538,7 +564,7 @@ class SQLiteRepository:
         """Persist experiment definition with all associated entities.
 
         Implements Section 12.3: save_experiment(identity, definition, context).
-        All writes occur in a single DEFERRED transaction.
+        All writes occur in a single ``BEGIN IMMEDIATE`` transaction.
 
         Idempotent logical-deletion restore rule: when an experiment with the
         same natural identity ``(name, revision)`` exists but has been logically
@@ -902,17 +928,8 @@ class SQLiteRepository:
     @contextmanager
     def _immediate_transaction(self) -> Iterator[sqlite3.Connection]:
         """Open one explicit ``BEGIN IMMEDIATE`` write transaction."""
-        conn = self._connect()
-        conn.isolation_level = None
-        try:
-            conn.execute("BEGIN IMMEDIATE")
+        with self._connect_immediate() as conn:
             yield conn
-            conn.commit()
-        except BaseException:
-            conn.rollback()
-            raise
-        finally:
-            conn.close()
 
     _ATTEMPT_COLUMNS = (
         "result_id, plan_id, attempt_id, status, total_units, "
@@ -2249,7 +2266,8 @@ class SQLiteRepository:
         """Load policies for an experiment in correct order.
 
         Implements Section 12.1-12.2: Uses registered PolicyCodecs for reconstruction.
-        Falls back to direct construction for standard policy types.
+        Falls back to data-only persisted policy carriers for standard policy
+        types when no codec is registered.
         """
         policies = []
         rows = conn.execute(
@@ -2271,22 +2289,62 @@ class SQLiteRepository:
             if codec is not None:
                 policy = codec.load(params)
             else:
-                # Fallback for standard policy types
-                if policy_type == "AllocationPolicy":
-                    from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-                    policy = AllocationPolicy()
-                elif policy_type == "WithdrawalPolicy":
-                    from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
-                    policy = WithdrawalPolicy()
-                else:
-                    raise ReconstructionContextError(
-                        f"No codec registered for policy type '{policy_type}' "
-                        f"(kind: {policy_kind.value})"
-                    )
+                policy = self._persisted_policy_fallback(policy_type, params)
 
             policies.append(policy)
 
         return tuple(policies)
+
+    @staticmethod
+    def _persisted_policy_fallback(
+        policy_type: str, params: Mapping[str, Any]
+    ) -> Any:
+        """Reconstruct a standard policy as a data-only carrier."""
+        if policy_type == "AllocationPolicy":
+            return allocation_policy_from_parameters(params)
+        if policy_type == "WithdrawalPolicy":
+            return withdrawal_policy_from_parameters(params)
+        raise ReconstructionContextError(
+            f"No codec registered for policy type '{policy_type}'"
+        )
+
+    def _save_asset_class(self, conn: sqlite3.Connection, asset: AssetClass) -> None:
+        """Persist AssetClass metadata, rejecting conflicting definitions."""
+        row = conn.execute(
+            "SELECT name, description FROM asset_classes WHERE asset_class_id = ?",
+            (asset.id,),
+        ).fetchone()
+        metadata = (asset.name, asset.description)
+        if row is None:
+            conn.execute(
+                "INSERT INTO asset_classes (asset_class_id, name, description) "
+                "VALUES (?, ?, ?)",
+                (asset.id, asset.name, asset.description),
+            )
+        elif (str(row[0]), str(row[1])) != metadata:
+            raise PersistenceError(
+                "Conflicting AssetClass metadata for id "
+                f"{asset.id!r}: stored {(row[0], row[1])!r}, "
+                f"incoming {metadata!r}"
+            )
+
+    def _load_asset_class(self, conn: sqlite3.Connection, asset_class_id: str) -> AssetClass:
+        """Load canonical AssetClass metadata by id."""
+        from fbf.core.domain.model.asset import AssetClass
+
+        row = conn.execute(
+            "SELECT name, description FROM asset_classes WHERE asset_class_id = ?",
+            (asset_class_id,),
+        ).fetchone()
+        if row is None:
+            raise CorruptedDatabaseError(
+                f"Missing AssetClass metadata for id {asset_class_id!r}"
+            )
+        return AssetClass(
+            id=asset_class_id,
+            name=str(row[0]),
+            description=str(row[1]),
+        )
 
     def _save_cohort(self, conn: sqlite3.Connection, experiment_id: str, cohort: Any) -> str:
         """Save a cohort specification with persistent identifier."""
@@ -2365,6 +2423,8 @@ class SQLiteRepository:
             if unit.horizon_months is not None
             else len(unit.dataset)
         )
+        for holding in unit.initial_portfolio.holdings:
+            self._save_asset_class(conn, holding.asset_class)
         conn.execute(
             """
             INSERT INTO planned_units (
@@ -2612,9 +2672,6 @@ class SQLiteRepository:
         if not row:
             raise Exception(f"Policy not found: {policy_id}")
 
-        from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-        from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
-
         policy_type, params_json = row
         params = from_canonical_json(params_json)
 
@@ -2626,15 +2683,7 @@ class SQLiteRepository:
         if codec is not None:
             return codec.load(params)
 
-        # Fallback for standard policy types
-        if policy_type == "AllocationPolicy":
-            return AllocationPolicy()
-        elif policy_type == "WithdrawalPolicy":
-            return WithdrawalPolicy()
-        else:
-            raise ReconstructionContextError(
-                f"No codec registered for policy type '{policy_type}'"
-            )
+        return self._persisted_policy_fallback(policy_type, params)
 
     def _load_portfolio(self, conn: sqlite3.Connection, initial_portfolio_json: str) -> Any:
         """Load portfolio from serialized holdings."""
@@ -2645,22 +2694,13 @@ class SQLiteRepository:
             from fbf.core.domain.model.portfolio import AssetHolding
             holdings.append(
                 AssetHolding(
-                    asset_class=self._make_asset(h["asset_class_id"]),
+                    asset_class=self._load_asset_class(conn, h["asset_class_id"]),
                     units=deserialize_decimal(h["units"]),
                 )
             )
 
         from fbf.core.domain.model.portfolio import Portfolio
         return Portfolio(holdings=tuple(holdings))
-
-    def _make_asset(self, asset_class_id: str) -> Any:
-        """Create a minimal AssetClass for reconstruction.
-
-        This is a minimal implementation that should be replaced with the
-        proper AssetClass resolution in a real implementation.
-        """
-        from fbf.core.domain.model.asset import AssetClass
-        return AssetClass(id=asset_class_id, name="ACWI", description="Global equities")
 
     def _get_experiment_id_by_policy(self, policy_id: str, conn: sqlite3.Connection) -> str:
         """Get experiment ID for a policy (required for experiment_policies)."""
@@ -2700,6 +2740,8 @@ class SQLiteRepository:
 
         Section 12.1: Uses registered SimulationResultCodec for serialization.
         """
+        self._save_result_asset_classes(conn, unit_result)
+
         # Use context codec for serialization
         serialized = context.simulation_result_codec.dump(unit_result)
 
@@ -2732,6 +2774,22 @@ class SQLiteRepository:
                     is_final,
                 ),
             )
+
+    def _save_result_asset_classes(
+        self, conn: sqlite3.Connection, unit_result: SimulationResult
+    ) -> None:
+        """Persist every AssetClass referenced by a simulation result."""
+        for monthly in unit_result.timeline.monthly_results:
+            for asset in monthly.market_snapshot.index_levels:
+                self._save_asset_class(conn, asset)
+            for holding in monthly.portfolio.holdings:
+                self._save_asset_class(conn, holding.asset_class)
+            if monthly.allocation is not None:
+                for asset in monthly.allocation.weights:
+                    self._save_asset_class(conn, asset)
+            if monthly.allocation_target is not None:
+                for asset in monthly.allocation_target.weights:
+                    self._save_asset_class(conn, asset)
 
     def _load_simulation_results(
         self, conn: sqlite3.Connection, result_id: str, context: PersistenceReconstructionContext

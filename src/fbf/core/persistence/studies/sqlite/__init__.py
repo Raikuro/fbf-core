@@ -1,4 +1,4 @@
-"""Infrastructure persistence package (schema v6).
+"""Infrastructure persistence package (schema v8).
 
 Public API for the SQLite persistence layer.
 """
@@ -14,6 +14,7 @@ from .errors import (
     CorruptedDatabaseError,
     DuplicateStudyError,
     ExecutionInProgressError,
+    PersistedPolicyNotExecutableError,
     PersistenceError,
     PlanNotFoundError,
     ReconstructionContextError,
@@ -39,6 +40,7 @@ __all__ = [
     "ExecutionAttempt",
     "ExecutionInProgressError",
     "ExperimentIdentity",
+    "PersistedPolicyNotExecutableError",
     "PersistenceError",
     "PersistenceReconstructionContext",
     "PlanNotFoundError",

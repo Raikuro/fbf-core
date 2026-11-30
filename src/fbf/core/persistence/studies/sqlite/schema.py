@@ -1,11 +1,12 @@
-"""SQLite schema DDL constants (v0.7).
+"""SQLite schema DDL constants (v0.8).
 
-Schema version 7 persists WithdrawalDecision as a structured payload so every
-field round-trips losslessly. Databases created by older schema versions are
-rejected rather than migrated; persisted studies must be regenerated.
+Schema version 8 persists AssetClass metadata in a normalized table and keeps
+WithdrawalDecision as a structured payload so every field round-trips
+losslessly. Databases created by older schema versions are rejected rather than
+migrated; persisted studies must be regenerated.
 """
 
-SCHEMA_VERSION: int = 7
+SCHEMA_VERSION: int = 8
 
 PRAGMA_FOREIGN_KEYS = "PRAGMA foreign_keys = ON"
 PRAGMA_WAL = "PRAGMA journal_mode = WAL"
@@ -43,6 +44,14 @@ CREATE TABLE IF NOT EXISTS cohorts (
     cohort_ref TEXT NOT NULL,
     created_at TEXT NOT NULL,
     UNIQUE(experiment_id, start_date)
+);
+"""
+
+CREATE_ASSET_CLASSES_TABLE = """
+CREATE TABLE IF NOT EXISTS asset_classes (
+    asset_class_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL
 );
 """
 
@@ -161,6 +170,7 @@ ALL_DDL = [
     CREATE_SCHEMA_VERSION_TABLE,
     CREATE_EXPERIMENTS_TABLE,
     CREATE_COHORTS_TABLE,
+    CREATE_ASSET_CLASSES_TABLE,
     CREATE_PARAMETER_CONFIGURATIONS_TABLE,
     CREATE_POLICIES_TABLE,
     CREATE_EXPERIMENT_POLICIES_TABLE,

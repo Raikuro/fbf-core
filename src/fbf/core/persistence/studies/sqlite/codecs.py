@@ -19,11 +19,17 @@ from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
+from fbf.core.persistence.studies.sqlite.errors import UnsupportedSerializationError
+from fbf.core.persistence.studies.sqlite.policy_data import (
+    PersistedAllocationPolicy,
+    PersistedWithdrawalPolicy,
+    allocation_policy_from_parameters,
+    withdrawal_policy_from_parameters,
+)
 from fbf.core.persistence.studies.sqlite.serializers import to_canonical_json
 
 if TYPE_CHECKING:
+    from fbf.core.domain.model.asset import AssetClass
     from fbf.core.domain.model.dataset import Dataset
     from fbf.core.domain.policies.decisions import WithdrawalDecision
     from fbf.core.execution.pipeline.simulation import MonthlyResult, SimulationResult
@@ -52,42 +58,8 @@ class CanonicalDatasetLoader:
         return load_canonical_dataset(Path(self._data_dir))
 
 
-class _ConcreteAllocationPolicy(AllocationPolicy):
-    """Concrete AllocationPolicy subclass for serialization round-trip.
-
-    Carries the legacy ``equity_allocation`` scalar and/or an explicit
-    ``allocations`` mapping through dump/load.
-    Not intended for execution — raises NotImplementedError on decide.
-    """
-
-    def __init__(
-        self,
-        equity_allocation: str | None = None,
-        allocations: Mapping[str, str] | None = None,
-    ) -> None:
-        self.equity_allocation = equity_allocation
-        self.allocations = dict(allocations) if allocations is not None else None
-
-    def decide(self, context: Any) -> Any:
-        raise NotImplementedError(
-            "_ConcreteAllocationPolicy is a serialization placeholder"
-        )
-
-
-class _ConcreteWithdrawalPolicy(WithdrawalPolicy):
-    """Concrete WithdrawalPolicy subclass for serialization round-trip.
-
-    Carries withdrawal_rate parameter through dump/load.
-    Not intended for execution — raises NotImplementedError on decide.
-    """
-
-    def __init__(self, withdrawal_rate: str = "0.04") -> None:
-        self.withdrawal_rate = withdrawal_rate
-
-    def decide(self, context: Any) -> Any:
-        raise NotImplementedError(
-            "_ConcreteWithdrawalPolicy is a serialization placeholder"
-        )
+_ConcreteAllocationPolicy = PersistedAllocationPolicy
+_ConcreteWithdrawalPolicy = PersistedWithdrawalPolicy
 
 
 class AllocationPolicyCodec:
@@ -113,22 +85,14 @@ class AllocationPolicyCodec:
         return {"equity_allocation": equity}
 
     def load(self, parameters: Mapping[str, JSONValue]) -> Any:
-        raw_allocations = parameters.get("allocations")
-        if isinstance(raw_allocations, Mapping):
-            allocations = {
-                str(asset_id): str(weight)
-                for asset_id, weight in raw_allocations.items()
-            }
-            return _ConcreteAllocationPolicy(allocations=allocations)
-        equity = str(parameters.get("equity_allocation", "1.0"))
-        return _ConcreteAllocationPolicy(equity_allocation=equity)
+        return allocation_policy_from_parameters(parameters)
 
 
 class WithdrawalPolicyCodec:
     """Codec for WithdrawalPolicy-compatible objects.
 
-    Serializes withdrawal_rate and reconstructs a concrete
-    policy instance on load.
+    Serializes withdrawal_rate and loads a data-only
+    ``PersistedWithdrawalPolicy``; execution of the loaded policy is rejected.
     """
 
     policy_type: str = "WithdrawalPolicy"
@@ -139,8 +103,7 @@ class WithdrawalPolicyCodec:
         return {"withdrawal_rate": rate}
 
     def load(self, parameters: Mapping[str, JSONValue]) -> Any:
-        rate = str(parameters.get("withdrawal_rate", "0.04"))
-        return _ConcreteWithdrawalPolicy(withdrawal_rate=rate)
+        return withdrawal_policy_from_parameters(parameters)
 
 
 class SimulationResultCodec:
@@ -174,6 +137,7 @@ class SimulationResultCodec:
         )
 
         stats_data = json.loads(statistics_payload_json)
+        asset_classes = self._deserialize_asset_classes(stats_data)
         statistics = SimulationStatistics(
             final_wealth=Money(
                 amount=Decimal(stats_data["final_wealth_amount"]),
@@ -195,7 +159,7 @@ class SimulationResultCodec:
             # repository's internal convention.
             if not data.get("date"):
                 continue
-            monthly_list.append(self._deserialize_monthly(data))
+            monthly_list.append(self._deserialize_monthly(data, asset_classes))
         monthly_results = tuple(monthly_list)
 
         timeline = SimulationTimeline(monthly_results=monthly_results)
@@ -205,6 +169,7 @@ class SimulationResultCodec:
         self, result: SimulationResult
     ) -> SerializedSimulationResult:
         stats = result.statistics
+        asset_classes = self._collect_asset_classes(result.timeline.monthly_results)
         stats_payload = {
             "final_wealth_amount": str(stats.final_wealth.amount),
             "final_wealth_currency": stats.final_wealth.currency.value,
@@ -214,6 +179,13 @@ class SimulationResultCodec:
             "failure_state": stats.failure_state,
             "months_simulated": stats.months_simulated,
             "execution_time_seconds": stats.execution_time_seconds,
+            "asset_classes": {
+                asset_id: {
+                    "name": asset.name,
+                    "description": asset.description,
+                }
+                for asset_id, asset in sorted(asset_classes.items())
+            },
         }
 
         monthly = tuple(
@@ -225,6 +197,60 @@ class SimulationResultCodec:
             statistics_payload_json=to_canonical_json(stats_payload),
             monthly_payloads_json=monthly,
         )
+
+    @staticmethod
+    def _collect_asset_classes(
+        monthly_results: Sequence[MonthlyResult],
+    ) -> dict[str, AssetClass]:
+        assets: dict[str, AssetClass] = {}
+
+        def _add(asset: AssetClass) -> None:
+            existing = assets.get(asset.id)
+            if existing is not None and existing != asset:
+                raise UnsupportedSerializationError(
+                    "Conflicting AssetClass metadata for id "
+                    f"{asset.id!r}: {existing!r} != {asset!r}"
+                )
+            assets[asset.id] = asset
+
+        for monthly in monthly_results:
+            for asset in monthly.market_snapshot.index_levels:
+                _add(asset)
+            for holding in monthly.portfolio.holdings:
+                _add(holding.asset_class)
+            if monthly.allocation is not None:
+                for asset in monthly.allocation.weights:
+                    _add(asset)
+            if monthly.allocation_target is not None:
+                for asset in monthly.allocation_target.weights:
+                    _add(asset)
+        return assets
+
+    @staticmethod
+    def _deserialize_asset_classes(
+        stats_data: Mapping[str, Any],
+    ) -> dict[str, AssetClass]:
+        from fbf.core.domain.model.asset import AssetClass
+
+        raw_assets = stats_data.get("asset_classes")
+        if raw_assets is None:
+            return {}
+        if not isinstance(raw_assets, Mapping):
+            raise UnsupportedSerializationError(
+                "asset_classes payload must be a mapping"
+            )
+        assets: dict[str, AssetClass] = {}
+        for asset_id, metadata in raw_assets.items():
+            if not isinstance(metadata, Mapping):
+                raise UnsupportedSerializationError(
+                    f"AssetClass metadata for {asset_id!r} must be a mapping"
+                )
+            assets[str(asset_id)] = AssetClass(
+                id=str(asset_id),
+                name=str(metadata["name"]),
+                description=str(metadata["description"]),
+            )
+        return assets
 
     @staticmethod
     def _serialize_withdrawal_decision(
@@ -354,23 +380,24 @@ class SimulationResultCodec:
         return payload
 
     def _deserialize_monthly(
-        self, data: dict[str, Any]
+        self,
+        data: dict[str, Any],
+        asset_classes: Mapping[str, AssetClass],
     ) -> MonthlyResult:
         from fbf.core.domain.model.allocation import Allocation, AllocationTarget
-        from fbf.core.domain.model.asset import AssetClass
         from fbf.core.domain.model.market_snapshot import MarketSnapshot
         from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
         from fbf.core.execution.pipeline.simulation import DebtSnapshot, MonthlyResult
 
         ms_data = data.get("market_snapshot", {})
-        asset_cache: dict[str, AssetClass] = {}
 
         def _get_asset(aid: str) -> AssetClass:
-            if aid not in asset_cache:
-                asset_cache[aid] = AssetClass(
-                    id=aid, name=aid, description="Reconstructed"
+            asset = asset_classes.get(aid)
+            if asset is None:
+                raise UnsupportedSerializationError(
+                    f"Missing AssetClass metadata for id {aid!r}"
                 )
-            return asset_cache[aid]
+            return asset
 
         index_levels = {}
         for aid, level_str in ms_data.get("index_levels", {}).items():
