@@ -297,7 +297,11 @@ class Part49BuyAndHoldNumbaExecutor(SimulationExecutor):
             portfolio_withdrawal = v0 * float(withdrawal_policy.withdrawal_rate) / 12.0
             loan_draw = v0 * float(sample_ctx.loan_draw_rate or Decimal("0")) / 12.0
 
-            ltv_limit = float(sample_ctx.ltv_limit) if sample_ctx.ltv_limit else 0.5
+            ltv_limit = (
+                float(sample_ctx.ltv_limit)
+                if sample_ctx.ltv_limit is not None
+                else 0.5
+            )
             ltv_enforcement = sample_ctx.ltv_enforcement
 
             equity_growth_full, bond_growth_full = self._bh_growth_cache[

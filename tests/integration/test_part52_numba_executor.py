@@ -933,6 +933,47 @@ class TestPart52NumbaKernelBehavior:
         assert stats.months_simulated == 40
         assert stats.final_wealth.amount > Decimal("0")
 
+    def test_zero_ltv_limit_is_not_replaced_by_default(self) -> None:
+        """An explicit ``ltv_limit=0`` must liquidate on the first borrow."""
+        horizon = 60
+        base = _make_context(
+            _create_decline_dataset(horizon), horizon, ltv_enforcement=True
+        )
+        zero_ltv = replace(base, ltv_limit=Decimal("0"))
+
+        default_stats = _alone_statistics(base)
+        assert default_stats.success is False
+        assert default_stats.failure_state == "margin_call_terminal"
+        assert default_stats.failure_month == 40
+
+        zero_stats = _alone_statistics(zero_ltv)
+        assert zero_stats.success is False
+        assert zero_stats.failure_state == "margin_call_terminal"
+        assert zero_stats.failure_month is not None
+        assert zero_stats.failure_month < default_stats.failure_month
+        assert zero_stats.final_wealth.amount > Decimal("0")
+
+    def test_none_ltv_limit_uses_default(self) -> None:
+        horizon = 60
+        base = _make_context(
+            _create_decline_dataset(horizon), horizon, ltv_enforcement=True
+        )
+        none_ltv = replace(base, ltv_limit=None)
+        default_ltv = replace(base, ltv_limit=Decimal("0.5"))
+        higher_ltv = replace(base, ltv_limit=Decimal("0.75"))
+
+        none_stats = _alone_statistics(none_ltv)
+        default_stats = _alone_statistics(default_ltv)
+        higher_stats = _alone_statistics(higher_ltv)
+
+        assert none_stats.success is default_stats.success
+        assert none_stats.failure_state == default_stats.failure_state
+        assert none_stats.failure_month == default_stats.failure_month
+        assert none_stats.months_simulated == default_stats.months_simulated
+        assert none_stats.final_wealth == default_stats.final_wealth
+        assert none_stats.max_drawdown == pytest.approx(default_stats.max_drawdown)
+        assert none_stats.failure_month != higher_stats.failure_month
+
 
 class TestPart52NumbaExecutorReport:
     """Verify execution report is generated correctly."""

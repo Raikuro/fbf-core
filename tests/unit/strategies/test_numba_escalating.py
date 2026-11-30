@@ -35,6 +35,11 @@ from fbf.core.execution.pipeline.simulation import (
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.profiling import NoOpProfiler
+from fbf.core.execution.strategies.drawdown import FlowTiming
+from fbf.core.execution.strategies.drawdown_adapter import (
+    compute_optional_drawdown,
+    withdrawals_as_contribution_flows,
+)
 from fbf.core.execution.strategies.numba_executor import (
     NumbaSimulationExecutor,
     _is_escalating_eligible,
@@ -139,8 +144,12 @@ def _make_context(
     )
 
 
-def _run_numba(contexts: list[SimulationContext]) -> list[tuple[bool, int | None, Decimal, int]]:
-    executor = NumbaSimulationExecutor()
+def _run_numba(
+    contexts: list[SimulationContext],
+    *,
+    materialize: bool = False,
+) -> list[tuple[bool, int | None, Decimal, int]]:
+    executor = NumbaSimulationExecutor(materialize_timeline=materialize)
     definition = EngineExperimentDefinition(
         name="test", description="test", simulation_contexts=tuple(contexts)
     )
@@ -541,6 +550,60 @@ class TestEscalatingExecutorDifferential:
         )
         assert _is_glidepath_escalating_eligible(glide_ctx) is True
         assert _run_numba([glide_ctx])[0][0] is True
+
+
+# ---------------------------------------------------------------------------
+# Materialized timeline tests
+# ---------------------------------------------------------------------------
+
+
+class TestEscalatingTimelineMaterialization:
+    def test_annual_withdrawals_use_full_amount_only_at_year_boundaries(self) -> None:
+        horizon = 26
+        context = _make_context(_flat_dataset(horizon), horizon, freq=ANNUAL)
+
+        assert _run_numba([context], materialize=True) == _run_numba([context])
+
+        executor = NumbaSimulationExecutor(materialize_timeline=True)
+        run = executor.execute(
+            EngineExperimentDefinition(
+                name="test",
+                description="test",
+                simulation_contexts=(context,),
+            )
+        )
+        result = run.simulation_results[0]
+        timeline = result.timeline
+        assert timeline is not None
+
+        amounts = []
+        for monthly in timeline.monthly_results:
+            assert monthly.withdrawal_decision is not None
+            amounts.append(monthly.withdrawal_decision.nominal_amount.amount)
+
+        rate = Decimal("0.035")
+        escalation = Decimal("0.02")
+        expected_amounts = [
+            _WEALTH * rate * (Decimal("1") + escalation) ** (m // 12)
+            if m % 12 == 0
+            else Decimal("0")
+            for m in range(horizon)
+        ]
+        assert amounts == expected_amounts
+
+        values = []
+        value = _WEALTH
+        for withdrawal in expected_amounts:
+            value -= withdrawal
+            values.append(value)
+        expected_drawdown = compute_optional_drawdown(
+            [float(v) for v in values],
+            withdrawals_as_contribution_flows(expected_amounts),
+            flow_timing=FlowTiming.END,
+        )
+        assert result.statistics.max_drawdown == pytest.approx(
+            expected_drawdown.max_drawdown
+        )
 
 
 # ---------------------------------------------------------------------------

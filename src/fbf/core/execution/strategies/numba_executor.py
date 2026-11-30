@@ -1313,7 +1313,10 @@ class NumbaSimulationExecutor(SimulationExecutor):
                     * (Decimal("1") + Decimal(str(escalation_f)))
                     ** (m // 12)
                 )
-                amounts.append(escalated if annual else escalated / Decimal("12"))
+                if annual:
+                    amounts.append(escalated if m % 12 == 0 else Decimal("0"))
+                else:
+                    amounts.append(escalated / Decimal("12"))
             drawdown_result = compute_optional_drawdown(
                 out_values[:months_simulated],
                 withdrawals_as_contribution_flows(amounts),
@@ -1430,7 +1433,10 @@ class NumbaSimulationExecutor(SimulationExecutor):
                     * (Decimal("1") + Decimal(str(escalation_f)))
                     ** (m // 12)
                 )
-                amounts.append(escalated if annual else escalated / Decimal("12"))
+                if annual:
+                    amounts.append(escalated if m % 12 == 0 else Decimal("0"))
+                else:
+                    amounts.append(escalated / Decimal("12"))
             drawdown_result = compute_optional_drawdown(
                 out_values[:months_simulated],
                 withdrawals_as_contribution_flows(amounts),

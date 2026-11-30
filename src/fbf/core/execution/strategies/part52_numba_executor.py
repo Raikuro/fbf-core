@@ -603,7 +603,11 @@ class Part52NumbaExecutor(SimulationExecutor):
             # Parameters
             threshold = float(withdrawal_policy.drawdown_threshold)
             borrow_pct = float(withdrawal_policy.borrow_pct)
-            ltv_limit = float(sample_ctx.ltv_limit) if sample_ctx.ltv_limit else 0.5
+            ltv_limit = (
+                float(sample_ctx.ltv_limit)
+                if sample_ctx.ltv_limit is not None
+                else 0.5
+            )
             ltv_enforcement = sample_ctx.ltv_enforcement
 
             gf_key = _gf_cache_key(sample_ctx)

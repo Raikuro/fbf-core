@@ -36,6 +36,11 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies.drawdown import FlowTiming
+from fbf.core.execution.strategies.drawdown_adapter import (
+    compute_optional_drawdown,
+    withdrawals_as_contribution_flows,
+)
 from fbf.core.execution.strategies.numba_executor import (
     NumbaSimulationExecutor,
     _is_glidepath_escalating_eligible,
@@ -325,6 +330,8 @@ def test_annual_cadence_advances_at_year_boundaries_and_terminal_period() -> Non
         horizon=horizon,
     )
     _, results = _run([context], materialize_timeline=True)
+    _, baseline_results = _run([context])
+    assert results[0].statistics == baseline_results[0].statistics
     timeline = results[0].timeline
 
     weights: list[Decimal] = []
@@ -383,6 +390,56 @@ def test_depletion_matches_decimal_recurrence(
     assert expected_success is False
     assert expected_value == Decimal("0")
     assert expected_failure is not None
+
+
+def test_annual_withdrawals_use_full_amount_only_at_year_boundaries() -> None:
+    horizon = 37
+    dataset = _market(horizon)
+    context = _context(
+        dataset,
+        _policy(GlidepathCadence.ANNUAL),
+        frequency=ANNUAL,
+    )
+    _, results = _run([context], materialize_timeline=True)
+    _, baseline_results = _run([context])
+    assert results[0].statistics == baseline_results[0].statistics
+    timeline = results[0].timeline
+    assert timeline is not None
+
+    amounts = []
+    for monthly in timeline.monthly_results:
+        assert monthly.withdrawal_decision is not None
+        amounts.append(monthly.withdrawal_decision.nominal_amount.amount)
+
+    rate = Decimal("0.035")
+    escalation = Decimal("0.02")
+    expected_amounts = [
+        _WEALTH * rate * (Decimal("1") + escalation) ** (m // 12)
+        if m % 12 == 0
+        else Decimal("0")
+        for m in range(horizon)
+    ]
+    assert amounts == expected_amounts
+
+    values = [
+        sum(
+            (
+                holding.units
+                * monthly.market_snapshot.index_levels[holding.asset_class]
+                for holding in monthly.portfolio.holdings
+            ),
+            Decimal("0"),
+        )
+        for monthly in timeline.monthly_results
+    ]
+    expected_drawdown = compute_optional_drawdown(
+        [float(v) for v in values],
+        withdrawals_as_contribution_flows(expected_amounts),
+        flow_timing=FlowTiming.END,
+    )
+    assert results[0].statistics.max_drawdown == pytest.approx(
+        expected_drawdown.max_drawdown
+    )
 
 
 def test_cadence_is_part_of_the_trajectory_key() -> None:

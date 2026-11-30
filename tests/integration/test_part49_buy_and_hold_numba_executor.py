@@ -524,6 +524,48 @@ class TestPart49BuyAndHoldIndependentReference:
         )
         self._assert_matches(ctx, _numba_result(ctx))
 
+    def test_zero_ltv_limit_is_not_replaced_by_default(self) -> None:
+        """An explicit ``ltv_limit=0`` must trigger immediate liquidation."""
+        horizon = 12
+        base = _make_context(
+            _create_flat_dataset(horizon),
+            horizon,
+            ltv_enforcement=True,
+        )
+        zero_ltv = replace(base, ltv_limit=Decimal("0"))
+
+        default_stats = _numba_result(base).statistics
+        assert default_stats.success is True
+        assert default_stats.failure_state is None
+
+        zero_stats = _numba_result(zero_ltv).statistics
+        assert zero_stats.success is False
+        assert zero_stats.failure_state == "margin_call_terminal"
+        assert zero_stats.failure_month == 0
+
+    def test_none_ltv_limit_uses_default(self) -> None:
+        horizon = 120
+        base = _make_context(
+            _create_decline_dataset(horizon),
+            horizon,
+            ltv_enforcement=True,
+        )
+        none_ltv = replace(base, ltv_limit=None)
+        default_ltv = replace(base, ltv_limit=Decimal("0.5"))
+        higher_ltv = replace(base, ltv_limit=Decimal("0.75"))
+
+        none_stats = _numba_result(none_ltv).statistics
+        default_stats = _numba_result(default_ltv).statistics
+        higher_stats = _numba_result(higher_ltv).statistics
+
+        assert none_stats.success is default_stats.success
+        assert none_stats.failure_state == default_stats.failure_state
+        assert none_stats.failure_month == default_stats.failure_month
+        assert none_stats.months_simulated == default_stats.months_simulated
+        assert none_stats.final_wealth == default_stats.final_wealth
+        assert none_stats.max_drawdown == pytest.approx(default_stats.max_drawdown)
+        assert none_stats.failure_month != higher_stats.failure_month
+
     def test_final_value_target_pass_and_fail_match_reference(self) -> None:
         horizon = 60
         dataset = _create_growth_dataset(horizon, Decimal("0.004"), Decimal("0.001"))
