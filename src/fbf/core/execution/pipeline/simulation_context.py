@@ -14,6 +14,11 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.domain.policies import AllocationPolicy, WithdrawalPolicy
+from fbf.core.domain.validation import (
+    validate_non_negative_decimal,
+    validate_non_negative_decimal_sequence,
+    validate_unit_interval_decimal,
+)
 
 
 @dataclass(frozen=True)
@@ -39,6 +44,28 @@ class SimulationContext:
     debt_interest_rate_is_real: bool = False
 
     def __post_init__(self) -> None:
+        if self.interest_rate is not None:
+            validate_non_negative_decimal(
+                self.interest_rate, field="interest_rate"
+            )
+        if self.interest_rate_schedule is not None:
+            validate_non_negative_decimal_sequence(
+                self.interest_rate_schedule, field="interest_rate_schedule"
+            )
+        if self.ltv_limit is not None:
+            validate_unit_interval_decimal(
+                self.ltv_limit,
+                field="ltv_limit",
+                upper_inclusive=False,
+            )
+        if self.loan_draw_rate is not None:
+            validate_non_negative_decimal(
+                self.loan_draw_rate, field="loan_draw_rate"
+            )
+        if self.expense_ratio is not None:
+            validate_non_negative_decimal(
+                self.expense_ratio, field="expense_ratio"
+            )
         if self.withdrawal_base is not None:
             if not isinstance(self.withdrawal_base, Money):
                 raise TypeError(

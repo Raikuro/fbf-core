@@ -146,7 +146,6 @@ def _make_debt_study(*, debt_interest_rate_is_real: bool) -> BuiltStudy:
         canonical_trajectory=dataset,
         cohorts=cohorts,
         param_configs=param_configs,
-        initial_portfolio=_make_portfolio(),
         horizon_resolver=lambda pc: 3,
         policy_resolver=lambda pc: (
             ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
@@ -366,7 +365,6 @@ class TestMaterializeResearchPlanDebt:
             canonical_trajectory=dataset,
             cohorts=cohorts,
             param_configs=param_configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=lambda pc: 13,
             policy_resolver=lambda pc: (
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
@@ -394,7 +392,6 @@ class TestMaterializeResearchPlanDebt:
             canonical_trajectory=dataset,
             cohorts=cohorts,
             param_configs=param_configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=lambda pc: 13,
             policy_resolver=lambda pc: (
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
@@ -430,7 +427,6 @@ class TestResearchExecutorContextTranslation:
             canonical_trajectory=dataset,
             cohorts=cohorts,
             param_configs=param_configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=lambda pc: 13,
             policy_resolver=lambda pc: (
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
@@ -466,7 +462,6 @@ class TestResearchExecutorContextTranslation:
             canonical_trajectory=dataset,
             cohorts=cohorts,
             param_configs=param_configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=lambda pc: 13,
             policy_resolver=lambda pc: (
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
@@ -659,7 +654,6 @@ class TestPart49ResearchLayerEndToEnd:
             canonical_trajectory=dataset,
             cohorts=cohorts,
             param_configs=param_configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=lambda pc: 13,
             policy_resolver=lambda pc: (
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
@@ -700,7 +694,6 @@ class TestPart49ResearchLayerEndToEnd:
             canonical_trajectory=dataset,
             cohorts=cohorts,
             param_configs=param_configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=lambda pc: 13,
             policy_resolver=lambda pc: (
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),

@@ -7,6 +7,7 @@ Covers:
 
 from __future__ import annotations
 
+import inspect
 from datetime import date
 from decimal import Decimal
 from typing import cast
@@ -18,10 +19,10 @@ from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
+from fbf.core.study.builder import build_initial_portfolio
 from fbf.core.study.internal.cohort.generator import CohortGenerator
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
@@ -94,9 +95,24 @@ def _make_dataset(num_months: int) -> Dataset:
     )
 
 
-def _make_portfolio() -> Portfolio:
-    asset = _make_asset()
-    return Portfolio(holdings=(AssetHolding(asset_class=asset, units=Decimal("1000")),))
+def _make_varied_dataset(num_months: int) -> Dataset:
+    prices = (Decimal("100"), Decimal("200"), Decimal("250"), Decimal("500"))
+    snapshots = []
+    for month in range(1, num_months + 1):
+        asset = _make_asset()
+        price = prices[(month - 1) % len(prices)]
+        snapshots.append(
+            MarketSnapshot(
+                date=date(2000 + (month - 1) // 12, (month - 1) % 12 + 1, 1),
+                index_levels={asset: price},
+                inflation=Decimal("0.00"),
+                inflation_cumulative=Decimal("0.00"),
+                is_ath=True,
+                is_underwater=False,
+                running_ath=price,
+            )
+        )
+    return Dataset(snapshots=tuple(snapshots), frequency="monthly")
 
 
 def _make_experiment_def(
@@ -146,6 +162,39 @@ def _policy_resolver(
 
 
 class TestMaterializeResearchPlan:
+    def test_signature_does_not_expose_initial_portfolio(self) -> None:
+        parameters = inspect.signature(materialize_research_plan).parameters
+        assert "initial_portfolio" not in parameters
+
+    def test_cohort_portfolios_use_experiment_wealth_and_cohort_dataset(self) -> None:
+        canonical = _make_varied_dataset(60)
+        cohorts = CohortGenerator.generate_rolling_monthly(canonical, 48)[:2]
+        configs = (ParameterConfiguration({"horizon_years": 4}),)
+        exp_def = _make_experiment_def(canonical, cohorts, 48)
+        literal_alloc = StubAllocationPolicy(Decimal("0.75"))
+        literal_withd = StubWithdrawalPolicy(Decimal("0.04"))
+
+        plan = materialize_research_plan(
+            experiment_def=exp_def,
+            canonical_trajectory=canonical,
+            cohorts=cohorts,
+            param_configs=configs,
+            horizon_resolver=_horizon_resolver,
+            policy_resolver=lambda c: _policy_resolver(c, literal_alloc, literal_withd),
+        )
+
+        assert len(plan) == 2
+        for unit in plan:
+            expected = build_initial_portfolio(exp_def.initial_wealth, unit.dataset)
+            assert unit.initial_portfolio == expected
+            value = sum(
+                holding.units * unit.dataset[0].index_levels[holding.asset_class]
+                for holding in unit.initial_portfolio.holdings
+            )
+            assert value == exp_def.initial_wealth.amount
+
+        assert plan.units[0].initial_portfolio != plan.units[1].initial_portfolio
+
     def test_horizon_axis_produces_correct_per_unit_horizons(self) -> None:
         canonical = _make_dataset(60)
         cohorts = CohortGenerator.generate_rolling_monthly(canonical, 48)
@@ -163,7 +212,6 @@ class TestMaterializeResearchPlan:
             canonical_trajectory=canonical,
             cohorts=cohorts,
             param_configs=configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=_horizon_resolver,
             policy_resolver=lambda c: _policy_resolver(c, literal_alloc, literal_withd),
         )
@@ -195,7 +243,6 @@ class TestMaterializeResearchPlan:
             canonical_trajectory=canonical,
             cohorts=cohorts,
             param_configs=configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=_horizon_resolver,
             policy_resolver=lambda c: _policy_resolver(c, literal_alloc, literal_withd),
         )
@@ -226,7 +273,6 @@ class TestMaterializeResearchPlan:
             canonical_trajectory=canonical,
             cohorts=cohorts,
             param_configs=configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=_horizon_resolver,
             policy_resolver=lambda c: _policy_resolver(c, literal_alloc, literal_withd),
         )
@@ -246,7 +292,6 @@ class TestMaterializeResearchPlan:
             canonical_trajectory=canonical,
             cohorts=cohorts,
             param_configs=configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=_horizon_resolver,
             policy_resolver=lambda c: _policy_resolver(c, literal_alloc, literal_withd),
         )
@@ -272,7 +317,6 @@ class TestMaterializeResearchPlan:
             canonical_trajectory=canonical,
             cohorts=cohorts,
             param_configs=configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=_horizon_resolver,
             policy_resolver=lambda c: _policy_resolver(c, literal_alloc, literal_withd),
         )
@@ -297,7 +341,6 @@ class TestMaterializeResearchPlan:
             canonical_trajectory=canonical,
             cohorts=cohorts,
             param_configs=configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=_horizon_resolver,
             policy_resolver=lambda c: _policy_resolver(c, literal_alloc, literal_withd),
         )
@@ -320,7 +363,6 @@ class TestMaterializeResearchPlan:
             canonical_trajectory=canonical,
             cohorts=cohorts,
             param_configs=configs,
-            initial_portfolio=_make_portfolio(),
             horizon_resolver=_horizon_resolver,
             policy_resolver=lambda c: _policy_resolver(c, literal_alloc, literal_withd),
         )
@@ -343,7 +385,6 @@ class TestMaterializeResearchPlan:
                 canonical_trajectory=canonical,
                 cohorts=cohorts,
                 param_configs=configs,
-                initial_portfolio=_make_portfolio(),
                 horizon_resolver=_horizon_resolver,
                 policy_resolver=lambda c: _policy_resolver(
                     c, literal_alloc, literal_withd

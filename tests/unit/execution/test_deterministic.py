@@ -250,6 +250,34 @@ class TestDeterministicTrajectory:
                 expense_ratio=Decimal("-0.01"),
             )
 
+    @pytest.mark.parametrize(
+        "value",
+        [Decimal("NaN"), Decimal("Infinity"), Decimal("-Infinity")],
+    )
+    def test_non_finite_expense_ratio_raises(self, value: Decimal) -> None:
+        dataset = _make_flat_dataset(12)
+        with pytest.raises(
+            ValueError,
+            match="expense_ratio must be non-negative and finite",
+        ):
+            DeterministicTrajectory(
+                name="Test",
+                initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                initial_allocation=AllocationTarget(
+                    weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
+                ),
+                dataset=dataset,
+                allocation_policy=ConstantAllocationPolicy(
+                    equity_allocation=Decimal("0.6")
+                ),
+                withdrawal_policy=EscalatingWithdrawalPolicy(
+                    withdrawal_rate=Decimal("0.04"),
+                    frequency=WithdrawalFrequency.ANNUAL,
+                ),
+                horizon_months=12,
+                expense_ratio=value,
+            )
+
 
 class TestExecuteDeterministicTrajectory:
     """Tests for execute_deterministic_trajectory function."""

@@ -489,3 +489,59 @@ def minimal_experiment_def() -> ExperimentDefinition:
         allocation_policies=(StubAllocationPolicy(),),
         withdrawal_policies=(StubWithdrawalPolicy(),),
     )
+
+
+class TestPlannedSimulationUnitParameterValidation:
+    def test_rejects_negative_interest_rate(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match="interest_rate must be non-negative and finite",
+        ):
+            replace(make_unit(), interest_rate=Decimal("-0.01"))
+
+    def test_rejects_negative_interest_rate_schedule_entry(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"interest_rate_schedule\[1\] must be non-negative and finite",
+        ):
+            replace(
+                make_unit(),
+                interest_rate_schedule=(Decimal("0.01"), Decimal("-0.01")),
+            )
+
+    @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1")])
+    def test_rejects_invalid_ltv_limit(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"ltv_limit must be a finite decimal within \[0, 1\)",
+        ):
+            replace(make_unit(), ltv_limit=value)
+
+    def test_rejects_negative_loan_draw_rate(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match="loan_draw_rate must be non-negative and finite",
+        ):
+            replace(make_unit(), loan_draw_rate=Decimal("-0.01"))
+
+    def test_rejects_non_finite_expense_ratio(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match="expense_ratio must be non-negative and finite",
+        ):
+            replace(make_unit(), expense_ratio=Decimal("NaN"))
+
+    def test_accepts_zero_boundaries(self) -> None:
+        unit = replace(
+            make_unit(),
+            interest_rate=Decimal("0"),
+            interest_rate_schedule=(Decimal("0"),),
+            ltv_limit=Decimal("0"),
+            loan_draw_rate=Decimal("0"),
+            expense_ratio=Decimal("0"),
+        )
+        assert unit.interest_rate == Decimal("0")
+        assert unit.interest_rate_schedule == (Decimal("0"),)
+        assert unit.ltv_limit == Decimal("0")
+        assert unit.loan_draw_rate == Decimal("0")
+        assert unit.expense_ratio == Decimal("0")

@@ -23,7 +23,6 @@ from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies import ConstantAllocationPolicy, ConstantWithdrawalPolicy
 from fbf.core.execution.plan_executor import execute_plan
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
-from fbf.core.study.builder import build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
@@ -88,7 +87,6 @@ def _build_plan(horizon_months: int = 12, param_sweep: int = 1) -> tuple[Dataset
         canonical_trajectory=dataset,
         cohorts=experiment.cohorts,
         param_configs=tuple(param_configs),
-        initial_portfolio=build_initial_portfolio(experiment.initial_wealth, dataset),
         horizon_resolver=lambda c: horizon_months,
         policy_resolver=lambda c: (alloc, withdraw),
     )

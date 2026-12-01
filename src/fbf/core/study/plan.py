@@ -22,6 +22,11 @@ from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
+from fbf.core.domain.validation import (
+    validate_non_negative_decimal,
+    validate_non_negative_decimal_sequence,
+    validate_unit_interval_decimal,
+)
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 
@@ -104,6 +109,28 @@ class PlannedSimulationUnit:
         ):
             raise ValueError(
                 "PlannedSimulationUnit.horizon_months must be a positive integer or None"
+            )
+        if self.interest_rate is not None:
+            validate_non_negative_decimal(
+                self.interest_rate, field="interest_rate"
+            )
+        if self.interest_rate_schedule is not None:
+            validate_non_negative_decimal_sequence(
+                self.interest_rate_schedule, field="interest_rate_schedule"
+            )
+        if self.ltv_limit is not None:
+            validate_unit_interval_decimal(
+                self.ltv_limit,
+                field="ltv_limit",
+                upper_inclusive=False,
+            )
+        if self.loan_draw_rate is not None:
+            validate_non_negative_decimal(
+                self.loan_draw_rate, field="loan_draw_rate"
+            )
+        if self.expense_ratio is not None:
+            validate_non_negative_decimal(
+                self.expense_ratio, field="expense_ratio"
             )
         if self.withdrawal_base is not None:
             if not isinstance(self.withdrawal_base, Money):
@@ -211,7 +238,6 @@ def materialize_research_plan(
     canonical_trajectory: Dataset,
     cohorts: tuple[CohortSpecification, ...],
     param_configs: tuple[ParameterConfiguration, ...],
-    initial_portfolio: Portfolio,
     horizon_resolver: Callable[[ParameterConfiguration], int],
     policy_resolver: Callable[
         [ParameterConfiguration], tuple[AllocationPolicy, WithdrawalPolicy]
@@ -252,8 +278,6 @@ def materialize_research_plan(
         The Cartesian parameter space; each configuration resolves to a
         per-unit horizon (via *horizon_resolver*) and per-unit policies (via
         *policy_resolver*).
-    initial_portfolio:
-        Materialised initial portfolio shared by every unit.
     horizon_resolver:
         Maps a parameter configuration to its ``horizon_months``.
     policy_resolver:
@@ -299,6 +323,13 @@ def materialize_research_plan(
     ResearchPlan
         A normal immutable plan; ``(cohort.start_date, parameter_config)``
         uniqueness is enforced by ``ResearchPlan`` itself.
+
+    Notes
+    -----
+    Each unit's initial portfolio is materialised from
+    ``experiment_def.initial_wealth`` and that unit's cohort-sliced dataset.
+    There is no shared study-level portfolio: per-cohort initialisation is an
+    invariant of the plan.
     """
     dataset_cache: dict[tuple[date, int], Dataset] = {}
     units: list[PlannedSimulationUnit] = []

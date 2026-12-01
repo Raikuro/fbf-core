@@ -474,3 +474,62 @@ def test_scheduled_codec_roundtrip_preserves_net_cash_flow() -> None:
         mr.net_cash_flow for mr in restored.timeline.monthly_results
     ]
     assert restored_flows == original_flows
+
+
+class TestSimulationContextParameterValidation:
+    def _ctx(self) -> SimulationContext:
+        return _context(_dataset(2, Decimal("0"), Decimal("0")), 2)
+
+    def test_rejects_negative_interest_rate(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match="interest_rate must be non-negative and finite",
+        ):
+            replace(self._ctx(), interest_rate=Decimal("-0.01"))
+
+    def test_rejects_negative_interest_rate_schedule_entry(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"interest_rate_schedule\[1\] must be non-negative and finite",
+        ):
+            replace(
+                self._ctx(),
+                interest_rate_schedule=(Decimal("0.01"), Decimal("-0.01")),
+            )
+
+    @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1")])
+    def test_rejects_invalid_ltv_limit(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"ltv_limit must be a finite decimal within \[0, 1\)",
+        ):
+            replace(self._ctx(), ltv_limit=value)
+
+    def test_rejects_negative_loan_draw_rate(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match="loan_draw_rate must be non-negative and finite",
+        ):
+            replace(self._ctx(), loan_draw_rate=Decimal("-0.01"))
+
+    def test_rejects_non_finite_expense_ratio(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match="expense_ratio must be non-negative and finite",
+        ):
+            replace(self._ctx(), expense_ratio=Decimal("Infinity"))
+
+    def test_accepts_zero_boundaries(self) -> None:
+        ctx = replace(
+            self._ctx(),
+            interest_rate=Decimal("0"),
+            interest_rate_schedule=(Decimal("0"),),
+            ltv_limit=Decimal("0"),
+            loan_draw_rate=Decimal("0"),
+            expense_ratio=Decimal("0"),
+        )
+        assert ctx.interest_rate == Decimal("0")
+        assert ctx.interest_rate_schedule == (Decimal("0"),)
+        assert ctx.ltv_limit == Decimal("0")
+        assert ctx.loan_draw_rate == Decimal("0")
+        assert ctx.expense_ratio == Decimal("0")

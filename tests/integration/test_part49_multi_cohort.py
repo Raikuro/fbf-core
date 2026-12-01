@@ -147,22 +147,11 @@ def _build_plan(
             {"withdrawal_rate": 0.03, "horizon_years": 30}
         ),)
 
-    from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
-
-    # Placeholder portfolio — materialize_research_plan builds per-cohort portfolios
-    placeholder_portfolio = Portfolio(
-        holdings=(
-            AssetHolding(asset_class=EQUITY, units=Decimal("1")),
-            AssetHolding(asset_class=BOND, units=Decimal("1")),
-        )
-    )
-
     return materialize_research_plan(
         experiment_def=exp_def,
         canonical_trajectory=dataset,
         cohorts=cohorts,
         param_configs=param_configs,
-        initial_portfolio=placeholder_portfolio,
         horizon_resolver=lambda pc: HORIZON_MONTHS,
         policy_resolver=lambda pc: (
             ConstantAllocationPolicy(equity_allocation=EQUITY_ALLOCATION),

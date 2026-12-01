@@ -34,6 +34,7 @@ from fbf.core.domain.policies.concrete import (
 from fbf.core.domain.policies.escalating_withdrawal import EscalatingWithdrawalPolicy
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
+from fbf.core.domain.validation import validate_non_negative_decimal
 from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.schedule import ExecutionSchedule, StepCadence
 from fbf.core.execution.strategies.drawdown import FlowTiming
@@ -120,8 +121,9 @@ class DeterministicTrajectory:
                 raise ValueError(
                     "DeterministicTrajectory.withdrawal_base currency must match initial_wealth"
                 )
-        if self.expense_ratio < 0:
-            raise ValueError("DeterministicTrajectory.expense_ratio must be non-negative")
+        validate_non_negative_decimal(
+            self.expense_ratio, field="DeterministicTrajectory.expense_ratio"
+        )
         if self.rebalance_cadence is not None and self.schedule is not None:
             scheduled = self.schedule.explicit_rebalance_cadence()
             if scheduled is not None and scheduled is not self.rebalance_cadence:

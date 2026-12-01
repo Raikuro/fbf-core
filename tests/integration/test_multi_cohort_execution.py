@@ -17,7 +17,6 @@ from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies import ConstantAllocationPolicy, FixedRealWithdrawalPolicy
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.plan_executor import execute_plan
@@ -29,15 +28,6 @@ from fbf.core.study.plan import ResearchPlan, materialize_research_plan
 
 _EQUITY = AssetClass(id="equity", name="", description="")
 _BOND = AssetClass(id="bond", name="", description="")
-
-
-def _make_portfolio() -> Portfolio:
-    return Portfolio(
-        holdings=(
-            AssetHolding(asset_class=_EQUITY, units=Decimal("750")),
-            AssetHolding(asset_class=_BOND, units=Decimal("250")),
-        )
-    )
 
 
 def make_large_dataset(num_months: int = 120, start_year: int = 2000) -> Dataset:
@@ -87,14 +77,12 @@ class TestMultiCohortExecution:
         self,
         exp: ExperimentDefinition,
         param_configs: tuple[ParameterConfiguration, ...],
-        portfolio: Portfolio,
     ) -> ResearchPlan:
         return materialize_research_plan(
             experiment_def=exp,
             canonical_trajectory=exp.dataset,
             cohorts=exp.cohorts,
             param_configs=param_configs,
-            initial_portfolio=portfolio,
             horizon_resolver=lambda c: exp.horizon_months,
             policy_resolver=lambda c: (
                 exp.allocation_policies[0],
@@ -108,9 +96,7 @@ class TestMultiCohortExecution:
             ParameterConfiguration(values={"rate": 0.03}),
             ParameterConfiguration(values={"rate": 0.04}),
         )
-        portfolio = _make_portfolio()
-
-        plan = self._make_plan(exp, param_configs, portfolio)
+        plan = self._make_plan(exp, param_configs)
 
         assert len(plan) == 6  # 3 cohorts * 2 param configs
 
@@ -137,12 +123,9 @@ class TestMultiCohortExecution:
 
     def test_sequential_multi_cohort_real_engine_execution(self) -> None:
         exp = make_multi_cohort_experiment(horizon_months=12)
-        portfolio = _make_portfolio()
-
         plan = self._make_plan(
             exp,
             (ParameterConfiguration(values={"rate": 0.04}),),
-            portfolio,
         )
 
         sim_executor = NumbaSimulationExecutor()
@@ -157,15 +140,12 @@ class TestMultiCohortExecution:
 
     def test_plan_executor_multi_cohort_execution(self) -> None:
         exp = make_multi_cohort_experiment(horizon_months=12)
-        portfolio = _make_portfolio()
-
         plan = self._make_plan(
             exp,
             (
                 ParameterConfiguration(values={"rate": 0.03}),
                 ParameterConfiguration(values={"rate": 0.04}),
             ),
-            portfolio,
         )
 
         result = execute_plan(
