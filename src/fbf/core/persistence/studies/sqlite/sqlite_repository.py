@@ -3043,6 +3043,5 @@ class SQLiteRepository:
         if last_error:
             raise last_error
         raise PersistenceError("Maximum retries exceeded")
-        raise last_error
 
 SQLiteStudyRepository = SQLiteRepository
