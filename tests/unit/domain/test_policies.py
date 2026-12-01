@@ -8,6 +8,9 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from typing import Any
+
+import pytest
 
 from fbf.core.domain.model.allocation import Allocation, AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
@@ -19,6 +22,7 @@ from fbf.core.domain.policies import (
     BuyAndHoldAllocationPolicy,
     ConstantAllocationPolicy,
     ConstantWithdrawalPolicy,
+    FixedRealWithdrawalPolicy,
 )
 
 
@@ -234,3 +238,55 @@ class TestBuyAndHoldAllocationPolicy:
 
         # Same target object should be returned
         assert decision2.allocation_target is decision1.allocation_target
+
+    def test_cached_target_is_deeply_immutable(self) -> None:
+        policy = BuyAndHoldAllocationPolicy(equity_allocation=Decimal("0.60"))
+        ctx = _make_context(_make_portfolio(Decimal("1000000")))
+        decision = policy.decide(ctx)
+
+        mutable_weights: Any = decision.allocation_target.weights
+        with pytest.raises(TypeError):
+            mutable_weights[AssetClass(id="equity", name="", description="")] = (
+                Decimal("0.10")
+            )
+
+        assert decision.allocation_target[
+            AssetClass(id="equity", name="", description="")
+        ] == Decimal("0.60")
+
+
+class TestWithdrawalRateValidation:
+    @pytest.mark.parametrize(
+        "policy_type",
+        [ConstantWithdrawalPolicy, FixedRealWithdrawalPolicy],
+    )
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.01"),
+            Decimal("NaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_rejects_invalid_withdrawal_rate(
+        self,
+        policy_type: type[ConstantWithdrawalPolicy] | type[FixedRealWithdrawalPolicy],
+        value: Decimal,
+    ) -> None:
+        with pytest.raises(
+            ValueError,
+            match="withdrawal_rate must be non-negative and finite",
+        ):
+            policy_type(withdrawal_rate=value)
+
+    @pytest.mark.parametrize(
+        "policy_type",
+        [ConstantWithdrawalPolicy, FixedRealWithdrawalPolicy],
+    )
+    def test_accepts_withdrawal_rate_above_one(
+        self,
+        policy_type: type[ConstantWithdrawalPolicy] | type[FixedRealWithdrawalPolicy],
+    ) -> None:
+        policy = policy_type(withdrawal_rate=Decimal("6.0"))
+        assert policy.withdrawal_rate == Decimal("6.0")

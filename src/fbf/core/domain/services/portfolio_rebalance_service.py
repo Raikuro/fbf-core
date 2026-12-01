@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -90,7 +90,7 @@ class PortfolioRebalanceService:
     def _build_rebalanced_holdings(
         self,
         portfolio: Portfolio,
-        target_weights: dict[AssetClass, Decimal],
+        target_weights: Mapping[AssetClass, Decimal],
         market_snapshot: MarketSnapshot,
         portfolio_value: Money,
     ) -> list[AssetHolding]:

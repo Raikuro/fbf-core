@@ -19,6 +19,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.decisions import WithdrawalDecision
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
+from fbf.core.domain.validation import validate_non_negative_decimal
 
 
 class Part49WithdrawalPolicy(WithdrawalPolicy):
@@ -45,7 +46,9 @@ class Part49WithdrawalPolicy(WithdrawalPolicy):
         frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
     ) -> None:
         super().__init__(frequency=frequency)
-        self.withdrawal_rate = withdrawal_rate
+        self.withdrawal_rate = validate_non_negative_decimal(
+            withdrawal_rate, field="withdrawal_rate"
+        )
 
     def _decide_active(self, context: DecisionContext) -> WithdrawalDecision:
         sim_context: Any = getattr(context, "simulation_context", None)

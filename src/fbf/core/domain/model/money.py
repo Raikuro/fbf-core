@@ -24,7 +24,7 @@ class Money:
     - encapsulate Decimal-based money semantics
 
     Invariants:
-    - amount is a Decimal
+    - amount is a finite Decimal
     - currency is a Currency
     """
 
@@ -38,8 +38,8 @@ class Money:
             raise TypeError("Money.amount must be a Decimal")
         if not isinstance(self.currency, Currency):
             raise TypeError("Money.currency must be a Currency")
-        if self.amount.is_nan():
-            raise ValueError("Money.amount must not be NaN")
+        if not self.amount.is_finite():
+            raise ValueError("Money.amount must be finite")
 
     @classmethod
     def zero(cls) -> Money:

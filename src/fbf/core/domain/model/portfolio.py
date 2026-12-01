@@ -27,5 +27,7 @@ class Portfolio:
     holdings: Sequence[AssetHolding]
 
     def __post_init__(self) -> None:
-        if any(holding.units < Decimal("0") for holding in self.holdings):
+        holdings = tuple(self.holdings)
+        object.__setattr__(self, "holdings", holdings)
+        if any(holding.units < Decimal("0") for holding in holdings):
             raise ValueError("AssetHolding units must not be negative")

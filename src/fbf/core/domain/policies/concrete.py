@@ -19,6 +19,7 @@ from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
+from fbf.core.domain.validation import validate_non_negative_decimal
 
 _EQUITY_ID = "equity"
 
@@ -233,7 +234,7 @@ class ConstantWithdrawalPolicy(WithdrawalPolicy):
     """Fixed-rate withdrawal policy.
 
     YAML type: "ConstantWithdrawalPolicy"
-    YAML params: withdrawal_rate (Decimal, 0.0-1.0 annual)
+    YAML params: withdrawal_rate (Decimal, non-negative annual rate)
 
     Withdrawal = portfolio_value * withdrawal_rate / 12 (monthly).
     Real amount uses the same value (inflation adjustment deferred).
@@ -246,7 +247,9 @@ class ConstantWithdrawalPolicy(WithdrawalPolicy):
         frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
     ) -> None:
         super().__init__(frequency=frequency)
-        self.withdrawal_rate = withdrawal_rate
+        self.withdrawal_rate = validate_non_negative_decimal(
+            withdrawal_rate, field="withdrawal_rate"
+        )
 
     def _decide_active(self, context: DecisionContext) -> WithdrawalDecision:
         portfolio_value = Decimal("0")
@@ -269,7 +272,7 @@ class FixedRealWithdrawalPolicy(WithdrawalPolicy):
     """Fixed-real withdrawal policy.
 
     YAML type: "FixedRealWithdrawalPolicy"
-    YAML params: withdrawal_rate (Decimal, 0.0-1.0 annual)
+    YAML params: withdrawal_rate (Decimal, non-negative annual rate)
 
     The monthly withdrawal is computed once at the cohort start as
     ``withdrawal_base * withdrawal_rate / 12``.  ``withdrawal_base`` defaults
@@ -285,7 +288,9 @@ class FixedRealWithdrawalPolicy(WithdrawalPolicy):
         frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
     ) -> None:
         super().__init__(frequency=frequency)
-        self.withdrawal_rate = withdrawal_rate
+        self.withdrawal_rate = validate_non_negative_decimal(
+            withdrawal_rate, field="withdrawal_rate"
+        )
 
     def _decide_active(self, context: DecisionContext) -> WithdrawalDecision:
         sim_context: Any = getattr(context, "simulation_context", None)

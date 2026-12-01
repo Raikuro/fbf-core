@@ -144,14 +144,6 @@ BOUNDARY_TEST_CASES = [
     ("30.00", CapeRegime.EXTREME),  # Exactly 30 -> EXTREME
 ]
 
-# Assert all boundary test cases pass at import time
-for cape_str, expected in BOUNDARY_TEST_CASES:
-    actual, _ = classify_cape_regime_from_decimal_string(cape_str)
-    assert actual == expected, (
-        f"Boundary test failed: {cape_str} -> {actual}, expected {expected}"
-    )
-
-
 # ---------------------------------------------------------------------------
 # Binary CAPE classification (Part 20)
 # ---------------------------------------------------------------------------

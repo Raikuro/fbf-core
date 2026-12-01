@@ -24,6 +24,7 @@ from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies.decisions import WithdrawalDecision
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
+from fbf.core.domain.validation import validate_non_negative_decimal
 
 __all__ = ["EscalatingWithdrawalPolicy"]
 
@@ -61,11 +62,11 @@ class EscalatingWithdrawalPolicy(WithdrawalPolicy):
         frequency: WithdrawalFrequency = WithdrawalFrequency.ANNUAL,
     ) -> None:
         super().__init__(frequency=frequency)
-        if withdrawal_rate < 0:
-            raise ValueError(f"withdrawal_rate must be non-negative, got {withdrawal_rate}")
+        self.withdrawal_rate = validate_non_negative_decimal(
+            withdrawal_rate, field="withdrawal_rate"
+        )
         if escalation_rate < 0:
             raise ValueError(f"escalation_rate must be non-negative, got {escalation_rate}")
-        self.withdrawal_rate = withdrawal_rate
         self.escalation_rate = escalation_rate
 
     def _decide_active(self, context: DecisionContext) -> WithdrawalDecision:

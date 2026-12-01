@@ -5,41 +5,69 @@ Contains allocation-related value objects and targets.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from types import MappingProxyType
+from typing import Any
 
 from .asset import AssetClass
 
 
 @dataclass(frozen=True)
 class Allocation:
-    """Immutable portfolio allocation representation."""
+    """Immutable portfolio allocation representation.
 
-    weights: dict[AssetClass, Decimal]
+    Construction takes a defensive copy of *weights* and exposes them through
+    a read-only mapping, so the source mapping and the stored mapping cannot
+    mutate each other.
+    """
+
+    weights: Mapping[AssetClass, Decimal]
 
     def __post_init__(self) -> None:
-        total = sum(self.weights.values())
+        weights = MappingProxyType(dict(self.weights))
+        object.__setattr__(self, "weights", weights)
+        total = sum(weights.values())
         if total != Decimal("1"):
             raise ValueError("Allocation weights must sum to 1.00")
-        if any(value < Decimal("0") for value in self.weights.values()):
+        if any(value < Decimal("0") for value in weights.values()):
             raise ValueError("Allocation weights must not be negative")
 
     def __getitem__(self, asset_class: AssetClass) -> Decimal:
         return self.weights[asset_class]
 
+    def __getstate__(self) -> dict[str, Any]:
+        return {"weights": dict(self.weights)}
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        type(self).__init__(self, **state)
+
 
 @dataclass(frozen=True)
 class AllocationTarget:
-    """Immutable target allocation for a policy decision."""
+    """Immutable target allocation for a policy decision.
 
-    weights: dict[AssetClass, Decimal]
+    Construction takes a defensive copy of *weights* and exposes them through
+    a read-only mapping, so shared cached targets cannot be mutated indirectly.
+    """
+
+    weights: Mapping[AssetClass, Decimal]
 
     def __post_init__(self) -> None:
-        total = sum(self.weights.values())
+        weights = MappingProxyType(dict(self.weights))
+        object.__setattr__(self, "weights", weights)
+        total = sum(weights.values())
         if total != Decimal("1"):
             raise ValueError("AllocationTarget weights must sum to 1.00")
-        if any(value < Decimal("0") for value in self.weights.values()):
+        if any(value < Decimal("0") for value in weights.values()):
             raise ValueError("AllocationTarget weights must not be negative")
 
     def __getitem__(self, asset_class: AssetClass) -> Decimal:
         return self.weights[asset_class]
+
+    def __getstate__(self) -> dict[str, Any]:
+        return {"weights": dict(self.weights)}
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        type(self).__init__(self, **state)

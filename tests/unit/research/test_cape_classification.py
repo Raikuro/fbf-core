@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -105,11 +109,55 @@ class TestCapeRegimeClassificationImport:
     """Test that the module imports correctly and BOUNDARY_TEST_CASES are valid."""
 
     def test_boundary_cases_are_valid(self) -> None:
-        """All BOUNDARY_TEST_CASES should pass at import time."""
-        # This is already verified in the cape_regime module, but we test it here too
+        """All BOUNDARY_TEST_CASES should match the classifier."""
         for cape_str, expected in BOUNDARY_TEST_CASES:
             regime, _ = classify_cape_regime_from_decimal_string(cape_str)
             assert regime == expected
+
+    def test_boundaries_under_optimized_python(self) -> None:
+        """Import and classify boundaries with assertions disabled."""
+        script = (
+            "from decimal import Decimal\n"
+            "from fbf.core.domain.policies.cape_regime import (\n"
+            "    CapeBinary,\n"
+            "    CapeRegime,\n"
+            "    classify_cape_binary,\n"
+            "    classify_cape_regime,\n"
+            ")\n"
+            "cases = (\n"
+            "    ('14.99', CapeRegime.BELOW_15),\n"
+            "    ('15.00', CapeRegime.MODERATE),\n"
+            "    ('19.99', CapeRegime.MODERATE),\n"
+            "    ('20.00', CapeRegime.HIGH),\n"
+            "    ('29.99', CapeRegime.HIGH),\n"
+            "    ('30.00', CapeRegime.EXTREME),\n"
+            ")\n"
+            "for value, expected in cases:\n"
+            "    actual = classify_cape_regime(Decimal(value))\n"
+            "    if actual is not expected:\n"
+            "        raise SystemExit(f'{value} -> {actual}, expected {expected}')\n"
+            "if classify_cape_binary(Decimal('20')) is not CapeBinary.LOW:\n"
+            "    raise SystemExit('binary CAPE=20 must be LOW')\n"
+            "if classify_cape_binary(Decimal('20.01')) is not CapeBinary.HIGH:\n"
+            "    raise SystemExit('binary CAPE=20.01 must be HIGH')\n"
+        )
+        repo_root = Path(__file__).resolve().parents[3]
+        env = os.environ.copy()
+        python_path = os.pathsep.join(
+            (str(repo_root / "src"), env.get("PYTHONPATH", ""))
+        )
+        env["PYTHONPATH"] = python_path.rstrip(os.pathsep)
+
+        result = subprocess.run(
+            [sys.executable, "-O", "-c", script],
+            capture_output=True,
+            text=True,
+            cwd=repo_root,
+            env=env,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr
 
 
 class TestCapeRegimeCapeRegimeClassification:
