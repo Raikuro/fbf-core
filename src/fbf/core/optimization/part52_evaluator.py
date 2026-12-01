@@ -16,6 +16,10 @@ from typing import Any
 
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies.part52_withdrawal import validate_borrow_pct
+from fbf.core.domain.validation import (
+    validate_non_negative_decimal,
+    validate_unit_interval_decimal,
+)
 from fbf.core.execution import ExecutionOptions, iter_execute_study_plan
 from fbf.core.optimization.swr_optimizer import EvaluationOutcome
 from fbf.core.study import StudyConfiguration, build_study_plan
@@ -67,7 +71,18 @@ class Part52EvaluatorConfig:
     cohort_horizon_years: int = 60
 
     def __post_init__(self) -> None:
-        """Validate custom Borrow% grids at configuration construction."""
+        """Validate leverage parameters at configuration construction."""
+        validate_unit_interval_decimal(
+            self.drawdown_threshold, field="drawdown_threshold"
+        )
+        validate_non_negative_decimal(
+            self.debt_interest_rate, field="debt_interest_rate"
+        )
+        validate_unit_interval_decimal(
+            self.ltv_limit,
+            field="ltv_limit",
+            upper_inclusive=False,
+        )
         for index, value in enumerate(self.borrow_pcts):
             validate_borrow_pct(value, field=f"borrow_pcts[{index}]")
 
@@ -97,6 +112,7 @@ class Part52Evaluator:
         -------
         EvaluationOutcome
             success=True if any Borrow% achieves all-cohort feasibility.
+            An execution with zero simulated results is a failure.
             provenance includes the selected B%, success count, and LTV stats.
 
         Provenance keys
@@ -110,6 +126,8 @@ class Part52Evaluator:
             infeasibility across the grid.
         tested_borrow_pcts:
             Tuple of all Borrow% values that were tested, in grid order.
+        error:
+            Present when an execution returned no simulated results.
         """
         wr = Decimal(str(candidate))
         config = self._config
@@ -186,7 +204,7 @@ class Part52Evaluator:
                     if mr.debt_snapshot and mr.debt_snapshot.ltv > max_ltv:
                         max_ltv = mr.debt_snapshot.ltv
             del chunk
-        all_success = successful == total
+        all_success = total > 0 and successful == total
 
         provenance: dict[str, Any] = {
             "withdrawal_rate": str(wr),
@@ -198,5 +216,7 @@ class Part52Evaluator:
             "ltv_limit": str(config.ltv_limit),
             "ltv_enforcement": config.ltv_enforcement,
         }
+        if total == 0:
+            provenance["error"] = "no simulated results"
 
         return EvaluationOutcome(success=all_success, provenance=provenance)

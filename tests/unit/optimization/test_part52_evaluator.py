@@ -147,6 +147,44 @@ class TestPart52EvaluatorConfig:
         )
         assert config.borrow_pcts == (Decimal("0"), Decimal("1"))
 
+    def test_rejects_invalid_drawdown_threshold(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"drawdown_threshold must be a finite decimal within \[0, 1\]",
+        ):
+            Part52EvaluatorConfig(
+                data_dir=str(DATA_DIR),
+                initial_wealth=INITIAL_WEALTH,
+                drawdown_threshold=Decimal("1.01"),
+                debt_interest_rate=Decimal("0.015"),
+            )
+
+    def test_rejects_negative_debt_interest_rate(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match="debt_interest_rate must be non-negative and finite",
+        ):
+            Part52EvaluatorConfig(
+                data_dir=str(DATA_DIR),
+                initial_wealth=INITIAL_WEALTH,
+                drawdown_threshold=Decimal("0.20"),
+                debt_interest_rate=Decimal("-0.01"),
+            )
+
+    @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1")])
+    def test_rejects_invalid_ltv_limit(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"ltv_limit must be a finite decimal within \[0, 1\)",
+        ):
+            Part52EvaluatorConfig(
+                data_dir=str(DATA_DIR),
+                initial_wealth=INITIAL_WEALTH,
+                drawdown_threshold=Decimal("0.20"),
+                debt_interest_rate=Decimal("0.015"),
+                ltv_limit=value,
+            )
+
 
 class TestPart52EvaluatorFeasibility:
     """Verify evaluator logic with mocked execution."""
@@ -216,6 +254,30 @@ class TestPart52EvaluatorFeasibility:
         assert result.provenance["total_count"] == 5
         assert result.provenance["success_count"] == 2
         assert result.provenance["all_success"] is False
+
+    @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
+    def test_empty_execution_result_is_failure(self, mock_exec: MagicMock) -> None:
+        mock_exec.return_value = []
+        config = _make_config()
+        evaluator = Part52Evaluator(config)
+        result = evaluator.evaluate(Decimal("0.035"))
+        assert result.success is False
+        assert result.provenance["all_success"] is False
+        assert result.provenance["success_count"] == 0
+        assert result.provenance["total_count"] == 0
+        assert result.provenance["error"] == "no simulated results"
+
+    @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
+    def test_chunk_with_no_simulations_is_failure(self, mock_exec: MagicMock) -> None:
+        mock_exec.return_value = _make_mock_result(success=True, count=0)
+        config = _make_config()
+        evaluator = Part52Evaluator(config)
+        result = evaluator.evaluate(Decimal("0.035"))
+        assert result.success is False
+        assert result.provenance["all_success"] is False
+        assert result.provenance["success_count"] == 0
+        assert result.provenance["total_count"] == 0
+        assert result.provenance["error"] == "no simulated results"
 
 
 class TestPart52EvaluatorProvenance:

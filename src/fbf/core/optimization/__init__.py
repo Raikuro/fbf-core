@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
 
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.optimizer.strategy_comparator import StrategyComparator
@@ -33,16 +32,33 @@ def optimize_study_swr(
     domain_min: Decimal = Decimal("0.01"),
     domain_max: Decimal = Decimal("0.10"),
     precision: Decimal = Decimal("0.0001"),
-    **kwargs: Any,
 ) -> SWROptimizationResult:
-    """Solve for maximum Safe Withdrawal Rate satisfying target success rate."""
+    """Solve for maximum Safe Withdrawal Rate satisfying target success rate.
+
+    Parameters
+    ----------
+    evaluator:
+        Evaluator used to test candidate withdrawal rates.
+    domain_min:
+        Lower bound of the withdrawal-rate search domain.
+    domain_max:
+        Upper bound of the withdrawal-rate search domain.
+    precision:
+        Required search precision.
+
+    Raises
+    ------
+    TypeError:
+        If an unsupported keyword argument is supplied.
+    ValueError:
+        If the domain or precision is invalid.
+    """
     optimizer = SWROptimizer()
     return optimizer.optimize(
         evaluator=evaluator,
         domain_min=domain_min,
         domain_max=domain_max,
         precision=precision,
-        **kwargs,
     )
 
 
