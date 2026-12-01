@@ -38,6 +38,12 @@ from fbf.core.domain.policies import (
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.part52_withdrawal import validate_borrow_pct
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
+from fbf.core.domain.validation import (
+    validate_non_negative_decimal,
+    validate_non_negative_decimal_sequence,
+    validate_unit_interval_decimal,
+    validate_unit_interval_decimal_sequence,
+)
 from fbf.core.study.internal.cohort.generator import CohortGenerator
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
@@ -353,12 +359,20 @@ def _parse_experiments(data: Mapping[str, Any]) -> tuple[StudyExperiment, ...] |
         raw_target = entry.get("final_value_target")
         try:
             withdrawal_rate = Decimal(str(raw_rate))
+        except (InvalidOperation, ValueError, TypeError):
+            raise ValueError(
+                f"experiments[{index}].withdrawal_rate must be a decimal number"
+            ) from None
+        try:
             final_value_target = Decimal(str(raw_target))
         except (InvalidOperation, ValueError, TypeError):
             raise ValueError(
-                f"experiments[{index}] must declare decimal withdrawal_rate "
-                "and final_value_target"
+                f"experiments[{index}].final_value_target must be a decimal number"
             ) from None
+        validate_non_negative_decimal(
+            withdrawal_rate,
+            field=f"experiments[{index}].withdrawal_rate",
+        )
         experiments.append(
             StudyExperiment(
                 id=experiment_id,
@@ -400,14 +414,14 @@ def _parse_dataset_configuration(
     if phase_months < 0:
         raise ValueError("dataset.projection.phase_months must be non-negative")
 
-    def _rate(mapping: Mapping[str, Any], key: str, default: Decimal) -> Decimal:
+    def _rate(
+        mapping: Mapping[str, Any], key: str, default: Decimal, *, field: str
+    ) -> Decimal:
         raw = mapping.get(key, default)
         try:
             return Decimal(str(raw))
         except (InvalidOperation, ValueError, TypeError):
-            raise ValueError(
-                f"dataset.projection rate {key!r} must be a decimal number"
-            ) from None
+            raise ValueError(f"{field} must be a decimal number") from None
 
     raw_equity = raw_projection.get("equity", {})
     raw_bonds = raw_projection.get("bonds", {})
@@ -422,7 +436,12 @@ def _parse_dataset_configuration(
     inflation_mode = raw_inflation.get("mode", "zero")
     if inflation_mode not in ("zero", "constant"):
         raise ValueError("dataset.projection.inflation.mode must be 'zero' or 'constant'")
-    inflation_rate = _rate(raw_inflation, "annual_rate", Decimal("0"))
+    inflation_rate = _rate(
+        raw_inflation,
+        "annual_rate",
+        Decimal("0"),
+        field="dataset.projection.inflation.annual_rate",
+    )
     inflation = InflationProjectionPolicy(
         mode=inflation_mode, annual_rate=inflation_rate
     )
@@ -437,7 +456,17 @@ def _parse_dataset_configuration(
             "'last_observed_at_cutoff'"
         )
     raw_ffr_rate = raw_ffr.get("constant_rate", raw_ffr.get("rate"))
-    ffr_rate = None if raw_ffr_rate is None else Decimal(str(raw_ffr_rate))
+    ffr_rate: Decimal | None = None
+    if raw_ffr_rate is not None:
+        ffr_field = (
+            "dataset.projection.ffr.constant_rate"
+            if "constant_rate" in raw_ffr
+            else "dataset.projection.ffr.rate"
+        )
+        try:
+            ffr_rate = Decimal(str(raw_ffr_rate))
+        except (InvalidOperation, ValueError, TypeError):
+            raise ValueError(f"{ffr_field} must be a decimal number") from None
     ffr = FfrFuturePolicy(mode=ffr_mode, constant_rate=ffr_rate)
 
     return ProjectionConfig(
@@ -445,14 +474,28 @@ def _parse_dataset_configuration(
         end_date=end_date,
         phase_months=phase_months,
         equity_annual=_rate(
-            raw_equity, "annual_real_return", Decimal("0.04")
+            raw_equity,
+            "annual_real_return",
+            Decimal("0.04"),
+            field="dataset.projection.equity.annual_real_return",
         ),
         equity_annual_after=_rate(
-            raw_equity, "annual_real_return_after", Decimal("0.055")
+            raw_equity,
+            "annual_real_return_after",
+            Decimal("0.055"),
+            field="dataset.projection.equity.annual_real_return_after",
         ),
-        bond_annual=_rate(raw_bonds, "annual_real_return", Decimal("0.025")),
+        bond_annual=_rate(
+            raw_bonds,
+            "annual_real_return",
+            Decimal("0.025"),
+            field="dataset.projection.bonds.annual_real_return",
+        ),
         bond_annual_after=_rate(
-            raw_bonds, "annual_real_return_after", Decimal("0.0225")
+            raw_bonds,
+            "annual_real_return_after",
+            Decimal("0.0225"),
+            field="dataset.projection.bonds.annual_real_return_after",
         ),
         inflation=inflation,
         ffr=ffr,
@@ -547,39 +590,45 @@ def build_initial_portfolio(initial_wealth: Money, dataset: Dataset) -> Portfoli
 # ---------------------------------------------------------------------------
 
 
-def _parse_decimal_values(policy: dict[str, Any], key: str) -> tuple[Decimal, ...]:
+def _parse_decimal_values(
+    policy: dict[str, Any], key: str, *, field: str | None = None
+) -> tuple[Decimal, ...]:
     """Parse a required non-empty decimal value array from a policy mapping."""
+    path = field or key
     raw_values = policy.get(key)
     if not isinstance(raw_values, list) or not raw_values:
-        raise ValueError(f"{key} must be a non-empty list of decimal numbers")
+        raise ValueError(f"{path} must be a non-empty list of decimal numbers")
     values: list[Decimal] = []
-    for raw in raw_values:
+    for index, raw in enumerate(raw_values):
         try:
             values.append(Decimal(str(raw)))
         except (InvalidOperation, ValueError, TypeError):
-            raise ValueError(f"{key} must contain only decimal numbers") from None
+            raise ValueError(f"{path}[{index}] must be a decimal number") from None
     return tuple(values)
 
 
 def _parse_optional_decimal_array(
-    data: dict[str, Any], key: str
+    data: dict[str, Any], key: str, *, field: str | None = None
 ) -> tuple[Decimal, ...] | None:
     """Parse an optional decimal value array from the study YAML root mapping.
 
     Returns ``None`` when the key is absent or explicitly set to ``null``.
     Raises ``ValueError`` when the key is present but structurally invalid.
     """
+    path = field or key
     raw = data.get(key)
     if raw is None:
         return None
     if not isinstance(raw, list) or not raw:
-        raise ValueError(f"{key} must be a non-empty list of decimal numbers when provided")
+        raise ValueError(
+            f"{path} must be a non-empty list of decimal numbers when provided"
+        )
     values: list[Decimal] = []
-    for item in raw:
+    for index, item in enumerate(raw):
         try:
             values.append(Decimal(str(item)))
         except (InvalidOperation, ValueError, TypeError):
-            raise ValueError(f"{key} must contain only decimal numbers") from None
+            raise ValueError(f"{path}[{index}] must be a decimal number") from None
     return tuple(values)
 
 
@@ -615,20 +664,21 @@ def _parse_allocation_weights(
 
 
 def _parse_optional_decimal_scalar(
-    data: dict[str, Any], key: str
+    data: dict[str, Any], key: str, *, field: str | None = None
 ) -> Decimal | None:
     """Parse an optional decimal scalar from a mapping.
 
     Returns ``None`` when the key is absent or explicitly set to ``null``.
     Raises ``ValueError`` when the key is present but not a valid number.
     """
+    path = field or key
     raw = data.get(key)
     if raw is None:
         return None
     try:
         return Decimal(str(raw))
     except (InvalidOperation, ValueError, TypeError):
-        raise ValueError(f"{key} must be a valid decimal number") from None
+        raise ValueError(f"{path} must be a valid decimal number") from None
 
 
 def _parse_optional_string_array(
@@ -765,8 +815,9 @@ class StudyExperiment:
     def __post_init__(self) -> None:
         if not self.id:
             raise ValueError("experiment id must be a non-empty string")
-        if self.withdrawal_rate < 0:
-            raise ValueError("experiment withdrawal_rate must be non-negative")
+        validate_non_negative_decimal(
+            self.withdrawal_rate, field="experiment withdrawal_rate"
+        )
         if self.final_value_target < 0:
             raise ValueError("experiment final_value_target must be non-negative")
 
@@ -878,7 +929,29 @@ class StudyConfiguration:
     expense_ratio: Decimal | None = None
 
     def __post_init__(self) -> None:
-        """Validate normalized Part 52 leverage values at construction."""
+        """Validate normalized leverage and expense values at construction."""
+        for index, value in enumerate(self.withdrawal_policy_values):
+            validate_non_negative_decimal(
+                value, field=f"withdrawal_policy_values[{index}]"
+            )
+        if self.debt_interest_rate is not None:
+            validate_non_negative_decimal(
+                self.debt_interest_rate, field="debt.interest_rate"
+            )
+        if self.debt_interest_rate_values is not None:
+            validate_non_negative_decimal_sequence(
+                self.debt_interest_rate_values, field="debt.interest_rate"
+            )
+        if self.debt_ltv_limit is not None:
+            validate_unit_interval_decimal(
+                self.debt_ltv_limit,
+                field="debt.ltv_limit",
+                upper_inclusive=False,
+            )
+        if self.debt_loan_draw_rate is not None:
+            validate_non_negative_decimal(
+                self.debt_loan_draw_rate, field="debt.loan_draw_rate"
+            )
         if self.debt_borrow_pct is not None:
             validate_borrow_pct(self.debt_borrow_pct, field="debt.borrow_pct")
         if self.debt_borrow_pct_values is not None:
@@ -886,6 +959,29 @@ class StudyConfiguration:
                 validate_borrow_pct(
                     value, field=f"debt.borrow_pct[{index}]"
                 )
+        if self.debt_drawdown_threshold is not None:
+            validate_unit_interval_decimal(
+                self.debt_drawdown_threshold, field="debt.drawdown_threshold"
+            )
+        if self.debt_drawdown_threshold_values is not None:
+            validate_unit_interval_decimal_sequence(
+                self.debt_drawdown_threshold_values,
+                field="debt.drawdown_threshold",
+            )
+        if self.expense_ratio is not None:
+            validate_non_negative_decimal(
+                self.expense_ratio, field="expense_ratio"
+            )
+        if (
+            self.debt_loan_draw_rate is not None
+            and self.debt_interest_rate is None
+            and self.debt_interest_rate_values is None
+        ):
+            raise ValueError(
+                "debt.interest_rate is required when debt.loan_draw_rate "
+                "is set; the loan draw step requires a non-zero interest "
+                "rate to activate"
+            )
 
     @classmethod
     def from_yaml(cls, data: dict[str, Any]) -> StudyConfiguration:
@@ -982,13 +1078,19 @@ class StudyConfiguration:
                     "ConstantAllocationPolicy"
                 )
             glidepath_start_values = _parse_optional_decimal_array(
-                allocation_policy, "start_equity"
+                allocation_policy,
+                "start_equity",
+                field="allocation_policy.start_equity",
             )
             glidepath_end_values = _parse_optional_decimal_array(
-                allocation_policy, "end_equity"
+                allocation_policy,
+                "end_equity",
+                field="allocation_policy.end_equity",
             )
             glidepath_slope_values = _parse_optional_decimal_array(
-                allocation_policy, "slope"
+                allocation_policy,
+                "slope",
+                field="allocation_policy.slope",
             )
             glidepath_mode_values = _parse_optional_string_array(
                 allocation_policy, "mode"
@@ -1008,7 +1110,9 @@ class StudyConfiguration:
                     allocation_policy["allocations"]
                 )
             allocation_policy_values = _parse_optional_decimal_array(
-                allocation_policy, "equity_allocation"
+                allocation_policy,
+                "equity_allocation",
+                field="allocation_policy.equity_allocation",
             ) or ()
             if allocation_weights is not None and allocation_policy_values:
                 raise ValueError(
@@ -1072,8 +1176,15 @@ class StudyConfiguration:
         experiments = _parse_experiments(data)
         if experiments is None:
             withdrawal_policy_values = _parse_decimal_values(
-                withdrawal_policy, "withdrawal_rate"
+                withdrawal_policy,
+                "withdrawal_rate",
+                field="withdrawal_policy.withdrawal_rate",
             )
+            for index, value in enumerate(withdrawal_policy_values):
+                validate_non_negative_decimal(
+                    value,
+                    field=f"withdrawal_policy.withdrawal_rate[{index}]",
+                )
             final_value_target_values = _parse_optional_decimal_array(
                 data, "final_value_target"
             )
@@ -1108,16 +1219,24 @@ class StudyConfiguration:
             if not isinstance(omy_data, dict):
                 raise ValueError("omy must be a mapping")
             omy_contribution_amount = _parse_optional_decimal_scalar(
-                omy_data, "contribution_amount"
+                omy_data,
+                "contribution_amount",
+                field="omy.contribution_amount",
             )
             omy_equity_weight = _parse_optional_decimal_scalar(
-                omy_data, "equity_weight"
+                omy_data,
+                "equity_weight",
+                field="omy.equity_weight",
             )
             omy_bond_weight = _parse_optional_decimal_scalar(
-                omy_data, "bond_weight"
+                omy_data,
+                "bond_weight",
+                field="omy.bond_weight",
             )
             omy_original_initial_wealth = _parse_optional_decimal_scalar(
-                omy_data, "original_initial_wealth"
+                omy_data,
+                "original_initial_wealth",
+                field="omy.original_initial_wealth",
             )
 
         # Parse optional debt (Part 49) configuration
@@ -1142,37 +1261,41 @@ class StudyConfiguration:
             # Support both scalar and array forms for interest_rate
             raw_ir = debt_data.get("interest_rate")
             if isinstance(raw_ir, list):
-                debt_interest_rate_values = tuple(
-                    Decimal(str(v)) for v in raw_ir
-                )
+                parsed_interest_rates: list[Decimal] = []
+                for index, raw_value in enumerate(raw_ir):
+                    field = f"debt.interest_rate[{index}]"
+                    try:
+                        value = Decimal(str(raw_value))
+                    except (InvalidOperation, ValueError, TypeError):
+                        raise ValueError(
+                            f"{field} must be a valid decimal number"
+                        ) from None
+                    parsed_interest_rates.append(
+                        validate_non_negative_decimal(value, field=field)
+                    )
+                debt_interest_rate_values = tuple(parsed_interest_rates)
             elif raw_ir is not None:
                 debt_interest_rate = _parse_optional_decimal_scalar(
-                    debt_data, "interest_rate"
+                    debt_data,
+                    "interest_rate",
+                    field="debt.interest_rate",
                 )
             debt_ltv_limit = _parse_optional_decimal_scalar(
-                debt_data, "ltv_limit"
+                debt_data,
+                "ltv_limit",
+                field="debt.ltv_limit",
             )
             debt_ltv_enforcement = debt_data.get("ltv_enforcement", True)
             if not isinstance(debt_ltv_enforcement, bool):
                 raise ValueError("debt.ltv_enforcement must be a boolean")
             debt_loan_draw_rate = _parse_optional_decimal_scalar(
-                debt_data, "loan_draw_rate"
+                debt_data,
+                "loan_draw_rate",
+                field="debt.loan_draw_rate",
             )
             debt_interest_rate_is_real = debt_data.get("interest_rate_is_real", False)
             if not isinstance(debt_interest_rate_is_real, bool):
                 raise ValueError("debt.interest_rate_is_real must be a boolean")
-            # Validate coherence: loan_draw_rate requires interest_rate
-            has_interest = (
-                debt_interest_rate is not None
-                or debt_interest_rate_values is not None
-            )
-            if debt_loan_draw_rate is not None and not has_interest:
-                raise ValueError(
-                    "debt.interest_rate is required when debt.loan_draw_rate "
-                    "is set; the loan draw step requires a non-zero interest "
-                    "rate to activate"
-                )
-
             # Parse Part 52 timing-leverage parameters
             raw_borrow_pct = debt_data.get("borrow_pct")
             if isinstance(raw_borrow_pct, list):
@@ -1201,12 +1324,24 @@ class StudyConfiguration:
                 )
             raw_drawdown_threshold = debt_data.get("drawdown_threshold")
             if isinstance(raw_drawdown_threshold, list):
-                debt_drawdown_threshold_values = tuple(
-                    Decimal(str(v)) for v in raw_drawdown_threshold
-                )
+                parsed_thresholds: list[Decimal] = []
+                for index, raw_value in enumerate(raw_drawdown_threshold):
+                    field = f"debt.drawdown_threshold[{index}]"
+                    try:
+                        value = Decimal(str(raw_value))
+                    except (InvalidOperation, ValueError, TypeError):
+                        raise ValueError(
+                            f"{field} must be a valid decimal number"
+                        ) from None
+                    parsed_thresholds.append(
+                        validate_unit_interval_decimal(value, field=field)
+                    )
+                debt_drawdown_threshold_values = tuple(parsed_thresholds)
             elif raw_drawdown_threshold is not None:
                 debt_drawdown_threshold = _parse_optional_decimal_scalar(
-                    debt_data, "drawdown_threshold"
+                    debt_data,
+                    "drawdown_threshold",
+                    field="debt.drawdown_threshold",
                 )
 
             # Parse S6.2 FFR integration parameters
@@ -1214,10 +1349,20 @@ class StudyConfiguration:
             if isinstance(raw_ffr, dict):
                 raw_spread = raw_ffr.get("spread")
                 if raw_spread is not None:
-                    ffr_spread = Decimal(str(raw_spread))
+                    try:
+                        ffr_spread = Decimal(str(raw_spread))
+                    except (InvalidOperation, ValueError, TypeError):
+                        raise ValueError(
+                            "debt.ffr.spread must be a valid decimal number"
+                        ) from None
                 raw_inflation = raw_ffr.get("inflation_adjustment")
                 if raw_inflation is not None:
-                    ffr_inflation_adjustment = Decimal(str(raw_inflation))
+                    try:
+                        ffr_inflation_adjustment = Decimal(str(raw_inflation))
+                    except (InvalidOperation, ValueError, TypeError):
+                        raise ValueError(
+                            "debt.ffr.inflation_adjustment must be a valid decimal number"
+                        ) from None
 
         return cls(
             name=str(metadata.get("name", "Unnamed Study")),
@@ -1885,14 +2030,11 @@ def build_study_plan(
         withdrawal_policies=(representative_withdrawal,),
     )
 
-    portfolio = build_initial_portfolio(initial_wealth, dataset)
-
     plan = materialize_research_plan(
         experiment_def=experiment_def,
         canonical_trajectory=dataset,
         cohorts=cohorts,
         param_configs=param_configs,
-        initial_portfolio=portfolio,
         horizon_resolver=_make_horizon_resolver(config),
         policy_resolver=_make_policy_resolver(
             config, withdrawal_frequency=withdrawal_frequency

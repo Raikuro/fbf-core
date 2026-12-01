@@ -24,7 +24,11 @@ from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.domain.policies import ConstantAllocationPolicy
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.study.builder import StudyConfiguration, build_initial_portfolio
+from fbf.core.study.builder import (
+    StudyConfiguration,
+    StudyExperiment,
+    build_initial_portfolio,
+)
 
 
 def _loader_asset(asset_id: str) -> AssetClass:
@@ -907,6 +911,201 @@ class TestPart52ParameterAxes:
                 withdrawal_policy_values=(Decimal("0.04"),),
                 horizon_years=(10,),
                 debt_borrow_pct_values=(Decimal("0.1"), Decimal("1.5")),
+            )
+
+
+class TestLeverageParameterValidation:
+    """Validate approved leverage, withdrawal, and expense bounds."""
+
+    BASE_YAML = TestPart52ParameterAxes.BASE_YAML
+
+    def _yaml(self, **overrides: Any) -> dict[str, Any]:
+        data = dict(self.BASE_YAML)
+        if "debt" in overrides:
+            debt = dict(self.BASE_YAML["debt"])
+            debt.update(overrides.pop("debt"))
+            overrides["debt"] = debt
+        data.update(overrides)
+        return data
+
+    def test_yaml_rejects_negative_withdrawal_rate_with_index(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=(
+                r"withdrawal_policy\.withdrawal_rate\[1\] must be "
+                "non-negative and finite"
+            ),
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(
+                    withdrawal_policy={
+                        "type": "Part52WithdrawalPolicy",
+                        "withdrawal_rate": [0.04, -0.01],
+                    }
+                )
+            )
+
+    def test_yaml_rejects_malformed_withdrawal_rate_with_index(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=(
+                r"withdrawal_policy\.withdrawal_rate\[1\] must be a "
+                "decimal number"
+            ),
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(
+                    withdrawal_policy={
+                        "type": "Part52WithdrawalPolicy",
+                        "withdrawal_rate": [0.04, "bad"],
+                    }
+                )
+            )
+
+    def test_yaml_accepts_withdrawal_rate_above_one(self) -> None:
+        config = StudyConfiguration.from_yaml(
+            self._yaml(
+                withdrawal_policy={
+                    "type": "Part52WithdrawalPolicy",
+                    "withdrawal_rate": [6.0],
+                }
+            )
+        )
+        assert config.withdrawal_policy_values == (Decimal("6.0"),)
+
+    def test_yaml_rejects_negative_interest_rate_scalar(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"debt\.interest_rate must be non-negative and finite",
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(debt={"interest_rate": -0.01})
+            )
+
+    def test_yaml_rejects_negative_interest_rate_array_index(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"debt\.interest_rate\[1\] must be non-negative and finite",
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(debt={"interest_rate": [0.015, -0.01]})
+            )
+
+    def test_yaml_rejects_negative_loan_draw_rate(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"debt\.loan_draw_rate must be non-negative and finite",
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(debt={"loan_draw_rate": -0.01})
+            )
+
+    @pytest.mark.parametrize(
+        "field",
+        ["interest_rate", "ltv_limit", "loan_draw_rate", "drawdown_threshold"],
+    )
+    def test_yaml_rejects_malformed_debt_scalar(self, field: str) -> None:
+        with pytest.raises(
+            ValueError,
+            match=rf"debt\.{field} must be a valid decimal number",
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(debt={field: "not-a-decimal"})
+            )
+
+    def test_yaml_rejects_malformed_debt_array_with_index(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"debt\.interest_rate\[1\] must be a valid decimal number",
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(debt={"interest_rate": [0.015, "bad"]})
+            )
+
+    @pytest.mark.parametrize("value", [-0.01, 1.0])
+    def test_yaml_rejects_invalid_ltv_limit(self, value: float) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"debt\.ltv_limit must be a finite decimal within \[0, 1\)",
+        ):
+            StudyConfiguration.from_yaml(self._yaml(debt={"ltv_limit": value}))
+
+    @pytest.mark.parametrize("value", [-0.01, 1.01])
+    def test_yaml_rejects_invalid_drawdown_threshold_scalar(
+        self, value: float
+    ) -> None:
+        with pytest.raises(
+            ValueError,
+            match=(
+                r"debt\.drawdown_threshold must be a finite decimal within "
+                r"\[0, 1\]"
+            ),
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(debt={"drawdown_threshold": value})
+            )
+
+    def test_yaml_rejects_invalid_drawdown_threshold_array_index(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=(
+                r"debt\.drawdown_threshold\[1\] must be a finite decimal "
+                r"within \[0, 1\]"
+            ),
+        ):
+            StudyConfiguration.from_yaml(
+                self._yaml(debt={"drawdown_threshold": [0.20, 1.01]})
+            )
+
+    def test_yaml_rejects_negative_expense_ratio(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"expense_ratio must be non-negative and finite",
+        ):
+            StudyConfiguration.from_yaml(self._yaml(expense_ratio=-0.01))
+
+    def test_direct_configuration_rejects_negative_interest_rate(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"debt\.interest_rate must be non-negative and finite",
+        ):
+            StudyConfiguration(
+                name="invalid-interest",
+                description="",
+                version="1.0",
+                allocation_policy_type="ConstantAllocationPolicy",
+                allocation_policy_values=(Decimal("0.75"),),
+                withdrawal_policy_type="FixedRealWithdrawalPolicy",
+                withdrawal_policy_values=(Decimal("0.04"),),
+                horizon_years=(10,),
+                debt_interest_rate=Decimal("-0.01"),
+            )
+
+    def test_direct_configuration_requires_interest_rate_with_loan_draw(
+        self,
+    ) -> None:
+        with pytest.raises(ValueError, match="debt.interest_rate is required"):
+            StudyConfiguration(
+                name="invalid-loan-draw",
+                description="",
+                version="1.0",
+                allocation_policy_type="ConstantAllocationPolicy",
+                allocation_policy_values=(Decimal("0.75"),),
+                withdrawal_policy_type="FixedRealWithdrawalPolicy",
+                withdrawal_policy_values=(Decimal("0.04"),),
+                horizon_years=(10,),
+                debt_loan_draw_rate=Decimal("0.01"),
+            )
+
+    def test_study_experiment_rejects_negative_withdrawal_rate(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match="experiment withdrawal_rate must be non-negative and finite",
+        ):
+            StudyExperiment(
+                id="invalid",
+                withdrawal_rate=Decimal("-0.01"),
+                final_value_target=Decimal("0"),
             )
 
 
