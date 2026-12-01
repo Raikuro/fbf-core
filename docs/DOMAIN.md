@@ -92,9 +92,9 @@ is rejected at construction. Monthly is a semantic frequency contract, not a
 guarantee that consecutive snapshot dates are exactly one calendar month apart.
 
 A **MarketSnapshot** is an immutable point-in-time market state for a single
-month: date, per-AssetClass index levels used to value holdings, monthly and
-cumulative inflation, running all-time-high, underwater status, and optional
-CAPE. Never contains portfolio information.
+month: date, per-AssetClass index levels used to value holdings, inflation
+rate/assumption, cumulative CPI level, running all-time-high, underwater
+status, and optional CAPE. Never contains portfolio information.
 
 ---
 
@@ -144,6 +144,25 @@ Current implementations are `FixedRealWithdrawalPolicy`,
 `Part52WithdrawalPolicy`, and `EscalatingWithdrawalPolicy`. The YAML-visible
 `WithdrawalPolicyType` enum exposes `FIXED_REAL`, `CONSTANT`, `PART49`,
 `PART52`, and `ESCALATING`.
+
+### Leverage and Withdrawal Parameter Validation
+
+Financial parameters are validated as finite `Decimal` values at the earliest
+public boundary, including YAML normalization, policy construction, study
+configuration, planning, execution context, deterministic trajectories, and
+Part 52 evaluation.
+
+* `withdrawal_rate`, `loan_draw_rate`, `interest_rate`, `expense_ratio`, and
+  `debt_interest_rate` are non-negative with no upper bound. Zero is valid, and
+  withdrawal rates above `1` remain valid.
+* `borrow_pct` and `drawdown_threshold` are inclusive `[0, 1]`.
+* `ltv_limit` is `[0, 1)`; `1` is rejected because liquidation divides by
+  `1 - ltv_limit`.
+* `interest_rate_schedule`, `debt_interest_rate_values`, and
+  `drawdown_threshold_values` apply the same bounds to every entry.
+
+Optional parameters remain `None` where the API permits omission. Invalid
+values raise field-scoped errors; array entries include their index.
 
 ---
 
