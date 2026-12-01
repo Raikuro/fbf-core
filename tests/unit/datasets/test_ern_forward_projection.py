@@ -12,6 +12,7 @@ Verifies:
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -24,9 +25,9 @@ from fbf.core.datasets.ern import (
     _EQUITY_FORWARD_ANNUAL,
     _EQUITY_FORWARD_ANNUAL_AFTER,
     _FORWARD_PHASE_MONTHS,
-    _HISTORICAL_END,
     _PROJECTION_END,
     load_ern_dataset,
+    prepare_ern_dataset,
 )
 
 if TYPE_CHECKING:
@@ -88,10 +89,12 @@ class TestForwardConstants:
 
         The workbook's Asset Returns sheet contains actual historical observations
         through June 2026. Projection begins at the first month after historical
-        data ends. _HISTORICAL_END is the first forward month = July 2026.
+        data ends.
         """
-        assert _HISTORICAL_END.year == 2026
-        assert _HISTORICAL_END.month == 7
+        prepared = prepare_ern_dataset(_DATA_DIR)
+
+        assert prepared.metadata.historical_data_cutoff == date(2026, 6, 1)
+        assert prepared.metadata.projection_start == date(2026, 7, 1)
 
     def test_projection_end_is_december_2075(self) -> None:
         """Canonical full coverage extends through December 2075."""

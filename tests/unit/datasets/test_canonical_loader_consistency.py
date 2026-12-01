@@ -7,10 +7,13 @@ verify that prescribed/custom datasets remain unaffected.
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +21,7 @@ import pytest
 
 from fbf.core.datasets import ern
 from fbf.core.datasets.ern import (
+    InflationProjectionPolicy,
     PreparedErnDataset,
     ProjectionConfig,
     prepare_ern_dataset,
@@ -365,3 +369,149 @@ def test_canonical_checks_do_not_apply_to_prescribed_or_custom_datasets() -> Non
     custom = Dataset(snapshots=(custom_snapshot,), frequency="monthly")
     assert custom[0].is_ath is True
     assert custom[0].is_underwater is True
+
+
+def test_malformed_csv_header_is_rejected(tmp_path: Path) -> None:
+    csv_path = tmp_path / "malformed.csv"
+    csv_path.write_text("unexpected,header\n1871-02-01,0.01\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Unexpected header"):
+        ern._load_csv(csv_path)
+
+
+def test_empty_csv_is_rejected(tmp_path: Path) -> None:
+    csv_path = tmp_path / "empty.csv"
+    csv_path.write_text("", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="is empty"):
+        ern._load_csv(csv_path)
+
+
+def test_malformed_header_is_rejected_under_optimized_python(tmp_path: Path) -> None:
+    csv_path = tmp_path / "malformed.csv"
+    csv_path.write_text("unexpected,header\n1871-02-01,0.01\n", encoding="utf-8")
+    script = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "from fbf.core.datasets.ern import _load_csv\n"
+        "try:\n"
+        "    _load_csv(Path(sys.argv[1]))\n"
+        "except ValueError as exc:\n"
+        "    print(str(exc))\n"
+        "else:\n"
+        "    raise SystemExit('header validation did not raise')\n"
+    )
+    repo_root = Path(__file__).resolve().parents[3]
+    env = os.environ.copy()
+    python_path = os.pathsep.join(
+        (str(repo_root / "src"), env.get("PYTHONPATH", ""))
+    )
+    env["PYTHONPATH"] = python_path.rstrip(os.pathsep)
+
+    result = subprocess.run(
+        [sys.executable, "-O", "-c", script, str(csv_path)],
+        capture_output=True,
+        text=True,
+        cwd=repo_root,
+        env=env,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "Unexpected header" in result.stdout
+
+
+def test_duplicate_cpi_dates_are_rejected(tmp_path: Path) -> None:
+    cpi = (
+        _DEFAULT_CPI[0],
+        _DEFAULT_CPI[1],
+        _DEFAULT_CPI[1],
+    )
+    data_dir = _make_data_dir(tmp_path, cpi=cpi)
+
+    with pytest.raises(
+        ValueError, match="Canonical CPI level dates must be strictly increasing"
+    ):
+        _prepare(data_dir)
+
+
+def test_unsorted_cpi_dates_are_rejected(tmp_path: Path) -> None:
+    cpi = (
+        _DEFAULT_CPI[1],
+        _DEFAULT_CPI[0],
+        _DEFAULT_CPI[2],
+    )
+    data_dir = _make_data_dir(tmp_path, cpi=cpi)
+
+    with pytest.raises(
+        ValueError, match="Canonical CPI level dates must be strictly increasing"
+    ):
+        _prepare(data_dir)
+
+
+def test_default_cutoff_uses_earliest_validated_series_maximum(tmp_path: Path) -> None:
+    data_dir = _make_data_dir(tmp_path, cpi=_DEFAULT_CPI[:2])
+
+    prepared = _prepare(data_dir)
+
+    assert prepared.metadata.historical_data_cutoff == date(1871, 3, 1)
+    assert prepared.metadata.projection_start == date(1871, 4, 1)
+
+
+def test_historical_inflation_is_zero_and_cumulative_is_cpi_level(
+    tmp_path: Path,
+) -> None:
+    prepared = _prepare(_make_data_dir(tmp_path))
+    snapshots = {snapshot.date: snapshot for snapshot in prepared.dataset}
+    cpi_by_date = {
+        date.fromisoformat(raw_date): value for raw_date, value in _DEFAULT_CPI
+    }
+
+    for snapshot_date, cpi_value in cpi_by_date.items():
+        snapshot = snapshots[snapshot_date]
+        assert snapshot.inflation == Decimal("0")
+        assert snapshot.inflation_cumulative == cpi_value
+
+
+def test_zero_inflation_projection_keeps_cumulative_cpi_flat(tmp_path: Path) -> None:
+    prepared = _prepare(_make_data_dir(tmp_path))
+    snapshots = {snapshot.date: snapshot for snapshot in prepared.dataset}
+
+    may = snapshots[date(1871, 5, 1)]
+    june = snapshots[date(1871, 6, 1)]
+
+    assert may.inflation == Decimal("0")
+    assert june.inflation == Decimal("0")
+    assert may.inflation_cumulative == Decimal("100.3")
+    assert june.inflation_cumulative == Decimal("100.3")
+
+
+def test_constant_inflation_projection_compounds_from_last_historical_cpi(
+    tmp_path: Path,
+) -> None:
+    data_dir = _make_data_dir(tmp_path)
+    prepared = prepare_ern_dataset(
+        data_dir,
+        config=ProjectionConfig(
+            end_date=_END_DATE,
+            inflation=InflationProjectionPolicy(
+                mode="constant", annual_rate=Decimal("0.06")
+            ),
+        ),
+    )
+    with localcontext() as ctx:
+        ctx.prec = 50
+        monthly = (
+            Decimal("1.06") ** (Decimal("1") / Decimal("12")) - Decimal("1")
+        )
+    first_cumulative = Decimal("100.3") * (Decimal("1") + monthly)
+    second_cumulative = first_cumulative * (Decimal("1") + monthly)
+
+    snapshots = {snapshot.date: snapshot for snapshot in prepared.dataset}
+    may = snapshots[date(1871, 5, 1)]
+    june = snapshots[date(1871, 6, 1)]
+
+    assert may.inflation == monthly
+    assert may.inflation_cumulative == first_cumulative
+    assert june.inflation == monthly
+    assert june.inflation_cumulative == second_cumulative

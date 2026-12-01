@@ -39,6 +39,12 @@ sets are structurally valid. The loaded dataset is immutable and shared across
 simulations. `Dataset` supports monthly frequency only; construction rejects any
 `frequency` value other than `"monthly"`. Calendar spacing is not validated.
 
+Canonical CSV headers are validated explicitly rather than with `assert`, so
+malformed headers are rejected under optimized Python as well. Equity, bond, and
+CPI source dates must be strictly increasing; duplicate or out-of-order rows are
+rejected. The default historical cutoff is the earliest latest observation
+across the validated source series, not the final physical row of any file.
+
 The canonical loader validates its own invariants after construction:
 historical return dates are strictly increasing and monthly-contiguous through
 the cutoff; projected dates are monthly-contiguous through the effective end;
@@ -50,6 +56,12 @@ canonical-loader-specific and are not applied by `Dataset`, `MarketSnapshot`, or
 prescribed/custom dataset builders. Explicit projection `end_date` and
 `required_through` values must be first-of-month dates; non-month-start values
 are rejected rather than silently normalized.
+
+Historical snapshots store `inflation = 0` because the canonical equity and bond
+series are real returns; `inflation_cumulative` carries the observed CPI level
+used for nominal-rate deflation. Projected snapshots store the configured
+forward inflation assumption in `inflation` and compound
+`inflation_cumulative` from the last historical CPI observation.
 
 ### Repository data layout
 

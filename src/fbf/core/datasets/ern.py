@@ -236,7 +236,7 @@ def _require_month_start(value: date, *, field: str) -> None:
 
 
 def _validate_source_dates(
-    rows: Sequence[tuple[str, Decimal]], *, label: str
+    rows: Sequence[tuple[str, Decimal]], *, label: str, date_label: str = "return"
 ) -> list[date]:
     parsed: list[date] = []
     for raw_date, _ in rows:
@@ -244,12 +244,12 @@ def _validate_source_dates(
             parsed.append(date.fromisoformat(raw_date))
         except ValueError as exc:
             raise ValueError(
-                f"Canonical {label} return date {raw_date!r} is not an ISO date"
+                f"Canonical {label} {date_label} date {raw_date!r} is not an ISO date"
             ) from exc
     for previous, current in pairwise(parsed):
         if current <= previous:
             raise ValueError(
-                f"Canonical {label} return dates must be strictly increasing: "
+                f"Canonical {label} {date_label} dates must be strictly increasing: "
                 f"{previous.isoformat()} -> {current.isoformat()}"
             )
     return parsed
@@ -478,17 +478,25 @@ def _load_csv(path: Path) -> list[tuple[str, Decimal]]:
     """Load a canonical date,value CSV.
 
     Accepts both YYYY-MM-DD and DD-MM-YYYY formats for backward
-    compatibility.  Dates are normalised to ``YYYY-MM-DD`` on load.
+    compatibility.  Dates are normalised to ``YYYY-MM-DD`` on load.  The
+    header is validated explicitly so malformed files are rejected under
+    ``python -O`` as well.
     """
     rows: list[tuple[str, Decimal]] = []
     with open(path, newline="", encoding="utf-8") as f:
         reader = csv.reader(f)
-        header = next(reader)
+        try:
+            header = next(reader)
+        except StopIteration as exc:
+            raise ValueError(f"Canonical CSV {path} is empty") from exc
         # Accept either header format
-        assert header in (
+        if header not in (
             ["date", "value"],
             ["DD-MM-YYYY", "value"],
-        ), f"Unexpected header: {header}"
+        ):
+            raise ValueError(
+                f"Unexpected header in canonical CSV {path}: {header}"
+            )
         for row in reader:
             if len(row) >= 2 and row[1].strip():
                 raw_date = row[0].strip()
@@ -526,6 +534,12 @@ def _build_ern_dataset(
     (1871-01-31) is derived from that return, so the first interval reproduces
     the workbook value exactly.  Historical returns are consumed through the
     month before ``historical_end``; projection begins at ``historical_end``.
+
+    Historical snapshots store ``inflation=0`` because the canonical equity and
+    bond inputs are real returns; ``inflation_cumulative`` carries the observed
+    CPI level used for nominal-rate deflation.  Projected snapshots store the
+    configured forward inflation assumption in ``inflation`` and compound
+    ``inflation_cumulative`` from the last historical CPI observation.
     """
     from fbf.core.domain.model.asset import AssetClass
     from fbf.core.domain.model.market_snapshot import MarketSnapshot
@@ -728,16 +742,17 @@ def _load_historical_series(data_dir: Path) -> tuple[
 
 
 def _default_historical_cutoff(
-    equity_returns: Sequence[tuple[str, Decimal]],
-    bond_returns: Sequence[tuple[str, Decimal]],
-    cpi_levels: Sequence[tuple[str, Decimal]],
+    equity_dates: Sequence[date],
+    bond_dates: Sequence[date],
+    cpi_dates: Sequence[date],
 ) -> date:
-    last_dates = [
-        date.fromisoformat(equity_returns[-1][0]),
-        date.fromisoformat(bond_returns[-1][0]),
-        date.fromisoformat(cpi_levels[-1][0]),
-    ]
-    return min(last_dates)
+    """Return the earliest latest observation across validated source series.
+
+    The input dates have already passed strict ordering validation.  Taking the
+    maximum of each series rather than trusting its final physical row keeps the
+    cutoff correct even if a source file is reordered in the future.
+    """
+    return min(max(equity_dates), max(bond_dates), max(cpi_dates))
 
 
 def prepare_ern_dataset(
@@ -765,9 +780,10 @@ def prepare_ern_dataset(
 
     equity_dates = _validate_source_dates(equity_returns, label="equity")
     bond_dates = _validate_source_dates(bond_returns, label="bond")
+    cpi_dates = _validate_source_dates(cpi_levels, label="CPI", date_label="level")
 
     default_cutoff = _default_historical_cutoff(
-        equity_returns, bond_returns, cpi_levels
+        equity_dates, bond_dates, cpi_dates
     )
     cutoff = effective_config.historical_data_cutoff or default_cutoff
     if cutoff > default_cutoff:
