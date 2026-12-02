@@ -45,24 +45,6 @@ behaviour, and the evidence needed to close it. Completed work is removed.
   the effect on the eight `CAPABILITY GAP` rows. Do not integrate without that
   approval.
 
-## Part 20 methodology
-
-### ATH evidence may contradict current methodology
-
-- Source: `src/fbf/core/research/part20_aggregation.py` (`_ath_evidence`)
-  states that ERNet uses a nominal S&P 500 total-return ATH while FBF uses a real
-  total-return ATH. `docs/DECISIONS.md:415-418` states that both triggers use
-  the real S&P 500 total-return ATH. A historical Part 20 replication
-  correction note, removed with the research documents in 6c50f39, reportedly
-  said the ATH is CPI-adjusted real, not nominal.
-- Expected: verify the historical correction and current implementation;
-  establish whether the aggregation evidence is stale or intentionally
-  historical; determine whether a correction would alter methodology
-  interpretation or observed classifications.
-- Close when: the evidence is verified against the current implementation and
-  decisions, then either corrected (updating affected test assertions in the
-  same batch) or documented as intentional historical context.
-
 ## Part 20 test hardening
 
 ### Experiment E annual rebalance boundary coverage is indirect

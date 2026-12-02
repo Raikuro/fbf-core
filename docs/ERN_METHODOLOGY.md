@@ -58,6 +58,43 @@ explicitly by `dataset.projection.ffr.policy` in study YAML (or
 policy is authoritative; there is no global compatibility or legacy switch that
 overrides it.
 
+### Active-glidepath ATH
+
+ERN's active glidepath increases equity only when the S&P 500 is below its
+all-time high. The ATH basis is the CPI-adjusted real S&P 500 total-return
+index; ATH observations use month-end values, and the nominal index is not the
+ATH basis. The underwater condition compares the current real index level with
+its running real ATH. Canonical historical data use `spx_tr_real.csv`, and the
+running ATH is computed from the real equity level.
+
+The published evidence is:
+
+- [Part 19, "Equity Glidepaths in Retirement"](https://earlyretirementnow.com/2017/09/13/the-ultimate-guide-to-safe-withdrawal-rates-part-19-equity-glidepaths/)
+  (2017-09-13), section "Simulation assumptions" → "Two different assumptions
+  for the glidepaths: Passive vs. Active" → "Active", defines the rule:
+  "increase the equity share only when equities are 'underwater,' i.e. when the
+  S&P500 index is below its all-time high." The article body does not state the
+  price/inflation basis. The author clarifies in [comment #35147](https://earlyretirementnow.com/2017/09/13/the-ultimate-guide-to-safe-withdrawal-rates-part-19-equity-glidepaths/comment-page-4/#comment-35147)
+  (2025-01-10): "Yes, the all-time high is the total return, adjusted for CPI
+  inflation. Last closing date of the month."
+- [Part 52, "Timing Leverage in Retirement"](https://earlyretirementnow.com/2022/03/21/timing-leverage-in-retirement-swr-series-part-52/)
+  (2022-03-21), section "Pay back the loan when we're back at a fresh all-time
+  high!", uses "a fresh all-time high in the S&P 500 Total Return Index"; the
+  chart caption says "new (real) all-time-high." The [author comment #34632](https://earlyretirementnow.com/2022/03/21/timing-leverage-in-retirement-swr-series-part-52/#comment-34632)
+  (2024-11-04) states: "I did use the CPI-adjusted (real) S&P 500 TR returns
+  for the replenish timing."
+- [Part 58, "Flexibility is Overrated"](https://earlyretirementnow.com/2023/06/16/flexibility-swr-series-part-58/)
+  (2023-06-16), section "Why 5.5% isn't the new 4%…", third methodology bullet,
+  states: "I use the S&P500 (and predecessors) total return index… I adjust the
+  equity index with CPI inflation to determine the real drawdowns… I base the
+  all-time high on the month-end values only."
+
+These sources explicitly establish the historical ATH basis. They do not
+explicitly specify projected-period ATH handling. FBF continues the same real
+ATH convention through projected periods, using projected real returns, as an
+implementation choice for consistency. The nominal `spx_tr.csv` series is
+auxiliary and is not used for ATH.
+
 ### CAPE conditioning
 
 Four-level regimes: `BELOW_15` (<15), `MODERATE` (15-<20), `HIGH` (20-<30), and
