@@ -65,7 +65,7 @@ def load_yaml(path: Path) -> dict[str, Any]:
         raise RuntimeError(
             "PyYAML is not installed. YAML loading is an optional capability "
             "that requires PyYAML. Install it with: pip install fbf-core[dev]. "
-            "Alternatively, pass a dict directly to StudyConfiguration.from_dict()."
+            "Alternatively, pass a dict directly to StudyConfiguration.from_yaml()."
         ) from err
     raw = path.read_text(encoding="utf-8")
     data = yaml.safe_load(raw)

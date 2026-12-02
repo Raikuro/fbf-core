@@ -13,8 +13,13 @@ IMPORTANT: Each 12-month block must compound exactly to its source
 annual return. This monthly series is an implementation adapter — it
 is NOT claimed to be an article-published monthly sequence.
 
-Bull→Bear reversal occurs at the ANNUAL sequence level BEFORE monthly
-expansion. Do not rely on reversing an already-expanded sequence.
+`ReturnSequence.reverse()` reverses the stored 120 monthly equity and bond
+return values. For sequences produced by `expand_annual_to_monthly()`, each
+annual return becomes twelve identical consecutive monthly returns, so
+reversing the expanded monthly sequence is exactly equivalent to reversing
+the ten annual returns before expansion. Arbitrary non-uniform monthly
+sequences constructed directly have no stored annual source; reversing them
+simply reverses monthly observations, including within-year ordering.
 """
 
 from __future__ import annotations
@@ -105,12 +110,17 @@ class ReturnSequence:
             )
 
     def reverse(self) -> ReturnSequence:
-        """Return a new sequence with annual source reversed before monthly expansion.
+        """Return a new sequence with the stored monthly returns reversed.
 
-        The Bear→Bull and Bull→Bear sequences must be conceptually different
-        annual sequences. This method reverses the annual source sequence
-        before monthly expansion (conceptually), not the already-expanded
-        monthly sequence.
+        This method physically reverses the 120 monthly equity and bond return
+        values. For sequences produced by `expand_annual_to_monthly()`, each
+        annual return becomes twelve identical consecutive monthly returns, so
+        reversing the expanded monthly sequence is exactly equivalent to
+        reversing the ten annual returns before expansion.
+
+        Arbitrary non-uniform monthly sequences constructed directly have no
+        stored annual source. For those sequences, this is simply a reversal of
+        monthly observations, including within-year ordering.
 
         Returns
         -------

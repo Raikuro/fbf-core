@@ -223,12 +223,16 @@ class TestLoadYamlError:
         try:
             with (
                 unittest.mock.patch.dict(sys.modules, {"yaml": None}),
-                pytest.raises(RuntimeError, match="PyYAML is not installed"),
+                pytest.raises(RuntimeError) as exc_info,
             ):
                 load_yaml(Path("/nonexistent.yaml"))
         finally:
             if yaml_module is not None:
                 sys.modules["yaml"] = yaml_module
+
+        message = str(exc_info.value)
+        assert "PyYAML is not installed" in message
+        assert "StudyConfiguration.from_yaml()" in message
 
 
 class TestExplicitConfigurations:

@@ -28,13 +28,33 @@ from decimal import Decimal
 import fbf.core
 from fbf.core.domain import Currency, Money
 
-config = fbf.core.StudyConfiguration.from_yaml({...})
+# `study_data` is an already-parsed Python mapping, not YAML text.
+study_data = {
+    "metadata": {"name": "Example"},
+    "cohorts": {"horizon_years": [30]},
+    "allocation_policy": {
+        "type": "ConstantAllocationPolicy",
+        "equity_allocation": [0.8],
+    },
+    "withdrawal_policy": {
+        "type": "FixedRealWithdrawalPolicy",
+        "withdrawal_rate": [0.04],
+    },
+}
+config = fbf.core.StudyConfiguration.from_yaml(study_data)
 result = fbf.core.run_study(
     config,
     data_dir="/path/to/datasets",
     initial_wealth=Money(Decimal("1000000"), Currency.EUR),
 )
 ```
+
+`StudyConfiguration.from_yaml()` accepts an already-parsed mapping; it does not
+parse YAML itself. Complete study configuration files are available in
+[`examples/studies/`](./examples/studies/), such as
+[`ern_part2.yaml`](./examples/studies/ern_part2.yaml). Replace `data_dir` with a
+directory containing the canonical CSV sources documented in
+[`DATASETS.md`](./DATASETS.md); the snippet is then executable.
 
 Monetary domain values use `decimal.Decimal`. The Numba kernel converts inputs
 to `float64` for execution and reconstructs reported monetary values as

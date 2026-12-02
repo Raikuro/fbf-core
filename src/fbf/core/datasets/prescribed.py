@@ -18,8 +18,13 @@ IMPORTANT: This monthly series is an implementation adapter — it is NOT
 claimed to be an article-published monthly series. Each 12-month block
 compounds exactly to its source annual return.
 
-Bull→Bear reversal occurs at the ANNUAL sequence level BEFORE monthly
-expansion (handled by `ReturnSequence.reverse()`).
+`ReturnSequence.reverse()` reverses the stored 120 monthly values. For
+sequences produced by `expand_annual_to_monthly()`, each annual return
+becomes twelve identical consecutive monthly returns, so reversing the
+expanded monthly sequence is exactly equivalent to reversing the ten annual
+returns before expansion. Arbitrary non-uniform monthly sequences have no
+stored annual source; their reversal simply reverses monthly observations,
+including within-year ordering.
 """
 
 from __future__ import annotations

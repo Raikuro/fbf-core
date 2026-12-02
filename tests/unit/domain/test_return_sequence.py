@@ -465,6 +465,28 @@ class TestExpandAnnualToMonthly:
         with pytest.raises(ValueError, match="Expected 10 annual returns"):
             expand_annual_to_monthly(annual_returns)
 
+    def test_reversing_annual_before_expansion_equals_reversing_expanded(self) -> None:
+        """Annual-first reversal equals reversing the expanded monthly sequence."""
+        annual_returns = (
+            Decimal("0.10"),
+            Decimal("-0.20"),
+            Decimal("0.00"),
+            Decimal("0.05"),
+            Decimal("-0.07"),
+            Decimal("0.15"),
+            Decimal("0.03"),
+            Decimal("-0.01"),
+            Decimal("0.08"),
+            Decimal("0.12"),
+        )
+
+        expanded = expand_annual_to_monthly(annual_returns)
+        annual_reversed_then_expanded = expand_annual_to_monthly(
+            tuple(reversed(annual_returns))
+        )
+
+        assert annual_reversed_then_expanded == tuple(reversed(expanded))
+
     def test_compounding_preserved_per_block(self) -> None:
         """Each 12-month block compounds exactly to its source annual return."""
         annual_returns = (

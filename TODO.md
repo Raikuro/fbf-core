@@ -3,30 +3,6 @@
 Unresolved technical work. Each item records its source, the expected
 behaviour, and the evidence needed to close it. Completed work is removed.
 
-## Datasets and documentation
-
-### README Quick Start imports a non-exported `Currency` symbol
-
-- Source: `README.md` line 29 imports `Currency` from
-  `fbf.core.domain.model`; `src/fbf/core/domain/model/__init__.py` does not
-  export or import `Currency`.
-- Expected: the Quick Start import succeeds. `Currency` is currently exported
-  from `fbf.core.domain`, and is defined in
-  `src/fbf/core/domain/model/money.py`.
-- Close when: the README import is corrected or `Currency` is deliberately
-  re-exported from `fbf.core.domain.model`, and the documented snippet is
-  executable.
-
-### Documentation drift in dataset and return-conversion APIs
-
-- Source: `src/fbf/core/domain/model/return_sequence.py`
-  (`expand_annual_to_monthly` docstring) and remaining dataset/return
-  documentation examples.
-- Expected: documentation matches actual snapshot counts, input lengths,
-  module paths, and executable examples.
-- Close when: doc examples or doctests pass and the remaining dataset/return
-  documentation is reconciled.
-
 ## Part 20 acceptance
 
 ### Experiment E is not an executed acceptance target
@@ -60,13 +36,22 @@ behaviour, and the evidence needed to close it. Completed work is removed.
 
 ## Part 20 dataset scope
 
-### Synthetic sequence support is research-adapter only
+### Experiment E presets are research-internal; generic prescribed sequences are public
 
-- Source: `src/fbf/core/research/part20_experiment_e.py` builds prescribed
-  synthetic Bear→Bull and Bull→Bear sequences via `build_prescribed_dataset`;
-  no general canonical dataset or CLI configuration exposes them.
-- Expected: keep the distinction between research-adapter support and general
-  canonical dataset/CLI support explicit. Do not broaden the API or modify CLI
-  behavior without a separate approved scope.
-- Close when: general canonical dataset/CLI support is explicitly approved and
-  implemented, or the limitation is accepted and documented.
+- Source: `src/fbf/core/research/part20_experiment_e.py` defines the four
+  Experiment E Bear→Bull/Bull→Bear presets. This module is Tier 3 research
+  functionality; the presets are not exported through the `fbf.core.research`
+  public API.
+- Current capability: `build_prescribed_dataset` is a public Tier 1 API that
+  accepts arbitrary `ReturnSequence` instances. `ReturnSequence`,
+  `annual_to_monthly`, and `expand_annual_to_monthly` are public Tier 2 APIs via
+  `fbf.core.domain.model`. Synthetic sequences can therefore be supplied
+  programmatically through public APIs; the research adapter is not required.
+- Missing workflow: no canonical CSV selector, CLI option, or
+  `StudyConfiguration` mechanism selects the Experiment E presets.
+- Expected: keep the distinction between generic programmatic
+  prescribed-sequence support, research-internal Experiment E presets, and the
+  absent canonical dataset/CLI workflow explicit. Do not broaden the API,
+  exports, or CLI behavior without a separate approved scope.
+- Close when: a canonical dataset/CLI workflow is explicitly approved and
+  implemented, or the limitation is explicitly accepted in a decision record.
