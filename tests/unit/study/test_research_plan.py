@@ -531,6 +531,24 @@ class TestPlannedSimulationUnitParameterValidation:
         ):
             replace(make_unit(), expense_ratio=Decimal("NaN"))
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.01"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_rejects_invalid_final_value_target(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match="final_value_target must be non-negative and finite",
+        ):
+            replace(make_unit(), final_value_target=value)
+
     def test_accepts_zero_boundaries(self) -> None:
         unit = replace(
             make_unit(),

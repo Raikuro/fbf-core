@@ -26,7 +26,7 @@ execute studies.
 from decimal import Decimal
 
 import fbf.core
-from fbf.core.domain.model import Currency, Money
+from fbf.core.domain import Currency, Money
 
 config = fbf.core.StudyConfiguration.from_yaml({...})
 result = fbf.core.run_study(

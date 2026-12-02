@@ -1,16 +1,16 @@
 # ERN Part 20 — T2.1 baseline E2E audit specification.
 #
 # Authoritative machine-readable audit matrix for
-# docs/ERN_METHODOLOGY.md §4 (Part 20 acceptance).
+# docs/ERN_METHODOLOGY.md §2 (Published Acceptance Anchors, Part 20).
 #
 # Distinction (constraint: no matrix duplication):
 # - examples/studies/ern_part20.yaml remains the canonical CLI 320-cell
 #   grid study (32 glidepaths × 5 SWR × 2 horizons). It is intentionally
 #   NOT extended to Experiments A–E; this file is the audit matrix only.
 # - `anchors` below are external reference data transcribed from
-#   docs/ERN_METHODOLOGY.md §4 and §6
-#   (published values at displayed precision). They are validation
-#   anchors, not a second experiment matrix (audit §11).
+#   docs/ERN_METHODOLOGY.md §2 (Part 20) at displayed precision. They are
+#   validation anchors, not a second experiment matrix; see
+#   docs/ERN_METHODOLOGY.md §3 (Acceptance Categories).
 #
 # All monetary and rate values are quoted strings so Decimal parsing is
 # exact. `unit` drives discrepancy classification quantum:
@@ -22,11 +22,17 @@ meta:
   name: "ERN Part 20 T2.1 Baseline E2E Audit"
   spec_version: "1.0"
   notes: >
-    Frozen audit specification (ern_part20_e2e_audit.md §2–§7).
-    Strategy universe lives in fbf.core.research.part20_strategies
-    (production catalog: 21 static + 32 glidepath). Population
-    conditioning is derived from the canonical Part 3 cohort manifest.
-    Experiment E is declarative capability-gap only — never executed.
+    Frozen T2.1 baseline audit specification. Current Part 20 methodology and
+    published acceptance anchors are in docs/ERN_METHODOLOGY.md §2. Strategy
+    universe lives in fbf.core.research.part20_strategies (production catalog:
+    21 static + 32 glidepath). Population conditioning is derived from the
+    canonical Part 3 cohort manifest. Experiment E is implemented in the
+    research adapter (src/fbf/core/research/part20_experiment_e.py) with annual
+    withdrawals, annual rebalancing, the four prescribed Table 01/05 Bear→Bull
+    and Bull→Bear sequences, and intermediate checkpoints; it has unit and
+    behavioral coverage. It is not executed by this canonical audit, is not
+    validated end-to-end against the published anchors, and remains classified
+    as unsupported in this fixture.
 
 structural_counts:
   total_cohorts: 1739
@@ -70,20 +76,30 @@ experiments:
     reuse_from: "A"
     cells: 159
 
+  # `kind: unsupported` marks an experiment that is declared in this audit
+  # matrix but is not executed or accepted by the canonical audit. It does not
+  # mean the capability is unimplemented: Experiment E is implemented and
+  # tested in the research adapter.
   - id: E
     kind: unsupported
     cells: 4
     capability_gaps:
       - >-
-        annual rebalancing frequency not exposed as an execution frequency
-        (monthly portfolio rebalance only; domain has WithdrawalFrequency.ANNUAL
-        but no annual rebalance step schedule)
+        not executed by the canonical Part 20 baseline audit; no Experiment E
+        observation is produced, so its eight published anchors remain
+        capability gaps
       - >-
-        synthetic Bear→Bull / Bull→Bear return sequences are not a supported
-        canonical dataset configuration
+        no end-to-end validation against the published Experiment E anchors has
+        been completed; research-derived checkpoints are not asserted to
+        reproduce the published values
       - >-
-        case-study intermediate allocations/year-2 checkpoints require
-        annual-rebalance mechanics
+        not approved or integrated into the canonical acceptance matrix;
+        comparison semantics for reproduced checkpoints versus published
+        anchors remain undefined
+      - >-
+        research-adapter scope: only the four prescribed Table 01/05 Bear→Bull
+        and Bull→Bear cases are supported; arbitrary synthetic sequences are
+        not exposed through the general canonical dataset or CLI configuration
     cases:
       - id: bear_bull_glidepath
         strategy: "gp_070_090_annual"
@@ -99,11 +115,13 @@ experiments:
         sequence: "bull_bear"
 
 # ---------------------------------------------------------------------------
-# Published anchors — external reference data (replication §11/§15.4)
+# Published anchors — external reference data transcribed from
+# docs/ERN_METHODOLOGY.md §2 (Part 20) at displayed precision. Article table
+# numbers identify the published source tables.
 # ---------------------------------------------------------------------------
 
 anchors:
-  # --- Experiment A: 60Y failsafe/percentile (Table 02, CAPE > 20) — §11.3 ---
+  # --- Experiment A: 60Y failsafe/percentile (Table 02, CAPE > 20) ---
   - { experiment: A, strategy: "static_075", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.25", unit: percent }
   - { experiment: A, strategy: "static_080", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.14", unit: percent }
   - { experiment: A, strategy: "static_080", metric: "p05", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.47", unit: percent }
@@ -115,7 +133,7 @@ anchors:
   - { experiment: A, strategy: "gp_030_070_0.00111_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "2.83", unit: percent }
   - { experiment: A, strategy: "gp_020_060_0.00111_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "2.67", unit: percent }
 
-  # --- Experiment B: 30Y failsafe/percentile (Table 03, CAPE > 20) — §11.4 ---
+  # --- Experiment B: 30Y failsafe/percentile (Table 03, CAPE > 20) ---
   - { experiment: B, strategy: "static_075", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "3.82", unit: percent }
   - { experiment: B, strategy: "static_080", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "3.65", unit: percent }
   - { experiment: B, strategy: "gp_060_100_0.003_passive", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "3.91", unit: percent }
@@ -128,7 +146,7 @@ anchors:
   - { experiment: B, strategy: "static_100", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "2.85", unit: percent }
   - { experiment: B, strategy: "gp_030_070_0.00111_passive", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "3.56", unit: percent }
 
-  # --- Experiment C: fixed-SWR failure rates (Table 04, CAPE > 20) — §11.5 ---
+  # --- Experiment C: fixed-SWR failure rates (Table 04, CAPE > 20) ---
   # 60-year horizon (22 non-dash cells)
   - { experiment: C, strategy: "static_075", metric: "failure_rate", withdrawal_rate: "0.03", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
   - { experiment: C, strategy: "static_075", metric: "failure_rate", withdrawal_rate: "0.0325", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
@@ -174,7 +192,7 @@ anchors:
   - { experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", withdrawal_rate: "0.0375", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "2.7", unit: percent_1dp }
   - { experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", withdrawal_rate: "0.04", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "18.3", unit: percent_1dp }
 
-  # --- Experiment D: failsafe at FV targets (Table 06, CAPE > 20, 60Y) — §11.6/§15.4 ---
+  # --- Experiment D: failsafe at FV targets (Table 06, CAPE > 20, 60Y) ---
   - { experiment: D, strategy: "static_075", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.25", unit: percent }
   - { experiment: D, strategy: "static_075", metric: "failsafe", horizon_years: 60, final_value_target: "0.5", cape_regime: "HIGH", published: "3.15", unit: percent }
   - { experiment: D, strategy: "static_075", metric: "failsafe", horizon_years: 60, final_value_target: "1", cape_regime: "HIGH", published: "3.05", unit: percent }
@@ -182,7 +200,7 @@ anchors:
   - { experiment: D, strategy: "gp_060_100_0.004_active", metric: "failsafe", horizon_years: 60, final_value_target: "0.5", cape_regime: "HIGH", published: "3.42", unit: percent }
   - { experiment: D, strategy: "gp_060_100_0.004_active", metric: "failsafe", horizon_years: 60, final_value_target: "1", cape_regime: "HIGH", published: "3.34", unit: percent }
 
-  # --- Experiment E: deterministic case-study checkpoints (Tables 01/05) — §15.4 ---
+  # --- Experiment E: deterministic case-study checkpoints (Tables 01/05) ---
   - { experiment: E, strategy: "gp_070_090_annual", metric: "portfolio_y2", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "733314", unit: usd }
   - { experiment: E, strategy: "static_080", metric: "portfolio_y2", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "691746", unit: usd }
   - { experiment: E, strategy: "gp_070_090_annual", metric: "portfolio_y10", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "1074558", unit: usd }

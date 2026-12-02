@@ -83,8 +83,8 @@ class Dataset:
         Returns
         -------
         Dataset
-            A new immutable Dataset containing snapshots from start_date up to
-            start_date + horizon_months.
+            A new immutable Dataset containing exactly *horizon_months*
+            consecutive snapshots beginning at *start_date*.
 
         Raises
         ------

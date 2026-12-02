@@ -19,7 +19,10 @@ from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
-from fbf.core.domain.validation import validate_non_negative_decimal
+from fbf.core.domain.validation import (
+    validate_non_negative_decimal,
+    validate_unit_interval_decimal,
+)
 
 _EQUITY_ID = "equity"
 
@@ -60,6 +63,10 @@ class ConstantAllocationPolicy(AllocationPolicy):
             raise ValueError(
                 "ConstantAllocationPolicy accepts equity_allocation or allocations, "
                 "not both"
+            )
+        if equity_allocation is not None:
+            validate_unit_interval_decimal(
+                equity_allocation, field="equity_allocation"
             )
         if allocations is not None:
             self.allocations: tuple[tuple[str, Decimal], ...] | None = (
@@ -122,8 +129,7 @@ def _validate_explicit_allocations(
             raise ValueError("allocations keys must be non-empty asset-class id strings")
         if not isinstance(weight, Decimal):
             raise TypeError(f"allocations[{asset_id!r}] must be a Decimal")
-        if weight < 0 or weight > 1:
-            raise ValueError(f"allocations[{asset_id!r}] must be within [0, 1]")
+        validate_unit_interval_decimal(weight, field=f"allocations[{asset_id!r}]")
         items.append((asset_id, weight))
     total = sum((weight for _, weight in items), Decimal("0"))
     if total != Decimal("1"):
@@ -213,7 +219,9 @@ class BuyAndHoldAllocationPolicy(AllocationPolicy):
     """
 
     def __init__(self, equity_allocation: Decimal) -> None:
-        self.equity_allocation = equity_allocation
+        self.equity_allocation = validate_unit_interval_decimal(
+            equity_allocation, field="equity_allocation"
+        )
         self._initial_target: AllocationTarget | None = None
 
     def decide(self, context: DecisionContext) -> AllocationDecision:

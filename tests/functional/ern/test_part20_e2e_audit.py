@@ -717,11 +717,15 @@ class TestPart20T21BaselineAudit:
     def test_experiment_e_capability_gaps(
         self, exp_e_gaps: list[str], audit_state: T21AuditState
     ) -> None:
-        # E never executes; all unsupported cases → CAPABILITY GAP
+        # E is not executed by this baseline audit; the gap descriptions
+        # distinguish canonical audit acceptance from adapter capability.
         assert exp_e_gaps
         joined = " ".join(exp_e_gaps).lower()
-        assert "annual" in joined
-        assert "synthetic" in joined
+        assert "not executed by the canonical" in joined
+        assert "end-to-end validation" in joined
+        assert "canonical acceptance matrix" in joined
+        assert "arbitrary synthetic sequences" in joined
+        assert "not exposed as an execution frequency" not in joined
         e_rows = _classify_experiment_by_id_from_gaps(exp_e_gaps)
         # All E anchors are CAPABILITY GAP (validated in full matrix test too)
         assert e_rows >= 8
@@ -787,10 +791,12 @@ class TestPart20T21BaselineAudit:
     def test_experiment_e_capability_gap_recorded(
         self, audit_state: T21AuditState
     ) -> None:
-        assert len(audit_state.capability_gaps) >= 3
+        assert len(audit_state.capability_gaps) == 4
         joined = " ".join(audit_state.capability_gaps).lower()
-        assert "annual" in joined
-        assert "synthetic" in joined
+        assert "not executed" in joined
+        assert "end-to-end" in joined
+        assert "acceptance matrix" in joined
+        assert "arbitrary synthetic sequences" in joined
 
     def test_unexplained_recorded_with_context(
         self, audit_state: T21AuditState

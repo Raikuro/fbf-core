@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
+from ..validation import validate_non_negative_decimal
 from .asset import AssetClass
 
 
@@ -18,6 +19,9 @@ class AssetHolding:
 
     asset_class: AssetClass
     units: Decimal
+
+    def __post_init__(self) -> None:
+        validate_non_negative_decimal(self.units, field="AssetHolding.units")
 
 
 @dataclass(frozen=True)

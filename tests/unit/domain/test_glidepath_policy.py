@@ -104,6 +104,77 @@ class TestGlidepathAllocationPolicyInit:
                 mode="passive",
             )
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.01"),
+            Decimal("1.01"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_invalid_start_equity_raises(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"start_equity must be a finite decimal within \[0, 1\]",
+        ):
+            GlidepathAllocationPolicy(
+                start_equity=value,
+                end_equity=Decimal("1.0"),
+                slope=_SLOPE_0_5_PP,
+                mode="passive",
+            )
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.01"),
+            Decimal("1.01"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_invalid_end_equity_raises(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"end_equity must be a finite decimal within \[0, 1\]",
+        ):
+            GlidepathAllocationPolicy(
+                start_equity=Decimal("0.6"),
+                end_equity=value,
+                slope=_SLOPE_0_5_PP,
+                mode="passive",
+            )
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.001"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_invalid_slope_raises(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match="slope must be non-negative and finite",
+        ):
+            GlidepathAllocationPolicy(
+                start_equity=Decimal("0.6"),
+                end_equity=Decimal("1.0"),
+                slope=value,
+                mode="passive",
+            )
+
 
 class TestPassiveGlidepath:
     def test_period_zero_returns_start(self) -> None:

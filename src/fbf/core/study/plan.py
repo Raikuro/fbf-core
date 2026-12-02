@@ -114,6 +114,10 @@ class PlannedSimulationUnit:
             validate_non_negative_decimal(
                 self.interest_rate, field="interest_rate"
             )
+        if self.final_value_target is not None:
+            validate_non_negative_decimal(
+                self.final_value_target, field="final_value_target"
+            )
         if self.interest_rate_schedule is not None:
             validate_non_negative_decimal_sequence(
                 self.interest_rate_schedule, field="interest_rate_schedule"

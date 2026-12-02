@@ -1108,6 +1108,119 @@ class TestLeverageParameterValidation:
                 final_value_target=Decimal("0"),
             )
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.01"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_study_experiment_rejects_invalid_final_value_target(
+        self, value: Decimal
+    ) -> None:
+        with pytest.raises(
+            ValueError,
+            match="experiment final_value_target must be non-negative and finite",
+        ):
+            StudyExperiment(
+                id="invalid",
+                withdrawal_rate=Decimal("0.04"),
+                final_value_target=value,
+            )
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.01"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_direct_configuration_rejects_invalid_final_value_target(
+        self, value: Decimal
+    ) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"final_value_target\[0\] must be non-negative and finite",
+        ):
+            StudyConfiguration(
+                name="invalid-final-target",
+                description="",
+                version="1.0",
+                allocation_policy_type="ConstantAllocationPolicy",
+                allocation_policy_values=(Decimal("0.75"),),
+                withdrawal_policy_type="FixedRealWithdrawalPolicy",
+                withdrawal_policy_values=(Decimal("0.04"),),
+                horizon_years=(10,),
+                final_value_target_values=(value,),
+            )
+
+    @pytest.mark.parametrize(
+        "value",
+        [float("inf"), float("-inf"), float("nan")],
+    )
+    def test_yaml_rejects_non_finite_numeric_final_value_target(
+        self, value: float
+    ) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"final_value_target\[0\] must be non-negative and finite",
+        ):
+            StudyConfiguration.from_yaml(self._yaml(final_value_target=[value]))
+
+    @pytest.mark.parametrize(
+        "value",
+        ["Infinity", "-Infinity", "NaN", "sNaN", "-sNaN", "-0.01"],
+    )
+    def test_yaml_rejects_invalid_string_final_value_target(
+        self, value: str
+    ) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"final_value_target\[0\] must be non-negative and finite",
+        ):
+            StudyConfiguration.from_yaml(self._yaml(final_value_target=[value]))
+
+    def test_yaml_accepts_numeric_and_string_final_value_targets(self) -> None:
+        config = StudyConfiguration.from_yaml(
+            self._yaml(final_value_target=[0.0, "0.5", "10"])
+        )
+        assert config.final_value_target_values == (
+            Decimal("0.0"),
+            Decimal("0.5"),
+            Decimal("10"),
+        )
+
+    @pytest.mark.parametrize(
+        "value",
+        [float("inf"), float("-inf"), float("nan"), "sNaN", "-sNaN"],
+    )
+    def test_yaml_experiments_reject_invalid_final_value_target(
+        self, value: object
+    ) -> None:
+        data = self._yaml(
+            withdrawal_policy={"type": "Part52WithdrawalPolicy"},
+            experiments=[
+                {
+                    "id": "invalid-target",
+                    "withdrawal_rate": 0.04,
+                    "final_value_target": value,
+                }
+            ],
+        )
+        with pytest.raises(
+            ValueError,
+            match="experiment final_value_target must be non-negative and finite",
+        ):
+            StudyConfiguration.from_yaml(data)
+
 
 class TestProductionBuilderHorizon:
     """Regression test for the production builder's horizon calculation.

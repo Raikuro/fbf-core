@@ -65,9 +65,9 @@ class EscalatingWithdrawalPolicy(WithdrawalPolicy):
         self.withdrawal_rate = validate_non_negative_decimal(
             withdrawal_rate, field="withdrawal_rate"
         )
-        if escalation_rate < 0:
-            raise ValueError(f"escalation_rate must be non-negative, got {escalation_rate}")
-        self.escalation_rate = escalation_rate
+        self.escalation_rate = validate_non_negative_decimal(
+            escalation_rate, field="escalation_rate"
+        )
 
     def _decide_active(self, context: DecisionContext) -> WithdrawalDecision:
         sim_context = getattr(context, "simulation_context", None)

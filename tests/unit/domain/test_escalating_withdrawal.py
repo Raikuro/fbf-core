@@ -102,6 +102,26 @@ class TestEscalatingWithdrawalPolicyInit:
                 withdrawal_rate=Decimal("0.035"), escalation_rate=Decimal("-0.01")
             )
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.01"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_invalid_escalation_rate_raises(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match="escalation_rate must be non-negative and finite",
+        ):
+            EscalatingWithdrawalPolicy(
+                withdrawal_rate=Decimal("0.035"), escalation_rate=value
+            )
+
 
 class TestEscalatingWithdrawalPolicyAnnual:
     """Tests for ANNUAL frequency (Experiment E default)."""

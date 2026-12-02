@@ -94,7 +94,7 @@ class FixedSWRSpec:
 
 @dataclass(frozen=True, slots=True)
 class ECase:
-    """One declarative Experiment E case (never executed)."""
+    """One declarative Experiment E case (not executed by the canonical audit)."""
 
     id: str
     strategy: str
@@ -103,7 +103,7 @@ class ECase:
 
 @dataclass(frozen=True, slots=True)
 class UnsupportedSpec:
-    """Experiment E: declarative capability gaps."""
+    """Experiment E: declared cases not accepted or executed by the audit."""
 
     id: str
     capability_gaps: tuple[str, ...]

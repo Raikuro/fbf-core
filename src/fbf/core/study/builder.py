@@ -818,8 +818,9 @@ class StudyExperiment:
         validate_non_negative_decimal(
             self.withdrawal_rate, field="experiment withdrawal_rate"
         )
-        if self.final_value_target < 0:
-            raise ValueError("experiment final_value_target must be non-negative")
+        validate_non_negative_decimal(
+            self.final_value_target, field="experiment final_value_target"
+        )
 
 
 def _add_months(value: date, months: int) -> date:
@@ -933,6 +934,10 @@ class StudyConfiguration:
         for index, value in enumerate(self.withdrawal_policy_values):
             validate_non_negative_decimal(
                 value, field=f"withdrawal_policy_values[{index}]"
+            )
+        if self.final_value_target_values is not None:
+            validate_non_negative_decimal_sequence(
+                self.final_value_target_values, field="final_value_target"
             )
         if self.debt_interest_rate is not None:
             validate_non_negative_decimal(

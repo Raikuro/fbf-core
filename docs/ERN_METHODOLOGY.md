@@ -500,10 +500,17 @@ precision; do not invent a tolerance when the unrounded value is unpublished.
 
 ### Part 20 — More Thoughts on Equity Glidepaths
 
-The deterministic 10-year case study publishes: glidepath year-2 portfolio
-`$733,314` vs static 80% `$691,746`; year-10 `$1,074,558` vs `$995,378`;
-glidepath total withdrawals `$383,240`; bull-then-bear year-10 `$1,089,990`
-vs `$1,162,099`. The annual-frequency case study is not currently automated.
+The deterministic 10-year case study is automated by the Experiment E adapter
+in `src/fbf/core/research/part20_experiment_e.py`, which uses annual withdrawals
+and annual rebalancing. Its tests pin research-derived reproduced year-2 and
+year-10 portfolio values and allocation weights for all four trajectories;
+these reproduced results are distinct from the published article values.
+
+The original article publishes: glidepath year-2 portfolio `$733,314` vs static
+80% `$691,746`; year-10 `$1,074,558` vs `$995,378`; glidepath total withdrawals
+`$383,240`; bull-then-bear year-10 `$1,089,990` vs `$1,162,099`. The reproduced
+results are not asserted to equal the published values, which remain historical
+references.
 
 ### Part 42 — One More Year Syndrome
 

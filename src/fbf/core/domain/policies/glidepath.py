@@ -18,6 +18,10 @@ from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.decision_context import DecisionContext
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.decisions import AllocationDecision
+from fbf.core.domain.validation import (
+    validate_non_negative_decimal,
+    validate_unit_interval_decimal,
+)
 
 
 class GlidepathCadence(Enum):
@@ -81,10 +85,9 @@ class GlidepathAllocationPolicy(AllocationPolicy):
             raise ValueError(
                 f"GlidepathAllocationPolicy mode must be 'passive' or 'active', got {mode!r}"
             )
-        if slope < 0:
-            raise ValueError(
-                f"GlidepathAllocationPolicy slope must be non-negative, got {slope}"
-            )
+        validate_unit_interval_decimal(start_equity, field="start_equity")
+        validate_unit_interval_decimal(end_equity, field="end_equity")
+        validate_non_negative_decimal(slope, field="slope")
         if mode == "active" and cadence is GlidepathCadence.ANNUAL:
             raise ValueError("Active mode is not supported with ANNUAL cadence")
 

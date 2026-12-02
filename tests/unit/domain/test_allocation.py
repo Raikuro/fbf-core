@@ -45,6 +45,44 @@ def test_allocation_rejects_negative_weights(asset_classes: list[AssetClass]) ->
         )
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        Decimal("-0.10"),
+        Decimal("1.10"),
+        Decimal("NaN"),
+        Decimal("sNaN"),
+        Decimal("-sNaN"),
+        Decimal("Infinity"),
+        Decimal("-Infinity"),
+    ],
+)
+def test_allocation_rejects_invalid_individual_weights(
+    asset_classes: list[AssetClass], value: Decimal
+) -> None:
+    with pytest.raises(ValueError, match="Allocation weights"):
+        Allocation(weights={asset_classes[0]: value})
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        Decimal("-0.10"),
+        Decimal("1.10"),
+        Decimal("NaN"),
+        Decimal("sNaN"),
+        Decimal("-sNaN"),
+        Decimal("Infinity"),
+        Decimal("-Infinity"),
+    ],
+)
+def test_allocation_target_rejects_invalid_individual_weights(
+    asset_classes: list[AssetClass], value: Decimal
+) -> None:
+    with pytest.raises(ValueError, match="AllocationTarget weights"):
+        AllocationTarget(weights={asset_classes[0]: value})
+
+
 def test_allocation_rejects_non_unit_total(asset_classes: list[AssetClass]) -> None:
     with pytest.raises(ValueError):
         Allocation(

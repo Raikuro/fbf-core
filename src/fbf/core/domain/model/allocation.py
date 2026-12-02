@@ -11,6 +11,7 @@ from decimal import Decimal
 from types import MappingProxyType
 from typing import Any
 
+from ..validation import validate_unit_interval_decimal
 from .asset import AssetClass
 
 
@@ -28,6 +29,10 @@ class Allocation:
     def __post_init__(self) -> None:
         weights = MappingProxyType(dict(self.weights))
         object.__setattr__(self, "weights", weights)
+        for asset_class, value in weights.items():
+            validate_unit_interval_decimal(
+                value, field=f"Allocation weights[{asset_class.id!r}]"
+            )
         total = sum(weights.values())
         if total != Decimal("1"):
             raise ValueError("Allocation weights must sum to 1.00")
@@ -57,6 +62,10 @@ class AllocationTarget:
     def __post_init__(self) -> None:
         weights = MappingProxyType(dict(self.weights))
         object.__setattr__(self, "weights", weights)
+        for asset_class, value in weights.items():
+            validate_unit_interval_decimal(
+                value, field=f"AllocationTarget weights[{asset_class.id!r}]"
+            )
         total = sum(weights.values())
         if total != Decimal("1"):
             raise ValueError("AllocationTarget weights must sum to 1.00")

@@ -169,9 +169,22 @@ class TestAuditSpec:
         exp_e = spec.experiment("E")
         assert isinstance(exp_e, UnsupportedSpec)
         assert len(exp_e.cases) == 4
-        assert len(exp_e.capability_gaps) >= 3
-        strategies = {case.strategy for case in exp_e.cases}
-        assert strategies == {"gp_070_090_annual", "static_080"}
+        assert {(case.id, case.strategy, case.sequence) for case in exp_e.cases} == {
+            ("bear_bull_glidepath", "gp_070_090_annual", "bear_bull"),
+            ("bear_bull_static_080", "static_080", "bear_bull"),
+            ("bull_bear_glidepath", "gp_070_090_annual", "bull_bear"),
+            ("bull_bear_static_080", "static_080", "bull_bear"),
+        }
+        assert len(exp_e.capability_gaps) == 4
+        joined = " ".join(exp_e.capability_gaps).lower()
+        assert "not executed by the canonical" in joined
+        assert "end-to-end validation" in joined
+        assert "published" in joined
+        assert "canonical acceptance matrix" in joined
+        assert "arbitrary synthetic sequences" in joined
+        assert "not exposed as an execution frequency" not in joined
+        assert "no annual rebalance step schedule" not in joined
+        assert "require annual-rebalance mechanics" not in joined
 
     def test_invalid_unit_rejected(self) -> None:
         with pytest.raises(ValueError, match="invalid unit"):

@@ -144,10 +144,10 @@ class DiscrepancyClassification:
 
 def _ordering_evidence() -> str:
     return (
-        "ERNet: return → withdrawal → rebalance; "
-        "FBF: withdrawal → rebalance → return "
-        "(docs/ERN_METHODOLOGY.md §4 and §6, "
-        "ern_part20_e2e_audit.md §9 known candidates)"
+        "historical ERN comparison ordered market return before withdrawal and "
+        "rebalance; FBF: withdrawal → rebalance → market return "
+        "(docs/DECISIONS.md 'Monthly ordering'; "
+        "docs/ERN_METHODOLOGY.md §1 'Ordering and fees')"
     )
 
 
@@ -155,14 +155,16 @@ def _ath_evidence() -> str:
     return (
         "ERNet: nominal S&P 500 total-return ATH; "
         "FBF: real total-return underwater "
-        "(ern_part20_e2e_audit.md §9; active-glidepath impact only)"
+        "(active-glidepath impact only; ATH-basis difference remains "
+        "unverified and is tracked in TODO.md)"
     )
 
 
 def _cohort_evidence() -> str:
     return (
         "ERN 1,740 vs FBF 1,739 executable cohorts "
-        "(ern_part20_replication.md §7.1; ern_part20_e2e_audit.md §9)"
+        "(article universe vs canonical FBF universe; "
+        "docs/ERN_METHODOLOGY.md §1 'Cohort window')"
     )
 
 
@@ -219,14 +221,15 @@ def classify_displayed_value(
             reasons.append(_ath_evidence())
         reasons.append(
             "search/rounding: article last-digit convention undocumented "
-            "(ern_part20_replication.md §14.1; T2.1 decision)"
+            "(T2.1 decision; compare at displayed precision per "
+            "docs/ERN_METHODOLOGY.md §2)"
         )
         return DiscrepancyClassification(
             "EXPLAINED DIFFERENCE",
             "; ".join(reasons)
             + f"; calculation_path={calculation_path}"
             + "; variant isolation pending Part 19/20 shared work "
-            "(audit §10 variants not executed in T2.1 baseline)",
+            "(variants not executed in T2.1 baseline)",
         )
     ulps = magnitude / quantum
     return DiscrepancyClassification(
@@ -234,8 +237,8 @@ def classify_displayed_value(
         f"delta={delta} spans {ulps} display ULPs (quantum={quantum}, unit={unit}); "
         f"published={published}, observed={observed}; "
         f"calculation_path={calculation_path}; "
-        "§10 variant isolation not run in T2.1 baseline — "
-        "requires follow-up investigation (audit §9/§14)",
+        "variant isolation not run in T2.1 baseline — "
+        "requires follow-up investigation",
     )
 
 

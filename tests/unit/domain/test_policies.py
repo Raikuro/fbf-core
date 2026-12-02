@@ -168,6 +168,25 @@ class TestConstantWithdrawalPolicy:
 
 
 class TestBuyAndHoldAllocationPolicy:
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.01"),
+            Decimal("1.01"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_invalid_equity_allocation_rejected(self, value: Decimal) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"equity_allocation must be a finite decimal within \[0, 1\]",
+        ):
+            BuyAndHoldAllocationPolicy(equity_allocation=value)
+
     def test_equity_075_returns_same_target(self) -> None:
         policy = BuyAndHoldAllocationPolicy(equity_allocation=Decimal("0.75"))
         ctx = _make_context(_make_portfolio(Decimal("1000000")))

@@ -75,6 +75,45 @@ class TestExplicitConstruction:
                 allocations={"equity": Decimal("1.5"), "bond": Decimal("-0.5")}
             )
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.1"),
+            Decimal("1.1"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_invalid_individual_weight_rejected(self, value: Decimal) -> None:
+        with pytest.raises(ValueError, match="allocations\\['equity'\\]"):
+            ConstantAllocationPolicy(
+                allocations={"equity": value, "bond": Decimal("0.5")}
+            )
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            Decimal("-0.1"),
+            Decimal("1.1"),
+            Decimal("NaN"),
+            Decimal("sNaN"),
+            Decimal("-sNaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_legacy_equity_allocation_rejects_invalid_value(
+        self, value: Decimal
+    ) -> None:
+        with pytest.raises(
+            ValueError,
+            match="equity_allocation must be a finite decimal within \\[0, 1\\]",
+        ):
+            ConstantAllocationPolicy(value)
+
     def test_sum_not_one_rejected(self) -> None:
         with pytest.raises(ValueError):
             ConstantAllocationPolicy(
