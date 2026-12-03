@@ -192,7 +192,7 @@ class TestEscalatingWithdrawalPolicyAnnual:
             assert decision.reason == "WithdrawalPolicy.frequency_skip"
 
     def test_total_10_years_matches_published(self) -> None:
-        """Sum of 10 annual withdrawals matches published $383,240.12 (within rounding)."""
+        """Sum of 10 annual withdrawals matches published $383,240 (within rounding)."""
         policy = EscalatingWithdrawalPolicy(
             withdrawal_rate=Decimal("0.035"),
             escalation_rate=Decimal("0.02"),
@@ -206,9 +206,9 @@ class TestEscalatingWithdrawalPolicyAnnual:
             decision = policy.decide(ctx)
             total += decision.nominal_amount.amount
 
-        # Published total: $383,240.12 (allow tolerance for Decimal compounding precision
-        # vs. published rounded values; the formula produces ~383,240.23)
-        assert abs(total - Decimal("383240.12")) < Decimal("1.0")
+        # Published total: $383,240. The exact formula produces ~383,240.23;
+        # compare at the article's displayed whole-dollar precision.
+        assert abs(total - Decimal("383240")) < Decimal("1.0")
 
 
 class TestEscalatingWithdrawalPolicyMonthly:

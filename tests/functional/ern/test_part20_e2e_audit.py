@@ -368,7 +368,7 @@ def audit_state_helper_cells_ok(
 
 def _classify_experiment_by_id_from_gaps(gaps: list[str]) -> int:
     """Count E capability-gap rows (all unsupported cases)."""
-    return 8  # E anchors in YAML are always CAPABILITY GAP; structural test covers exact count
+    return 18  # E anchors in YAML are always CAPABILITY GAP; structural test covers exact count
 
 
 def _needed_experiments(request: pytest.FixtureRequest) -> set[str]:
@@ -728,7 +728,7 @@ class TestPart20T21BaselineAudit:
         assert "not exposed as an execution frequency" not in joined
         e_rows = _classify_experiment_by_id_from_gaps(exp_e_gaps)
         # All E anchors are CAPABILITY GAP (validated in full matrix test too)
-        assert e_rows >= 8
+        assert e_rows == 18
         _checkpoint(audit_state, "E")
 
     # --- structural / audit matrix (requires full A–E run) ---
@@ -773,7 +773,7 @@ class TestPart20T21BaselineAudit:
 
     def test_all_anchors_classified(self, audit_state: T21AuditState) -> None:
         assert len(audit_state.comparisons) == len(audit_state.spec.anchors)
-        assert len(audit_state.comparisons) == 77
+        assert len(audit_state.comparisons) == 87
         for c in audit_state.comparisons:
             assert c.classification.kind in {
                 "REPRODUCED",
@@ -785,7 +785,7 @@ class TestPart20T21BaselineAudit:
 
     def test_experiment_e_all_capability_gaps(self, audit_state: T21AuditState) -> None:
         e_rows = [c for c in audit_state.comparisons if c.experiment == "E"]
-        assert len(e_rows) == 8
+        assert len(e_rows) == 18
         assert all(c.classification.kind == "CAPABILITY GAP" for c in e_rows)
 
     def test_experiment_e_capability_gap_recorded(

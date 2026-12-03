@@ -15,8 +15,8 @@
 # All monetary and rate values are quoted strings so Decimal parsing is
 # exact. `unit` drives discrepancy classification quantum:
 #   percent     → 0.01  (2-decimal percent, Tables 02/03/06)
-#   percent_1dp → 0.1   (1-decimal percent, allocation checkpoints)
-#   usd         → 1     (exact dollar checkpoints, Tables 01/05)
+#   percent_1dp → 0.1   (1-decimal percent; Experiment C failure rates and Experiment E withdrawal-source shares)
+#   usd         → 1     (exact dollar values, Tables 01/05)
 
 meta:
   name: "ERN Part 20 T2.1 Baseline E2E Audit"
@@ -29,10 +29,11 @@ meta:
     canonical Part 3 cohort manifest. Experiment E is implemented in the
     research adapter (src/fbf/core/research/part20_experiment_e.py) with annual
     withdrawals, annual rebalancing, the four prescribed Table 01/05 Bear→Bull
-    and Bull→Bear sequences, and intermediate checkpoints; it has unit and
-    behavioral coverage. It is not executed by this canonical audit, is not
-    validated end-to-end against the published anchors, and remains classified
-    as unsupported in this fixture.
+    and Bull→Bear sequences, and published portfolio, total-withdrawal, and
+    withdrawal-source checkpoints; it has unit and behavioral coverage. It is
+    not executed by this canonical audit, is not validated end-to-end against
+    the published anchors, and remains classified as unsupported in this
+    fixture.
 
 structural_counts:
   total_cohorts: 1739
@@ -86,7 +87,7 @@ experiments:
     capability_gaps:
       - >-
         not executed by the canonical Part 20 baseline audit; no Experiment E
-        observation is produced, so its eight published anchors remain
+        observation is produced, so its 18 published anchors remain
         capability gaps
       - >-
         no end-to-end validation against the published Experiment E anchors has
@@ -94,8 +95,8 @@ experiments:
         reproduce the published values
       - >-
         not approved or integrated into the canonical acceptance matrix;
-        comparison semantics for reproduced checkpoints versus published
-        anchors remain undefined
+        Experiment E execution and observation remain unimplemented, so the
+        published anchors are not compared
       - >-
         research-adapter scope: only the four prescribed Table 01/05 Bear→Bull
         and Bull→Bear cases are supported; arbitrary synthetic sequences are
@@ -201,11 +202,24 @@ anchors:
   - { experiment: D, strategy: "gp_060_100_0.004_active", metric: "failsafe", horizon_years: 60, final_value_target: "1", cape_regime: "HIGH", published: "3.34", unit: percent }
 
   # --- Experiment E: deterministic case-study checkpoints (Tables 01/05) ---
+  # 6 published portfolio values.
   - { experiment: E, strategy: "gp_070_090_annual", metric: "portfolio_y2", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "733314", unit: usd }
   - { experiment: E, strategy: "static_080", metric: "portfolio_y2", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "691746", unit: usd }
   - { experiment: E, strategy: "gp_070_090_annual", metric: "portfolio_y10", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "1074558", unit: usd }
   - { experiment: E, strategy: "static_080", metric: "portfolio_y10", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "995378", unit: usd }
   - { experiment: E, strategy: "gp_070_090_annual", metric: "portfolio_y10", scenario: "bull_bear", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "1089990", unit: usd }
   - { experiment: E, strategy: "static_080", metric: "portfolio_y10", scenario: "bull_bear", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "1162099", unit: usd }
-  - { experiment: E, strategy: "gp_070_090_annual", metric: "stock_allocation", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "39.7", unit: percent_1dp }
-  - { experiment: E, strategy: "static_080", metric: "stock_allocation", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "85.5", unit: percent_1dp }
+  # 4 published total-withdrawal values.
+  - { experiment: E, strategy: "gp_070_090_annual", metric: "total_withdrawals", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "383240", unit: usd }
+  - { experiment: E, strategy: "static_080", metric: "total_withdrawals", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "383240", unit: usd }
+  - { experiment: E, strategy: "gp_070_090_annual", metric: "total_withdrawals", scenario: "bull_bear", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "383240", unit: usd }
+  - { experiment: E, strategy: "static_080", metric: "total_withdrawals", scenario: "bull_bear", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "383240", unit: usd }
+  # 8 published 10-year withdrawal-source shares.
+  - { experiment: E, strategy: "gp_070_090_annual", metric: "withdrawal_source_stock", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "39.7", unit: percent_1dp }
+  - { experiment: E, strategy: "gp_070_090_annual", metric: "withdrawal_source_bond", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "60.3", unit: percent_1dp }
+  - { experiment: E, strategy: "static_080", metric: "withdrawal_source_stock", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "85.5", unit: percent_1dp }
+  - { experiment: E, strategy: "static_080", metric: "withdrawal_source_bond", scenario: "bear_bull", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "14.5", unit: percent_1dp }
+  - { experiment: E, strategy: "gp_070_090_annual", metric: "withdrawal_source_stock", scenario: "bull_bear", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "56.3", unit: percent_1dp }
+  - { experiment: E, strategy: "gp_070_090_annual", metric: "withdrawal_source_bond", scenario: "bull_bear", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "43.7", unit: percent_1dp }
+  - { experiment: E, strategy: "static_080", metric: "withdrawal_source_stock", scenario: "bull_bear", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "115.1", unit: percent_1dp }
+  - { experiment: E, strategy: "static_080", metric: "withdrawal_source_bond", scenario: "bull_bear", horizon_years: 10, final_value_target: null, cape_regime: "N/A", published: "-15.1", unit: percent_1dp }

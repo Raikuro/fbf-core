@@ -88,6 +88,26 @@ def _manifest(entries: tuple[CohortManifestEntry, ...]) -> CohortManifest:
     )
 
 
+def _e_anchor(
+    *,
+    metric: str = "portfolio_y2",
+    unit: str = "usd",
+    scenario: str | None = "bear_bull",
+    horizon_years: int | None = 10,
+) -> AuditAnchor:
+    return AuditAnchor(
+        experiment="E",
+        strategy="gp_070_090_annual",
+        metric=metric,
+        horizon_years=horizon_years,
+        final_value_target=None,
+        cape_regime="N/A",
+        published=Decimal("733314"),
+        unit=unit,
+        scenario=scenario,
+    )
+
+
 class TestStrategyUniverse:
     def test_counts(self) -> None:
         universe = part20_strategy_universe()
@@ -133,8 +153,8 @@ class TestAuditSpec:
         assert len(spec.anchors_for("B")) == 11
         assert len(spec.anchors_for("C")) == 42
         assert len(spec.anchors_for("D")) == 6
-        assert len(spec.anchors_for("E")) == 8
-        assert len(spec.anchors) == 77
+        assert len(spec.anchors_for("E")) == 18
+        assert len(spec.anchors) == 87
 
     def test_experiment_kinds(self) -> None:
         spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
@@ -185,6 +205,71 @@ class TestAuditSpec:
         assert "not exposed as an execution frequency" not in joined
         assert "no annual rebalance step schedule" not in joined
         assert "require annual-rebalance mechanics" not in joined
+
+    def test_e_anchor_inventory(self) -> None:
+        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        anchors = spec.anchors_for("E")
+        expected_metric_counts = {
+            "portfolio_y2": 2,
+            "portfolio_y10": 4,
+            "total_withdrawals": 4,
+            "withdrawal_source_stock": 4,
+            "withdrawal_source_bond": 4,
+        }
+        assert len(anchors) == 18
+        assert {a.metric for a in anchors} == set(expected_metric_counts)
+        assert {
+            metric: sum(a.metric == metric for a in anchors)
+            for metric in expected_metric_counts
+        } == expected_metric_counts
+        assert {(a.scenario, a.strategy) for a in anchors} == {
+            ("bear_bull", "gp_070_090_annual"),
+            ("bear_bull", "static_080"),
+            ("bull_bear", "gp_070_090_annual"),
+            ("bull_bear", "static_080"),
+        }
+        assert all(a.horizon_years == 10 for a in anchors)
+        assert all(
+            a.unit
+            == (
+                "usd"
+                if a.metric
+                in {"portfolio_y2", "portfolio_y10", "total_withdrawals"}
+                else "percent_1dp"
+            )
+            for a in anchors
+        )
+        assert all(
+            a.published == Decimal("383240")
+            for a in anchors
+            if a.metric == "total_withdrawals"
+        )
+        bull_bear_static_bond = next(
+            a
+            for a in anchors
+            if a.scenario == "bull_bear"
+            and a.strategy == "static_080"
+            and a.metric == "withdrawal_source_bond"
+        )
+        assert bull_bear_static_bond.published == Decimal("-15.1")
+
+    def test_e_invalid_metric_rejected(self) -> None:
+        with pytest.raises(ValueError, match="E anchor metric"):
+            _e_anchor(metric="stock_allocation", unit="percent_1dp")
+
+    def test_e_invalid_unit_rejected(self) -> None:
+        with pytest.raises(ValueError, match="unit"):
+            _e_anchor(metric="portfolio_y2", unit="percent_1dp")
+
+    @pytest.mark.parametrize("scenario", [None, "sideways"])
+    def test_e_invalid_scenario_rejected(self, scenario: str | None) -> None:
+        with pytest.raises(ValueError, match="scenario"):
+            _e_anchor(scenario=scenario)
+
+    @pytest.mark.parametrize("horizon", [None, 9])
+    def test_e_invalid_horizon_rejected(self, horizon: int | None) -> None:
+        with pytest.raises(ValueError, match="horizon_years"):
+            _e_anchor(horizon_years=horizon)
 
     def test_invalid_unit_rejected(self) -> None:
         with pytest.raises(ValueError, match="invalid unit"):

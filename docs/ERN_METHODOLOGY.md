@@ -540,14 +540,67 @@ precision; do not invent a tolerance when the unrounded value is unpublished.
 The deterministic 10-year case study is automated by the Experiment E adapter
 in `src/fbf/core/research/part20_experiment_e.py`, which uses annual withdrawals
 and annual rebalancing. Its tests pin research-derived reproduced year-2 and
-year-10 portfolio values and allocation weights for all four trajectories;
-these reproduced results are distinct from the published article values.
+year-10 portfolio values and actual portfolio allocation weights for all four
+trajectories; these reproduced results are distinct from the published article
+values and do not establish canonical acceptance.
 
-The original article publishes: glidepath year-2 portfolio `$733,314` vs static
-80% `$691,746`; year-10 `$1,074,558` vs `$995,378`; glidepath total withdrawals
-`$383,240`; bull-then-bear year-10 `$1,089,990` vs `$1,162,099`. The reproduced
-results are not asserted to equal the published values, which remain historical
-references.
+The canonical published-anchor inventory uses the composite identity
+`E.<scenario>.<strategy>.<metric>` for two scenarios (`bear_bull`, `bull_bear`)
+and two strategies (`gp_070_090_annual`, `static_080`). It contains 18 directly
+published scalar values from Tables 01 and 05:
+
+| Scenario | Strategy | Metric | Published |
+|---|---|---|---:|
+| Bear→Bull | glidepath | `portfolio_y2` | `$733,314` |
+| Bear→Bull | static 80% | `portfolio_y2` | `$691,746` |
+| Bear→Bull | glidepath | `portfolio_y10` | `$1,074,558` |
+| Bear→Bull | static 80% | `portfolio_y10` | `$995,378` |
+| Bull→Bear | glidepath | `portfolio_y10` | `$1,089,990` |
+| Bull→Bear | static 80% | `portfolio_y10` | `$1,162,099` |
+| Bear→Bull | glidepath | `total_withdrawals` | `$383,240` |
+| Bear→Bull | static 80% | `total_withdrawals` | `$383,240` |
+| Bull→Bear | glidepath | `total_withdrawals` | `$383,240` |
+| Bull→Bear | static 80% | `total_withdrawals` | `$383,240` |
+| Bear→Bull | glidepath | `withdrawal_source_stock` | `39.7%` |
+| Bear→Bull | glidepath | `withdrawal_source_bond` | `60.3%` |
+| Bear→Bull | static 80% | `withdrawal_source_stock` | `85.5%` |
+| Bear→Bull | static 80% | `withdrawal_source_bond` | `14.5%` |
+| Bull→Bear | glidepath | `withdrawal_source_stock` | `56.3%` |
+| Bull→Bear | glidepath | `withdrawal_source_bond` | `43.7%` |
+| Bull→Bear | static 80% | `withdrawal_source_stock` | `115.1%` |
+| Bull→Bear | static 80% | `withdrawal_source_bond` | `-15.1%` |
+
+Withdrawal-source shares are the percentages of total withdrawals funded from
+stocks or bonds. They are not portfolio allocation weights, and they are not
+Year-2 or Year-10 allocation checkpoints. They are cumulative over the 10-year
+case. Negative shares are valid and must not be clipped. The four
+total-withdrawal anchors share the printed `$383,240` value but remain separate
+published cells.
+
+Comparison uses the existing displayed-precision protocol: whole-dollar
+portfolio and total-withdrawal values use a `$1` quantum; withdrawal-source
+shares use a `0.1` percentage-point quantum. No relative acceptance tolerance is
+introduced. Publication evidence is distinct from canonical acceptance status;
+all 18 anchors remain unaccepted until the acceptance matrix is explicitly
+approved.
+
+The Year-2 reproduced portfolio values remain unresolved against the
+publication as well:
+
+| Scenario | Strategy | Published Year-2 value | Reproduced/pinned value |
+|---|---|---:|---:|
+| Bear→Bull | glidepath | `$733,314` | `$745,100.308079` |
+| Bear→Bull | static 80% | `$691,746` | `$705,826.662664` |
+
+These reproduced values are distinct from the published article values. The
+discrepancy remains unresolved and must not be treated as accepted.
+
+The Year-10 reproduced portfolio values remain unresolved against the
+publication. The current research-derived pins are `$1,095,209.59` and
+`$1,023,204.21` for Bear→Bull glidepath/static, and `$1,073,960.75` and
+`$1,143,815.16` for Bull→Bear glidepath/static. These differ from the published
+values above; the discrepancy is not resolved by the withdrawal-source
+interpretation and must not be treated as accepted.
 
 ### Part 42 — One More Year Syndrome
 

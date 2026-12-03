@@ -39,9 +39,15 @@ PART20_AUDIT_UNITS: frozenset[str] = frozenset({"percent", "percent_1dp", "usd"}
 _PERCENTILE_METRICS: frozenset[str] = frozenset(
     {"failsafe", "p01", "p03", "p05", "p10", "p25"}
 )
-_E_METRICS: frozenset[str] = frozenset(
-    {"portfolio_y2", "portfolio_y10", "stock_allocation"}
-)
+_E_METRIC_UNITS: dict[str, str] = {
+    "portfolio_y2": "usd",
+    "portfolio_y10": "usd",
+    "total_withdrawals": "usd",
+    "withdrawal_source_stock": "percent_1dp",
+    "withdrawal_source_bond": "percent_1dp",
+}
+_E_METRICS: frozenset[str] = frozenset(_E_METRIC_UNITS)
+_E_SCENARIOS: frozenset[str] = frozenset({"bear_bull", "bull_bear"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +143,27 @@ class AuditAnchor:
             )
         if self.experiment not in {"A", "B", "C", "D", "E"}:
             raise ValueError(f"invalid experiment id {self.experiment!r}")
+        if self.experiment == "E":
+            if self.metric not in _E_METRICS:
+                raise ValueError(
+                    f"E anchor metric {self.metric!r} not in {sorted(_E_METRICS)}"
+                )
+            expected_unit = _E_METRIC_UNITS[self.metric]
+            if self.unit != expected_unit:
+                raise ValueError(
+                    f"E anchor {self.strategy}/{self.metric}: unit {self.unit!r} "
+                    f"must be {expected_unit!r}"
+                )
+            if self.scenario not in _E_SCENARIOS:
+                raise ValueError(
+                    f"E anchor {self.strategy}/{self.metric}: scenario "
+                    f"{self.scenario!r} not in {sorted(_E_SCENARIOS)}"
+                )
+            if self.horizon_years != 10:
+                raise ValueError(
+                    f"E anchor {self.strategy}/{self.metric}: horizon_years must "
+                    f"be 10, got {self.horizon_years!r}"
+                )
 
 
 @dataclass(frozen=True, slots=True)
@@ -352,8 +379,6 @@ def _validate(spec: Part20AuditSpec) -> None:
                 f"{anchor.experiment} anchor metric {anchor.metric!r} not in "
                 f"{sorted(_PERCENTILE_METRICS)}"
             )
-        if anchor.experiment == "E" and anchor.metric not in _E_METRICS:
-            raise ValueError(f"E anchor metric {anchor.metric!r} not in {sorted(_E_METRICS)}")
     counts = spec.structural_counts
     by_id = {exp.id: exp for exp in spec.experiments}
     if by_id["A"].cells != counts.cells_a:
