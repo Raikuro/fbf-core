@@ -130,6 +130,52 @@ class TestBuildPrescribedDataset:
         assert ds[12].date == date(1930, 9, 1)
         assert ds[119].date == date(1939, 8, 1)
 
+    def test_month_end_start_date_advances_by_calendar_month(self) -> None:
+        seq = _make_sequence(
+            [Decimal("0.00")] * 120,
+            [Decimal("0.00")] * 120,
+            start_date=date(2023, 1, 31),
+        )
+        ds = build_prescribed_dataset(seq)
+
+        assert [ds[i].date for i in range(4)] == [
+            date(2023, 1, 31),
+            date(2023, 2, 28),
+            date(2023, 3, 28),
+            date(2023, 4, 28),
+        ]
+
+    def test_leap_year_start_date_advances_by_calendar_month(self) -> None:
+        seq = _make_sequence(
+            [Decimal("0.00")] * 120,
+            [Decimal("0.00")] * 120,
+            start_date=date(2024, 1, 31),
+        )
+        ds = build_prescribed_dataset(seq)
+
+        assert [ds[i].date for i in range(4)] == [
+            date(2024, 1, 31),
+            date(2024, 2, 29),
+            date(2024, 3, 29),
+            date(2024, 4, 29),
+        ]
+
+    def test_slice_preserves_month_end_calendar_spacing(self) -> None:
+        seq = _make_sequence(
+            [Decimal("0.00")] * 120,
+            [Decimal("0.00")] * 120,
+            start_date=date(2023, 1, 31),
+        )
+        ds = build_prescribed_dataset(seq)
+
+        sliced = ds.slice(date(2023, 2, 28), 3)
+
+        assert [snapshot.date for snapshot in sliced] == [
+            date(2023, 2, 28),
+            date(2023, 3, 28),
+            date(2023, 4, 28),
+        ]
+
     @pytest.mark.parametrize(
         ("field", "asset_id", "index", "expected_date"),
         [

@@ -188,6 +188,21 @@ def test_monthly_frequency_does_not_require_calendar_spacing() -> None:
     assert len(dataset) == 2
 
 
+def test_monthly_frequency_accepts_a_missing_calendar_month() -> None:
+    dataset = Dataset(
+        snapshots=[
+            _make_snapshot(date(2023, 1, 31)),
+            _make_snapshot(date(2023, 3, 31)),
+        ],
+        frequency="monthly",
+    )
+
+    assert [snapshot.date for snapshot in dataset] == [
+        date(2023, 1, 31),
+        date(2023, 3, 31),
+    ]
+
+
 def test_consistent_two_asset_datasets_are_accepted() -> None:
     dataset = Dataset(
         snapshots=[

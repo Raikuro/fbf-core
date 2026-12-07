@@ -37,7 +37,10 @@ regeneration commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 the same AssetClass index levels in every snapshot. Consistently empty asset
 sets are structurally valid. The loaded dataset is immutable and shared across
 simulations. `Dataset` supports monthly frequency only; construction rejects any
-`frequency` value other than `"monthly"`. Calendar spacing is not validated.
+`frequency` value other than `"monthly"`. Calendar spacing is not validated by
+the generic model. Builders that promise monthly snapshots enforce one calendar
+month between consecutive observations; callers that construct `Dataset`
+directly remain responsible for calendar spacing.
 
 Canonical CSV headers are validated explicitly rather than with `assert`, so
 malformed headers are rejected under optimized Python as well. Equity, bond, and
@@ -51,11 +54,15 @@ the cutoff; projected dates are monthly-contiguous through the effective end;
 every historical return month has a CPI observation; ATH/underwater fields after
 the synthetic `1871-01-31` base snapshot match the real equity running maximum;
 and the asset universe is exactly `equity` and `bond`. The synthetic base
-snapshot is exempt from CPI and ATH consistency checks. These checks are
-canonical-loader-specific and are not applied by `Dataset`, `MarketSnapshot`, or
-prescribed/custom dataset builders. Explicit projection `end_date` and
-`required_through` values must be first-of-month dates; non-month-start values
-are rejected rather than silently normalized.
+snapshot is exempt from CPI and ATH consistency checks. These canonical asset,
+CPI, and ATH checks are not applied by `Dataset`, `MarketSnapshot`, or the
+prescribed builder. Monthly calendar contiguity is enforced by both the canonical
+loader and `build_prescribed_dataset`; generic `Dataset` construction and custom
+builders remain unvalidated for spacing. The prescribed builder advances dates
+by one calendar month, clamping days that do not exist in the next month (for
+example, January 31 -> February 28/29), and validates the resulting sequence.
+Explicit projection `end_date` and `required_through` values must be first-of-month
+dates; non-month-start values are rejected rather than silently normalized.
 
 Historical snapshots store `inflation = 0` because the canonical equity and bond
 series are real returns; `inflation_cumulative` carries the observed CPI level

@@ -40,6 +40,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal, DecimalException
 
+from fbf.core.datasets._monthly import next_month, validate_monthly_contiguity
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
@@ -114,6 +115,11 @@ def build_prescribed_dataset(
 
     All generated equity and bond levels must remain finite and strictly
     positive because the execution engine consumes prices multiplicatively.
+
+    Snapshot dates advance by one calendar month. Days that do not exist in the
+    next month are clamped to that month's last day (for example,
+    January 31 -> February 28/29). The completed snapshot sequence is validated
+    for calendar-month contiguity before the dataset is returned.
     """
     if len(seq.equity_returns) != 120 or len(seq.bond_returns) != 120:
         raise ValueError("ReturnSequence must contain exactly 120 monthly returns")
@@ -168,10 +174,11 @@ def build_prescribed_dataset(
             )
         )
 
-        # Advance to next month
-        if current_date.month == 12:
-            current_date = current_date.replace(year=current_date.year + 1, month=1)
-        else:
-            current_date = current_date.replace(month=current_date.month + 1)
+        # Advance to the next calendar month.
+        current_date = next_month(current_date)
 
+    validate_monthly_contiguity(
+        [snapshot.date for snapshot in snapshots],
+        context="Prescribed dataset",
+    )
     return Dataset(snapshots=tuple(snapshots), frequency="monthly")

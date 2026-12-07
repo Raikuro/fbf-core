@@ -123,21 +123,3 @@ Completed work is removed.
   conditional maintenance obligation, not an immediately executable task.
 - Close when: the next approved canonical data regeneration includes the
   recheck, or a decision records that no relevant canonical inputs have changed.
-
-## Dataset validation
-
-### Dataset validates monthly frequency but not calendar spacing
-
-- Source: `src/fbf/core/domain/model/dataset.py:16-38`,
-  `DATASETS.md:36-40`.
-- Current limitation: `Dataset` enforces `frequency == "monthly"`, ordered
-  dates, and unique dates, but does not verify that consecutive snapshots are
-  one calendar month apart. The canonical loader performs additional
-  monthly-contiguity checks; generic `Dataset`, prescribed, and custom dataset
-  builders do not.
-- Condition before work proceeds: decide whether calendar-spacing validation
-  belongs in generic `Dataset`, should remain a documented limitation, or should
-  apply only to specific builders. Consider effects on custom and prescribed
-  datasets.
-- Close when: the decision is recorded. If validation is approved, implement it
-  with focused tests in a separate batch.
