@@ -27,23 +27,6 @@ Completed work is removed.
 - Close when: the decision is recorded, or the general fee/path question is
   resolved by an approved specification.
 
-## Part 20 test hardening
-
-### Optional Experiment E adapter-level annual rebalance boundary coverage
-
-- Source: `tests/unit/research/test_part20_experiment_e.py` verifies annual
-  rebalance configuration and pins Experiment E weights. The underlying
-  annual-rebalance behavior already has direct generic coverage:
-  `tests/unit/execution/test_deterministic_kernel.py:455-481` verifies drift
-  before periods 12 and 24 and weight reset at those annual boundaries.
-- Current limitation: no Experiment E-specific assertion checks weights
-  immediately before and after an annual boundary. There is no remaining generic
-  coverage gap; only optional adapter-level coverage is absent.
-- Condition before work proceeds: decide whether an adapter-level assertion is
-  desirable. Do not add a redundant generic rebalance test.
-- Close when: the adapter-level test is added, or a decision records that the
-  generic kernel-level boundary coverage is sufficient.
-
 ## Part 20 dataset scope
 
 ### Canonical Experiment E preset workflow requires an explicit decision

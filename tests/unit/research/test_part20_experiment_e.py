@@ -423,6 +423,42 @@ class TestGlidepathProgression:
         # which is beyond the 10-year Experiment E horizon.
 
 
+class TestAnnualRebalanceBoundary:
+    """Experiment E annual rebalance boundary behavior for static_080."""
+
+    def test_static_080_rebalance_restores_target_at_annual_boundaries(self) -> None:
+        """Actual weights drift at annual returns and reset at rebalances."""
+        result = execute_experiment_e()
+        case = ExperimentECase(sequence="bear_bull", strategy="static_080")
+        det_result = result.get_result(case)
+        equity = AssetClass(id="equity", name="", description="")
+
+        def actual_equity_weight(period: int) -> Decimal:
+            allocation = det_result.checkpoints[period].allocation
+            assert allocation is not None
+            return allocation.weights[equity]
+
+        target = Decimal("0.80")
+        # Match the generic kernel boundary test's tight reset tolerance.
+        reset_tolerance = Decimal("1e-12")
+        # Material drift threshold, well above Decimal conversion noise.
+        drift_threshold = Decimal("0.01")
+
+        # The year-end annual return is realized at period 11 and drifts the
+        # actual allocation away from the static target.
+        assert abs(actual_equity_weight(11) - target) > drift_threshold
+        # The annual rebalance at period 12 restores the target allocation.
+        assert abs(actual_equity_weight(12) - target) <= reset_tolerance
+        # Period 13 has no realized return because Experiment E realizes each
+        # annual return in the final month of its 12-month block, so no new
+        # drift occurs between annual rebalances.
+        assert abs(actual_equity_weight(13) - target) <= reset_tolerance
+        # The next year-end annual return is realized at period 23.
+        assert abs(actual_equity_weight(23) - target) > drift_threshold
+        # The annual rebalance at period 24 restores the target again.
+        assert abs(actual_equity_weight(24) - target) <= reset_tolerance
+
+
 class TestWithdrawalSchedule:
     """Tests for Experiment E withdrawal schedule."""
 
