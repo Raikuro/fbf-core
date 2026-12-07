@@ -539,10 +539,15 @@ precision; do not invent a tolerance when the unrounded value is unpublished.
 
 The deterministic 10-year case study is automated by the Experiment E adapter
 in `src/fbf/core/research/part20_experiment_e.py`, which uses annual withdrawals
-and annual rebalancing. Its tests pin research-derived reproduced year-2 and
-year-10 portfolio values and actual portfolio allocation weights for all four
-trajectories; these reproduced results are distinct from the published article
-values and do not establish canonical acceptance.
+and annual rebalancing. The adapter reproduces the published annual table with
+two explicitly Experiment E-specific conventions: each annual return is
+realized in the twelfth month of its twelve-month block, with eleven
+zero-return months before it, and the expense ratio is zero for table
+reproduction. These are research-adapter conventions for the published Part 20
+table, not a claim that ERN's general methodology uses a zero expense ratio;
+the general 0.05% expense-ratio reference remains distinct. The year-end
+realization convention does not establish the canonical historical monthly path
+or resolve every methodological question.
 
 The canonical published-anchor inventory uses the composite identity
 `E.<scenario>.<strategy>.<metric>` for two scenarios (`bear_bull`, `bull_bear`)
@@ -580,27 +585,33 @@ published cells.
 Comparison uses the existing displayed-precision protocol: whole-dollar
 portfolio and total-withdrawal values use a `$1` quantum; withdrawal-source
 shares use a `0.1` percentage-point quantum. No relative acceptance tolerance is
-introduced. Publication evidence is distinct from canonical acceptance status;
-all 18 anchors remain unaccepted until the acceptance matrix is explicitly
-approved.
+introduced.
 
-The Year-2 reproduced portfolio values remain unresolved against the
-publication as well:
+The canonical audit executes the four Experiment E cases and accepts all 18
+deterministic Table 01/05 anchors as `REPRODUCED` at display precision: all six
+portfolio-value anchors, all eight withdrawal-source percentage anchors, and
+all four total-withdrawal anchors. A separate review-only comparison path
+remains available as a diagnostic and is not used for canonical classification.
+The six portfolio observations are:
 
-| Scenario | Strategy | Published Year-2 value | Reproduced/pinned value |
-|---|---|---:|---:|
-| Bear→Bull | glidepath | `$733,314` | `$745,100.308079` |
-| Bear→Bull | static 80% | `$691,746` | `$705,826.662664` |
+| Scenario | Strategy | Metric | Published | Displayed observation |
+|---|---|---|---:|---:|
+| Bear→Bull | glidepath | `portfolio_y2` | `$733,314` | `$733,314` |
+| Bear→Bull | static 80% | `portfolio_y2` | `$691,746` | `$691,746` |
+| Bear→Bull | glidepath | `portfolio_y10` | `$1,074,558` | `$1,074,558` |
+| Bear→Bull | static 80% | `portfolio_y10` | `$995,378` | `$995,378` |
+| Bull→Bear | glidepath | `portfolio_y10` | `$1,089,990` | `$1,089,990` |
+| Bull→Bear | static 80% | `portfolio_y10` | `$1,162,099` | `$1,162,099` |
 
-These reproduced values are distinct from the published article values. The
-discrepancy remains unresolved and must not be treated as accepted.
-
-The Year-10 reproduced portfolio values remain unresolved against the
-publication. The current research-derived pins are `$1,095,209.59` and
-`$1,023,204.21` for Bear→Bull glidepath/static, and `$1,073,960.75` and
-`$1,143,815.16` for Bull→Bear glidepath/static. These differ from the published
-values above; the discrepancy is not resolved by the withdrawal-source
-interpretation and must not be treated as accepted.
+This acceptance is scoped to the published Table 01/05 values under documented
+conventions; it does not validate ERN's general methodology. The zero expense
+ratio is a table-reproduction convention only; the author's general `0.05% p.a.`
+expense-ratio reference remains a documented tension. The 11 zero monthly
+returns followed by the annual return are a year-end-realization convention
+that reproduces the table, not a historical monthly return path. Experiment E
+supports only the four prescribed Bear→Bull and Bull→Bear cases and does not
+expose arbitrary synthetic sequences through the canonical dataset or CLI
+configuration.
 
 ### Part 42 — One More Year Syndrome
 

@@ -7,24 +7,32 @@ by the simulation engine.
 Dependency direction: this module imports `ReturnSequence` and `Dataset`.
 No reverse dependency from domain to this module.
 
-The prescribed Experiment E source data is annual, but the existing
-simulation engine consumes monthly returns. The adapter expands each
-annual return into 12 equal compounded monthly returns using the
-documented assumption:
+This module is deliberately generic: it consumes a `ReturnSequence`
+containing monthly returns and does not decide how an annual source series
+should be converted. Callers that need equal monthly compounding can use the
+generic `annual_to_monthly()` / `expand_annual_to_monthly()` helpers in
+`fbf.core.domain.model.return_sequence`.
 
-    monthly_return = (1 + annual_return) ** (1/12) - 1
-
-IMPORTANT: This monthly series is an implementation adapter — it is NOT
-claimed to be an article-published monthly series. Each 12-month block
-compounds exactly to its source annual return.
+Experiment E uses a different, Experiment E-specific adapter in
+`fbf.core.research.part20_experiment_e`. It constructs the 120 monthly values
+directly from the published annual Part 20 tables by placing each annual
+return in the twelfth month of its twelve-month block and using zero returns
+in the other eleven months. That convention aligns the published
+beginning-of-year withdrawal ordering with the monthly kernel and is used
+only to reproduce the annual published tables; it is not a claim about a
+historical monthly return path. Experiment E also uses a zero expense ratio
+for table reproduction; this is Experiment E-specific and is not the general
+ERN expense-ratio assumption.
 
 `ReturnSequence.reverse()` reverses the stored 120 monthly values. For
 sequences produced by `expand_annual_to_monthly()`, each annual return
 becomes twelve identical consecutive monthly returns, so reversing the
 expanded monthly sequence is exactly equivalent to reversing the ten annual
-returns before expansion. Arbitrary non-uniform monthly sequences have no
-stored annual source; their reversal simply reverses monthly observations,
-including within-year ordering.
+returns before expansion. Experiment E reverses its annual source before
+building year-end blocks, so its reversal preserves the published annual
+ordering. Arbitrary non-uniform monthly sequences have no stored annual
+source; their reversal simply reverses monthly observations, including
+within-year ordering.
 """
 
 from __future__ import annotations

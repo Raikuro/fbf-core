@@ -197,8 +197,8 @@ class TestAuditSpec:
         }
         assert len(exp_e.capability_gaps) == 4
         joined = " ".join(exp_e.capability_gaps).lower()
-        assert "not executed by the canonical" in joined
-        assert "end-to-end validation" in joined
+        assert "not accepted into the canonical" in joined
+        assert "review-only" in joined
         assert "published" in joined
         assert "canonical acceptance matrix" in joined
         assert "arbitrary synthetic sequences" in joined

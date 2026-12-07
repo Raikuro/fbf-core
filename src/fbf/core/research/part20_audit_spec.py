@@ -100,7 +100,7 @@ class FixedSWRSpec:
 
 @dataclass(frozen=True, slots=True)
 class ECase:
-    """One declarative Experiment E case (not executed by the canonical audit)."""
+    """One declarative Experiment E case within scoped table reproduction."""
 
     id: str
     strategy: str
@@ -109,7 +109,13 @@ class ECase:
 
 @dataclass(frozen=True, slots=True)
 class UnsupportedSpec:
-    """Experiment E: declared cases not accepted or executed by the audit."""
+    """Experiment E: accepted table anchors with broader methodology unsupported.
+
+    The four deterministic Table 01/05 cases are accepted as reproduced under
+    the documented zero-expense, year-end-realization table-reproduction
+    conventions. The broader ERN methodology remains unsupported, and
+    ``capability_gaps`` records the remaining scope limitations.
+    """
 
     id: str
     capability_gaps: tuple[str, ...]

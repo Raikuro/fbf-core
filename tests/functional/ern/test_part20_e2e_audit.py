@@ -17,17 +17,21 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
 from fbf.core.datasets import load_canonical_dataset
-from fbf.core.execution import ExecutionOptions
+from fbf.core.execution import DeterministicResult, ExecutionOptions
+from fbf.core.execution.pipeline.simulation import MonthlyResult
 from fbf.core.research.part20_aggregation import (
     AnchorComparison,
     to_displayed_failure_percent,
     to_displayed_percent,
+    unit_quantum,
 )
 from fbf.core.research.part20_anchors import compare_anchor, structural_checks
 from fbf.core.research.part20_audit_spec import (
@@ -37,6 +41,12 @@ from fbf.core.research.part20_audit_spec import (
     PercentileSearchSpec,
     UnsupportedSpec,
     load_part20_audit_spec,
+)
+from fbf.core.research.part20_experiment_e import (
+    ExperimentECase,
+    _withdrawal_source_totals,
+    _WithdrawalSourceTotals,
+    execute_experiment_e,
 )
 from fbf.core.research.part20_pipeline import (
     FailureRateCell,
@@ -64,9 +74,58 @@ _METRIC_INDEX: dict[str, int] = {
     "p25": 5,
 }
 
+# Experiment E observation mapping.  The research adapter uses its own case
+# strategy names; the canonical audit anchors use the published strategy ids.
+_EXPERIMENT_E_RESEARCH_STRATEGY: dict[str, str] = {
+    "gp_070_090_annual": "glidepath_070_090",
+    "static_080": "static_080",
+}
+_EXPERIMENT_E_METRIC_CHECKPOINT: dict[str, int] = {
+    "portfolio_y2": 23,
+    "portfolio_y10": 119,
+}
+
+# Comparative strategy context for the displayed-value classifier. These are
+# not added to the Part 20 strategy universe.
+_EXPERIMENT_E_STRATEGY_CONTEXT: dict[str, Part20Strategy] = {
+    "static_080": Part20Strategy(
+        id="static_080", kind="static", equity_allocation=Decimal("0.80")
+    ),
+    "gp_070_090_annual": Part20Strategy(
+        id="gp_070_090_annual",
+        kind="glidepath",
+        start_equity=Decimal("0.70"),
+        end_equity=Decimal("0.90"),
+        slope=Decimal("0.02"),
+        mode="passive",
+    ),
+}
+
 
 def _options() -> ExecutionOptions:
     return ExecutionOptions(summary_only=True)
+
+
+def _experiment_e_portfolio_value(monthly: MonthlyResult) -> Decimal:
+    return sum(
+        (
+            holding.units
+            * monthly.market_snapshot.index_levels[holding.asset_class]
+            for holding in monthly.portfolio.holdings
+        ),
+        Decimal("0"),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ExperimentEObservation:
+    """One Experiment E raw observation plus its display-precision form."""
+
+    scenario: str
+    strategy_id: str
+    metric: str
+    raw_observed: Decimal
+    displayed_observed: Decimal
 
 
 @dataclass
@@ -85,6 +144,12 @@ class T21AuditState:
         default_factory=dict
     )
     comparisons: list[AnchorComparison] = field(default_factory=list)
+    experiment_e_observations: dict[
+        tuple[str, str, str], ExperimentEObservation
+    ] = field(default_factory=dict)
+    experiment_e_review_comparisons: list[AnchorComparison] = field(
+        default_factory=list
+    )
     structural_problems: list[str] = field(default_factory=list)
     capability_gaps: list[str] = field(default_factory=list)
     determinism_ok: bool = False
@@ -127,7 +192,14 @@ class T21AuditState:
             if cell is None:
                 return None, 0
             return to_displayed_failure_percent(cell.failure_rate), cell.total_cohorts
-        # Experiment E: never executed in the baseline audit.
+        if anchor.experiment == "E":
+            assert anchor.scenario is not None
+            observation = self.experiment_e_observations.get(
+                (anchor.scenario, anchor.strategy, anchor.metric)
+            )
+            if observation is None:
+                return None, 0
+            return observation.displayed_observed, 1
         return None, 0
 
     def _calculation_path(self, anchor: AuditAnchor) -> str:
@@ -145,7 +217,121 @@ class T21AuditState:
                 f"{anchor.cape_regime} cohorts, H={anchor.horizon_years}Y, "
                 f"n={len(pop_dates)})"
             )
-        return "n/a — capability gap (Experiment E not executed in T2.1 baseline)"
+        if anchor.experiment == "E":
+            return self._experiment_e_path(anchor)
+        return "n/a — unknown experiment"
+
+    def _experiment_e_path(
+        self, anchor: AuditAnchor, *, review_only: bool = False
+    ) -> str:
+        metric = anchor.metric
+        if metric in _EXPERIMENT_E_METRIC_CHECKPOINT:
+            source = (
+                "portfolio_value("
+                f"checkpoints[{_EXPERIMENT_E_METRIC_CHECKPOINT[metric]}])"
+            )
+        elif metric == "total_withdrawals":
+            source = "withdrawal_source_totals.total_withdrawals"
+        else:
+            source = f"withdrawal_source_totals.{metric}"
+        scope = (
+            "review-only diagnostic; not used for canonical classification"
+            if review_only
+            else "canonical table reproduction; zero-fee/year-end convention"
+        )
+        return (
+            f"experiment_e({anchor.scenario}/{anchor.strategy}/{metric}; "
+            f"annual-realization adapter; {source}) [{scope}]"
+        )
+
+    def collect_experiment_e_observations(self) -> None:
+        """Execute all four Experiment E cases and record the 18 observations.
+
+        Raw values are retained; the display-precision form is derived with the
+        anchored unit quantum. Canonical classification consumes these
+        observations through ``_observed``; the separate review path reuses the
+        same values without becoming a second acceptance mechanism.
+        """
+        t0 = time.perf_counter()
+        result = execute_experiment_e()
+        exp_e = self.spec.experiment("E")
+        assert isinstance(exp_e, UnsupportedSpec)
+        case_results: dict[
+            ExperimentECase, tuple[DeterministicResult, _WithdrawalSourceTotals]
+        ] = {}
+        for case in exp_e.cases:
+            research_case = ExperimentECase(
+                sequence=case.sequence,
+                strategy=_EXPERIMENT_E_RESEARCH_STRATEGY[case.strategy],
+            )
+            trajectory = result.get(research_case)
+            deterministic = result.get_result(research_case)
+            totals = _withdrawal_source_totals(trajectory, deterministic)
+            case_results[research_case] = (deterministic, totals)
+
+        observations: dict[tuple[str, str, str], ExperimentEObservation] = {}
+        for anchor in self.spec.anchors_for("E"):
+            assert anchor.scenario is not None
+            research_case = ExperimentECase(
+                sequence=anchor.scenario,
+                strategy=_EXPERIMENT_E_RESEARCH_STRATEGY[anchor.strategy],
+            )
+            deterministic, totals = case_results[research_case]
+            metric = anchor.metric
+            if metric in _EXPERIMENT_E_METRIC_CHECKPOINT:
+                checkpoint = deterministic.checkpoints[
+                    _EXPERIMENT_E_METRIC_CHECKPOINT[metric]
+                ]
+                raw = _experiment_e_portfolio_value(checkpoint)
+            elif metric == "total_withdrawals":
+                raw = totals.total_withdrawals
+            elif metric == "withdrawal_source_stock":
+                raw = totals.stock_share_percent
+            elif metric == "withdrawal_source_bond":
+                raw = totals.bond_share_percent
+            else:
+                raise ValueError(f"unknown Experiment E metric {metric!r}")
+            displayed = raw.quantize(
+                unit_quantum(anchor.unit), rounding=ROUND_HALF_EVEN
+            )
+            observations[(anchor.scenario, anchor.strategy, metric)] = (
+                ExperimentEObservation(
+                    scenario=anchor.scenario,
+                    strategy_id=anchor.strategy,
+                    metric=metric,
+                    raw_observed=raw,
+                    displayed_observed=displayed,
+                )
+            )
+        self.experiment_e_observations = observations
+        self.exp_runtime_s["E"] = time.perf_counter() - t0
+        self.exp_stats["E"] = (0, 0)
+
+    def build_experiment_e_review_comparisons(self) -> list[AnchorComparison]:
+        """Build separate diagnostic comparisons from the E observations.
+
+        These rows remain independent of ``comparisons``. Canonical
+        classification has its own E comparison path through ``_observed``.
+        """
+        out: list[AnchorComparison] = []
+        for anchor in self.spec.anchors_for("E"):
+            assert anchor.scenario is not None
+            observation = self.experiment_e_observations.get(
+                (anchor.scenario, anchor.strategy, anchor.metric)
+            )
+            observed = (
+                observation.displayed_observed if observation is not None else None
+            )
+            out.append(
+                compare_anchor(
+                    anchor,
+                    observed,
+                    _EXPERIMENT_E_STRATEGY_CONTEXT[anchor.strategy],
+                    1,
+                    self._experiment_e_path(anchor, review_only=True),
+                )
+            )
+        return out
 
     def build_comparisons(self) -> list[AnchorComparison]:
         by_id = {s.id: s for s in self.strategies}
@@ -153,6 +339,8 @@ class T21AuditState:
         for anchor in self.spec.anchors:
             observed, n = self._observed(anchor)
             strategy = by_id.get(anchor.strategy)
+            if anchor.experiment == "E":
+                strategy = _EXPERIMENT_E_STRATEGY_CONTEXT[anchor.strategy]
             out.append(
                 compare_anchor(
                     anchor,
@@ -366,11 +554,6 @@ def audit_state_helper_cells_ok(
     return True
 
 
-def _classify_experiment_by_id_from_gaps(gaps: list[str]) -> int:
-    """Count E capability-gap rows (all unsupported cases)."""
-    return 18  # E anchors in YAML are always CAPABILITY GAP; structural test covers exact count
-
-
 def _needed_experiments(request: pytest.FixtureRequest) -> set[str]:
     """Which experiments the selected tests require (smallest -k mechanism).
 
@@ -392,8 +575,10 @@ def _needed_experiments(request: pytest.FixtureRequest) -> set[str]:
         "test_unexplained_recorded_with_context",
         "test_classification_counts_sum",
         "test_print_matrix_smoke",
-        "test_experiment_e_all_capability_gaps",
-        "test_experiment_e_capability_gap_recorded",
+        "test_experiment_e_all_reproduced",
+        "test_experiment_e_scope_limitations_recorded",
+        "test_full_matrix_experiment_e_all_reproduced",
+        "test_full_matrix_experiment_e_scope_limitations_recorded",
     )
     # If the keyword matches any full-matrix test name, run all experiments
     if any(m in keyword for m in full_markers):
@@ -524,6 +709,9 @@ def _finalize_state(state: T21AuditState) -> T21AuditState:
         cells_e_cases=len(exp_e.cases),
     )
     state.comparisons = state.build_comparisons()
+    state.experiment_e_review_comparisons = (
+        state.build_experiment_e_review_comparisons()
+    )
     return state
 
 
@@ -558,6 +746,8 @@ class TestPart20T21BaselineAudit:
         )
         _assert_experiment_d_invariant(state, enabled=("D" in needed))
         _record_capability_gaps(state)
+        if "E" in needed:
+            state.collect_experiment_e_observations()
         _determinism_spot_check(
             state.ctx, state, enabled=("A" in needed)
         )
@@ -714,22 +904,60 @@ class TestPart20T21BaselineAudit:
     ) -> list[str]:
         return audit_state.capability_gaps
 
-    def test_experiment_e_capability_gaps(
+    def test_experiment_e_scope_limitations_recorded(
         self, exp_e_gaps: list[str], audit_state: T21AuditState
     ) -> None:
-        # E is not executed by this baseline audit; the gap descriptions
-        # distinguish canonical audit acceptance from adapter capability.
-        assert exp_e_gaps
+        assert len(exp_e_gaps) == 4
         joined = " ".join(exp_e_gaps).lower()
-        assert "not executed by the canonical" in joined
-        assert "end-to-end validation" in joined
-        assert "canonical acceptance matrix" in joined
+        assert "accepted as reproduced" in joined
+        assert "not accepted into the canonical" in joined
+        assert "review-only" in joined
+        assert "zero expense ratio" in joined
+        assert "0.05%" in joined
+        assert "year-end realization" in joined
         assert "arbitrary synthetic sequences" in joined
         assert "not exposed as an execution frequency" not in joined
-        e_rows = _classify_experiment_by_id_from_gaps(exp_e_gaps)
-        # All E anchors are CAPABILITY GAP (validated in full matrix test too)
-        assert e_rows == 18
         _checkpoint(audit_state, "E")
+
+    def test_experiment_e_all_reproduced(
+        self, audit_state: T21AuditState
+    ) -> None:
+        e_rows = _classify_experiment(audit_state, "E")
+        assert len(e_rows) == 18
+        assert all(c.classification.kind == "REPRODUCED" for c in e_rows)
+        assert all(c.observed_percent is not None for c in e_rows)
+        assert all("review-only" not in c.calculation_path for c in e_rows)
+
+    def test_experiment_e_observations_available(
+        self, audit_state: T21AuditState
+    ) -> None:
+        e_anchors = audit_state.spec.anchors_for("E")
+        expected_keys = {
+            (anchor.scenario, anchor.strategy, anchor.metric)
+            for anchor in e_anchors
+        }
+        assert len(e_anchors) == 18
+        assert set(audit_state.experiment_e_observations) == expected_keys
+        for anchor in e_anchors:
+            assert anchor.scenario is not None
+            observation = audit_state.experiment_e_observations[
+                (anchor.scenario, anchor.strategy, anchor.metric)
+            ]
+            assert observation.displayed_observed == observation.raw_observed.quantize(
+                unit_quantum(anchor.unit), rounding=ROUND_HALF_EVEN
+            )
+            assert observation.displayed_observed == anchor.published
+
+        assert len(audit_state.experiment_e_review_comparisons) == 18
+        assert all(
+            c.classification.kind == "REPRODUCED"
+            for c in audit_state.experiment_e_review_comparisons
+        )
+        e_rows = [c for c in audit_state.comparisons if c.experiment == "E"]
+        assert len(e_rows) == 18
+        assert all(c.classification.kind == "REPRODUCED" for c in e_rows)
+        assert all(c.observed_percent is not None for c in e_rows)
+        assert all("review-only" not in c.calculation_path for c in e_rows)
 
     # --- structural / audit matrix (requires full A–E run) ---
 
@@ -783,19 +1011,26 @@ class TestPart20T21BaselineAudit:
             }
             assert c.calculation_path
 
-    def test_experiment_e_all_capability_gaps(self, audit_state: T21AuditState) -> None:
+    def test_full_matrix_experiment_e_all_reproduced(
+        self, audit_state: T21AuditState
+    ) -> None:
         e_rows = [c for c in audit_state.comparisons if c.experiment == "E"]
         assert len(e_rows) == 18
-        assert all(c.classification.kind == "CAPABILITY GAP" for c in e_rows)
+        assert all(c.classification.kind == "REPRODUCED" for c in e_rows)
+        assert all(c.observed_percent is not None for c in e_rows)
 
-    def test_experiment_e_capability_gap_recorded(
+    def test_full_matrix_experiment_e_scope_limitations_recorded(
         self, audit_state: T21AuditState
     ) -> None:
         assert len(audit_state.capability_gaps) == 4
         joined = " ".join(audit_state.capability_gaps).lower()
-        assert "not executed" in joined
-        assert "end-to-end" in joined
-        assert "acceptance matrix" in joined
+        assert "accepted as reproduced" in joined
+        assert "not accepted into the canonical" in joined
+        assert "review-only" in joined
+        assert "canonical acceptance matrix" in joined
+        assert "zero expense ratio" in joined
+        assert "0.05%" in joined
+        assert "year-end realization" in joined
         assert "arbitrary synthetic sequences" in joined
 
     def test_unexplained_recorded_with_context(
@@ -817,3 +1052,169 @@ class TestPart20T21BaselineAudit:
     def test_print_matrix_smoke(self, audit_state: T21AuditState) -> None:
         assert audit_state.comparisons
         _ = [c.format_row() for c in audit_state.comparisons]
+
+
+def _experiment_e_only_state(*, collect: bool) -> T21AuditState:
+    """Build a canonical state without A–D for focused E integration checks."""
+    spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+    populations = SimpleNamespace(
+        high_dates=(),
+        low_dates=(),
+        all_dates=(),
+        cape_available_dates=(),
+    )
+    ctx = cast(
+        Part20ExecutionContext, SimpleNamespace(populations=populations)
+    )
+    state = T21AuditState(
+        spec=spec,
+        ctx=ctx,
+        strategies=part20_strategy_universe(),
+    )
+    if collect:
+        state.collect_experiment_e_observations()
+    state.comparisons = state.build_comparisons()
+    state.experiment_e_review_comparisons = (
+        state.build_experiment_e_review_comparisons()
+    )
+    return state
+
+
+@pytest.fixture(scope="module")
+def experiment_e_only_state() -> T21AuditState:
+    return _experiment_e_only_state(collect=True)
+
+
+class TestPart20ExperimentEObservationIntegration:
+    """Non-gated checks for canonical E integration and the review path."""
+
+    def test_canonical_e_anchors_are_reproduced(
+        self, experiment_e_only_state: T21AuditState
+    ) -> None:
+        e_rows = [
+            c for c in experiment_e_only_state.comparisons if c.experiment == "E"
+        ]
+        assert len(e_rows) == 18
+        assert all(c.classification.kind == "REPRODUCED" for c in e_rows)
+        assert all(c.observed_percent is not None for c in e_rows)
+        assert all("review-only" not in c.calculation_path for c in e_rows)
+
+    def test_all_18_observations_available_and_raw_preserved(
+        self, experiment_e_only_state: T21AuditState
+    ) -> None:
+        state = experiment_e_only_state
+        e_anchors = state.spec.anchors_for("E")
+        expected_keys = {
+            (anchor.scenario, anchor.strategy, anchor.metric)
+            for anchor in e_anchors
+        }
+        assert len(state.experiment_e_observations) == 18
+        assert set(state.experiment_e_observations) == expected_keys
+        for anchor in e_anchors:
+            assert anchor.scenario is not None
+            observation = state.experiment_e_observations[
+                (anchor.scenario, anchor.strategy, anchor.metric)
+            ]
+            assert observation.displayed_observed == observation.raw_observed.quantize(
+                unit_quantum(anchor.unit), rounding=ROUND_HALF_EVEN
+            )
+            assert observation.displayed_observed == anchor.published
+
+    def test_review_comparisons_are_separate_from_canonical(
+        self, experiment_e_only_state: T21AuditState
+    ) -> None:
+        state = experiment_e_only_state
+        assert len(state.experiment_e_review_comparisons) == 18
+        assert all(
+            c.classification.kind == "REPRODUCED"
+            for c in state.experiment_e_review_comparisons
+        )
+        assert all(
+            "review-only" in c.calculation_path
+            for c in state.experiment_e_review_comparisons
+        )
+        canonical_e = [c for c in state.comparisons if c.experiment == "E"]
+        assert all(c.classification.kind == "REPRODUCED" for c in canonical_e)
+        assert all(c.observed_percent is not None for c in canonical_e)
+        assert all("review-only" not in c.calculation_path for c in canonical_e)
+
+    def test_missing_e_observations_are_gaps(self) -> None:
+        state = _experiment_e_only_state(collect=False)
+        assert state.experiment_e_observations == {}
+        assert len(state.experiment_e_review_comparisons) == 18
+        assert all(
+            c.classification.kind == "CAPABILITY GAP"
+            for c in state.experiment_e_review_comparisons
+        )
+        assert all(
+            c.observed_percent is None
+            for c in state.experiment_e_review_comparisons
+        )
+        canonical_e = [c for c in state.comparisons if c.experiment == "E"]
+        assert len(canonical_e) == 18
+        assert all(c.classification.kind == "CAPABILITY GAP" for c in canonical_e)
+        assert all(c.observed_percent is None for c in canonical_e)
+
+    def test_portfolio_and_source_observations_match_experiment_e_results(
+        self, experiment_e_only_state: T21AuditState
+    ) -> None:
+        state = experiment_e_only_state
+        result = execute_experiment_e()
+        case_cache: dict[
+            ExperimentECase, tuple[DeterministicResult, _WithdrawalSourceTotals]
+        ] = {}
+        for anchor in state.spec.anchors_for("E"):
+            assert anchor.scenario is not None
+            case = ExperimentECase(
+                sequence=anchor.scenario,
+                strategy=_EXPERIMENT_E_RESEARCH_STRATEGY[anchor.strategy],
+            )
+            if case not in case_cache:
+                trajectory = result.get(case)
+                deterministic = result.get_result(case)
+                totals = _withdrawal_source_totals(trajectory, deterministic)
+                case_cache[case] = (deterministic, totals)
+            deterministic, totals = case_cache[case]
+            observation = state.experiment_e_observations[
+                (anchor.scenario, anchor.strategy, anchor.metric)
+            ]
+            if anchor.metric in _EXPERIMENT_E_METRIC_CHECKPOINT:
+                checkpoint = deterministic.checkpoints[
+                    _EXPERIMENT_E_METRIC_CHECKPOINT[anchor.metric]
+                ]
+                expected = _experiment_e_portfolio_value(checkpoint)
+            elif anchor.metric == "total_withdrawals":
+                expected = totals.total_withdrawals
+            elif anchor.metric == "withdrawal_source_stock":
+                expected = totals.stock_share_percent
+            elif anchor.metric == "withdrawal_source_bond":
+                expected = totals.bond_share_percent
+            else:
+                raise AssertionError(f"unexpected E metric {anchor.metric!r}")
+            assert observation.raw_observed == expected
+
+    def test_total_withdrawals_match_trajectory_total(
+        self, experiment_e_only_state: T21AuditState
+    ) -> None:
+        total_observations = [
+            observation
+            for observation in experiment_e_only_state.experiment_e_observations.values()
+            if observation.metric == "total_withdrawals"
+        ]
+        assert len(total_observations) == 4
+        assert all(
+            observation.raw_observed == Decimal("383240.23499082497792")
+            for observation in total_observations
+        )
+
+    def test_negative_and_above_100_source_shares_preserved(
+        self, experiment_e_only_state: T21AuditState
+    ) -> None:
+        observations = experiment_e_only_state.experiment_e_observations
+        stock = observations[("bull_bear", "static_080", "withdrawal_source_stock")]
+        bond = observations[("bull_bear", "static_080", "withdrawal_source_bond")]
+        assert stock.raw_observed > Decimal("100")
+        assert stock.displayed_observed == Decimal("115.1")
+        assert bond.raw_observed < 0
+        assert bond.displayed_observed == Decimal("-15.1")
+        assert abs(stock.raw_observed + bond.raw_observed - 100) <= Decimal("1e-9")

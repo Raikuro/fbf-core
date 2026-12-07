@@ -30,10 +30,12 @@ meta:
     research adapter (src/fbf/core/research/part20_experiment_e.py) with annual
     withdrawals, annual rebalancing, the four prescribed Table 01/05 Bear→Bull
     and Bull→Bear sequences, and published portfolio, total-withdrawal, and
-    withdrawal-source checkpoints; it has unit and behavioral coverage. It is
-    not executed by this canonical audit, is not validated end-to-end against
-    the published anchors, and remains classified as unsupported in this
-    fixture.
+    withdrawal-source checkpoints; it has unit and behavioral coverage. This
+    canonical audit accepts all 18 deterministic Table 01/05 anchors as
+    reproduced under the documented zero-expense, year-end-realization
+    table-reproduction conventions. That acceptance is scoped to these
+    published table values and does not validate ERN's general methodology or
+    establish a historical monthly return path.
 
 structural_counts:
   total_cohorts: 1739
@@ -77,26 +79,30 @@ experiments:
     reuse_from: "A"
     cells: 159
 
-  # `kind: unsupported` marks an experiment that is declared in this audit
-  # matrix but is not executed or accepted by the canonical audit. It does not
-  # mean the capability is unimplemented: Experiment E is implemented and
-  # tested in the research adapter.
+  # `kind: unsupported` marks the experiment as not accepted as a general
+  # canonical methodology experiment. Within it, the 18 deterministic
+  # Table 01/05 anchors are accepted as reproduced under the documented
+  # zero-expense, year-end-realization table-reproduction conventions. The
+  # capability_gaps below record remaining scope limitations, not rejected
+  # anchor classifications.
   - id: E
     kind: unsupported
     cells: 4
     capability_gaps:
       - >-
-        not executed by the canonical Part 20 baseline audit; no Experiment E
-        observation is produced, so its 18 published anchors remain
-        capability gaps
+        the 18 published Table 01/05 Experiment E anchors are accepted as
+        REPRODUCED only within the scoped zero-expense, year-end-realization
+        table-reproduction convention; broader ERN methodology is not accepted
+        into the canonical acceptance matrix
       - >-
-        no end-to-end validation against the published Experiment E anchors has
-        been completed; research-derived checkpoints are not asserted to
-        reproduce the published values
+        review-only comparison output remains a separate diagnostic path;
+        canonical classification now consumes the canonical Experiment E
+        observations and published anchors directly
       - >-
-        not approved or integrated into the canonical acceptance matrix;
-        Experiment E execution and observation remain unimplemented, so the
-        published anchors are not compared
+        the zero expense ratio is a table-reproduction convention only; the
+        author's general 0.05% expense-ratio reference remains a documented
+        tension, and year-end realization is not a historical monthly return
+        path
       - >-
         research-adapter scope: only the four prescribed Table 01/05 Bear→Bull
         and Bull→Bear cases are supported; arbitrary synthetic sequences are

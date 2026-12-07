@@ -8,46 +8,24 @@ Completed work is removed.
 
 ## Part 20 acceptance
 
-### Experiment E is not an executed acceptance target
+### Experiment E fee convention remains a documented tension
 
-- Source: Experiment E has adapter implementation and unit/behavior coverage,
-  but no end-to-end comparison against the published anchors. The audit
-  classifies its 18 anchors as `CAPABILITY GAP` because the harness produces
-  no Experiment E observation
-  (`tests/fixtures/ern_part20_e2e_audit.yaml:87-103`,
-  `tests/functional/ern/test_part20_e2e_audit.py:130-148`,
-  `tests/functional/ern/test_part20_e2e_audit.py:786-789`).
-- Current limitation: the canonical Part 20 audit does not execute Experiment E,
-  so adapter implementation and unit/behavior verification remain distinct from
-  end-to-end published-anchor comparison.
-- Condition before work proceeds: decide whether Experiment E should become an
-  executed target of the canonical Part 20 acceptance audit. If integration is
-  approved, obtain explicit acceptance-matrix approval, define comparison
-  semantics for reproduced versus published values, add dedicated E2E coverage,
-  and review the effect on the 18 `CAPABILITY GAP` rows. Do not integrate
-  without that approval.
-- Close when: the decision is recorded. If integration is approved, close only
-  after the approved comparison semantics and acceptance-matrix changes are
-  implemented.
-
-### Experiment E anchor inventory is represented but execution and comparison remain unresolved
-
-- Source: `docs/ERN_METHODOLOGY.md:547-603` documents the 18 published
-  Experiment E anchors and withdrawal-source semantics.
-  `tests/fixtures/ern_part20_e2e_audit.yaml:204-225` represents six portfolio,
-  four total-withdrawal, and eight withdrawal-source anchors. The four
-  total-withdrawal rows are separate, and negative bond-source shares are
-  preserved.
-- Current limitation: the canonical audit still does not execute Experiment E or
-  produce observations, so all 18 anchors remain `CAPABILITY GAP`
-  (`tests/functional/ern/test_part20_e2e_audit.py:786-789`). Published evidence
-  is not an accepted or reproduced result.
-- Condition before work proceeds: decide whether to execute Experiment E and
-  compare reproduced values against the 18 published anchors. Do not change
-  classifications, acceptance status, or published values without explicit
-  approval.
-- Close when: the execution/comparison decision is recorded and any approved
-  changes are implemented.
+- Source: `docs/ERN_METHODOLOGY.md` (Part 20 — More Thoughts on Equity
+  Glidepaths) documents that the 18 published Experiment E anchors are accepted
+  as `REPRODUCED` under the table-reproduction conventions. It also records the
+  author's general `0.05% p.a.` expense-ratio reference, which differs from the
+  zero-expense convention used to reproduce the published table.
+- Current limitation: the zero expense ratio is scoped to table reproduction;
+  it is not a claim that ERN's general methodology uses zero expenses. The
+  year-end-realization convention likewise does not establish a historical
+  monthly return path. These are documented scope boundaries, not rejected
+  anchor classifications.
+- Condition before work proceeds: decide whether the general fee convention or
+  historical monthly-path methodology should be modeled separately. Any such
+  change requires a new specification and acceptance decision; do not alter the
+  accepted Table 01/05 anchors or published values under the current scope.
+- Close when: the decision is recorded, or the general fee/path question is
+  resolved by an approved specification.
 
 ## Part 20 test hardening
 

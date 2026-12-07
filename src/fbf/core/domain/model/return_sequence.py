@@ -3,23 +3,34 @@
 This module provides the ReturnSequence abstraction that represents
 prescribed deterministic return sequences at the domain layer.
 
-The prescribed Experiment E source data is annual, but the existing
-simulation engine consumes monthly returns. The annual-to-monthly
-conversion uses the documented assumption:
+This module provides the generic monthly `ReturnSequence` model and optional
+generic annual-to-monthly conversion helpers. The helpers use geometric
+compounding:
 
     monthly_return = (1 + annual_return) ** (1/12) - 1
 
-IMPORTANT: Each 12-month block must compound exactly to its source
-annual return. This monthly series is an implementation adapter — it
-is NOT claimed to be an article-published monthly sequence.
+They are available for callers that need twelve identical monthly returns
+compounding exactly to an annual return. They are not the Experiment E
+adapter.
+
+Experiment E uses a separate, Experiment E-specific adapter in
+`fbf.core.research.part20_experiment_e`. It constructs the 120 monthly values
+directly from the published annual Part 20 tables by placing each annual
+return in the twelfth month of its twelve-month block and using zero returns
+in the other eleven months. That convention is used to reproduce the annual
+published tables and is not a claim about a historical monthly return path.
+Experiment E also uses a zero expense ratio for table reproduction; this is
+Experiment E-specific and is not the general ERN expense-ratio assumption.
 
 `ReturnSequence.reverse()` reverses the stored 120 monthly equity and bond
 return values. For sequences produced by `expand_annual_to_monthly()`, each
 annual return becomes twelve identical consecutive monthly returns, so
 reversing the expanded monthly sequence is exactly equivalent to reversing
-the ten annual returns before expansion. Arbitrary non-uniform monthly
-sequences constructed directly have no stored annual source; reversing them
-simply reverses monthly observations, including within-year ordering.
+the ten annual returns before expansion. Experiment E reverses its annual
+source before building year-end blocks, so its reversal preserves the
+published annual ordering. Arbitrary non-uniform monthly sequences constructed
+directly have no stored annual source; reversing them simply reverses monthly
+observations, including within-year ordering.
 """
 
 from __future__ import annotations
@@ -54,10 +65,10 @@ def _validate_return_value(
 class ReturnSequence:
     """Prescribed deterministic return sequence (domain layer).
 
-    Represents monthly equity and bond returns derived from prescribed
-    annual source data via the documented annual-to-monthly conversion.
-    Returns must be finite Decimal fractions greater than or equal to -1.
-    A return of exactly -1 is a mathematically valid total loss.
+    Represents monthly equity and bond returns for deterministic simulations.
+    The model is agnostic to how a caller derives monthly values from annual
+    source data. Returns must be finite Decimal fractions greater than or
+    equal to -1. A return of exactly -1 is a mathematically valid total loss.
 
     Attributes
     ----------
@@ -160,9 +171,12 @@ def _convert_annual_to_monthly(
 def annual_to_monthly(annual_return: Decimal) -> Decimal:
     """Convert an annual return to a monthly return using geometric compounding.
 
-    This is the documented implementation assumption for Experiment E:
+    This is a generic helper for callers that choose equal monthly compounding:
 
         monthly_return = (1 + annual_return) ** (1/12) - 1
+
+    It is not used by Experiment E. The Experiment E-specific adapter uses
+    year-end realization in `fbf.core.research.part20_experiment_e`.
 
     Parameters
     ----------
@@ -213,6 +227,7 @@ def expand_annual_to_monthly(annual_returns: tuple[Decimal, ...]) -> tuple[Decim
 
     Notes
     -----
+    This is a generic helper, not the Experiment E year-end adapter.
     Context-range failures are reported with the annual-return index.
     """
     if len(annual_returns) != 10:
