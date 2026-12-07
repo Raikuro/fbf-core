@@ -69,11 +69,11 @@ Completed work is removed.
 
 ### Variant isolation and difference attribution remain deferred
 
-- Source: `src/fbf/core/research/part20_aggregation.py:224-240` still emits
+- Source: `src/fbf/core/research/part20_aggregation.py:227-240` still emits
   evidence stating that variant isolation is pending or not run. Tests preserve
   this evidence contract
-  (`tests/functional/ern/test_part20_e2e_audit.py:593-601`,
-  `tests/functional/ern/test_part20_e2e_audit.py:810`).
+  (`tests/functional/ern/test_part20_e2e_audit.py:794-800`,
+  `tests/functional/ern/test_part20_e2e_audit.py:1045-1055`).
 - Current limitation: methodology variants were not executed to attribute
   explained or unexplained Part 19/20 differences in the T2.1 baseline. This is
   deferred research work; it does not by itself invalidate the current canonical

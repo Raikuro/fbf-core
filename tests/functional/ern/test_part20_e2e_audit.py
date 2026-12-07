@@ -259,6 +259,8 @@ class T21AuditState:
         case_results: dict[
             ExperimentECase, tuple[DeterministicResult, _WithdrawalSourceTotals]
         ] = {}
+        executions = 0
+        units_executed = 0
         for case in exp_e.cases:
             research_case = ExperimentECase(
                 sequence=case.sequence,
@@ -268,6 +270,10 @@ class T21AuditState:
             deterministic = result.get_result(research_case)
             totals = _withdrawal_source_totals(trajectory, deterministic)
             case_results[research_case] = (deterministic, totals)
+            # Each deterministic trajectory execution is one logical execution
+            # of one planned simulation unit, matching the A–D accounting.
+            executions += 1
+            units_executed += 1
 
         observations: dict[tuple[str, str, str], ExperimentEObservation] = {}
         for anchor in self.spec.anchors_for("E"):
@@ -305,7 +311,7 @@ class T21AuditState:
             )
         self.experiment_e_observations = observations
         self.exp_runtime_s["E"] = time.perf_counter() - t0
-        self.exp_stats["E"] = (0, 0)
+        self.exp_stats["E"] = (executions, units_executed)
 
     def build_experiment_e_review_comparisons(self) -> list[AnchorComparison]:
         """Build separate diagnostic comparisons from the E observations.
@@ -559,6 +565,8 @@ def _needed_experiments(request: pytest.FixtureRequest) -> set[str]:
 
     Full-matrix / structural tests need A–E.  Experiment-specific tests need
     just that experiment (D also needs A for the approved A→D FV=0 cache).
+    Only the ``test_full_matrix_*`` E tests are full-matrix markers; the
+    E-specific tests (``test_experiment_e_*``) need just E.
 
     Uses the pytest -k keyword expression to determine which tests are
     actually being run, rather than all collected tests.
@@ -575,8 +583,6 @@ def _needed_experiments(request: pytest.FixtureRequest) -> set[str]:
         "test_unexplained_recorded_with_context",
         "test_classification_counts_sum",
         "test_print_matrix_smoke",
-        "test_experiment_e_all_reproduced",
-        "test_experiment_e_scope_limitations_recorded",
         "test_full_matrix_experiment_e_all_reproduced",
         "test_full_matrix_experiment_e_scope_limitations_recorded",
     )
@@ -615,13 +621,16 @@ def _checkpoint(state: T21AuditState, exp_id: str) -> None:
         if kind == "CAPABILITY GAP":
             gaps.append(c)
     exec_n, units_n = state.exp_stats.get(exp_id, (0, 0))
-    if exp_id == "E":
-        exec_n, units_n = 0, 0
+    observations = (
+        f" observations={len(state.experiment_e_observations)}"
+        if exp_id == "E"
+        else ""
+    )
     runtime = state.exp_runtime_s.get(exp_id, 0.0)
     status = "PASS"
     print(  # noqa: T201
-        f"CHECKPOINT {exp_id}: {status} executions={exec_n} units={units_n} "
-        f"anchors={len(anchors)} classifications={counts} "
+        f"CHECKPOINT {exp_id}: {status} executions={exec_n} units={units_n}"
+        f"{observations} anchors={len(anchors)} classifications={counts} "
         f"unexplained={len(unexp)} capability_gaps={len(gaps)} "
         f"runtime_s={runtime:.3f}",
         flush=True,
@@ -1218,3 +1227,73 @@ class TestPart20ExperimentEObservationIntegration:
         assert bond.raw_observed < 0
         assert bond.displayed_observed == Decimal("-15.1")
         assert abs(stock.raw_observed + bond.raw_observed - 100) <= Decimal("1e-9")
+
+    def test_telemetry_reports_actual_execution_counts(
+        self, experiment_e_only_state: T21AuditState
+    ) -> None:
+        state = experiment_e_only_state
+        exp_e = state.spec.experiment("E")
+        assert isinstance(exp_e, UnsupportedSpec)
+        executions, units = state.exp_stats["E"]
+        assert executions == len(exp_e.cases)
+        assert units == len(exp_e.cases)
+        assert executions > 0
+        assert units > 0
+        assert len(state.experiment_e_observations) == 18
+
+    def test_checkpoint_reports_execution_and_observation_counts(
+        self,
+        experiment_e_only_state: T21AuditState,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _checkpoint(experiment_e_only_state, "E")
+        printed = capsys.readouterr().out
+        assert "executions=0" not in printed
+        assert "units=0" not in printed
+        assert "observations=18" in printed
+        assert "anchors=18" in printed
+
+
+def _needed_for_keyword(keyword: str) -> set[str]:
+    request = cast(
+        pytest.FixtureRequest,
+        SimpleNamespace(
+            config=SimpleNamespace(option=SimpleNamespace(keyword=keyword))
+        ),
+    )
+    return _needed_experiments(request)
+
+
+class TestPart20AuditSelection:
+    """Non-gated checks for the ``-k`` workload selection mechanism."""
+
+    @pytest.mark.parametrize(
+        "keyword",
+        (
+            "experiment_e",
+            "test_experiment_e_all_reproduced",
+            "test_experiment_e_scope_limitations_recorded",
+            "test_experiment_e_observations_available",
+        ),
+    )
+    def test_experiment_e_selection_only_needs_e(self, keyword: str) -> None:
+        assert _needed_for_keyword(keyword) == {"E"}
+
+    @pytest.mark.parametrize(
+        "keyword",
+        (
+            "",
+            "test_full_matrix",
+            "test_full_matrix_experiment_e_all_reproduced",
+            "test_full_matrix_experiment_e_scope_limitations_recorded",
+            "test_structural_invariants",
+        ),
+    )
+    def test_full_matrix_selection_needs_all(self, keyword: str) -> None:
+        assert _needed_for_keyword(keyword) == {"A", "B", "C", "D", "E"}
+
+    def test_non_e_experiment_selection_maps_to_its_experiment(self) -> None:
+        assert _needed_for_keyword("test_experiment_a_anchors") == {"A"}
+        assert _needed_for_keyword("test_experiment_b_anchors") == {"B"}
+        assert _needed_for_keyword("test_experiment_c_anchors") == {"C"}
+        assert _needed_for_keyword("test_experiment_d_cache_reuse") == {"A", "D"}
