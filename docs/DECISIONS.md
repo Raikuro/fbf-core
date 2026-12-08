@@ -259,6 +259,67 @@ convention. No monthly-path model or additional fee variant is added.
 
 ---
 
+## Part 19/20 Difference-Attribution Variants Are Internal Audit Hypotheses
+
+**Decision:** ERN's published Part 19 and Part 20 glidepath configurations are
+distinct from the Part 20 audit difference-attribution hypotheses A/B/C. ERN
+publishes 24 Part 19 glidepaths (2 endpoints × 3 starting points × 2 slopes ×
+2 passive/active modes) and 32 Part 20 glidepaths (the 24 plus 8 additional
+paths). The internal audit hypotheses are:
+
+- **A — execution ordering:** change monthly ordering to
+  `return → withdrawal → rebalance`.
+- **B — nominal ATH:** change the underwater/all-time-high basis to the nominal
+  S&P 500 total-return index.
+- **C — A plus B:** apply both changes.
+
+B is superseded by the author's explicit clarification that the ATH is the
+CPI-adjusted real total-return index using the last monthly close. A was
+assessed historically on 46 earlier Experiments A–D research anchors in the V1
+execution-order isolation. C was not independently executed; it was withdrawn
+provisionally as the A+B combination. The historical A and C statuses are
+data-qualified: they are evidence on the datasets then available and do not
+establish the status of A or C on regenerated canonical data. B's supersession is
+specification-based, following the author's real-ATH clarification. The
+historical assessment is limited to the Experiments A–D publication anchors
+covered by V1; the Experiment E deterministic allocation-anchor ordering
+hypothesis is a separate, untested source/reference ambiguity and is not part of
+the A/B/C closure. The A/B/C definitions and experimental conclusions come from
+the historical audit, not from the ERN articles. Current-canonical-data
+revalidation of A and C remains outside this documentation batch.
+
+**Article source:** [ERN Part 19](https://earlyretirementnow.com/2017/09/13/the-ultimate-guide-to-safe-withdrawal-rates-part-19-equity-glidepaths/),
+section "Simulation assumptions" (24 glidepath configurations; passive/active
+definitions); [Part 19 author comment
+#35147](https://earlyretirementnow.com/2017/09/13/the-ultimate-guide-to-safe-withdrawal-rates-part-19-equity-glidepaths/comment-page-4/#comment-35147)
+(2025-01-10) establishing the CPI-adjusted real total-return month-end ATH;
+[ERN Part 20](https://earlyretirementnow.com/2017/09/20/the-ultimate-guide-to-safe-withdrawal-rates-part-20-more-thoughts-on-equity-glidepaths/),
+sections "More on the glidepath mechanics" and "Back to the historical
+simulations: more glidepaths" (32 glidepath configurations, additional 30-year
+horizon and CAPE split); [Part 20 author comment
+#15225](https://earlyretirementnow.com/2017/09/20/the-ultimate-guide-to-safe-withdrawal-rates-part-20-more-thoughts-on-equity-glidepaths/comment-page-2/#comment-15225)
+(2019-05-22) recording the general `0.05% p.a.` weighted expense ratio.
+
+**Project source:** Historical audit §10 at commit `0442fd7`
+(`docs/research/ern_part20_e2e_audit.md`, deleted from the current tree);
+`tests/functional/ern/test_part20_e2e_audit.py:791-800`;
+`src/fbf/core/research/part20_aggregation.py:145-242`;
+`docs/ERN_METHODOLOGY.md` §1 "Active-glidepath ATH".
+
+**Why:** The articles define the published glidepath configurations and their
+simulation assumptions, but they do not define A/B/C. The historical audit is
+the source of those internal hypotheses and of the 46-anchor V1 Variant A result. The
+author's ATH clarification makes B a superseded historical specification, while
+the historical A/C evidence remains provisional and data-dependent.
+
+**Consequence:** Legacy T2.1 runtime evidence strings such as "variant isolation
+pending" and "variant isolation not run" describe the historical baseline and
+are not current-status or causal claims. No runtime, test, anchor,
+classification, or acceptance-matrix change is made. Reassessing A/C on
+regenerated canonical data requires a separately approved empirical scope.
+
+---
+
 ## Part 42 Accumulation Temporal Semantics
 
 **Decision:** The Part 42 OMY study uses research-layer pre-processing. The OMY

@@ -8,22 +8,41 @@ Completed work is removed.
 
 ## Part 19/20 research attribution
 
-### Variant isolation and difference attribution remain deferred
+### Current-canonical-data reassessment of difference-attribution variants A/C remains unresolved
 
-- Source: `src/fbf/core/research/part20_aggregation.py:227-240` still emits
-  evidence stating that variant isolation is pending or not run. Tests preserve
-  this evidence contract
-  (`tests/functional/ern/test_part20_e2e_audit.py:794-800`,
-  `tests/functional/ern/test_part20_e2e_audit.py:1045-1055`).
-- Current limitation: methodology variants were not executed to attribute
-  explained or unexplained Part 19/20 differences in the T2.1 baseline. This is
-  deferred research work; it does not by itself invalidate the current canonical
-  audit or its recorded classifications.
-- Condition before work proceeds: define and approve the Part 19/20 shared
-  difference-attribution work, including which variants are in scope and how
-  their results affect classification evidence.
-- Close when: variant attribution is implemented and its evidence reviewed, or a
-  decision records that the baseline evidence is sufficient.
+- Source: Historical audit §10 at commit `0442fd7` defines the internal
+  difference-attribution hypotheses A (execution ordering:
+  `return → withdrawal → rebalance`), B (nominal ATH), and C (A + B). Variant A's
+  V1 assessment covered 46 earlier Experiments A–D research anchors; it remains
+  provisional and data-qualified and does not establish A's status on regenerated
+  canonical data. Variant C was not included in the V1 execution. It was never
+  independently executed and was withdrawn provisionally as the A+B combination.
+  B is superseded by the author's clarification that the ATH uses the
+  CPI-adjusted real total-return index at the last monthly close. Variant A's
+  historical assessment is limited to the Experiments A–D publication anchors
+  covered by V1; the Experiment E deterministic allocation-anchor ordering
+  hypothesis is a separate, untested source/reference ambiguity and is not part
+  of the A/B/C closure. See `docs/DECISIONS.md` "Part 19/20 Difference-Attribution
+  Variants Are Internal Audit Hypotheses".
+- Current implementation: `src/fbf/core/research/part20_aggregation.py:145-160`
+  documents the current ordering and real-ATH basis; `:227-242` retains the
+  historical T2.1 runtime evidence strings. Tests preserve those strings as
+  regression contracts (`tests/functional/ern/test_part20_e2e_audit.py:791-800`,
+  `tests/functional/ern/test_part20_e2e_audit.py:1045-1055`). Neither A nor C is
+  an ERN-published glidepath configuration. A has not been re-executed on current
+  canonical data. C was never independently executed; it was withdrawn
+  provisionally as the A+B combination.
+- Current limitation: A/C attribution on regenerated canonical data remains
+  unresolved. The historical A result is provisional and based on earlier
+  datasets; C was never independently executed and inherits A's limitation as the
+  A+B combination.
+- Condition before work proceeds: any new A/C experiment requires a separately
+  approved empirical scope defining the variants, datasets, comparison cells,
+  and how results affect classification evidence. Do not treat A/B/C as
+  ERN-published methodology or as current canonical-data conclusions.
+- Close when: an approved current-canonical-data reassessment is implemented and
+  reviewed, or a decision explicitly accepts the historical evidence as
+  sufficient for the current baseline.
 
 ## Part 52 scope
 
@@ -81,3 +100,18 @@ Completed work is removed.
   conditional maintenance obligation, not an immediately executable task.
 - Close when: the next approved canonical data regeneration includes the
   recheck, or a decision records that no relevant canonical inputs have changed.
+
+## Part 20 Experiment E ordering ambiguity
+
+### Deterministic Experiment E allocation-anchor ordering hypothesis remains untested
+
+- Source: Historical audit §10 at commit `0442fd7`;
+  `docs/DECISIONS.md` "Part 19/20 Difference-Attribution Variants Are Internal
+  Audit Hypotheses".
+- Current limitation: the Experiment E deterministic allocation-anchor ordering
+  hypothesis is a separate source/reference ambiguity. It was not covered by the
+  46-anchor Experiments A–D V1 isolation and is not part of the A/B/C closure.
+- Condition before work proceeds: approve a separate empirical scope defining
+  the dataset, comparison cells, and classification impact.
+- Close when: the approved investigation is implemented and reviewed, or a
+  decision records that the ambiguity is accepted.

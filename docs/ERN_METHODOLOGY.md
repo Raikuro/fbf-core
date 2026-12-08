@@ -535,6 +535,15 @@ Published Experiment B evidence (CAPE > 20):
 Ranges reflect distinct 60→100% variants. Compare at the article's displayed
 precision; do not invent a tolerance when the unrounded value is unpublished.
 
+The published Part 19 and Part 20 “variants” are the 24 and 32 glidepath
+configurations described in those articles. They are distinct from the internal
+Part 20 audit difference-attribution hypotheses A/B/C (execution ordering,
+nominal ATH, and their combination), which are not ERN-published methodology;
+see [DECISIONS.md](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
+Legacy T2.1 runtime evidence strings using “variant isolation” describe the
+historical baseline and do not imply that A/B/C are published ERN variants or
+that current-canonical-data attribution is complete.
+
 ### Part 20 — More Thoughts on Equity Glidepaths
 
 The deterministic 10-year case study is automated by the Experiment E adapter
