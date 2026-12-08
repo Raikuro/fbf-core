@@ -611,7 +611,8 @@ returns followed by the annual return are a year-end-realization convention
 that reproduces the table, not a historical monthly return path. Experiment E
 supports only the four prescribed Bear→Bull and Bull→Bear cases and does not
 expose arbitrary synthetic sequences through the canonical dataset or CLI
-configuration.
+configuration. This is an accepted research-adapter scope limitation, not a
+pending canonical workflow; see [DECISIONS.md](DECISIONS.md).
 
 ### Part 42 — One More Year Syndrome
 

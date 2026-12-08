@@ -198,6 +198,34 @@ values fail fast rather than defaulting to a regime.
 
 ---
 
+## Experiment E Presets Remain Research-Adapter Only
+
+**Decision:** The four Experiment E Bear→Bull/Bull→Bear cases remain Tier 3
+research-adapter trajectories. No canonical CSV selector, CLI option, or
+`StudyConfiguration` preset is added for them. The absence of a canonical preset
+workflow is an accepted scope limitation.
+
+**Article source:** ERN Part 20, section “More on the glidepath mechanics”;
+Table 01 (Bear→Bull case study); Table 05 (Bull→Bear case study).
+
+**Project source:** `tests/fixtures/ern_part20_e2e_audit.yaml:6-9` documents that
+the canonical CLI study is not extended to Experiments A–E.
+
+**Why:** The original article presents Experiment E as a deterministic 10-year
+illustrative case study with fixed inputs and two return orderings; it does not
+define a canonical dataset selector, CLI workflow, or study-configuration
+preset. The canonical Part 20 CLI study is the 320-cell glidepath grid and is
+intentionally not extended to Experiments A–E. Core must not contain CLI or
+presentation logic, and the presets are not part of the stable
+`fbf.core.research` facade. Programmatic construction remains available through
+the public prescribed-dataset APIs.
+
+**Consequence:** Experiment E is exercised by the research adapter and audit
+matrix only. A consumer-facing preset workflow requires a separately approved
+scope and must not be added to Core opportunistically.
+
+---
+
 ## Part 42 Accumulation Temporal Semantics
 
 **Decision:** The Part 42 OMY study uses research-layer pre-processing. The OMY

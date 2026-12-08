@@ -27,27 +27,6 @@ Completed work is removed.
 - Close when: the decision is recorded, or the general fee/path question is
   resolved by an approved specification.
 
-## Part 20 dataset scope
-
-### Canonical Experiment E preset workflow requires an explicit decision
-
-- Source: `src/fbf/core/research/part20_experiment_e.py` defines the four
-  Experiment E Bear→Bull/Bull→Bear presets. This module is Tier 3 research
-  functionality; the presets are not exported through the `fbf.core.research`
-  public API.
-- Current capability: `build_prescribed_dataset` is a public Tier 1 API that
-  accepts arbitrary `ReturnSequence` instances. `ReturnSequence`,
-  `annual_to_monthly`, and `expand_annual_to_monthly` are public Tier 2 APIs via
-  `fbf.core.domain.model`. Synthetic sequences can therefore be supplied
-  programmatically through public APIs; the research adapter is not required.
-- Current limitation: no canonical CSV selector, CLI option, or
-  `StudyConfiguration` mechanism selects the Experiment E presets.
-- Condition before work proceeds: decide whether this absence is an accepted
-  limitation or whether a separate implementation scope should be approved. Do
-  not broaden the API, exports, or CLI behavior without that approval.
-- Close when: a canonical dataset/CLI workflow is explicitly approved and
-  implemented, or the limitation is explicitly accepted in a decision record.
-
 ## Part 19/20 research attribution
 
 ### Variant isolation and difference attribution remain deferred
