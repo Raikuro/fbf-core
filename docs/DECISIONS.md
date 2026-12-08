@@ -226,6 +226,39 @@ scope and must not be added to Core opportunistically.
 
 ---
 
+## Experiment E Case Study Uses the Fee-Free Table Convention
+
+**Decision:** Experiment E continues to use a zero expense ratio for the
+published Table 01/05 deterministic case study. The general `0.05% p.a.`
+expense-ratio reference remains the historical-simulation convention and is
+modeled by the Part 20 historical planner. It is not applied to the case-study
+table reproduction. No separate Experiment E fee variant is introduced.
+
+**Article source:** ERN Part 20, section “More on the glidepath mechanics”;
+Table 01 (Bear→Bull case study); Table 05 (Bull→Bear case study); author comment
+dated 2019-05-22 recording a general `0.05% p.a.` weighted expense-ratio
+reference for the article's calculations. The deterministic Table 01/05
+fee-free convention is established by independently reproducing the published
+values, not by reading the comment as an explicit case-study exclusion.
+
+**Project source:** `src/fbf/core/research/part20_experiment_e.py:163-165` uses
+zero for Experiment E; `src/fbf/core/research/part20_planner.py:66-67` uses
+`0.0005` for the Part 20 historical plans.
+
+**Why:** The published Table 01/05 Year 0 post-withdrawal balances and Year 1
+beginning values reconcile exactly without a fee deduction (for example,
+`675,500 × 0.70 + 289,500 × 1.08 = 785,510` in Table 01). Applying the general
+`0.05%` fee would not reproduce those published values. The year-end
+realization convention reproduces the annual table but does not establish a
+historical monthly return path.
+
+**Consequence:** Accepted Experiment E anchors and results remain unchanged.
+The zero-expense convention is source-supported for the deterministic case
+study, while the general `0.05%` reference remains the historical-simulation
+convention. No monthly-path model or additional fee variant is added.
+
+---
+
 ## Part 42 Accumulation Temporal Semantics
 
 **Decision:** The Part 42 OMY study uses research-layer pre-processing. The OMY

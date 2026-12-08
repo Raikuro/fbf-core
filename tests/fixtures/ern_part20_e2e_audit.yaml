@@ -99,10 +99,10 @@ experiments:
         canonical classification now consumes the canonical Experiment E
         observations and published anchors directly
       - >-
-        the zero expense ratio is a table-reproduction convention only; the
-        author's general 0.05% expense-ratio reference remains a documented
-        tension, and year-end realization is not a historical monthly return
-        path
+        the zero expense ratio is the fee-free Table 01/05 case-study
+        convention; the author's general 0.05% expense-ratio reference applies
+        to historical Part 20 planner simulations, and year-end realization is
+        not a historical monthly return path
       - >-
         research-adapter scope: only the four prescribed Table 01/05 Bear→Bull
         and Bull→Bear cases are supported; arbitrary synthetic sequences are

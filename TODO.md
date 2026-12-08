@@ -6,27 +6,6 @@ conditional maintenance obligations, decisions requiring approval, or
 limitations that may only be revisited if new evidence becomes available.
 Completed work is removed.
 
-## Part 20 acceptance
-
-### Experiment E fee convention remains a documented tension
-
-- Source: `docs/ERN_METHODOLOGY.md` (Part 20 — More Thoughts on Equity
-  Glidepaths) documents that the 18 published Experiment E anchors are accepted
-  as `REPRODUCED` under the table-reproduction conventions. It also records the
-  author's general `0.05% p.a.` expense-ratio reference, which differs from the
-  zero-expense convention used to reproduce the published table.
-- Current limitation: the zero expense ratio is scoped to table reproduction;
-  it is not a claim that ERN's general methodology uses zero expenses. The
-  year-end-realization convention likewise does not establish a historical
-  monthly return path. These are documented scope boundaries, not rejected
-  anchor classifications.
-- Condition before work proceeds: decide whether the general fee convention or
-  historical monthly-path methodology should be modeled separately. Any such
-  change requires a new specification and acceptance decision; do not alter the
-  accepted Table 01/05 anchors or published values under the current scope.
-- Close when: the decision is recorded, or the general fee/path question is
-  resolved by an approved specification.
-
 ## Part 19/20 research attribution
 
 ### Variant isolation and difference attribution remain deferred

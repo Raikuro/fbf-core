@@ -545,9 +545,11 @@ realized in the twelfth month of its twelve-month block, with eleven
 zero-return months before it, and the expense ratio is zero for table
 reproduction. These are research-adapter conventions for the published Part 20
 table, not a claim that ERN's general methodology uses a zero expense ratio;
-the general 0.05% expense-ratio reference remains distinct. The year-end
-realization convention does not establish the canonical historical monthly path
-or resolve every methodological question.
+the general 0.05% expense-ratio reference remains distinct and applies to the
+historical Part 20 planner simulations. The published case-study balances
+reconcile exactly without an expense deduction. The year-end realization
+convention does not establish the canonical historical monthly path or resolve
+every methodological question.
 
 The canonical published-anchor inventory uses the composite identity
 `E.<scenario>.<strategy>.<metric>` for two scenarios (`bear_bull`, `bull_bear`)
@@ -605,9 +607,10 @@ The six portfolio observations are:
 
 This acceptance is scoped to the published Table 01/05 values under documented
 conventions; it does not validate ERN's general methodology. The zero expense
-ratio is a table-reproduction convention only; the author's general `0.05% p.a.`
-expense-ratio reference remains a documented tension. The 11 zero monthly
-returns followed by the annual return are a year-end-realization convention
+ratio is a table-reproduction convention; the author's general `0.05% p.a.`
+expense-ratio reference applies to the historical Part 20 planner simulations.
+The published case-study balances confirm this fee-free convention. The 11 zero
+monthly returns followed by the annual return are a year-end-realization convention
 that reproduces the table, not a historical monthly return path. Experiment E
 supports only the four prescribed Bear→Bull and Bull→Bear cases and does not
 expose arbitrary synthetic sequences through the canonical dataset or CLI
