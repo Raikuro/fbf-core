@@ -276,17 +276,47 @@ paths). The internal audit hypotheses are:
 B is superseded by the author's explicit clarification that the ATH is the
 CPI-adjusted real total-return index using the last monthly close. A was
 assessed historically on 46 earlier Experiments A–D research anchors in the V1
-execution-order isolation. C was not independently executed; it was withdrawn
-provisionally as the A+B combination. The historical A and C statuses are
-data-qualified: they are evidence on the datasets then available and do not
-establish the status of A or C on regenerated canonical data. B's supersession is
-specification-based, following the author's real-ATH clarification. The
-historical assessment is limited to the Experiments A–D publication anchors
-covered by V1; the Experiment E deterministic allocation-anchor ordering
-hypothesis is a separate, untested source/reference ambiguity and is not part of
-the A/B/C closure. The A/B/C definitions and experimental conclusions come from
-the historical audit, not from the ERN articles. Current-canonical-data
-revalidation of A and C remains outside this documentation batch.
+execution-order isolation. That V1 reorder was a structural no-op:
+`MarketEvolutionStep` only revalued the portfolio at the current snapshot, while
+`SimulationStateUpdateStep` advanced the snapshot later. Moving the former
+therefore did not apply a return before withdrawal, and V1 provided no causal
+evidence about execution ordering.
+
+A separate market-first counterfactual was subsequently run as sensitivity
+evidence only. It is not a reproduction of ERN's published methodology. It
+replaced the workbook recurrence with `return → withdrawal` for the same 46
+historical Experiments A–D anchors (A 10, B 7, C 25, D 4) on current canonical
+data. The baseline recurrence was `V ← (V − C) × g`; the counterfactual
+recurrence was `V ← V × g − C`, with depletion checks mirrored to the ordering.
+The baseline and counterfactual classifications were `19/2/25` and `9/9/28`
+(REPRODUCED/EXPLAINED/UNEXPLAINED). In total, 33/46 anchors changed (A 9, B 5,
+C 17, D 2); 15 classifications transitioned, with 2 improvements and 13
+worsenings. Changed A/B/D anchors moved by one display ULP, while the Experiment
+C anchors moved by −2 to −10 display ULPs. Experiment C worsened in aggregate:
+6 cells narrowed absolute error, 11 widened, and 8 were unchanged; aggregate
+absolute error rose from 65.1 to 67.7. This does not establish which monthly
+ordering ERN used for Part 19, and the Part 20 annual beginning-of-period
+withdrawal case study cannot be generalized into proof of the monthly Part 19
+implementation.
+
+The current baseline of 19 REPRODUCED is not a clean dataset-only revision of
+the old V1 baseline of 44 UNEXPLAINED: the current path also uses the 0.05%
+expense ratio. The counterfactual evidence is a temporary harness and aggregate
+JSON, not a durable, independently reproducible artifact. It lacks
+dataset/manifest hashes and raw per-cohort arrays, and the reviewer verified
+aggregate consistency from the JSON without independently regenerating all 46
+raw anchor values.
+
+Difference-attribution Variant C remains provisionally withdrawn and was not
+independently executed. The Experiment C anchor results above are not an
+execution of Variant C. B's supersession is specification-based, following the
+author's real-ATH clarification. The historical assessment is limited to the
+Experiments A–D publication anchors covered by V1; the Experiment E
+deterministic allocation-anchor ordering hypothesis is a separate, untested
+source/reference ambiguity and is not part of the A/B/C closure. The A/B/C
+definitions and experimental conclusions come from the historical audit, not
+from the ERN articles. The actual monthly ordering used by ERN remains
+unresolved.
 
 **Article source:** [ERN Part 19](https://earlyretirementnow.com/2017/09/13/the-ultimate-guide-to-safe-withdrawal-rates-part-19-equity-glidepaths/),
 section "Simulation assumptions" (24 glidepath configurations; passive/active
@@ -308,15 +338,22 @@ horizon and CAPE split); [Part 20 author comment
 
 **Why:** The articles define the published glidepath configurations and their
 simulation assumptions, but they do not define A/B/C. The historical audit is
-the source of those internal hypotheses and of the 46-anchor V1 Variant A result. The
-author's ATH clarification makes B a superseded historical specification, while
-the historical A/C evidence remains provisional and data-dependent.
+the source of those internal hypotheses and of the 46-anchor V1 assessment of the
+historical Variant A hypothesis. That V1 implementation was a structural no-op:
+it did not execute or validate the alternative market-first recurrence, so its
+zero-change result is not evidence for or against that recurrence. The later
+market-first counterfactual is separate evidence and must not be retroactively
+attributed to V1. The author's ATH clarification makes B a superseded historical
+specification, while the historical A/C evidence remains provisional and
+data-dependent.
 
 **Consequence:** Legacy T2.1 runtime evidence strings such as "variant isolation
 pending" and "variant isolation not run" describe the historical baseline and
 are not current-status or causal claims. No runtime, test, anchor,
-classification, or acceptance-matrix change is made. Reassessing A/C on
-regenerated canonical data requires a separately approved empirical scope.
+classification, or acceptance-matrix change is made. The market-first
+counterfactual is sensitivity evidence only and does not resolve the actual
+monthly execution order used by ERN. A/C attribution on regenerated canonical
+data and further source or empirical work remain open; see `TODO.md`.
 
 ---
 

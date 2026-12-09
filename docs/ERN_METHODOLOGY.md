@@ -544,6 +544,18 @@ Legacy T2.1 runtime evidence strings using “variant isolation” describe the
 historical baseline and do not imply that A/B/C are published ERN variants or
 that current-canonical-data attribution is complete.
 
+The reviewed source material does not establish that ERN used market-first
+ordering (`return → withdrawal → rebalance`) for the monthly Part 19 A–D
+simulations. Part 20's annual beginning-of-period withdrawal example is specific
+to that deterministic case study and must not be generalized into proof of the
+monthly Part 19 implementation. Historical V1's reorder was a structural no-op:
+it revalued the portfolio at the same snapshot and therefore was not a valid
+execution-order experiment. A separate market-first counterfactual on the 46
+historical A–D anchors is sensitivity evidence only; it is not a canonical ERN
+result and does not resolve the actual monthly ordering. See
+[DECISIONS.md](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses)
+and the open item in `TODO.md`.
+
 ### Part 20 — More Thoughts on Equity Glidepaths
 
 The deterministic 10-year case study is automated by the Experiment E adapter

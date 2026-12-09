@@ -8,41 +8,50 @@ Completed work is removed.
 
 ## Part 19/20 research attribution
 
-### Current-canonical-data reassessment of difference-attribution variants A/C remains unresolved
+### Actual ERN monthly execution ordering and difference-attribution variants A/C remain unresolved
 
 - Source: Historical audit §10 at commit `0442fd7` defines the internal
   difference-attribution hypotheses A (execution ordering:
-  `return → withdrawal → rebalance`), B (nominal ATH), and C (A + B). Variant A's
-  V1 assessment covered 46 earlier Experiments A–D research anchors; it remains
-  provisional and data-qualified and does not establish A's status on regenerated
-  canonical data. Variant C was not included in the V1 execution. It was never
-  independently executed and was withdrawn provisionally as the A+B combination.
-  B is superseded by the author's clarification that the ATH uses the
-  CPI-adjusted real total-return index at the last monthly close. Variant A's
-  historical assessment is limited to the Experiments A–D publication anchors
-  covered by V1; the Experiment E deterministic allocation-anchor ordering
-  hypothesis is a separate, untested source/reference ambiguity and is not part
-  of the A/B/C closure. See `docs/DECISIONS.md` "Part 19/20 Difference-Attribution
-  Variants Are Internal Audit Hypotheses".
+  `return → withdrawal → rebalance`), B (nominal ATH), and C (A + B). The new
+  market-first counterfactual is recorded in `docs/DECISIONS.md` "Part 19/20
+  Difference-Attribution Variants Are Internal Audit Hypotheses".
+- Current limitation: The reviewed sources do not establish the actual monthly
+  execution order ERN used for the Part 19 A–D simulations. Historical V1's
+  reorder was a structural no-op and therefore provided no causal evidence. A
+  separate market-first counterfactual on the same 46 historical A–D anchors,
+  using current canonical data, is sensitivity evidence only: 33/46 anchors
+  changed, classifications moved from `19/2/25` to `9/9/28`, and 15
+  classifications transitioned (2 improvements, 13 worsenings). It does not
+  resolve the actual ordering. Variant A's historical assessment and the new
+  counterfactual are distinct pieces of evidence. Variant C was never
+  independently executed and remains provisionally withdrawn as the A+B
+  combination. B is superseded by the author's clarification that the ATH uses
+  the CPI-adjusted real total-return index at the last monthly close. The
+  Experiment E deterministic allocation-anchor ordering hypothesis is a separate,
+  untested source/reference ambiguity and is not part of the A/B/C closure.
+- Evidence limitation: The counterfactual used a temporary harness and aggregate
+  JSON; these are ephemeral and lack dataset/manifest hashes and raw per-cohort
+  arrays. The reviewer verified aggregate consistency from the JSON but did not
+  independently regenerate all 46 raw anchor values. Experiment C worsened in
+  aggregate (6 cells narrowed absolute error, 11 widened, and 8 were unchanged),
+  not uniformly. The old V1 `44U` versus current `19R` baseline difference is
+  not solely a dataset-regeneration effect: the current path also uses the
+  `0.05%` expense ratio.
 - Current implementation: `src/fbf/core/research/part20_aggregation.py:145-160`
   documents the current ordering and real-ATH basis; `:227-242` retains the
   historical T2.1 runtime evidence strings. Tests preserve those strings as
   regression contracts (`tests/functional/ern/test_part20_e2e_audit.py:791-800`,
   `tests/functional/ern/test_part20_e2e_audit.py:1045-1055`). Neither A nor C is
-  an ERN-published glidepath configuration. A has not been re-executed on current
-  canonical data. C was never independently executed; it was withdrawn
-  provisionally as the A+B combination.
-- Current limitation: A/C attribution on regenerated canonical data remains
-  unresolved. The historical A result is provisional and based on earlier
-  datasets; C was never independently executed and inherits A's limitation as the
-  A+B combination.
-- Condition before work proceeds: any new A/C experiment requires a separately
-  approved empirical scope defining the variants, datasets, comparison cells,
-  and how results affect classification evidence. Do not treat A/B/C as
-  ERN-published methodology or as current canonical-data conclusions.
-- Close when: an approved current-canonical-data reassessment is implemented and
-  reviewed, or a decision explicitly accepts the historical evidence as
-  sufficient for the current baseline.
+  an ERN-published glidepath configuration. The counterfactual made no
+  production change.
+- Condition before work proceeds: establish the actual monthly ordering from
+  source evidence, or approve a separately scoped source/empirical investigation
+  defining the variants, datasets, comparison cells, and how results affect
+  classification evidence. Do not treat A/B/C or the market-first counterfactual
+  as ERN-published methodology or as canonical conclusions.
+- Close when: the actual monthly ordering is established and A/C status is
+  resolved, or a decision explicitly accepts the ambiguity and the historical
+  evidence as sufficient for the current baseline.
 
 ## Part 52 scope
 
@@ -115,3 +124,47 @@ Completed work is removed.
   the dataset, comparison cells, and classification impact.
 - Close when: the approved investigation is implemented and reviewed, or a
   decision records that the ambiguity is accepted.
+
+## Part 19/20 execution-order source investigation
+
+### Establish ERN's actual monthly Part 19 execution ordering
+
+- Source: `docs/DECISIONS.md` "Part 19/20 Difference-Attribution Variants Are
+  Internal Audit Hypotheses"; `docs/ERN_METHODOLOGY.md` "Part 19 — Equity
+  Glidepaths".
+- Current limitation: The reviewed sources do not establish whether ERN used
+  market-first or withdrawal-first ordering for the monthly Part 19 A–D
+  simulations. Historical V1's reorder was a structural no-op, and the
+  market-first counterfactual is sensitivity evidence only.
+- Expected work: locate and document primary source evidence (article text,
+  author comments, workbook formulas, or equivalent) that establishes the
+  intra-month ordering. If no such evidence exists, define an approved empirical
+  scope that states what would count as evidence.
+- Condition before work proceeds: do not change production methodology or
+  acceptance anchors until the ordering evidence or an approved scope is
+  accepted.
+- Close when: the actual ordering is established with cited evidence, or a
+  decision records that the ambiguity is accepted and no further work is
+  warranted.
+
+## Part 19/20 runtime evidence wording
+
+### Reconcile runtime ordering evidence with the documented V1/counterfactual distinction
+
+- Source: `src/fbf/core/research/part20_aggregation.py:145-151`;
+  `docs/DECISIONS.md` "Part 19/20 Difference-Attribution Variants Are Internal
+  Audit Hypotheses"; `docs/ERN_METHODOLOGY.md` "Part 19 — Equity Glidepaths".
+- Current limitation: `_ordering_evidence()` states that the historical ERN
+  comparison ordered market return before withdrawal and rebalance, but the
+  documentation now establishes that historical V1 was a structural no-op, that
+  the market-first counterfactual is separate evidence, and that ERN's actual
+  monthly execution order remains unknown. The runtime evidence wording conflicts
+  with that documented distinction.
+- Expected work: investigate the wording's source and reconcile it with the
+  documented V1 no-op, market-first counterfactual, and unresolved ERN ordering.
+  Do not change runtime behavior or classification semantics as part of a
+  documentation-only task.
+- Condition before work proceeds: approve a scoped runtime/documentation
+  consistency change before editing the evidence string.
+- Close when: the runtime evidence string is reconciled, or a decision records
+  why it remains unchanged.
