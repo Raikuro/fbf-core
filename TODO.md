@@ -37,8 +37,8 @@ Completed work is removed.
   not uniformly. The old V1 `44U` versus current `19R` baseline difference is
   not solely a dataset-regeneration effect: the current path also uses the
   `0.05%` expense ratio.
-- Current implementation: `src/fbf/core/research/part20_aggregation.py:145-160`
-  documents the current ordering and real-ATH basis; `:227-242` retains the
+- Current implementation: `src/fbf/core/research/part20_aggregation.py:145-163`
+  documents the current ordering and real-ATH basis; `:230-245` retains the
   historical T2.1 runtime evidence strings. Tests preserve those strings as
   regression contracts (`tests/functional/ern/test_part20_e2e_audit.py:791-800`,
   `tests/functional/ern/test_part20_e2e_audit.py:1045-1055`). Neither A nor C is
@@ -146,25 +146,3 @@ Completed work is removed.
 - Close when: the actual ordering is established with cited evidence, or a
   decision records that the ambiguity is accepted and no further work is
   warranted.
-
-## Part 19/20 runtime evidence wording
-
-### Reconcile runtime ordering evidence with the documented V1/counterfactual distinction
-
-- Source: `src/fbf/core/research/part20_aggregation.py:145-151`;
-  `docs/DECISIONS.md` "Part 19/20 Difference-Attribution Variants Are Internal
-  Audit Hypotheses"; `docs/ERN_METHODOLOGY.md` "Part 19 — Equity Glidepaths".
-- Current limitation: `_ordering_evidence()` states that the historical ERN
-  comparison ordered market return before withdrawal and rebalance, but the
-  documentation now establishes that historical V1 was a structural no-op, that
-  the market-first counterfactual is separate evidence, and that ERN's actual
-  monthly execution order remains unknown. The runtime evidence wording conflicts
-  with that documented distinction.
-- Expected work: investigate the wording's source and reconcile it with the
-  documented V1 no-op, market-first counterfactual, and unresolved ERN ordering.
-  Do not change runtime behavior or classification semantics as part of a
-  documentation-only task.
-- Condition before work proceeds: approve a scoped runtime/documentation
-  consistency change before editing the evidence string.
-- Close when: the runtime evidence string is reconciled, or a decision records
-  why it remains unchanged.

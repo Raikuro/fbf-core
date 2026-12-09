@@ -639,6 +639,22 @@ class TestClassification:
         assert "1,739" in c.evidence or "1739" in c.evidence
         assert "one display ULP" in c.evidence
 
+    def test_ordering_evidence_does_not_overstate_ern_order(self) -> None:
+        c = classify_displayed_value(
+            Decimal("3.24"),
+            Decimal("3.25"),
+            unit="percent",
+            strategy_kind="static",
+            strategy_is_active=False,
+            calculation_path="test",
+        )
+        assert c.kind == "EXPLAINED DIFFERENCE"
+        assert "actual ERN monthly Part 19 execution order is not established" in c.evidence
+        assert "historical V1's reorder was a structural no-op" in c.evidence
+        assert "did not execute market-first ordering" in c.evidence
+        assert "market-first counterfactual is sensitivity evidence only" in c.evidence
+        assert "historical ERN comparison ordered market return" not in c.evidence
+
     def test_two_ulp_unexplained(self) -> None:
         c = classify_displayed_value(
             Decimal("3.23"),
