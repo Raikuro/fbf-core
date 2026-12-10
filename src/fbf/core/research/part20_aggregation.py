@@ -144,13 +144,20 @@ class DiscrepancyClassification:
 
 def _ordering_evidence() -> str:
     return (
-        "actual ERN monthly Part 19 execution order is not established; "
-        "historical V1's reorder was a structural no-op and did not execute "
-        "market-first ordering; the separate market-first counterfactual is "
-        "sensitivity evidence only; FBF: withdrawal → rebalance → market return "
-        "(docs/DECISIONS.md 'Part 19/20 Difference-Attribution Variants Are "
-        "Internal Audit Hypotheses' and 'Monthly ordering'; "
-        "docs/ERN_METHODOLOGY.md §1 'Ordering and fees')"
+        "ERN's actual monthly Part 19 order is established as withdrawal-first: "
+        "withdrawal at the beginning of the month, then the month's market return, "
+        "then month-end rebalance (Part 1: initial withdrawal at previous close, "
+        "remainder grows during the current month; Part 8: final-month withdrawal "
+        "earns final-month return because it is taken at the beginning; Part 39: "
+        "first withdrawal at prior month-end and monthly rebalancing throughout "
+        "the series including Part 19/20); historical V1's reorder was a structural "
+        "no-op and did not execute market-first ordering; the separate market-first "
+        "counterfactual is sensitivity evidence only; FBF: withdrawal → rebalance "
+        "→ market return shares the same withdrawal-before-return timing "
+        "(docs/DECISIONS.md Part 49 'Monthly ordering'; ERN evidence: "
+        "docs/DECISIONS.md 'Part 19/20 Difference-Attribution Variants Are "
+        "Internal Audit Hypotheses' and docs/ERN_METHODOLOGY.md §1 "
+        "'Ordering and fees')"
     )
 
 

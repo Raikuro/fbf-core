@@ -303,7 +303,8 @@ class TestPart19ExperimentB:
         """Anchor 1: static_075 failsafe = 3.25% for HIGH / 60Y / FV0.
 
         Per audit protocol: UNEXPLAINED DIFFERENCE with methodological hypothesis.
-        FBF execution order (withdrawal→rebalance→returns) vs ERN (returns→withdrawal→rebalance).
+        FBF and ERN both use withdrawal-first ordering and the CPI-adjusted real
+        ATH; residual differences may come from data vintage or rounding.
         """
         cell = next(
             c for c in experiment_b_cells
@@ -318,8 +319,8 @@ class TestPart19ExperimentB:
                 f"!= published {expected}% (raw: {cell.failsafe*100:.4f}%)"
             )
             print(
-                "  Hypothesis: FBF execution order (withdrawal→rebalance→returns) vs ERN "
-                "(returns→withdrawal→rebalance) and real vs nominal ATH index."
+                "  Hypothesis: residual difference after ERN withdrawal-first order; "
+                "possible sources: data vintage and rounding."
             )
             print(
                 "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
@@ -351,8 +352,8 @@ class TestPart19ExperimentB:
                     f"not in range [3.42%, 3.47%]"
                 )
                 print(
-                    "  Hypothesis: FBF execution order (withdrawal→rebalance→returns) vs ERN "
-                    "(returns→withdrawal→rebalance) and real vs nominal ATH index."
+                    "  Hypothesis: residual difference after ERN withdrawal-first order; "
+                    "possible sources: data vintage and rounding."
                 )
                 print(
                     "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
@@ -378,8 +379,8 @@ class TestPart19ExperimentB:
                 f"!= published {expected}% (raw: {cell.p05*100:.4f}%)"
             )
             print(
-                "  Hypothesis: FBF execution order (withdrawal→rebalance→returns) vs ERN "
-                "(returns→withdrawal→rebalance) and real vs nominal ATH index."
+                "  Hypothesis: residual difference after ERN withdrawal-first order; "
+                "possible sources: data vintage and rounding."
             )
             print(
                 "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
@@ -411,8 +412,8 @@ class TestPart19ExperimentB:
                     f"not in range [3.57%, 3.63%]"
                 )
                 print(
-                    "  Hypothesis: FBF execution order (withdrawal→rebalance→returns) vs ERN "
-                    "(returns→withdrawal→rebalance) and real vs nominal ATH index."
+                    "  Hypothesis: residual difference after ERN withdrawal-first order; "
+                    "possible sources: data vintage and rounding."
                 )
                 print(
                     "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
@@ -468,7 +469,7 @@ class TestPart19ExperimentB:
 
         Validates the 10 authoritative Part 20 Experiment A published anchors.
         Discrepancies are classified as UNEXPLAINED DIFFERENCE per audit protocol;
-        execution order and ATH index differences are documented methodological hypotheses.
+        residual data-vintage and rounding questions are documented limitations.
         """
         spec = _load_audit_spec()
         anchors = spec.get("cross_validation_anchors", [])
@@ -502,8 +503,8 @@ class TestPart19ExperimentB:
                     f"!= published {expected}% (raw: {part19_rate_pct:.4f}%)"
                 )
                 print(
-                    "  Hypothesis: FBF execution order (withdrawal→rebalance→returns) vs ERN "
-                    "(returns→withdrawal→rebalance) and real vs nominal ATH index."
+                    "  Hypothesis: residual difference after ERN withdrawal-first order; "
+                    "possible sources: data vintage and rounding."
                 )
                 print(
                     "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."

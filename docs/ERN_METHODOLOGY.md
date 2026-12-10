@@ -19,9 +19,28 @@ consumes `T+1` market snapshots and `T` return intervals. The canonical
 
 ### Ordering and fees
 
-For the workbook-conformant production path the monthly order is: withdraw,
-then apply the market return. The production workbook oracle uses the additive
-monthly expense ratio:
+ERN's published monthly retirement order withdraws before the month's market
+return. [Part 1](https://earlyretirementnow.com/2016/12/07/the-ultimate-guide-to-safe-withdrawal-rates-part-1-intro/)
+takes the initial withdrawal at the previous month's close, grows the remainder
+through the current month, then withdraws the next installment and rebalances at
+month end. [Part 8](https://earlyretirementnow.com/2017/02/01/the-ultimate-guide-to-safe-withdrawal-rates-part-8-technical-appendix/)
+confirms the cash-flow timing: the final month's withdrawal earns the final
+month's return because it is taken at the beginning of the month while final
+value is marked at the end. [Part 39](https://earlyretirementnow.com/2020/08/05/rebalance-swr-series-part-39/)
+confirms the first withdrawal occurs on the prior month-end (August 31 for a
+September 1 retirement) and that monthly rebalancing was used throughout the
+series, including Part 19 and Part 20. Part 39's description of withdrawing and
+rebalancing after a month's returns is consistent with Part 1's next month-end
+installment, which then precedes the following month's return.
+
+The calendar order is therefore `withdrawal → market return → rebalance`.
+FBF's workbook-conformant `withdrawal → rebalance → market return` recurrence
+applies the same target-weight return after withdrawal; because Part 1
+rebalances to target at each month end, the two descriptions share the same
+withdrawal-before-return cash-flow timing. The market-first alternative pairs
+the withdrawal with the preceding return, contrary to Part 8 and Part 39.
+
+The production workbook oracle uses the additive monthly expense ratio:
 
 ```text
 portfolio_return_t = w_eq * equity_real_t + w_bond * bond_real_t - fee_annual / 12
@@ -544,17 +563,24 @@ Legacy T2.1 runtime evidence strings using “variant isolation” describe the
 historical baseline and do not imply that A/B/C are published ERN variants or
 that current-canonical-data attribution is complete.
 
-The reviewed source material does not establish that ERN used market-first
-ordering (`return → withdrawal → rebalance`) for the monthly Part 19 A–D
-simulations. Part 20's annual beginning-of-period withdrawal example is specific
-to that deterministic case study and must not be generalized into proof of the
-monthly Part 19 implementation. Historical V1's reorder was a structural no-op:
-it revalued the portfolio at the same snapshot and therefore was not a valid
-execution-order experiment. A separate market-first counterfactual on the 46
-historical A–D anchors is sensitivity evidence only; it is not a canonical ERN
-result and does not resolve the actual monthly ordering. See
-[DECISIONS.md](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses)
-and the open item in `TODO.md`.
+Primary sources establish that ERN used withdrawal-first ordering for the
+monthly Part 19 A–D simulations: the withdrawal is taken at the beginning of
+the month, then the month's real market return is applied, and the next
+withdrawal/rebalance occurs at month end. Part 1 describes the initial
+withdrawal before current-month growth; Part 8 states that the final month's
+withdrawal earns the final month's return because it is taken at the beginning
+of the month; Part 39 places the first withdrawal at the prior month-end and
+confirms monthly rebalancing throughout the series, including Part 19 and
+Part 20. The market-first alternative (`return → withdrawal → rebalance`) pairs
+the withdrawal with the preceding return and is contrary to those sources.
+Part 20's annual beginning-of-period example is specific to that deterministic
+case study and is not needed for this conclusion.
+
+Historical V1's reorder remains a structural no-op, not a valid execution-order
+experiment. A separate market-first counterfactual on the 46 historical A–D
+anchors remains sensitivity evidence only; it is not a canonical ERN result and
+does not establish anchor attribution. See
+[DECISIONS.md](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
 
 ### Part 20 — More Thoughts on Equity Glidepaths
 

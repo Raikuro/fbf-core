@@ -267,8 +267,9 @@ publishes 24 Part 19 glidepaths (2 endpoints × 3 starting points × 2 slopes ×
 2 passive/active modes) and 32 Part 20 glidepaths (the 24 plus 8 additional
 paths). The internal audit hypotheses are:
 
-- **A — execution ordering:** change monthly ordering to
-  `return → withdrawal → rebalance`.
+- **A — execution ordering:** `return → withdrawal → rebalance`. This
+  market-first ordering remains an internal historical hypothesis only; primary
+  sources establish that ERN withdrew before the month's return.
 - **B — nominal ATH:** change the underwater/all-time-high basis to the nominal
   S&P 500 total-return index.
 - **C — A plus B:** apply both changes.
@@ -294,10 +295,10 @@ C 17, D 2); 15 classifications transitioned, with 2 improvements and 13
 worsenings. Changed A/B/D anchors moved by one display ULP, while the Experiment
 C anchors moved by −2 to −10 display ULPs. Experiment C worsened in aggregate:
 6 cells narrowed absolute error, 11 widened, and 8 were unchanged; aggregate
-absolute error rose from 65.1 to 67.7. This does not establish which monthly
-ordering ERN used for Part 19, and the Part 20 annual beginning-of-period
-withdrawal case study cannot be generalized into proof of the monthly Part 19
-implementation.
+absolute error rose from 65.1 to 67.7. This counterfactual is sensitivity
+evidence, not a reproduction of ERN's methodology. The Part 20 annual
+beginning-of-period withdrawal case study cannot be generalized into proof of the
+monthly Part 19 implementation.
 
 The current baseline of 19 REPRODUCED is not a clean dataset-only revision of
 the old V1 baseline of 44 UNEXPLAINED: the current path also uses the 0.05%
@@ -315,8 +316,37 @@ Experiments A–D publication anchors covered by V1; the Experiment E
 deterministic allocation-anchor ordering hypothesis is a separate, untested
 source/reference ambiguity and is not part of the A/B/C closure. The A/B/C
 definitions and experimental conclusions come from the historical audit, not
-from the ERN articles. The actual monthly ordering used by ERN remains
-unresolved.
+from the ERN articles.
+
+The actual monthly ordering used by ERN is established by primary sources as
+withdrawal-first: the withdrawal is taken at the beginning of the month, then
+the month's real market return is applied, and the next withdrawal/rebalance
+occurs at month end.
+
+- [Part 1](https://earlyretirementnow.com/2016/12/07/the-ultimate-guide-to-safe-withdrawal-rates-part-1-intro/),
+  "Methodology in detail": the initial withdrawal is taken at the previous
+  month's close; "The remainder of the portfolio grows at the real market return
+  during the current month. At the end of the month the retiree withdrawals the
+  next monthly installment and rebalances the portfolio weights to the target
+  equity and bond shares."
+- [Part 8](https://earlyretirementnow.com/2017/02/01/the-ultimate-guide-to-safe-withdrawal-rates-part-8-technical-appendix/),
+  "Deriving SWRs analytically": "even the final month’s withdrawal is subjected
+  to a return rT because the withdrawal comes out at the beginning of the month
+  while the final asset value is marked at the end of the final month."
+- [Part 39](https://earlyretirementnow.com/2020/08/05/rebalance-swr-series-part-39/),
+  "Some preliminary calculations" and "Case studies": monthly rebalancing was
+  assumed "throughout the entire series," explicitly including Part 19 and
+  Part 20; the first withdrawal for a September 1 retirement occurs on August
+  31, before the first month's return. Part 39's description of withdrawing and
+  rebalancing after applying a month's returns is consistent with Part 1's next
+  month-end installment, which then precedes the following month's return.
+
+The market-first alternative (`return → withdrawal → rebalance`) pairs the
+withdrawal with the preceding return and is contrary to Part 8 and Part 39. The
+initial withdrawal at the previous close is not a separate exception; it is the
+first installment of the same withdrawal-before-return convention. The Part 20
+annual case study is specific to that deterministic example and is not needed
+for the conclusion.
 
 **Article source:** [ERN Part 19](https://earlyretirementnow.com/2017/09/13/the-ultimate-guide-to-safe-withdrawal-rates-part-19-equity-glidepaths/),
 section "Simulation assumptions" (24 glidepath configurations; passive/active
@@ -333,8 +363,8 @@ horizon and CAPE split); [Part 20 author comment
 **Project source:** Historical audit §10 at commit `0442fd7`
 (`docs/research/ern_part20_e2e_audit.md`, deleted from the current tree);
 `tests/functional/ern/test_part20_e2e_audit.py:791-800`;
-`src/fbf/core/research/part20_aggregation.py:145-242`;
-`docs/ERN_METHODOLOGY.md` §1 "Active-glidepath ATH".
+`src/fbf/core/research/part20_aggregation.py:145-160`;
+`docs/ERN_METHODOLOGY.md` §1 "Ordering and fees" and "Active-glidepath ATH".
 
 **Why:** The articles define the published glidepath configurations and their
 simulation assumptions, but they do not define A/B/C. The historical audit is
@@ -342,18 +372,21 @@ the source of those internal hypotheses and of the 46-anchor V1 assessment of th
 historical Variant A hypothesis. That V1 implementation was a structural no-op:
 it did not execute or validate the alternative market-first recurrence, so its
 zero-change result is not evidence for or against that recurrence. The later
-market-first counterfactual is separate evidence and must not be retroactively
-attributed to V1. The author's ATH clarification makes B a superseded historical
-specification, while the historical A/C evidence remains provisional and
-data-dependent.
+market-first counterfactual is separate sensitivity evidence and must not be
+retroactively attributed to V1. The primary-source timing evidence independently
+rules out market-first ordering as ERN's method and leaves Variant A as an
+internal hypothesis. The author's ATH clarification makes B a superseded
+historical specification, while the historical A/C evidence remains provisional
+and data-dependent.
 
 **Consequence:** Legacy T2.1 runtime evidence strings such as "variant isolation
 pending" and "variant isolation not run" describe the historical baseline and
-are not current-status or causal claims. No runtime, test, anchor,
-classification, or acceptance-matrix change is made. The market-first
-counterfactual is sensitivity evidence only and does not resolve the actual
-monthly execution order used by ERN. A/C attribution on regenerated canonical
-data and further source or empirical work remain open; see `TODO.md`.
+are not current-status or causal claims. No simulation recurrence, anchor,
+classification, or acceptance-matrix change is made. The runtime
+ordering-evidence string is updated to cite the established ERN order. The
+market-first counterfactual remains sensitivity evidence only and is not a
+reproduction of ERN. A/C attribution on regenerated canonical data remains a
+separate historical exercise; see `TODO.md`.
 
 ---
 
