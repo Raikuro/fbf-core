@@ -286,9 +286,11 @@ evidence about execution ordering.
 A separate market-first counterfactual was subsequently run as sensitivity
 evidence only. It is not a reproduction of ERN's published methodology. It
 replaced the workbook recurrence with `return → withdrawal` for the same 46
-historical Experiments A–D anchors (A 10, B 7, C 25, D 4) on current canonical
-data. The baseline recurrence was `V ← (V − C) × g`; the counterfactual
-recurrence was `V ← V × g − C`, with depletion checks mirrored to the ordering.
+historical Experiments A–D anchors (A 10, B 7, C 25, D 4; a subset of the
+current 87-anchor fixture, which is 69 A–D plus 18 Experiment E anchors) on
+current canonical data. The baseline recurrence was `V ← (V − C) × g`; the
+counterfactual recurrence was `V ← V × g − C`, with depletion checks mirrored
+to the ordering.
 The baseline and counterfactual classifications were `19/2/25` and `9/9/28`
 (REPRODUCED/EXPLAINED/UNEXPLAINED). In total, 33/46 anchors changed (A 9, B 5,
 C 17, D 2); 15 classifications transitioned, with 2 improvements and 13
@@ -300,23 +302,53 @@ evidence, not a reproduction of ERN's methodology. The Part 20 annual
 beginning-of-period withdrawal case study cannot be generalized into proof of the
 monthly Part 19 implementation.
 
-The current baseline of 19 REPRODUCED is not a clean dataset-only revision of
-the old V1 baseline of 44 UNEXPLAINED: the current path also uses the 0.05%
-expense ratio. The counterfactual evidence is a temporary harness and aggregate
-JSON, not a durable, independently reproducible artifact. It lacks
-dataset/manifest hashes and raw per-cohort arrays, and the reviewer verified
-aggregate consistency from the JSON without independently regenerating all 46
-raw anchor values.
+The market-first counterfactual is a separate sensitivity experiment. It
+survives only as an aggregate summary: the harness, raw per-cohort arrays, and
+dataset/manifest hashes were not retained in the repository. The historical V1
+report retains the old per-anchor baseline values but not the counterfactual
+arrays, so the per-anchor transitions cannot be independently regenerated
+without a new experiment.
 
-Difference-attribution Variant C remains provisionally withdrawn and was not
-independently executed. The Experiment C anchor results above are not an
-execution of Variant C. B's supersession is specification-based, following the
-author's real-ATH clarification. The historical assessment is limited to the
-Experiments A–D publication anchors covered by V1; the Experiment E
-deterministic allocation-anchor ordering hypothesis is a separate, untested
-source/reference ambiguity and is not part of the A/B/C closure. The A/B/C
-definitions and experimental conclusions come from the historical audit, not
-from the ERN articles.
+**Reassessment against current canonical data.** The remaining A/C question is
+whether either hypothesis can explain the historical baseline drift or the
+residual anchor differences. It cannot. A is not ERN's method: primary sources
+establish withdrawal-first ordering, V1's reorder was a structural no-op, and
+the separate market-first counterfactual changed 33/46 anchors but produced 13
+worsenings against 2 improvements and raised aggregate absolute error from 65.1
+to 67.7, so it does not explain the residual. B is not open: the author's
+clarification fixes the ATH basis as the CPI-adjusted real total-return index,
+and the current baseline already uses that basis; the nominal-ATH premise is
+superseded. C was never independently executed and, as A + B, inherits A's
+rejection and B's supersession; it remains withdrawn and is not a candidate
+explanation. The drift from the V1 baseline of 44 UNEXPLAINED / 2 REPRODUCED to
+the current 19 REPRODUCED / 2 EXPLAINED / 25 UNEXPLAINED is therefore not an
+A/C effect. It coincides with demonstrated data and methodology changes: the
+Part 20 cohort population grew from 1,485 to 1,739 CAPE-available cohorts
+(under the V1-era cohort-start conditioning the binary split was 383 HIGH /
+1,102 LOW; today's prior-month conditioning yields 416 HIGH / 1,323 LOW), actual
+returns now extend through 2026-06 instead of 2016-09 (the forward-projection
+boundary moved from 2016-10 to 2026-07), CAPE conditioning moved to the prior
+month, CAPE values moved from four-decimal rounding to exact workbook precision,
+the 0.05% expense-ratio convention was introduced, and the ATH basis was
+corrected to the real total-return index. The expense-ratio forensic
+at commit `0442fd7` found zero anchor changes at 0.05% and 0.10% on the
+then-current 46 anchors, so the fee path is not a demonstrated anchor-level
+cause. The exact contribution of the other factors is not decomposed per anchor
+because the counterfactual harness and raw per-cohort arrays were not retained.
+
+A/C status is therefore resolved as attribution hypotheses: A is rejected
+because it is not ERN's method, B is superseded, and C remains withdrawn and is
+not independently validated. The resolution is scoped to attribution status; it
+does not assert that C was numerically executed, and C's inherited status rests
+on its definition as A + B. The residual UNEXPLAINED anchors recorded for the
+historical 46-anchor baseline remain unattributed and require independent
+hypotheses; they are not an A/C result and are tracked separately in
+`TODO.md`.
+The Experiment E deterministic allocation-anchor ordering hypothesis is a
+separate, untested source/reference ambiguity and is not part of this closure.
+The A/B/C definitions and experimental conclusions come from the historical
+audit, not from the ERN articles. No production recurrence, canonical anchor,
+classification rule, or acceptance matrix is changed.
 
 The actual monthly ordering used by ERN is established by primary sources as
 withdrawal-first: the withdrawal is taken at the beginning of the month, then
@@ -374,10 +406,10 @@ it did not execute or validate the alternative market-first recurrence, so its
 zero-change result is not evidence for or against that recurrence. The later
 market-first counterfactual is separate sensitivity evidence and must not be
 retroactively attributed to V1. The primary-source timing evidence independently
-rules out market-first ordering as ERN's method and leaves Variant A as an
-internal hypothesis. The author's ATH clarification makes B a superseded
-historical specification, while the historical A/C evidence remains provisional
-and data-dependent.
+rules out market-first ordering as ERN's method and leaves Variant A as a
+rejected internal hypothesis. The author's ATH clarification makes B a
+superseded historical specification. The historical A/C evidence is
+data-dependent, but it no longer leaves A/C open as attribution hypotheses.
 
 **Consequence:** Legacy T2.1 runtime evidence strings such as "variant isolation
 pending" and "variant isolation not run" describe the historical baseline and
@@ -385,8 +417,8 @@ are not current-status or causal claims. No simulation recurrence, anchor,
 classification, or acceptance-matrix change is made. The runtime
 ordering-evidence string is updated to cite the established ERN order. The
 market-first counterfactual remains sensitivity evidence only and is not a
-reproduction of ERN. A/C attribution on regenerated canonical data remains a
-separate historical exercise; see `TODO.md`.
+reproduction of ERN. A/C status is resolved as above; unattributed residual
+anchors are tracked separately in `TODO.md`.
 
 ---
 

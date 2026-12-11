@@ -6,55 +6,6 @@ conditional maintenance obligations, decisions requiring approval, or
 limitations that may only be revisited if new evidence becomes available.
 Completed work is removed.
 
-## Part 19/20 research attribution
-
-### Part 19/20 difference-attribution variants A/C remain unresolved
-
-- Source: Historical audit §10 at commit `0442fd7` defines the internal
-  difference-attribution hypotheses A (execution ordering:
-  `return → withdrawal → rebalance`), B (nominal ATH), and C (A + B). The new
-  market-first counterfactual is recorded in `docs/DECISIONS.md` "Part 19/20
-  Difference-Attribution Variants Are Internal Audit Hypotheses".
-- Current status: Primary sources establish the actual monthly ERN order as
-  withdrawal-first (withdrawal at the beginning of the month, then the month's
-  market return, then month-end rebalance), using Part 1, Part 8, and Part 39;
-  see `docs/DECISIONS.md` and `docs/ERN_METHODOLOGY.md`. Variant A's market-first
-  ordering is therefore not ERN's method, and FBF's workbook-conformant
-  `withdrawal → rebalance → market return` recurrence shares the published
-  withdrawal-before-return timing. Historical V1's
-  reorder was a structural no-op and provided no causal evidence. A separate
-  market-first counterfactual on the same 46 historical A–D anchors, using
-  current canonical data, remains sensitivity evidence only: 33/46 anchors
-  changed, classifications moved from `19/2/25` to `9/9/28`, and 15
-  classifications transitioned (2 improvements, 13 worsenings). It does not
-  establish A/C anchor attribution. Variant C was never independently executed
-  and remains provisionally withdrawn as the A+B combination. B is superseded by
-  the author's clarification that the ATH uses the CPI-adjusted real total-return
-  index at the last monthly close. The Experiment E deterministic
-  allocation-anchor ordering hypothesis is a separate, untested source/reference
-  ambiguity and is not part of the A/B/C closure.
-- Evidence limitation: The counterfactual used a temporary harness and aggregate
-  JSON; these are ephemeral and lack dataset/manifest hashes and raw per-cohort
-  arrays. The reviewer verified aggregate consistency from the JSON but did not
-  independently regenerate all 46 raw anchor values. Experiment C worsened in
-  aggregate (6 cells narrowed absolute error, 11 widened, and 8 were unchanged),
-  not uniformly. The old V1 `44U` versus current `19R` baseline difference is
-  not solely a dataset-regeneration effect: the current path also uses the
-  `0.05%` expense ratio.
-- Current implementation: `src/fbf/core/research/part20_aggregation.py:145-160`
-  documents the established ERN ordering; `:163-169` covers the real-ATH basis
-  and `:237-250` retains the historical T2.1 runtime evidence strings. Tests
-  preserve those strings as regression contracts (`tests/functional/ern/test_part20_e2e_audit.py:791-800`,
-  `tests/functional/ern/test_part20_e2e_audit.py:1045-1055`). Neither A nor C is
-  an ERN-published glidepath configuration. The counterfactual made no
-  production change.
-- Condition before work proceeds: A/C historical attribution on regenerated
-  canonical data remains the open scope. Do not treat A/C or the market-first
-  counterfactual as ERN-published methodology or as canonical conclusions. The
-  ordering source investigation is closed.
-- Close when: A/C status is resolved, or a decision explicitly accepts the
-  ambiguity and the historical evidence as sufficient for the current baseline.
-
 ## Part 52 scope
 
 ### Full Part 52 Solver replication remains deferred
@@ -126,3 +77,25 @@ Completed work is removed.
   the dataset, comparison cells, and classification impact.
 - Close when: the approved investigation is implemented and reviewed, or a
   decision records that the ambiguity is accepted.
+
+## Part 20 residual anchor attribution
+
+### Historical 46-anchor residual differences remain unattributed
+
+- Source: Historical audit §10 at commit `0442fd7`;
+  `docs/DECISIONS.md` "Part 19/20 Difference-Attribution Variants Are Internal
+  Audit Hypotheses".
+- Current limitation: A/C status is resolved as attribution hypotheses (A
+  rejected, B superseded, C remains withdrawn and not independently validated),
+  but the 25 UNEXPLAINED anchors recorded in the market-first counterfactual
+  baseline for the historical 46-anchor population are not individually
+  attributed. The historical 46-anchor list is a subset of the current
+  87-anchor fixture (69 A–D plus 18 Experiment E), and the V1 report and datasets
+  are present in the committed history, but the counterfactual harness and raw
+  per-cohort arrays were not retained, so the residual cannot currently be
+  decomposed per anchor.
+- Condition before work proceeds: approve a durable per-anchor attribution scope
+  that pins dataset and manifest hashes and retains raw per-cohort arrays before
+  making any numerical attribution claim.
+- Close when: the residual anchors are independently attributed and reviewed, or
+  a decision accepts them as an unresolved limitation of the current baseline.

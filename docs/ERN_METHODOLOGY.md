@@ -576,10 +576,16 @@ the withdrawal with the preceding return and is contrary to those sources.
 Part 20's annual beginning-of-period example is specific to that deterministic
 case study and is not needed for this conclusion.
 
-Historical V1's reorder remains a structural no-op, not a valid execution-order
+Historical V1's reorder was a structural no-op, not a valid execution-order
 experiment. A separate market-first counterfactual on the 46 historical A–D
-anchors remains sensitivity evidence only; it is not a canonical ERN result and
-does not establish anchor attribution. See
+anchors is sensitivity evidence only; it changed 33/46 anchors, produced more
+worsenings than improvements, and raised aggregate absolute error, so it does not
+explain the residual. Variant A is rejected because it is not ERN's method,
+Variant B is superseded by the real-ATH clarification, and Variant C (A + B)
+remains withdrawn and was not independently executed; its status follows from
+A and B. None is an attribution for the current canonical baseline drift. The
+residual UNEXPLAINED anchors remain unattributed and require independent
+hypotheses. See
 [DECISIONS.md](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
 
 ### Part 20 — More Thoughts on Equity Glidepaths
