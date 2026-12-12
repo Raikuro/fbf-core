@@ -91,11 +91,14 @@ Completed work is removed.
   baseline for the historical 46-anchor population are not individually
   attributed. The historical 46-anchor list is a subset of the current
   87-anchor fixture (69 A–D plus 18 Experiment E), and the V1 report and datasets
-  are present in the committed history, but the counterfactual harness and raw
-  per-cohort arrays were not retained, so the residual cannot currently be
-  decomposed per anchor.
-- Condition before work proceeds: approve a durable per-anchor attribution scope
-  that pins dataset and manifest hashes and retains raw per-cohort arrays before
-  making any numerical attribution claim.
+  are present in the committed history. A durable counterfactual artifact now
+  retains the per-anchor results and raw per-cohort arrays with pinned dataset,
+  manifest, canonical-audit, and selector hashes, but the residual has not been
+  attributed per anchor.
+- Condition before work proceeds: use the durable artifact
+  (`tests/fixtures/ern/part20_market_first_counterfactual.json` and
+  `tests/fixtures/ern/part20_market_first_counterfactual_cohorts.csv.gz`) and
+  obtain approval for the attribution analysis before making any numerical
+  attribution claim.
 - Close when: the residual anchors are independently attributed and reviewed, or
   a decision accepts them as an unresolved limitation of the current baseline.
