@@ -21,34 +21,6 @@ Completed work is removed.
 - Close when: the approved milestone is implemented, or a decision removes the
   deferred scope.
 
-### Euro-area reference rates remain research-only
-
-- Source: `docs/ERN_METHODOLOGY.md:776-777`, `DATASETS.md:203-204`.
-- Current limitation: no euro dataset, loader, or Part 52 path is implemented.
-  Euro-area reference rates are research-only candidates and are not canonical
-  acceptance inputs.
-- Condition before work proceeds: approve a separate scope covering the dataset,
-  loader, provenance, and Part 52 integration before implementing anything.
-- Close when: such a scope is approved and implemented, or a decision rejects
-  Euro-area integration explicitly.
-
-## Part 3 data provenance
-
-### Historical CAPE vintage and pre-1881 values remain provenance limitations
-
-- Source: `docs/ERN_METHODOLOGY.md:481-489`,
-  `docs/ERN_METHODOLOGY.md:762-765`.
-- Current limitation: the exact 2016 Shiller CAPE vintage cannot be identified
-  from available evidence, and the workbook's pre-1881 CAPE values have no
-  documented source or derivation. No practical recovery path currently exists;
-  speculative reconstruction would not establish the workbook's actual source.
-  The controlled experiment bounds the sensitivity of published anchors.
-- Condition before work proceeds: revisit only if new source evidence becomes
-  available, such as the author's exact 2016 vintage file or documented pre-1871
-  earnings history.
-- Close when: new evidence permits reconciliation, or a decision records that
-  the limitation must remain accepted with no recovery path.
-
 ## Part 49 maintenance
 
 ### Part 49.1 analytical reproduction requires recheck after canonical data regeneration
@@ -85,6 +57,12 @@ Completed work is removed.
 - Source: Historical audit §10 at commit `0442fd7`;
   `docs/DECISIONS.md` "Part 19/20 Difference-Attribution Variants Are Internal
   Audit Hypotheses".
+- Completed investigation phase: the P1–P6 research-attribution phase is complete
+  and its temporary report has been independently reviewed and accepted. It found
+  C16 partially explained at the research-attribution level by a non-unique
+  projection-related contribution, while the other 24 anchors remain unresolved.
+  No canonical classification changed, and the report is not a complete
+  reproduction of the historical results.
 - Current limitation: A/C status is resolved as attribution hypotheses (A
   rejected, B superseded, C remains withdrawn and not independently validated),
   but the 25 UNEXPLAINED anchors recorded in the market-first counterfactual
@@ -95,6 +73,9 @@ Completed work is removed.
   retains the per-anchor results and raw per-cohort arrays with pinned dataset,
   manifest, canonical-audit, and selector hashes, but the residual has not been
   attributed per anchor.
+- Future work: revisit the original ERN article and its supporting references,
+  and continue source-level investigation of the unattributed anchors alongside
+  any further analysis of the durable artifact.
 - Condition before work proceeds: use the durable artifact
   (`tests/fixtures/ern/part20_market_first_counterfactual.json` and
   `tests/fixtures/ern/part20_market_first_counterfactual_cohorts.csv.gz`) and

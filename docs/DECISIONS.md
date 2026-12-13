@@ -425,6 +425,40 @@ anchors are tracked separately in `TODO.md`.
 
 ---
 
+## Part 3 CAPE Provenance Limitations
+
+**Decision:** The exact 2016 Shiller CAPE vintage used by ERN cannot be
+established, and the workbook's pre-1881 CAPE values cannot be independently
+derived. Both are accepted as unresolved historical provenance constraints, not
+implementation defects. No reconstruction, substitute series, or replacement
+fixture is introduced.
+
+**Project source:** `docs/ERN_METHODOLOGY.md` "Historical CAPE provenance and
+2016 vintage" and "Historical uncertainty assessment"; `DATASETS.md`
+"Non-canonical and research-only artifacts".
+
+**Why:** Part 3 gives no download date, file version, or historical data
+vintage. The available Wayback snapshot is contemporaneous but not proven
+identical to the author's file; the current workbook differs from it across
+every overlapping month; and both the archived and current Shiller files mark
+1871-1880 CAPE as unavailable. The workbook's 120 early values have no
+documented source or derivation, and a ten-year CAPE for 1871-1880 cannot be
+reconstructed without undocumented pre-1871 earnings history. The controlled
+vintage-sensitivity experiment bounds the effect on published anchors but does
+not recover the source provenance.
+
+**Consequence:** Canonical CAPE remains the workbook-only extraction. The
+archived snapshot must not be treated as the exact 2016 source or substituted
+for the canonical series. The retired 2016-vintage replacement fixture must not
+be recreated. The pre-1881 limitation affects only the earliest cohorts'
+CAPE-regime membership; the exact-vintage difference changes some historical
+regime classifications, but the controlled experiment bounds published-anchor
+sensitivity. Revisit only if new primary-source evidence becomes available,
+such as the author's exact 2016 vintage file or documented pre-1871 earnings
+history.
+
+---
+
 ## Part 42 Accumulation Temporal Semantics
 
 **Decision:** The Part 42 OMY study uses research-layer pre-processing. The OMY

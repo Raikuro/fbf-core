@@ -783,8 +783,6 @@ expected values automatically when implementation or canonical inputs change.
   optimality or replay GRG's iteration path.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
-- **Euro-area reference rates**: research-only candidates; no euro dataset,
-  loader, or Part 52 path is implemented.
 
 Frozen artifacts and their modification restrictions are listed in
 [`DATASETS.md`](../DATASETS.md).

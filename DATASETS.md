@@ -200,9 +200,6 @@ source, fallback, or extension.
   the published target can no longer be regenerated or independently
   re-derived.
 
-Euro-area reference rates are research-only; no euro dataset, loader, or Part
-52 path exists.
-
 ---
 
 ## 4. Certification Targets
