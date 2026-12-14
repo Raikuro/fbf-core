@@ -138,7 +138,6 @@ BORROW_TOLERANCE = Decimal("1e-6")
 CASH_TOLERANCE = Decimal("1e-6")
 LTV_TOLERANCE = Decimal("1e-9")
 DOMINANCE_TOLERANCE = Decimal("1e-9")
-SOLVER_PRECISION = Decimal("1e-6")
 
 
 @dataclass(frozen=True)
@@ -380,18 +379,28 @@ def test_fixture_matches_provenance_metadata() -> None:
     assert "1965-11" in cohort_note
 
 
-def test_recorded_point_constraint_violations_are_within_solver_precision() -> None:
+def test_recorded_point_constraint_residuals_are_recorded() -> None:
     metrics = _metrics(RECORDED_WR, RECORDED_BORROW_PCT)
 
     assert metrics.gross_survival is True
     assert metrics.min_net_worth >= MIN_NW_TARGET
     assert metrics.final_net_worth < TERMINAL_NW_TARGET
-    assert (
-        TERMINAL_NW_TARGET - metrics.final_net_worth
-        <= TERMINAL_NW_TARGET * SOLVER_PRECISION
-    )
     assert metrics.max_loan_to_portfolio > LTV_LIMIT
-    assert metrics.max_loan_to_portfolio - LTV_LIMIT <= SOLVER_PRECISION
+
+    terminal_shortfall = TERMINAL_NW_TARGET - metrics.final_net_worth
+    ltv_excess = metrics.max_loan_to_portfolio - LTV_LIMIT
+    assert terminal_shortfall > 0
+    assert ltv_excess > 0
+    _assert_decimal_close(
+        terminal_shortfall,
+        Decimal("0.22429622256"),
+        CASH_TOLERANCE,
+    )
+    _assert_decimal_close(
+        ltv_excess,
+        Decimal("2.015300998e-07"),
+        LTV_TOLERANCE,
+    )
 
 
 def test_recorded_point_matches_independent_workbook_trajectory() -> None:

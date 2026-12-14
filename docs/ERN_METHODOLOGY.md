@@ -732,6 +732,28 @@ optimum; it does not replay GRG's iteration path or prove global optimality of
 the original run. Canonical acceptance remains the A2/A3/A10 fixed-parameter
 feasibility surface.
 
+The active `Calc` result is the primary exact workbook anchor. The workbook also
+stores a near-identical secondary Solver result in the `BE:BL` summary; the two
+are recorded separately and are not averaged or reconciled. The workbook stores
+`solver_pre = 1e-6`, but the effective interpretation of that setting for these
+constraints is not established: available Frontline documentation describes
+Constraint Precision as a tolerance on the difference between a constraint's
+calculated left-hand side and right-hand side, while the workbook also enables
+automatic scaling (`solver_scl=1`). The active point is not strictly feasible.
+Its recorded terminal-net-worth shortfall is `0.22429620166` and its maximum-LTV
+excess is `2.0153e-7`; these residuals are reported independently rather than
+characterized as within Solver precision.
+
+A test-only formula-level evaluator in
+`tests/support/ern/part52_workbook_formula.py` evaluates the workbook formulas
+for the effective `1965-10..1995-10` cohort without calling the production
+Part 52 trajectory kernel. Its recovered specification and cached active
+trajectory are in `tests/fixtures/ern/part52_solver_workbook_spec.json` and
+`tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`. Workbook
+constraints remain separate from implementation search assumptions: the
+workbook has no lower bounds on WR or Borrow% and Solver non-negativity is
+unchecked.
+
 Full-universe results are diagnostics, not canonical acceptance:
 
 | Universe | Cohorts | Role |

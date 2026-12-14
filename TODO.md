@@ -10,7 +10,7 @@ Completed work is removed.
 
 ### Full Part 52 Solver replication remains deferred
 
-- Source: `docs/DECISIONS.md:686-692`.
+- Source: `docs/DECISIONS.md:729-761`.
 - Current limitation: canonical acceptance is the A2/A3/A10 published-anchor
   feasibility surface. The test-only deterministic reproduction recovers the
   recorded workbook optimum but does not prove global optimality or replay GRG's
@@ -18,6 +18,36 @@ Completed work is removed.
   milestone.
 - Condition before work proceeds: approve a separate Solver-replication
   milestone. Do not treat it as required canonical acceptance.
+- Phased plan:
+  - **Phase A — Evidence capture and goal contract: COMPLETE.** Objective:
+    identify the authoritative workbook, recover the mathematical model and
+    Solver metadata, and classify recovered, inferred, and unknown details.
+    Acceptance: pinned workbook hash and provenance; recovered objective,
+    variables, constraints, cohort, and Solver settings; active `Calc` point and
+    secondary `BE:BL` summary documented.
+  - **Phase B1 — Formula-level single-cohort reproduction: COMPLETE.**
+    Implementation, validation, and independent review are complete. Objective:
+    persist the recovered specification and implement a test-only evaluator for
+    the workbook formulas over `1965-10..1995-10`, independent of the production
+    Part 52 trajectory kernel. Acceptance: all 361 input rows match the
+    authoritative cached values; the active cached point and full trajectory
+    match within established tolerances; draw/repayment months are exactly
+    `125`/`47`; workbook constraints remain separate from implementation
+    domain/search assumptions; tests are deterministic.
+  - **Phase B2 — Deterministic optimizer: PLANNED, NOT AUTHORIZED.** Objective:
+    implement a deterministic two-variable optimizer against the validated
+    formula evaluator. Acceptance: explicit convergence, feasibility, and
+    repeatability criteria; recorded optimum matched within established
+    tolerances.
+  - **Phase C — Scope expansion and integration: PLANNED, NOT AUTHORIZED.**
+    Objective: consider additional scenarios or a public research API only if
+    justified by Phase B results and separately approved. Acceptance: approved
+    scope with explicit criteria; no canonical-anchor changes without separate
+    approval.
+- Authorization: Phase A and Phase B1 are complete; Phase B2 and Phase C require
+  separate approval.
+- Project acceptance does not require replaying GRG iterations or proving global
+  optimality.
 - Close when: the approved milestone is implemented, or a decision removes the
   deferred scope.
 
@@ -25,7 +55,7 @@ Completed work is removed.
 
 ### Part 49.1 analytical reproduction requires recheck after canonical data regeneration
 
-- Source: `docs/ERN_METHODOLOGY.md:688-692`.
+- Source: `docs/ERN_METHODOLOGY.md:696-702`.
 - Current limitation: Part 49.1 is an analytical reconstruction within the
   table's `0.01` percentage-point display precision, not canonical market-data
   validation. It must be rechecked after canonical data regeneration.
@@ -83,3 +113,22 @@ Completed work is removed.
   attribution claim.
 - Close when: the residual anchors are independently attributed and reviewed, or
   a decision accepts them as an unresolved limitation of the current baseline.
+
+## Part 52 Phase B2 follow-ups
+
+### Deferred formula and optimizer coverage
+
+- Source: Phase B1 independent review; Part 52 scope above.
+- Current limitation: Phase B1 covers only the active `B25=3` workbook path and
+  does not exercise the following deferred behaviors.
+- Condition before work proceeds: Phase B2 is authorized.
+- Close when: each item is implemented with tests, or explicitly accepted as out
+  of scope.
+- Deferred items:
+  - Input-responsiveness across multiple WR/Borrow pairs.
+  - `M36=1` and recovery of `M35`/`M36`.
+  - `B25` values other than `3`.
+  - Nominal drawdown/repayment and alternate solvency columns.
+  - Generalized initial-row trigger behavior under changed `B23`/`B24`.
+  - Zero/negative portfolio LTV fallback and exhaustive boundary tests.
+  - General evaluator behavior beyond the active workbook path.

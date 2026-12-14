@@ -75,6 +75,22 @@ historical segment and appends the frozen FRED extension:
 `data/inputs/ern/ffr.csv` is frozen. Do not regenerate it without explicit
 authorization.
 
+### Part 52 workbook Solver specification
+
+`tools/ern/extract_part52_solver_spec.py` extracts the recovered Solver
+configuration and the active cached workbook trajectory into test fixtures:
+
+```bash
+.venv/bin/python tools/ern/extract_part52_solver_spec.py \
+  --workbook /path/to/Timing-Leverage-Calc.xlsx
+```
+
+Use `--validate-only` to verify the repository fixtures without writing. This
+tool is test-evidence extraction; it is not part of the production runtime.
+Numeric values are preserved as binary doubles but serialized through Python's
+shortest round-trip float representation, so some cells may differ textually
+from the workbook's cached strings without changing their numeric values.
+
 ---
 
 ## 4. Derived Artifacts

@@ -13,7 +13,7 @@
   },
   "date_range": "1965-10-01 to 1995-10-01",
   "observation_count": 361,
-  "extraction_method": "Direct cached-value extraction; no formula re-evaluation, rounding, or normalization.",
+  "extraction_method": "Direct cached-value extraction from XLSX XML; no formula re-evaluation. Numeric values are parsed and serialized through Python binary floats, preserving binary-double values while possibly reformatting cached text.",
   "cohort_note": "Calc OFFSET uses 'Return Data'!A$3 as its base, so Calc row 40 maps to Return Data row 1141 (1965-10). This is the workbook's effective Solver cohort: 360 withdrawal months plus a terminal valuation month. The published/tested anchor starts one month later at 1965-11.",
   "artifact_sha256": "93355b4a6cec56e104d8cd55eb1f3b47b21a377125f7d4f23e490da58ae6cdd7"
 }

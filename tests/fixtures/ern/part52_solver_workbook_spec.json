@@ -1,0 +1,585 @@
+{
+  "article": {
+    "modified": "2024-11-02T17:07:11+00:00",
+    "published": "2022-03-21T08:00:00+00:00",
+    "title": "Timing Leverage in Retirement \u2013 SWR Series Part 52",
+    "url": "https://earlyretirementnow.com/2022/03/21/timing-leverage-in-retirement-swr-series-part-52/"
+  },
+  "cohort": {
+    "calc_first_data_row": 40,
+    "calc_last_withdrawal_row": 399,
+    "calc_terminal_row": 400,
+    "end_date": "1995-10-01",
+    "note": "The workbook OFFSET base maps Calc row 40 to Return Data row 1141 (1965-10). This is one month before the canonical A3 1965-11 anchor and must remain distinct.",
+    "observation_count": 361,
+    "offset_cell": "O3",
+    "offset_value": "1138",
+    "return_data_first_row": 1141,
+    "return_data_last_row": 1501,
+    "start_date": "1965-10-01",
+    "terminal_row_has_no_withdrawal": true,
+    "withdrawal_months": 360
+  },
+  "extraction": {
+    "input_fixture_validation": "PASS",
+    "method": "Direct cached-value and formula extraction from XLSX XML; no formula re-evaluation. Numeric values are serialized via Python binary float formatting.",
+    "numeric_serialization": "Cached XML numeric text is parsed to binary floats and serialized with Python's shortest round-trip representation. Binary-double values are preserved, but some numeric cells may differ textually from the workbook's cached strings.",
+    "tool": "tools/ern/extract_part52_solver_spec.py"
+  },
+  "formula_semantics": {
+    "AA40": "Z40-Y40",
+    "AA41": "Z41-Y41",
+    "AB40": "IF(Z40>0,  Y40/Z40, 1.01)",
+    "AB41": "IF(Z41>0,  Y41/Z41, 1.01)",
+    "AI41": "MIN(0,(1+AI40)*E41/E40-1)",
+    "AJ41": "MIN(0,(1+AJ40)*G41/G40-1)",
+    "AK41": "MIN(0,(1+AK40)*G41/G40/D41*D40-1)",
+    "AN40": "IF(AK40<=$B$23,1,0)",
+    "AP40": "OFFSET(AL40,0,$B$25-1)",
+    "AQ40": "IF(  AND(AL40=0,$T40>0,AI40>=$B$24), 1,0)",
+    "AS40": "IF(  AND(AN40=0,$T40>0,AK40>=$B$24), 1,0)",
+    "AU40": "OFFSET(AQ40,0,$B$25-1)",
+    "B12": "B5*B11/12",
+    "B29": "MAX(AB40:AB400)",
+    "K41": "G41/G40/$D41*$D40-1",
+    "L41": "H41/H40/$D41*$D40-1",
+    "M41": "IF($M$36=1,$M$35,  (1+I40/12+$B$20/12)/D41*D40-1)",
+    "N41": "MMULT(K41:L41,$B$7:$B$8)-$B$9/12",
+    "S32": "MIN(U40:U400)",
+    "S33": "S400-T400",
+    "S40": "$B$5",
+    "S41": "Z40*(1+N41)",
+    "T41": "Y40*(1+M41)",
+    "U40": "S40-T40",
+    "V33": "B5*B6",
+    "V40": "$B$12",
+    "W40": "V40-X40",
+    "X40": "V40*$B$21*AP40 - AU40*MIN(T40,V40*$B$22)",
+    "X41": "V41*$B$21*AP41 - AU41*MIN(T41,V41*$B$22)",
+    "Y40": "X40+T40",
+    "Y41": "X41+T41",
+    "Z40": "S40-W40",
+    "Z41": "S41-W41"
+  },
+  "implementation_domain": {
+    "borrow_pct_lower": "0",
+    "borrow_pct_upper": "1",
+    "note": "The lower bounds are economic domain choices and the WR upper bound is an implementation search bound. They are not workbook constraints. The workbook has no lower bounds on B11 or B21 because Solver non-negativity is unchecked.",
+    "withdrawal_rate_lower": "0",
+    "withdrawal_rate_upper": "0.06"
+  },
+  "input_fixture": {
+    "canonical_source_slice_sha256": "93355b4a6cec56e104d8cd55eb1f3b47b21a377125f7d4f23e490da58ae6cdd7",
+    "columns": [
+      "date",
+      "cpi",
+      "spx_tr",
+      "bond_10y",
+      "ffr"
+    ],
+    "date_range": "1965-10-01 to 1995-10-01",
+    "observation_count": 361,
+    "path": "tests/fixtures/ern/part52_solver_workbook_1965_10.csv",
+    "sha256": "93355b4a6cec56e104d8cd55eb1f3b47b21a377125f7d4f23e490da58ae6cdd7",
+    "validation": "PASS"
+  },
+  "limits": {
+    "borrow_pct_upper": {
+      "cell": "solver_rhs5",
+      "value": "1"
+    },
+    "max_ltv": {
+      "cell": "B28",
+      "value": "0.5"
+    },
+    "min_net_worth": {
+      "cell": "V32",
+      "value": "1000"
+    },
+    "terminal_net_worth": {
+      "cell": "V33",
+      "value": "250000"
+    }
+  },
+  "non_goals": [
+    "Excel Solver/GRG iteration replay",
+    "Proof of global optimality"
+  ],
+  "precision_comparison": {
+    "active_is_strictly_feasible": false,
+    "active_max_ltv_excess": "2.015300957e-07",
+    "active_terminal_net_worth_shortfall": "0.22429620166",
+    "borrow_pct_delta_active_minus_secondary": "2.0105892376e-07",
+    "monthly_consumption_delta_active_minus_secondary": "0.0004760220272",
+    "solver_precision": "1e-06",
+    "solver_precision_interpretation": "unknown",
+    "solver_precision_note": "Available Frontline Solver documentation describes Constraint Precision as a tolerance on the difference between a constraint's calculated left-hand side and right-hand side. The workbook also enables automatic scaling (solver_scl=1), and the available sources do not establish the effective tolerance after scaling for these constraints. The interpretation is therefore recorded as unknown.",
+    "withdrawal_rate_delta_active_minus_secondary": "5.712264328e-09"
+  },
+  "published": {
+    "borrow_pct_display": "41.08%",
+    "draw_months": 125,
+    "repayment_months": 47,
+    "withdrawal_rate_display": "3.91%"
+  },
+  "recorded_active": {
+    "B11": "0.039083138465484564",
+    "B12": "3256.9282054570467",
+    "B13": "0.09043840110602508",
+    "B14": "380446.8471104856",
+    "B15": "130447.07140668725",
+    "B16": "249999.77570379834",
+    "B17": "170343.98876532892",
+    "B21": "0.41077504950778576",
+    "B26": "125",
+    "B27": "47",
+    "B29": "0.5000002015300957"
+  },
+  "recorded_secondary_summary": {
+    "BH11": "0.039083132753220236",
+    "BH12": "3256.9277294350195",
+    "BH14": "380446.97839489824",
+    "BH15": "130446.89853974326",
+    "BH16": "250000.07985515497",
+    "BH17": "170344.09118841635",
+    "BH21": "0.410774848448862",
+    "BH26": "125",
+    "BH27": "47",
+    "BH29": "0.499999874026192"
+  },
+  "schema_version": "1.0",
+  "solver": {
+    "constraint_count": 8,
+    "constraints": [
+      {
+        "duplicate_of": null,
+        "effective": "S32 >= V32 (1000)",
+        "lhs_cell": "S32",
+        "lhs_value": "170343.98876532892",
+        "relation": ">=",
+        "rhs_cell": "V32",
+        "rhs_value": "1000",
+        "stored_index": 1
+      },
+      {
+        "duplicate_of": null,
+        "effective": "S33 >= V33 (250000)",
+        "lhs_cell": "S33",
+        "lhs_value": "249999.77570379834",
+        "relation": ">=",
+        "rhs_cell": "V33",
+        "rhs_value": "250000",
+        "stored_index": 2
+      },
+      {
+        "duplicate_of": null,
+        "effective": "B7 <= 1 (1)",
+        "lhs_cell": "B7",
+        "lhs_value": "0.75",
+        "relation": "<=",
+        "rhs_cell": null,
+        "rhs_value": "1",
+        "stored_index": 3
+      },
+      {
+        "duplicate_of": 3,
+        "effective": "B7 <= 1 (1)",
+        "lhs_cell": "B7",
+        "lhs_value": "0.75",
+        "relation": "<=",
+        "rhs_cell": null,
+        "rhs_value": "1",
+        "stored_index": 4
+      },
+      {
+        "duplicate_of": null,
+        "effective": "B21 <= 1 (1)",
+        "lhs_cell": "B21",
+        "lhs_value": "0.41077504950778576",
+        "relation": "<=",
+        "rhs_cell": null,
+        "rhs_value": "1",
+        "stored_index": 5
+      },
+      {
+        "duplicate_of": null,
+        "effective": "B23 <= 0 (0)",
+        "lhs_cell": "B23",
+        "lhs_value": "-0.2",
+        "relation": "<=",
+        "rhs_cell": null,
+        "rhs_value": "0",
+        "stored_index": 6
+      },
+      {
+        "duplicate_of": null,
+        "effective": "B29 <= B28 (0.5)",
+        "lhs_cell": "B29",
+        "lhs_value": "0.5000002015300957",
+        "relation": "<=",
+        "rhs_cell": "B28",
+        "rhs_value": "0.5",
+        "stored_index": 7
+      },
+      {
+        "duplicate_of": 7,
+        "effective": "B29 <= B28 (0.5)",
+        "lhs_cell": "B29",
+        "lhs_value": "0.5000002015300957",
+        "relation": "<=",
+        "rhs_cell": "B28",
+        "rhs_value": "0.5",
+        "stored_index": 8
+      }
+    ],
+    "decision_variables": [
+      "B11",
+      "B21"
+    ],
+    "decoded": {
+      "convergence": "0.0001",
+      "engine": {
+        "code": 1,
+        "name": "GRG Nonlinear"
+      },
+      "max_iterations": "2147483647",
+      "max_time": "2147483647",
+      "non_negative": {
+        "code": 2,
+        "name": "do_not_assume_non_negative"
+      },
+      "objective_sense": {
+        "code": 1,
+        "name": "maximize"
+      },
+      "precision": "1e-06"
+    },
+    "defined_names": {
+      "solver_adj": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$11,Calc!$B$21"
+      },
+      "solver_cvg": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "0.0001"
+      },
+      "solver_drv": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_eng": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_est": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_itr": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "2147483647"
+      },
+      "solver_lhs1": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$S$32"
+      },
+      "solver_lhs2": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$S$33"
+      },
+      "solver_lhs3": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$7"
+      },
+      "solver_lhs4": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$7"
+      },
+      "solver_lhs5": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$21"
+      },
+      "solver_lhs6": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$23"
+      },
+      "solver_lhs7": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$29"
+      },
+      "solver_lhs8": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$29"
+      },
+      "solver_mip": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "2147483647"
+      },
+      "solver_mni": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "30"
+      },
+      "solver_mrt": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "0.075"
+      },
+      "solver_msl": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "2"
+      },
+      "solver_neg": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "2"
+      },
+      "solver_nod": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "2147483647"
+      },
+      "solver_num": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "8"
+      },
+      "solver_nwt": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_opt": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$12"
+      },
+      "solver_pre": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "0.000001"
+      },
+      "solver_rbv": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rel1": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "3"
+      },
+      "solver_rel2": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "3"
+      },
+      "solver_rel3": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rel4": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rel5": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rel6": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rel7": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rel8": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rhs1": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$V$32"
+      },
+      "solver_rhs2": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$V$33"
+      },
+      "solver_rhs3": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rhs4": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rhs5": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_rhs6": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "0"
+      },
+      "solver_rhs7": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$28"
+      },
+      "solver_rhs8": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "Calc!$B$28"
+      },
+      "solver_rlx": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "2"
+      },
+      "solver_rsd": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "0"
+      },
+      "solver_scl": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_sho": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "2"
+      },
+      "solver_ssz": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "100"
+      },
+      "solver_tim": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "2147483647"
+      },
+      "solver_tol": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "0.01"
+      },
+      "solver_typ": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "1"
+      },
+      "solver_val": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "0"
+      },
+      "solver_ver": {
+        "hidden": true,
+        "local_sheet_id": 0,
+        "value": "3"
+      }
+    },
+    "duplicate_constraint_indices": [
+      4,
+      8
+    ],
+    "objective_cell": "B12",
+    "objective_expression": "B5*B11/12",
+    "unique_constraint_count": 6
+  },
+  "trajectory_fixture": {
+    "columns": [
+      "row",
+      "t",
+      "date",
+      "portfolio",
+      "debt",
+      "net_worth",
+      "consumption",
+      "withdraw",
+      "loan_draw",
+      "debt_after_draw",
+      "portfolio_after_withdrawal",
+      "net_worth_after",
+      "ltv",
+      "real_drawdown",
+      "draw_threshold_hit",
+      "draw_flag",
+      "repay_signal",
+      "repay_flag",
+      "portfolio_real_return",
+      "debt_real_rate"
+    ],
+    "path": "tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv",
+    "row_count": 361,
+    "sha256": "628fc95d3bd2573b7e5badf68c22a96b88d1b5457a6cadeee2b0f2f472a1f841"
+  },
+  "workbook": {
+    "core_properties": {
+      "created": "2022-03-12T17:11:40Z",
+      "creator": "Admin",
+      "lastModifiedBy": "Admin",
+      "modified": "2022-03-21T20:16:41Z"
+    },
+    "expected_sha256": "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38",
+    "sha256": "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38",
+    "sheet_names": [
+      "Calc",
+      "Chart-Main",
+      "1929 Case Study",
+      "1965 Case Study",
+      "Return Data",
+      "Disclaimers"
+    ],
+    "size_bytes": 916987,
+    "source_file": "Timing-Leverage-Calc.xlsx"
+  },
+  "workbook_inputs": {
+    "B10": "0.03584167471160478",
+    "B2": "11",
+    "B20": "0.005",
+    "B22": "1",
+    "B23": "-0.2",
+    "B24": "0",
+    "B25": "3",
+    "B28": "0.5",
+    "B3": "1965",
+    "B5": "1000000",
+    "B6": "0.25",
+    "B7": "0.75",
+    "B8": "0.25",
+    "B9": "0.0005"
+  }
+}
