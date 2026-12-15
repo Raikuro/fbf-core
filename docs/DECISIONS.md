@@ -762,6 +762,65 @@ reproduction contract.
 
 ---
 
+## Part 52 Phase C Reproduction Scope
+
+**Decision:** Phase C of the Part 52 Solver replication is scoped to
+reproduction contract consolidation and consistency hardening. Phase C is a
+limited reproduction-consolidation effort; it does not authorize full Solver
+replication, global-optimality proof, or GRG iteration replay. It documents a
+single deterministic reproduction procedure and reconciles the production-kernel
+reproduction test with the Phase B2 non-monotonicity finding. It does not add
+workbook scenarios or cohorts, expand the formula evaluator, expose a public or
+research-facing API, integrate the reproduction into production, or change any
+canonical ERN anchor, classification, fixture, or acceptance criterion.
+
+**Why:** Phase B1 delivered an independent test-only formula evaluator and Phase
+B2 delivered a deterministic scan-and-refine optimizer that reproduces the
+recorded workbook optimum within the established tolerances. Those results
+justify making the existing reproduction easier to rerun and keeping its status
+and assumptions consistent. They do not provide evidence for additional workbook
+Solver targets: the recovered specification records one active Solver result and
+one secondary summary at the active `1965-10..1995-10`, `B25=3` point. They also
+do not establish a consumer for a public API, and the evaluator's value depends
+on remaining independent of the production Part 52 kernel. Expanding any of
+those areas would add unvalidated scope without new workbook evidence.
+
+**Included:**
+- C0: scope definition, `TODO.md` traceability, this decision record, and the
+  stale B2 status correction in `docs/ERN_METHODOLOGY.md`.
+- C1: a documented deterministic reproduction procedure covering the independent
+  evaluator/optimizer and the production-kernel comparison.
+- C2: reconciliation of the production-kernel reproduction test's monotonicity
+  assumptions with the Phase B2 finding, without changing production behaviour.
+  C1 is recommended before C2. C2 must preserve or equivalently strengthen the
+  existing coarse-grid regression and add a non-monotone counterexample
+  regression at the documented Borrow% `0.975`-`1.0` region; `TODO.md` records
+  the full acceptance criteria.
+
+**Excluded and deferred:**
+- Additional workbook cohorts or scenarios; no additional recorded Solver target
+  is recovered or evidenced.
+- Expanded formula/evaluator coverage (`M35`/`M36`, `B25` values other than `3`,
+  nominal drawdown/repayment columns, generalized triggers, and zero/negative
+  LTV fallbacks); tracked in `TODO.md` "Part 52 Phase B2 follow-ups".
+- A public or research-facing API; no justified consumer exists.
+- Integration with production Part 52 execution; it would remove the
+  independent-oracle property required by Phase B1.
+- Exact Excel GRG iteration replay, global-optimality proof, and certified
+  scan-resolution guarantees; tracked separately and not required for project
+  acceptance.
+
+**Consequence:** Phase C cannot change canonical anchors, classifications,
+fixtures, or production methodology. Full Solver replication remains a separate
+deferred milestone and is not authorized by Phase C. Each subphase requires
+separate approval before implementation, and `TODO.md` records the stable
+identifiers and status. The reproduction remains test-only evidence that the
+recovered workbook model is reproduced at its recorded optimum; it is not a
+production ERN methodology and does not replace the A2/A3/A10 canonical
+feasibility acceptance surface.
+
+---
+
 ## Simulation Contract Ownership
 
 **Decision:** The execution pipeline owns mutable simulation state and the

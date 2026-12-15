@@ -855,9 +855,9 @@ expected values automatically when implementation or canonical inputs change.
 - **Part 52**: canonical acceptance is the A2/A3/A10 published-anchor
   feasibility surface; full-universe reporting is diagnostic-only.
 - **Part 52 Solver reproduction**: implemented as a test-only deterministic
-  formula evaluator and scan-and-refine optimizer; the Phase B2 correction
-  remains pending independent review. They reproduce the recorded workbook
-  optimum but do not prove global optimality or replay GRG's iteration path.
+  formula evaluator and scan-and-refine optimizer. Phase B2 is complete and
+  independently reviewed. They reproduce the recorded workbook optimum but do
+  not prove global optimality or replay GRG's iteration path.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
 

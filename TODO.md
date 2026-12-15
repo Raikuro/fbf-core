@@ -44,17 +44,105 @@ Completed work is removed.
     use the falsified maximum-WR/LTV monotonicity assumption. Acceptance:
     explicit convergence, feasibility, and repeatability criteria; recorded
     optimum matched within established tolerances.
-  - **Phase C — Scope expansion and integration: PLANNED, NOT AUTHORIZED.**
-    Objective: consider additional scenarios or a public research API only if
-    justified by Phase B results and separately approved. Acceptance: approved
-    scope with explicit criteria; no canonical-anchor changes without separate
-    approval.
-- Authorization: Phases A, B1, and B2 are complete; Phase C requires separate
-  approval.
+  - **Phase C — Reproduction contract consolidation and consistency:
+    AUTHORIZED (limited).** Phase C is a limited reproduction-consolidation
+    effort. It does not authorize full Solver replication, global-optimality
+    proof, or GRG iteration replay. Objective: harden the completed B1/B2
+    reproduction's traceability, documentation, and test consistency without
+    expanding scenarios, exposing a public API, or changing production
+    behaviour. The scope is recorded in `docs/DECISIONS.md` "Part 52 Phase C
+    Reproduction Scope". Acceptance: a documented reproduction procedure,
+    reconciled test assumptions, and a consistent status record; no
+    canonical-anchor or production-methodology change.
+    - **C0 — Scope definition and traceability: IN PROGRESS (current batch;
+      content complete, pending commit).** Scope: define and record the Phase C
+      scope, subphase plan, and deferred candidates; consolidate the Part 52
+      TODO structure; correct the stale B2 status sentence; incorporate the
+      independent C0 review findings. Exclusions: no C1 or C2 implementation,
+      additional scenarios, or API. Acceptance: the plan is recorded; the
+      decision record agrees; the review findings are incorporated; the
+      documentation is internally consistent. Completion: this C0 change is
+      committed with explicit approval.
+    - **C1 — Reproduction procedure documentation: PLANNED, NOT STARTED.**
+      Scope: document the completed reproduction procedure in
+      `docs/DEVELOPMENT.md`, covering both the independent formula
+      evaluator/optimizer and the production-kernel comparison in
+      `tests/integration/ern/test_part52_workbook_solver_reproduction.py`, with
+      exact commands and expected results; cross-link from
+      `docs/ERN_METHODOLOGY.md`. Distinguish fixture-based commands, which run
+      from a clean checkout, from `extract_part52_solver_spec.py
+      --validate-only`, which still requires the original workbook. Exclusions:
+      no code, test, anchor, or production changes and no new tooling.
+      Dependencies: C0. Acceptance: the procedure is complete; fixture-based
+      commands and expected results are documented; workbook-dependent
+      extraction validation is clearly distinguished; both reproduction paths
+      are covered; the documentation is reviewed and validated. Completion: the
+      C1 documentation change is committed with explicit approval.
+    - **C2 — Production-kernel reproduction test consistency: PLANNED, NOT
+      STARTED.** Scope: align the monotonicity claims and search assumptions in
+      `tests/integration/ern/test_part52_workbook_solver_reproduction.py` with
+      the Phase B2 non-monotonicity finding. This is not merely a rename.
+      Acceptance:
+      - Retain the existing coarse-grid monotonicity regression, or replace it
+        with equivalent or stronger bounded regression coverage.
+      - Add regression coverage for the known non-monotone Borrow% region at
+        `0.975`, `0.98`, `0.99`, and `1.0`, cross-referencing
+        `tests/integration/ern/test_part52_workbook_optimizer.py`
+        (`test_observed_nonmonotonicity_near_high_borrow`,
+        `test_growth_feasibility_is_not_monotonic_at_known_counterexample`) and
+        `docs/ERN_METHODOLOGY.md:758-766`.
+      - Name and document the sampled domain accurately in the test and its
+        docstring.
+      - Review the monotonicity assumptions in `_max_feasible_wr` and
+        `_solve_workbook_optimum`, correcting or explicitly bounding them.
+      - Never delete passing regression coverage without an equivalent or
+        stronger replacement.
+      - Preserve deterministic reproduction and the existing workbook
+        acceptance criteria.
+      - Make no global-monotonicity or global-optimality claim unsupported by
+        the implementation.
+      Exclusions: no change to the production Part 52 kernel, canonical
+      anchors, or classifications; no global-optimality proof or GRG replay.
+      Dependencies: C0; C1 is recommended first. Validation: focused Part 52
+      reproduction integration tests plus `ruff` and `mypy`. Completion: the C2
+      test change is committed with explicit approval and independent review is
+      completed.
+- Authorization: Phases A, B1, and B2 are complete. Phase C is authorized for
+  C0 only; C1 and C2 require separate approval before implementation.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
-- Close when: the approved milestone is implemented, or a decision removes the
-  deferred scope.
+- Phase C completion: C0, C1, and C2 are complete, their acceptance criteria are
+  satisfied, documentation/TODO/implementation agree, no known in-scope
+  correction remains deferred, and final validation and independent review are
+  complete.
+- Close when: the approved Phase C scope is complete and reviewed, or a decision
+  removes the deferred scope.
+
+### Deferred Part 52 capabilities (out of Phase C scope)
+
+- Source: `docs/DECISIONS.md` "Part 52 Phase C Reproduction Scope".
+- These are genuinely independent capabilities excluded from the authorized
+  Phase C consolidation scope. They are not unfinished requirements of Phase C.
+- Condition before work proceeds: approve a separate scope with explicit
+  evidence, acceptance criteria, and classification impact.
+- Deferred candidates:
+  - Additional workbook cohorts or scenarios: the recovered specification
+    records one active Solver result and one secondary summary at the active
+    `1965-10..1995-10`, `B25=3` point; no additional recorded Solver target is
+    recovered or evidenced.
+  - Expanded formula/evaluator coverage: tracked in "Part 52 Phase B2
+    follow-ups".
+  - Public or research-facing API: no consumer or concrete use case is
+    established, and a public API would blur the workbook-reproduction versus
+    production-ERN distinction.
+  - Integration with production Part 52 execution: Phase B1 requires an
+    independent evaluator; integrating it into production would remove the
+    independent-oracle property.
+  - Global optimality, certified scan resolution, and GRG iteration replay:
+    tracked in "Part 52 Phase B2 correction follow-up" and remain accepted
+    non-goals for project acceptance.
+- Close when: each candidate is approved with explicit evidence and criteria, or
+  a decision records it as permanently out of scope.
 
 ## Part 49 maintenance
 
@@ -128,7 +216,7 @@ Completed work is removed.
   path. Input responsiveness is sampled with a deterministic WR/Borrow grid, and
   the corrected optimizer uses finite Borrow% region scans plus a finite WR scan.
   The following behaviors remain deferred.
-- Condition before work proceeds: approve expanded evaluator coverage or Phase C.
+- Condition before work proceeds: approve a separate expanded-evaluator scope.
 - Close when: each item is implemented with tests, or explicitly accepted as out
   of scope.
 - Deferred items:
