@@ -808,6 +808,18 @@ summary are WR `+1.90e-9`, Borrow% `+9.25e-8`, and monthly consumption
 `1e-3` for monthly consumption. This reproduces the recorded optimum but does
 not replay GRG's iteration path or prove global optimality.
 
+The production-kernel comparison in the reproduction test uses the same
+bounded scan-and-refine structure with production feasibility metrics and
+cached evaluations: WR `[0, 0.06]` with `120` intervals, Borrow% `[0, 1]` with
+`40` intervals, local growth/LTV boundary refinement, and a `1e-14` search
+tolerance to preserve the existing terminal-net-worth cash tolerance. It scans
+Borrow% regions at each sampled WR and preserves represented disconnected
+growth and LTV regions instead of assuming monotonicity; its coarse-grid
+regression asserts non-decrease only at its sampled Borrow% points, and its
+high-Borrow% regression preserves the `0.975`/`0.98`/`0.99`/`1.0` behavior at
+WR `0.0463`. The finite-scan and local-bracket assumptions above apply to both
+searches, and neither proves global optimality.
+
 The fixture-based reproduction commands, required fixtures, expected results,
 and the separate workbook-dependent extraction validation procedure are
 documented in

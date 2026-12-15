@@ -62,8 +62,7 @@ Completed work is removed.
       plan is recorded; the decision record agrees; the review findings are
       incorporated; the documentation is internally consistent. Completion:
       this C0 change is committed with explicit approval.
-    - **C1 — Reproduction procedure documentation: IN PROGRESS
-      (implementation complete; pending review and commit).**
+    - **C1 — Reproduction procedure documentation: COMPLETE.**
       Scope: document the completed reproduction procedure in
       `docs/DEVELOPMENT.md`, covering both the independent formula
       evaluator/optimizer and the production-kernel comparison in
@@ -78,8 +77,8 @@ Completed work is removed.
       extraction validation is clearly distinguished; both reproduction paths
       are covered; the documentation is reviewed and validated. Completion: the
       C1 documentation change is committed with explicit approval.
-    - **C2 — Production-kernel reproduction test consistency: PLANNED, NOT
-      STARTED.** Scope: align the monotonicity claims and search assumptions in
+    - **C2 — Production-kernel reproduction test consistency: IN PROGRESS.**
+      Scope: align the monotonicity claims and search assumptions in
       `tests/integration/ern/test_part52_workbook_solver_reproduction.py` with
       the Phase B2 non-monotonicity finding. This is not merely a rename.
       Acceptance:
@@ -104,9 +103,14 @@ Completed work is removed.
       Exclusions: no change to the production Part 52 kernel, canonical
       anchors, or classifications; no global-optimality proof or GRG replay.
       Dependencies: C0; C1 is recommended first. Validation: focused Part 52
-      reproduction integration tests plus `ruff` and `mypy`. Completion: the C2
-      test change is committed with explicit approval and independent review is
-      completed.
+      reproduction integration tests plus `ruff` and `mypy`. Implementation:
+      the production-kernel reproduction test uses cached bounded
+      scan-and-refine helpers over the documented WR/Borrow% grids, retains
+      coarse-grid non-decrease assertions, and includes the
+      high-Borrow% counterexample regression at `0.975`, `0.98`, `0.99`, and
+      `1.0`. Focused Part 52 reproduction/optimizer/formula tests, `ruff check
+      .`, and `mypy --strict .` pass. Completion: the C2 test change is
+      committed with explicit approval and independent review is completed.
   - **Phase D — B2 follow-ups and corrections: PLANNED, NOT STARTED.**
     Scope: deferred work from Phase B2 brought under the Part 52 parent task.
     These items are subsequent to completion of Phase C: they are excluded from
@@ -117,7 +121,7 @@ Completed work is removed.
     global-optimality proof, or certified scan resolution.
     Dependencies: separate approval after Phase C for either D1 or D2; D1 and
     D2 are independent and neither is required for project acceptance.
-    Exclusions: no Phase D implementation is authorized in the current C1
+    Exclusions: no Phase D implementation is authorized in the current C2
     batch.
     - **D1 — Deferred formula and optimizer coverage: PLANNED, NOT STARTED.**
       Source: Phase B1 independent review; Phase B2 implementation and
@@ -162,7 +166,7 @@ Completed work is removed.
       Close when: a global optimality proof or certified bound is implemented
       and reviewed, or the limitation is explicitly accepted.
 - Authorization: Phases A, B1, and B2 are complete. Phase C is authorized for
-  C0 and C1; C2 requires separate approval before implementation.
+  C0, C1, and C2; Phase D remains unauthorized.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
 - Phase C completion: C0, C1, and C2 are complete, their acceptance criteria are

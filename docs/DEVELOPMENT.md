@@ -254,9 +254,13 @@ What the procedure does not verify:
 - It does not prove global optimality, certified scan resolution, exact GRG
   iteration replay, or exhaustive evaluator input responsiveness. The evaluator
   covers the active single-cohort `B25=3` workbook path.
-- The production-kernel comparison uses an internal nested-bisection search and
-  a coarse-grid monotonicity check. These are bounded diagnostics, not general
-  monotonicity or global-optimality proofs. See
+- The production-kernel comparison uses a bounded scan-and-refine search over
+  WR `[0, 0.06]` (120 intervals) and Borrow% `[0, 1]` (40 intervals), plus a
+  coarse-grid dominance check. It preserves represented disconnected Borrow%
+  regions and includes high-Borrow% non-monotone regression coverage; the
+  coarse-grid check asserts non-decrease only at its sampled Borrow% points.
+  These are bounded diagnostics, not general monotonicity or global-optimality
+  proofs. See
   [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52--timing-leverage-in-retirement)
   for the effective cohort, search assumptions, and non-monotonicity evidence.
 
