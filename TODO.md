@@ -12,10 +12,10 @@ Completed work is removed.
 
 - Source: `docs/DECISIONS.md:729-761`.
 - Current limitation: canonical acceptance is the A2/A3/A10 published-anchor
-  feasibility surface. The test-only deterministic reproduction recovers the
-  recorded workbook optimum but does not prove global optimality or replay GRG's
-  iteration path. Full Solver replication remains a separate deferred
-  milestone.
+  feasibility surface. The test-only deterministic reproduction (formula
+  evaluator and scan-and-refine optimizer) recovers the recorded workbook
+  optimum but does not prove global optimality or replay GRG's iteration path.
+  Full Solver replication remains a separate deferred milestone.
 - Condition before work proceeds: approve a separate Solver-replication
   milestone. Do not treat it as required canonical acceptance.
 - Phased plan:
@@ -34,18 +34,23 @@ Completed work is removed.
     match within established tolerances; draw/repayment months are exactly
     `125`/`47`; workbook constraints remain separate from implementation
     domain/search assumptions; tests are deterministic.
-  - **Phase B2 — Deterministic optimizer: PLANNED, NOT AUTHORIZED.** Objective:
-    implement a deterministic two-variable optimizer against the validated
-    formula evaluator. Acceptance: explicit convergence, feasibility, and
-    repeatability criteria; recorded optimum matched within established
-    tolerances.
+  - **Phase B2 — Deterministic optimizer: COMPLETE.** Objective: implement a
+    deterministic two-variable optimizer against the validated formula
+    evaluator. Implementation:
+    `tests/support/ern/part52_workbook_optimizer.py` with tests in
+    `tests/integration/ern/test_part52_workbook_optimizer.py`. The corrected
+    implementation scans Borrow% into growth/LTV regions instead of assuming
+    fixed-WR growth monotonicity; it preserves disconnected regions and does not
+    use the falsified maximum-WR/LTV monotonicity assumption. Acceptance:
+    explicit convergence, feasibility, and repeatability criteria; recorded
+    optimum matched within established tolerances.
   - **Phase C — Scope expansion and integration: PLANNED, NOT AUTHORIZED.**
     Objective: consider additional scenarios or a public research API only if
     justified by Phase B results and separately approved. Acceptance: approved
     scope with explicit criteria; no canonical-anchor changes without separate
     approval.
-- Authorization: Phase A and Phase B1 are complete; Phase B2 and Phase C require
-  separate approval.
+- Authorization: Phases A, B1, and B2 are complete; Phase C requires separate
+  approval.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
 - Close when: the approved milestone is implemented, or a decision removes the
@@ -118,17 +123,44 @@ Completed work is removed.
 
 ### Deferred formula and optimizer coverage
 
-- Source: Phase B1 independent review; Part 52 scope above.
-- Current limitation: Phase B1 covers only the active `B25=3` workbook path and
-  does not exercise the following deferred behaviors.
-- Condition before work proceeds: Phase B2 is authorized.
+- Source: Phase B1 independent review; Phase B2 implementation and correction.
+- Current limitation: Phase B2 uses the active `B25=3` single-cohort evaluator
+  path. Input responsiveness is sampled with a deterministic WR/Borrow grid, and
+  the corrected optimizer uses finite Borrow% region scans plus a finite WR scan.
+  The following behaviors remain deferred.
+- Condition before work proceeds: approve expanded evaluator coverage or Phase C.
 - Close when: each item is implemented with tests, or explicitly accepted as out
   of scope.
 - Deferred items:
-  - Input-responsiveness across multiple WR/Borrow pairs.
-  - `M36=1` and recovery of `M35`/`M36`.
+  - Exhaustive input-responsiveness surface across WR/Borrow pairs; only a
+    deterministic sample grid is covered.
+  - `M36=1` and recovery of `M35`/`M36`; the current spec does not carry these
+    inputs.
   - `B25` values other than `3`.
   - Nominal drawdown/repayment and alternate solvency columns.
   - Generalized initial-row trigger behavior under changed `B23`/`B24`.
   - Zero/negative portfolio LTV fallback and exhaustive boundary tests.
   - General evaluator behavior beyond the active workbook path.
+
+## Part 52 Phase B2 correction follow-up
+
+### Global optimality and scan-resolution guarantees remain open
+
+- Source: Phase B2 independent reviews and correction.
+- Current limitation: the corrected scan-and-refine optimizer returns a feasible
+  point and matches the recorded workbook optimum within the established
+  tolerances, but it does not prove global optimality. Fixed-WR growth
+  feasibility is not monotonic in Borrow%; at WR `0.0463` it is feasible at
+  Borrow% `0.975`/`0.98` and infeasible at `0.99`/`1.0`. The Borrow% search
+  samples regions and refines only locally observed transitions. Growth or LTV
+  regions narrower than the configured Borrow% scan interval can be missed, and
+  a transition hidden inside one scan interval can be missed. LTV upper-bound
+  refinement assumes a locally observed true-to-false bracket contains no
+  additional transition. The WR scan also has a finite resolution, and its local
+  refinement assumes no isolated feasible WR pocket between the highest feasible
+  sample and the next higher sample. Numerical convergence does not establish
+  scan coverage or global optimality.
+- Condition before work proceeds: approve a separate proof, interval
+  branch-and-bound, or certified-resolution scope.
+- Close when: a global optimality proof or certified bound is implemented and
+  reviewed, or the limitation is explicitly accepted.

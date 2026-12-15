@@ -725,8 +725,8 @@ OFFSET base maps its effective cohort to `1965-10..1995-10` (360 withdrawal
 months plus a terminal valuation), one month before the canonical `1965-11`
 anchor; the two conventions are intentionally separate.
 
-A deterministic nested bisection on the exact cached `Return Data` fixture
-reproduces the recorded `WR = 3.9083138465%` and
+A deterministic scan-and-refine optimizer on the exact cached `Return Data`
+fixture reproduces the recorded `WR = 3.9083138465%` and
 `Borrow% = 41.0775049508%` within `1e-6`. This reproduces the recorded
 optimum; it does not replay GRG's iteration path or prove global optimality of
 the original run. Canonical acceptance remains the A2/A3/A10 fixed-parameter
@@ -753,6 +753,60 @@ trajectory are in `tests/fixtures/ern/part52_solver_workbook_spec.json` and
 constraints remain separate from implementation search assumptions: the
 workbook has no lower bounds on WR or Borrow% and Solver non-negativity is
 unchecked.
+
+A test-only optimizer in `tests/support/ern/part52_workbook_optimizer.py` uses a
+deterministic scan-and-refine search over that evaluator. Fixed-WR growth
+feasibility is not globally monotonic in Borrow%. At WR `0.0463`, growth is
+feasible at Borrow% `0.975` and `0.98` but infeasible at `0.99` and `1.0`. The
+minimum net worth is `2339.8636497`, `1788.0791373`, `684.5101125`, and
+`-419.0589123` at those four points. The earlier upper-endpoint rejection was
+therefore invalid: Borrow% `1.0` being growth-infeasible does not establish
+that no lower Borrow% is feasible. The same model also makes maximum-growth WR
+and maximum LTV decrease from Borrow% `0.975` to `1.0`, so maximum-growth
+LTV is not a valid feasibility proxy.
+
+The corrected optimizer scans Borrow% on a configurable grid, including both
+endpoints. It groups consecutive growth-feasible samples into regions and
+refines each region's first and last observed transition locally with
+bisection. It then evaluates LTV feasibility at the growth-region endpoints and
+at all Borrow% samples inside each region, groups consecutive LTV-feasible
+points, and refines observed true-to-false LTV boundaries. Disconnected growth
+and LTV regions represented by the scan are preserved; the largest feasible
+Borrow% across all intersections is selected. A WR is feasible when any such
+Borrow% exists. WR is scanned on a configurable grid, including both endpoints,
+and the highest feasible WR bracket is refined with bisection.
+
+The default search uses WR `[0, 0.06]` with `120` intervals (step `0.0005`) and
+Borrow% `[0, 1]` with `40` intervals (step `0.025`), a convergence tolerance of
+`1e-10`, and `100` maximum iterations per boundary. Both scans include their
+endpoints. A growth or LTV region narrower than the Borrow% scan interval can
+be missed. A transition hidden between adjacent Borrow% samples can also be
+missed. LTV upper-bound refinement assumes a locally observed true-to-false
+bracket has no additional transition inside it. WR refinement only considers
+the bracket between the highest feasible sampled WR and the next higher sample,
+and assumes no isolated feasible WR pocket inside that bracket. It does not
+refine or rule out every possible higher pocket. Numerical refinement precision
+is separate from scan coverage.
+
+The fixed-WR counterexample is directly verified by the evaluator. The region
+helpers preserve sampled disconnected growth and LTV regions, including
+endpoint-touching, single-sample, multiple-LTV-subregion, and
+adjacent-transition cases, as exercised by synthetic tests. Those tests also
+record the finite-scan miss for a too-narrow region. Preservation is therefore
+sampled evidence, not an exhaustive scan proof. The local transition and WR
+pocket assumptions remain assumptions. No global-optimality claim is supported.
+
+The optimizer returns WR `0.0390831346512`, Borrow% `0.4107749409173`, and
+monthly consumption `3256.92788760`. The result is strictly feasible: terminal
+net worth is `250000.0030160`, minimum net worth is `170344.0547664`, maximum
+LTV is `0.4999999999668`, and draw/repayment months are `125`/`47`. It is
+compared separately with the active and secondary `BE:BL` anchors, never
+averaged. Differences from the active point are WR `-3.81e-9`, Borrow%
+`-1.09e-7`, and monthly consumption `-3.18e-4`; differences from the secondary
+summary are WR `+1.90e-9`, Borrow% `+9.25e-8`, and monthly consumption
+`+1.58e-4`. The comparison tolerances are `1e-6` for WR and Borrow%, and
+`1e-3` for monthly consumption. This reproduces the recorded optimum but does
+not replay GRG's iteration path or prove global optimality.
 
 Full-universe results are diagnostics, not canonical acceptance:
 
@@ -800,9 +854,10 @@ expected values automatically when implementation or canonical inputs change.
   validation.
 - **Part 52**: canonical acceptance is the A2/A3/A10 published-anchor
   feasibility surface; full-universe reporting is diagnostic-only.
-- **Part 52 Solver reproduction**: completed as a test-only deterministic
-  reproduction of the recorded workbook optimum; it does not prove global
-  optimality or replay GRG's iteration path.
+- **Part 52 Solver reproduction**: implemented as a test-only deterministic
+  formula evaluator and scan-and-refine optimizer; the Phase B2 correction
+  remains pending independent review. They reproduce the recorded workbook
+  optimum but do not prove global optimality or replay GRG's iteration path.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
 
