@@ -54,16 +54,16 @@ Completed work is removed.
     Reproduction Scope". Acceptance: a documented reproduction procedure,
     reconciled test assumptions, and a consistent status record; no
     canonical-anchor or production-methodology change.
-    - **C0 — Scope definition and traceability: IN PROGRESS (current batch;
-      content complete, pending commit).** Scope: define and record the Phase C
-      scope, subphase plan, and deferred candidates; consolidate the Part 52
-      TODO structure; correct the stale B2 status sentence; incorporate the
-      independent C0 review findings. Exclusions: no C1 or C2 implementation,
-      additional scenarios, or API. Acceptance: the plan is recorded; the
-      decision record agrees; the review findings are incorporated; the
-      documentation is internally consistent. Completion: this C0 change is
-      committed with explicit approval.
-    - **C1 — Reproduction procedure documentation: PLANNED, NOT STARTED.**
+    - **C0 — Scope definition and traceability: COMPLETE.** Scope: define and
+      record the Phase C scope, subphase plan, and deferred candidates;
+      consolidate the Part 52 TODO structure; correct the stale B2 status
+      sentence; incorporate the independent C0 review findings. Exclusions: no
+      C1 or C2 implementation, additional scenarios, or API. Acceptance: the
+      plan is recorded; the decision record agrees; the review findings are
+      incorporated; the documentation is internally consistent. Completion:
+      this C0 change is committed with explicit approval.
+    - **C1 — Reproduction procedure documentation: IN PROGRESS
+      (implementation complete; pending review and commit).**
       Scope: document the completed reproduction procedure in
       `docs/DEVELOPMENT.md`, covering both the independent formula
       evaluator/optimizer and the production-kernel comparison in
@@ -107,8 +107,62 @@ Completed work is removed.
       reproduction integration tests plus `ruff` and `mypy`. Completion: the C2
       test change is committed with explicit approval and independent review is
       completed.
+  - **Phase D — B2 follow-ups and corrections: PLANNED, NOT STARTED.**
+    Scope: deferred work from Phase B2 brought under the Part 52 parent task.
+    These items are subsequent to completion of Phase C: they are excluded from
+    the authorized Phase C consolidation scope and are not prerequisites for C1
+    or C2. C1 documents the existing reproduction procedure; C2 reconciles only
+    the production-kernel reproduction test's monotonicity claims with the
+    Phase B2 finding. Neither requires expanded evaluator coverage,
+    global-optimality proof, or certified scan resolution.
+    Dependencies: separate approval after Phase C for either D1 or D2; D1 and
+    D2 are independent and neither is required for project acceptance.
+    Exclusions: no Phase D implementation is authorized in the current C1
+    batch.
+    - **D1 — Deferred formula and optimizer coverage: PLANNED, NOT STARTED.**
+      Source: Phase B1 independent review; Phase B2 implementation and
+      correction.
+      Current limitation: Phase B2 uses the active `B25=3` single-cohort
+      evaluator path. Input responsiveness is sampled with a deterministic
+      WR/Borrow grid, and the corrected optimizer uses finite Borrow% region
+      scans plus a finite WR scan. The following behaviors remain deferred.
+      Deferred items:
+      - Exhaustive input-responsiveness surface across WR/Borrow pairs; only a
+        deterministic sample grid is covered.
+      - `M36=1` and recovery of `M35`/`M36`; the current spec does not carry
+        these inputs.
+      - `B25` values other than `3`.
+      - Nominal drawdown/repayment and alternate solvency columns.
+      - Generalized initial-row trigger behavior under changed `B23`/`B24`.
+      - Zero/negative portfolio LTV fallback and exhaustive boundary tests.
+      - General evaluator behavior beyond the active workbook path.
+      Condition before work proceeds: approve a separate expanded-evaluator
+      scope.
+      Close when: each item is implemented with tests, or explicitly accepted
+      as out of scope.
+    - **D2 — Global optimality and scan-resolution guarantees remain open:
+      PLANNED, NOT STARTED.**
+      Source: Phase B2 independent reviews and correction.
+      Current limitation: the corrected scan-and-refine optimizer returns a
+      feasible point and matches the recorded workbook optimum within the
+      established tolerances, but it does not prove global optimality. Fixed-WR
+      growth feasibility is not monotonic in Borrow%; at WR `0.0463` it is
+      feasible at Borrow% `0.975`/`0.98` and infeasible at `0.99`/`1.0`. The
+      Borrow% search samples regions and refines only locally observed
+      transitions. Growth or LTV regions narrower than the configured Borrow%
+      scan interval can be missed, and a transition hidden inside one scan
+      interval can be missed. LTV upper-bound refinement assumes a locally
+      observed true-to-false bracket contains no additional transition. The WR
+      scan also has a finite resolution, and its local refinement assumes no
+      isolated feasible WR pocket between the highest feasible sample and the
+      next higher sample. Numerical convergence does not establish scan
+      coverage or global optimality.
+      Condition before work proceeds: approve a separate proof, interval
+      branch-and-bound, or certified-resolution scope.
+      Close when: a global optimality proof or certified bound is implemented
+      and reviewed, or the limitation is explicitly accepted.
 - Authorization: Phases A, B1, and B2 are complete. Phase C is authorized for
-  C0 only; C1 and C2 require separate approval before implementation.
+  C0 and C1; C2 requires separate approval before implementation.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
 - Phase C completion: C0, C1, and C2 are complete, their acceptance criteria are
@@ -130,8 +184,7 @@ Completed work is removed.
     records one active Solver result and one secondary summary at the active
     `1965-10..1995-10`, `B25=3` point; no additional recorded Solver target is
     recovered or evidenced.
-  - Expanded formula/evaluator coverage: tracked in "Part 52 Phase B2
-    follow-ups".
+  - Expanded formula/evaluator coverage: tracked in Phase D (D1).
   - Public or research-facing API: no consumer or concrete use case is
     established, and a public API would blur the workbook-reproduction versus
     production-ERN distinction.
@@ -139,8 +192,8 @@ Completed work is removed.
     independent evaluator; integrating it into production would remove the
     independent-oracle property.
   - Global optimality, certified scan resolution, and GRG iteration replay:
-    tracked in "Part 52 Phase B2 correction follow-up" and remain accepted
-    non-goals for project acceptance.
+    tracked in Phase D (D2) and remain accepted non-goals for project
+    acceptance.
 - Close when: each candidate is approved with explicit evidence and criteria, or
   a decision records it as permanently out of scope.
 
@@ -206,49 +259,3 @@ Completed work is removed.
   attribution claim.
 - Close when: the residual anchors are independently attributed and reviewed, or
   a decision accepts them as an unresolved limitation of the current baseline.
-
-## Part 52 Phase B2 follow-ups
-
-### Deferred formula and optimizer coverage
-
-- Source: Phase B1 independent review; Phase B2 implementation and correction.
-- Current limitation: Phase B2 uses the active `B25=3` single-cohort evaluator
-  path. Input responsiveness is sampled with a deterministic WR/Borrow grid, and
-  the corrected optimizer uses finite Borrow% region scans plus a finite WR scan.
-  The following behaviors remain deferred.
-- Condition before work proceeds: approve a separate expanded-evaluator scope.
-- Close when: each item is implemented with tests, or explicitly accepted as out
-  of scope.
-- Deferred items:
-  - Exhaustive input-responsiveness surface across WR/Borrow pairs; only a
-    deterministic sample grid is covered.
-  - `M36=1` and recovery of `M35`/`M36`; the current spec does not carry these
-    inputs.
-  - `B25` values other than `3`.
-  - Nominal drawdown/repayment and alternate solvency columns.
-  - Generalized initial-row trigger behavior under changed `B23`/`B24`.
-  - Zero/negative portfolio LTV fallback and exhaustive boundary tests.
-  - General evaluator behavior beyond the active workbook path.
-
-## Part 52 Phase B2 correction follow-up
-
-### Global optimality and scan-resolution guarantees remain open
-
-- Source: Phase B2 independent reviews and correction.
-- Current limitation: the corrected scan-and-refine optimizer returns a feasible
-  point and matches the recorded workbook optimum within the established
-  tolerances, but it does not prove global optimality. Fixed-WR growth
-  feasibility is not monotonic in Borrow%; at WR `0.0463` it is feasible at
-  Borrow% `0.975`/`0.98` and infeasible at `0.99`/`1.0`. The Borrow% search
-  samples regions and refines only locally observed transitions. Growth or LTV
-  regions narrower than the configured Borrow% scan interval can be missed, and
-  a transition hidden inside one scan interval can be missed. LTV upper-bound
-  refinement assumes a locally observed true-to-false bracket contains no
-  additional transition. The WR scan also has a finite resolution, and its local
-  refinement assumes no isolated feasible WR pocket between the highest feasible
-  sample and the next higher sample. Numerical convergence does not establish
-  scan coverage or global optimality.
-- Condition before work proceeds: approve a separate proof, interval
-  branch-and-bound, or certified-resolution scope.
-- Close when: a global optimality proof or certified bound is implemented and
-  reviewed, or the limitation is explicitly accepted.

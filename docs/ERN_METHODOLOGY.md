@@ -808,6 +808,11 @@ summary are WR `+1.90e-9`, Borrow% `+9.25e-8`, and monthly consumption
 `1e-3` for monthly consumption. This reproduces the recorded optimum but does
 not replay GRG's iteration path or prove global optimality.
 
+The fixture-based reproduction commands, required fixtures, expected results,
+and the separate workbook-dependent extraction validation procedure are
+documented in
+[`DEVELOPMENT.md`](DEVELOPMENT.md#7-part-52-solver-reproduction).
+
 Full-universe results are diagnostics, not canonical acceptance:
 
 | Universe | Cohorts | Role |

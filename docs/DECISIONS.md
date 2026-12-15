@@ -802,13 +802,13 @@ those areas would add unvalidated scope without new workbook evidence.
   is recovered or evidenced.
 - Expanded formula/evaluator coverage (`M35`/`M36`, `B25` values other than `3`,
   nominal drawdown/repayment columns, generalized triggers, and zero/negative
-  LTV fallbacks); tracked in `TODO.md` "Part 52 Phase B2 follow-ups".
+  LTV fallbacks); tracked in `TODO.md` "Part 52 scope", Phase D (D1).
 - A public or research-facing API; no justified consumer exists.
 - Integration with production Part 52 execution; it would remove the
   independent-oracle property required by Phase B1.
 - Exact Excel GRG iteration replay, global-optimality proof, and certified
-  scan-resolution guarantees; tracked separately and not required for project
-  acceptance.
+  scan-resolution guarantees; tracked in `TODO.md` "Part 52 scope", Phase D
+  (D2), and not required for project acceptance.
 
 **Consequence:** Phase C cannot change canonical anchors, classifications,
 fixtures, or production methodology. Full Solver replication remains a separate

@@ -85,8 +85,13 @@ configuration and the active cached workbook trajectory into test fixtures:
   --workbook /path/to/Timing-Leverage-Calc.xlsx
 ```
 
-Use `--validate-only` to verify the repository fixtures without writing. This
-tool is test-evidence extraction; it is not part of the production runtime.
+`--validate-only` validates the committed specification and trajectory fixtures
+without writing, but it still requires `--workbook`; it does not make the
+operation independent of the original workbook. See
+[section 7](#7-part-52-solver-reproduction) for both the fixture-based
+reproduction procedure and the workbook-dependent validation procedure.
+
+This tool is test-evidence extraction; it is not part of the production runtime.
 Numeric values are preserved as binary doubles but serialized through Python's
 shortest round-trip float representation, so some cells may differ textually
 from the workbook's cached strings without changing their numeric values.
@@ -166,3 +171,156 @@ Only after explicit authorization:
 5. Run focused unit, integration, contract, and functional tests.
 6. Request authorization for final canonical E2E/research validation.
 7. Record any acceptance exception rather than silently re-baselining anchors.
+
+---
+
+## 7. Part 52 Solver Reproduction
+
+Two distinct procedures validate the Part 52 Solver reproduction:
+
+1. **Fixture-based reproduction** runs from a clean checkout using committed
+   fixtures and does not require the original workbook.
+2. **Workbook-dependent extraction validation** checks the committed
+   specification and trajectory fixtures against the original workbook and
+   requires a local copy of that workbook.
+
+Neither procedure changes production behaviour, canonical ERN anchors, fixture
+classifications, or acceptance criteria. Neither proves global optimality or
+replays Excel Solver/GRG iterations.
+
+### Fixture-based reproduction
+
+Prerequisites: the Python environment from [section 1](#1-environment) with the
+declared development dependencies installed, including Numba for the
+production-kernel comparison. No workbook, network access, or `data_dir` is
+required.
+
+Required committed fixtures:
+
+- `tests/fixtures/ern/part52_solver_workbook_spec.json`
+- `tests/fixtures/ern/part52_solver_workbook_1965_10.csv`
+- `tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json`
+- `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`
+
+Run the three integration test modules from the repository root:
+
+```bash
+.venv/bin/pytest -p no:cacheprovider -q \
+  tests/integration/ern/test_part52_workbook_formula_evaluator.py \
+  tests/integration/ern/test_part52_workbook_optimizer.py \
+  tests/integration/ern/test_part52_workbook_solver_reproduction.py
+```
+
+Execution order does not matter because the modules do not share mutable state.
+Recommended order is formula evaluator, optimizer, then production-kernel
+comparison.
+
+Expected results and acceptance criteria:
+
+- All tests pass. The independent formula evaluator reproduces the 361-row
+  cached active workbook trajectory within its cash (`1e-6`), LTV (`1e-9`), and
+  rate (`1e-12`) tolerances, and reproduces the active point's recorded
+  constraint residuals without claiming strict feasibility.
+- The deterministic optimizer reproduces the recorded active and secondary
+  `BE:BL` Solver values separately within `1e-6` for WR and Borrow% and `1e-3`
+  for monthly consumption. It returns a deterministic, strictly feasible point
+  with WR `0.0390831346512`, Borrow% `0.4107749409173`, and monthly consumption
+  `3256.92788760`; draw/repayment months are `125`/`47`.
+- The production-kernel comparison reproduces the recorded optimum within `1e-6`
+  for WR and Borrow%, matches `125` draw months and `47` repayment months, and
+  validates fixture provenance, feasibility/leverage boundary transitions, and
+  coarse-grid dominance.
+
+What the procedure verifies:
+
+- Fixture provenance metadata and fixture integrity hashes.
+- Recovered Solver specification, formula semantics, and the separation between
+  workbook constraints and implementation search bounds.
+- The independent formula evaluator reproduces the cached active workbook
+  trajectory and active point without importing the production Part 52 kernel.
+- The deterministic optimizer reproduces the recorded active and secondary
+  Solver points within established tolerances.
+- The production Part 52 kernel reproduces the same cohort's recorded point,
+  loan activity, and boundary behavior.
+
+What the procedure does not verify:
+
+- It does not access the original workbook or prove that committed fixtures
+  match that workbook; it checks recorded metadata hashes and local fixture
+  consistency only.
+- It does not run or validate workbook extraction.
+- It does not establish the canonical A2/A3/A10 published-anchor feasibility
+  surface; that remains separate canonical acceptance.
+- It does not prove global optimality, certified scan resolution, exact GRG
+  iteration replay, or exhaustive evaluator input responsiveness. The evaluator
+  covers the active single-cohort `B25=3` workbook path.
+- The production-kernel comparison uses an internal nested-bisection search and
+  a coarse-grid monotonicity check. These are bounded diagnostics, not general
+  monotonicity or global-optimality proofs. See
+  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52--timing-leverage-in-retirement)
+  for the effective cohort, search assumptions, and non-monotonicity evidence.
+
+### Workbook-dependent extraction validation
+
+This path requires the original workbook. It validates the committed extraction
+artifacts; it is not a substitute for fixture-based reproduction, and
+`--validate-only` does not make it independent of the workbook.
+
+Required inputs:
+
+- A local copy of `Timing-Leverage-Calc.xlsx` with the authorized SHA-256
+  `e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38`.
+- The existing committed input fixture
+  `tests/fixtures/ern/part52_solver_workbook_1965_10.csv`. The tool reads it,
+  compares it with the workbook's cached-value slice, and does not write it.
+- The development environment from [section 1](#1-environment).
+
+Replace `/path/to/Timing-Leverage-Calc.xlsx` with the local workbook path:
+
+```bash
+.venv/bin/python tools/ern/extract_part52_solver_spec.py \
+  --workbook /path/to/Timing-Leverage-Calc.xlsx \
+  --validate-only
+```
+
+What it validates:
+
+- The workbook content hash matches the authorized SHA-256.
+- The specification and cached trajectory rebuilt from workbook XML match
+  `tests/fixtures/ern/part52_solver_workbook_spec.json` and
+  `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`
+  byte-for-byte.
+- The committed input CSV matches the workbook's cached `Return Data` slice; a
+  mismatch raises an error.
+- On success the tool prints `specification artifact: PASS (...)` and
+  `trajectory artifact: PASS (...)` and exits `0`; missing or differing
+  artifacts exit nonzero.
+
+Without `--validate-only`, the tool overwrites the specification and trajectory
+fixtures from the workbook and prints both output paths. It does not write the
+input CSV.
+
+Expected artifacts:
+
+- `tests/fixtures/ern/part52_solver_workbook_spec.json`
+- `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`
+
+Limitations:
+
+- Validation cannot run without the original workbook. Passing `--validate-only`
+  without `--workbook` fails with a required-argument error.
+- The tool does not re-evaluate workbook formulas, replay Excel Solver/GRG
+  iterations, or validate
+  `tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json`;
+  provenance and fixture consistency are checked by the fixture-based tests.
+- The tool does not write or regenerate the input CSV; the existing file must
+  already be present and match the workbook cached slice.
+
+Optional focused extractor tests use `ERN_TIMING_WORKBOOK` and skip when it is
+unset or points to a missing file:
+
+```bash
+ERN_TIMING_WORKBOOK=/path/to/Timing-Leverage-Calc.xlsx \
+  .venv/bin/pytest -p no:cacheprovider \
+  tests/unit/scripts/test_extract_part52_solver_spec.py
+```
