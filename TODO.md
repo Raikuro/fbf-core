@@ -77,7 +77,7 @@ Completed work is removed.
       extraction validation is clearly distinguished; both reproduction paths
       are covered; the documentation is reviewed and validated. Completion: the
       C1 documentation change is committed with explicit approval.
-    - **C2 — Production-kernel reproduction test consistency: IN PROGRESS.**
+    - **C2 — Production-kernel reproduction test consistency: COMPLETE.**
       Scope: align the monotonicity claims and search assumptions in
       `tests/integration/ern/test_part52_workbook_solver_reproduction.py` with
       the Phase B2 non-monotonicity finding. This is not merely a rename.
@@ -111,39 +111,61 @@ Completed work is removed.
       `1.0`. Focused Part 52 reproduction/optimizer/formula tests, `ruff check
       .`, and `mypy --strict .` pass. Completion: the C2 test change is
       committed with explicit approval and independent review is completed.
-  - **Phase D — B2 follow-ups and corrections: PLANNED, NOT STARTED.**
-    Scope: deferred work from Phase B2 brought under the Part 52 parent task.
-    These items are subsequent to completion of Phase C: they are excluded from
-    the authorized Phase C consolidation scope and are not prerequisites for C1
-    or C2. C1 documents the existing reproduction procedure; C2 reconciles only
-    the production-kernel reproduction test's monotonicity claims with the
-    Phase B2 finding. Neither requires expanded evaluator coverage,
-    global-optimality proof, or certified scan resolution.
-    Dependencies: separate approval after Phase C for either D1 or D2; D1 and
-    D2 are independent and neither is required for project acceptance.
-    Exclusions: no Phase D implementation is authorized in the current C2
-    batch.
-    - **D1 — Deferred formula and optimizer coverage: PLANNED, NOT STARTED.**
+  - **Phase D — B2 follow-ups and corrections: IN PROGRESS (D1 only).**
+    Scope: deferred work from the Part 52 reproduction brought under the Part 52
+    parent task. D1 is independently authorized and in progress using committed
+    specification and fixture evidence; D2 remains separate and unauthorized.
+    The items are subsequent to completion of Phase C and are not prerequisites
+    for C1 or C2. Neither D1 nor D2 requires global-optimality proof or
+    certified scan resolution unless separately authorized.
+    Dependencies: Phase C complete. D1 workbook-independent coverage uses the
+    committed specification and fixtures; its remaining workbook-dependent
+    requirements need the original workbook or an authoritative equivalent.
+    D1 and D2 are independent and neither is required for project acceptance.
+    Exclusions: no D2 implementation is authorized; no workbook-dependent
+    inference or fixture regeneration; no production, public API, canonical
+    anchor, or acceptance-criterion changes.
+    - **D1 — Deferred formula and optimizer coverage: IN PROGRESS.**
       Source: Phase B1 independent review; Phase B2 implementation and
-      correction.
-      Current limitation: Phase B2 uses the active `B25=3` single-cohort
-      evaluator path. Input responsiveness is sampled with a deterministic
-      WR/Borrow grid, and the corrected optimizer uses finite Borrow% region
-      scans plus a finite WR scan. The following behaviors remain deferred.
-      Deferred items:
-      - Exhaustive input-responsiveness surface across WR/Borrow pairs; only a
-        deterministic sample grid is covered.
-      - `M36=1` and recovery of `M35`/`M36`; the current spec does not carry
-        these inputs.
-      - `B25` values other than `3`.
-      - Nominal drawdown/repayment and alternate solvency columns.
-      - Generalized initial-row trigger behavior under changed `B23`/`B24`.
-      - Zero/negative portfolio LTV fallback and exhaustive boundary tests.
-      - General evaluator behavior beyond the active workbook path.
-      Condition before work proceeds: approve a separate expanded-evaluator
-      scope.
-      Close when: each item is implemented with tests, or explicitly accepted
-      as out of scope.
+      correction. Current limitation: the evaluator supports the active
+      `B25=3` single-cohort path; the optimizer uses finite Borrow% region scans
+      plus a finite WR scan. D1 is not complete because several requirements
+      need unavailable workbook evidence.
+      Implemented and validated using committed evidence (workbook-independent):
+      - Exhaustive deterministic 121 x 41 WR/Borrow grid over the documented
+        domain in
+        `tests/integration/ern/test_part52_workbook_formula_evaluator.py`,
+        checking exact cash, debt, LTV, trigger, and recurrence identities plus
+        supported response invariants. The test is marked slow and does not
+        assert global LTV monotonicity.
+      - `AB40` zero/negative-portfolio LTV fallback and boundary tests.
+      - Invalid and missing evaluator input tests, plus synthetic specification
+        cases for general behavior outside the active workbook path.
+      - Generalized initial-row trigger flags using the documented `B23`/`B24`
+        formulas on the active `B25=3` path.
+      - Optimizer regression checking the complete documented Borrow% grid
+        above the returned WR, preserving C2 search behavior and recorded
+        optimum without a global-optimality claim.
+      Validation: focused Part 52 formula/optimizer/reproduction tests pass
+      (`77 passed`); full default suite passes (`3064 passed, 132 skipped`);
+      contract tests pass (`22 passed`); `ruff check .` and `mypy --strict .`
+      pass. E2E tests remain skipped; no workbook extraction write or
+      workbook-dependent validation was run.
+      Workbook-dependent and outstanding (blocked, not completed):
+      - `M36=1` and recovery of `M35`/`M36` values and roles.
+      - `B25` values other than `3` and the non-active OFFSET-selected
+        draw/repay columns.
+      - Nominal drawdown/repayment formulas and outputs.
+      - Alternate solvency formulas and outputs.
+      - Any initial-row behavior whose semantics depend on those unrecovered
+        branches.
+      - Fixture regeneration or extraction validation requiring the workbook.
+      Condition before remaining work proceeds: supply the original workbook or
+      an authoritative equivalent containing the missing formulas and cached
+      values. Do not infer formulas or fabricate fixture values.
+      Close when: every remaining workbook-dependent item is implemented with
+      tests or explicitly accepted as out of scope, and all D1 validation and
+      review are complete.
     - **D2 — Global optimality and scan-resolution guarantees remain open:
       PLANNED, NOT STARTED.**
       Source: Phase B2 independent reviews and correction.
@@ -165,8 +187,8 @@ Completed work is removed.
       branch-and-bound, or certified-resolution scope.
       Close when: a global optimality proof or certified bound is implemented
       and reviewed, or the limitation is explicitly accepted.
-- Authorization: Phases A, B1, and B2 are complete. Phase C is authorized for
-  C0, C1, and C2; Phase D remains unauthorized.
+- Authorization: Phases A, B1, B2, and C are complete. D1 workbook-independent
+  coverage is authorized and in progress; D2 remains unauthorized.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
 - Phase C completion: C0, C1, and C2 are complete, their acceptance criteria are
@@ -188,7 +210,9 @@ Completed work is removed.
     records one active Solver result and one secondary summary at the active
     `1965-10..1995-10`, `B25=3` point; no additional recorded Solver target is
     recovered or evidenced.
-  - Expanded formula/evaluator coverage: tracked in Phase D (D1).
+  - Expanded formula/evaluator coverage: workbook-independent D1 coverage is
+    implemented; workbook-dependent D1 requirements remain blocked on missing
+    workbook evidence, and D1 remains in progress.
   - Public or research-facing API: no consumer or concrete use case is
     established, and a public API would blur the workbook-reproduction versus
     production-ERN distinction.

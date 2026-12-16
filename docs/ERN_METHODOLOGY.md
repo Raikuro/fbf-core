@@ -754,6 +754,20 @@ constraints remain separate from implementation search assumptions: the
 workbook has no lower bounds on WR or Borrow% and Solver non-negativity is
 unchecked.
 
+Phase D1 workbook-independent coverage exercises the deterministic 121 x 41
+WR/Borrow grid over the documented domain (`4,961` pairs), checking the exact
+cash, debt, LTV, trigger, and recurrence identities for all 361 rows plus
+supported response invariants. It also covers the `AB40` zero/negative-portfolio
+LTV fallback, invalid/missing inputs, synthetic specification cases, and
+generalized initial-row flags under the documented `B23`/`B24` formulas on the
+active `B25=3` path. The full-grid test is marked slow and is materially slower
+than the sampled checks. These checks do not assert global LTV monotonicity.
+Workbook-dependent D1 items remain outstanding: `M35`/`M36` recovery and
+`M36=1`, non-active `B25` OFFSET-selected columns, nominal drawdown/repayment,
+alternate solvency, initial-row semantics depending on those branches, and
+fixture regeneration requiring the original workbook. D1 remains in progress
+until those are supplied and validated or explicitly accepted as out of scope.
+
 A test-only optimizer in `tests/support/ern/part52_workbook_optimizer.py` uses a
 deterministic scan-and-refine search over that evaluator. Fixed-WR growth
 feasibility is not globally monotonic in Borrow%. At WR `0.0463`, growth is
@@ -792,9 +806,12 @@ The fixed-WR counterexample is directly verified by the evaluator. The region
 helpers preserve sampled disconnected growth and LTV regions, including
 endpoint-touching, single-sample, multiple-LTV-subregion, and
 adjacent-transition cases, as exercised by synthetic tests. Those tests also
-record the finite-scan miss for a too-narrow region. Preservation is therefore
-sampled evidence, not an exhaustive scan proof. The local transition and WR
-pocket assumptions remain assumptions. No global-optimality claim is supported.
+record the finite-scan miss for a too-narrow region. The optimizer tests also
+check that no strictly feasible point occurs on the complete documented
+WR/Borrow grid above the returned WR; this is bounded grid evidence, not a
+global-optimality proof. Preservation is therefore sampled evidence, not an
+exhaustive scan proof. The local transition and WR pocket assumptions remain
+assumptions. No global-optimality claim is supported.
 
 The optimizer returns WR `0.0390831346512`, Borrow% `0.4107749409173`, and
 monthly consumption `3256.92788760`. The result is strictly feasible: terminal
@@ -874,7 +891,10 @@ expected values automatically when implementation or canonical inputs change.
 - **Part 52 Solver reproduction**: implemented as a test-only deterministic
   formula evaluator and scan-and-refine optimizer. Phase B2 is complete and
   independently reviewed. They reproduce the recorded workbook optimum but do
-  not prove global optimality or replay GRG's iteration path.
+  not prove global optimality or replay GRG's iteration path. D1
+  workbook-independent evaluator/optimizer coverage is implemented; D1 remains
+  in progress because workbook-dependent branches are blocked on missing
+  workbook evidence. D2 remains separate.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
 

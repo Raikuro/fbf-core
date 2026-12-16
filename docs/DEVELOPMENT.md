@@ -238,8 +238,15 @@ What the procedure verifies:
   workbook constraints and implementation search bounds.
 - The independent formula evaluator reproduces the cached active workbook
   trajectory and active point without importing the production Part 52 kernel.
+- Workbook-independent D1 coverage checks exact cash/debt/LTV/trigger/recurrence
+  identities on every pair in the documented `121 x 41` WR/Borrow grid,
+  `AB40` zero/negative-portfolio fallback, invalid/missing/synthetic evaluator
+  cases, and documented `B23`/`B24` initial-row triggers on the active
+  `B25=3` path. The full-grid test is marked slow and takes tens of seconds; it
+  does not assert global LTV monotonicity.
 - The deterministic optimizer reproduces the recorded active and secondary
-  Solver points within established tolerances.
+  Solver points within established tolerances and is not dominated on the full
+  documented Borrow% grid above the returned WR (bounded grid evidence only).
 - The production Part 52 kernel reproduces the same cohort's recorded point,
   loan activity, and boundary behavior.
 
@@ -252,8 +259,12 @@ What the procedure does not verify:
 - It does not establish the canonical A2/A3/A10 published-anchor feasibility
   surface; that remains separate canonical acceptance.
 - It does not prove global optimality, certified scan resolution, exact GRG
-  iteration replay, or exhaustive evaluator input responsiveness. The evaluator
-  covers the active single-cohort `B25=3` workbook path.
+  iteration replay, or arbitrary evaluator input responsiveness beyond the
+  documented active `B25=3` path. Workbook-dependent D1 items—`M35`/`M36`,
+  `M36=1`, non-active `B25` OFFSET columns, nominal drawdown/repayment,
+  alternate solvency, dependent initial-row semantics, and fixture
+  regeneration—remain blocked on missing workbook evidence and are not
+  claimed as complete.
 - The production-kernel comparison uses a bounded scan-and-refine search over
   WR `[0, 0.06]` (120 intervals) and Borrow% `[0, 1]` (40 intervals), plus a
   coarse-grid dominance check. It preserves represented disconnected Borrow%

@@ -15,9 +15,9 @@ import csv
 import json
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 FIXTURE_PATH = (
     Path(__file__).resolve().parents[2] / "fixtures" / "ern" / "part52_solver_workbook_1965_10.csv"
@@ -36,6 +36,7 @@ _ZERO = Decimal("0")
 _ONE = Decimal("1")
 _TWELVE = Decimal("12")
 _LTV_FLOOR = Decimal("1.01")
+_REQUIRED_ROW_COLUMNS = ("date", "cpi", "spx_tr", "bond_10y", "ffr")
 
 
 @dataclass(frozen=True)
@@ -166,13 +167,62 @@ def load_trajectory_rows(
 
 
 def _decimal(value: object) -> Decimal:
-    return Decimal(str(value))
+    try:
+        return Decimal(str(value))
+    except InvalidOperation as exc:
+        raise ValueError(f"Part 52 numeric value is invalid: {value!r}") from exc
 
 
 def _ltv(debt: Decimal, portfolio: Decimal) -> Decimal:
     if portfolio > _ZERO:
         return debt / portfolio
     return _LTV_FLOOR
+
+
+def _required_mapping(mapping: dict[str, Any], key: str, context: str) -> dict[str, Any]:
+    value = mapping.get(key)
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} is missing required object {key!r}")
+    return cast(dict[str, Any], value)
+
+
+def _required_input(inputs: dict[str, Any], cell: str) -> Decimal:
+    if cell not in inputs:
+        raise ValueError(f"Part 52 workbook inputs are missing required cell {cell!r}")
+    return _decimal(inputs[cell])
+
+
+def _required_limit(limits: dict[str, Any], key: str) -> Decimal:
+    limit = limits.get(key)
+    if not isinstance(limit, dict) or "value" not in limit:
+        raise ValueError(f"Part 52 limits are missing required value {key!r}")
+    return _decimal(limit["value"])
+
+
+def _validate_rows(rows: tuple[dict[str, str], ...]) -> None:
+    if not rows:
+        raise ValueError("Part 52 input rows must not be empty")
+    for row in rows:
+        missing = [column for column in _REQUIRED_ROW_COLUMNS if column not in row]
+        if missing:
+            raise ValueError(
+                f"Part 52 input rows are missing required columns: {', '.join(missing)}"
+            )
+
+
+def _active_trigger_flags(
+    real_drawdown: Decimal,
+    debt: Decimal,
+    b23: Decimal,
+    b24: Decimal,
+) -> tuple[int, int, int, int]:
+    draw_threshold_hit = 1 if real_drawdown <= b23 else 0
+    draw_flag = draw_threshold_hit
+    repay_signal = (
+        1 if (draw_threshold_hit == 0 and debt > _ZERO and real_drawdown >= b24) else 0
+    )
+    repay_flag = repay_signal
+    return draw_threshold_hit, draw_flag, repay_signal, repay_flag
 
 
 def evaluate_part52_workbook(
@@ -188,33 +238,39 @@ def evaluate_part52_workbook(
     effective cohort. It is not a production simulation path and exposes no
     optimizer.
     """
-    cohort = spec["cohort"]
+    cohort = _required_mapping(spec, "cohort", "Part 52 specification")
+    if "observation_count" not in cohort:
+        raise ValueError("Part 52 cohort is missing required key 'observation_count'")
     observation_count = int(cohort["observation_count"])
+    _validate_rows(rows)
     if len(rows) != observation_count:
         raise ValueError(
             f"Input rows {len(rows)} do not match cohort observation count {observation_count}"
         )
 
-    inputs = spec["workbook_inputs"]
-    limits = spec["limits"]
-    b5 = _decimal(inputs["B5"])
-    b7 = _decimal(inputs["B7"])
-    b8 = _decimal(inputs["B8"])
-    b9 = _decimal(inputs["B9"])
-    b20 = _decimal(inputs["B20"])
-    b22 = _decimal(inputs["B22"])
-    b23 = _decimal(inputs["B23"])
-    b24 = _decimal(inputs["B24"])
-    b25 = int(_decimal(inputs["B25"]))
+    inputs = _required_mapping(spec, "workbook_inputs", "Part 52 specification")
+    limits = _required_mapping(spec, "limits", "Part 52 specification")
+    b5 = _required_input(inputs, "B5")
+    b7 = _required_input(inputs, "B7")
+    b8 = _required_input(inputs, "B8")
+    b9 = _required_input(inputs, "B9")
+    b20 = _required_input(inputs, "B20")
+    b22 = _required_input(inputs, "B22")
+    b23 = _required_input(inputs, "B23")
+    b24 = _required_input(inputs, "B24")
+    b25_value = _required_input(inputs, "B25")
+    if b25_value != b25_value.to_integral_value():
+        raise ValueError(f"Part 52 workbook input B25 must be an integer, got {b25_value}")
+    b25 = int(b25_value)
     if b25 != 3:
         raise ValueError(
             f"This single-cohort evaluator supports the active workbook DD model B25=3, got {b25}"
         )
 
-    min_net_worth_target = _decimal(limits["min_net_worth"]["value"])
-    terminal_net_worth_target = _decimal(limits["terminal_net_worth"]["value"])
-    max_ltv_limit = _decimal(limits["max_ltv"]["value"])
-    borrow_pct_limit = _decimal(limits["borrow_pct_upper"]["value"])
+    min_net_worth_target = _required_limit(limits, "min_net_worth")
+    terminal_net_worth_target = _required_limit(limits, "terminal_net_worth")
+    max_ltv_limit = _required_limit(limits, "max_ltv")
+    borrow_pct_limit = _required_limit(limits, "borrow_pct_upper")
 
     cpi = tuple(_decimal(row["cpi"]) for row in rows)
     spx_tr = tuple(_decimal(row["spx_tr"]) for row in rows)
@@ -230,10 +286,12 @@ def evaluate_part52_workbook(
     net_worth = portfolio - debt
     consumption = monthly_consumption
     real_drawdown = _ZERO
-    draw_threshold_hit = 0
-    draw_flag = 0
-    repay_signal = 0
-    repay_flag = 0
+    draw_threshold_hit, draw_flag, repay_signal, repay_flag = _active_trigger_flags(
+        real_drawdown,
+        debt,
+        b23,
+        b24,
+    )
     loan_draw = consumption * borrow_pct * draw_flag - repay_flag * min(debt, consumption * b22)
     withdraw = consumption - loan_draw
     debt_after_draw = loan_draw + debt
@@ -311,12 +369,12 @@ def evaluate_part52_workbook(
             _ZERO,
             (_ONE + previous_drawdown) * spx_tr[t] / spx_tr[t - 1] / cpi_ratio - _ONE,
         )
-        draw_threshold_hit = 1 if real_drawdown <= b23 else 0
-        draw_flag = draw_threshold_hit
-        repay_signal = (
-            1 if (draw_threshold_hit == 0 and debt > _ZERO and real_drawdown >= b24) else 0
+        draw_threshold_hit, draw_flag, repay_signal, repay_flag = _active_trigger_flags(
+            real_drawdown,
+            debt,
+            b23,
+            b24,
         )
-        repay_flag = repay_signal
         consumption = monthly_consumption
         loan_draw = consumption * borrow_pct * draw_flag - repay_flag * min(debt, consumption * b22)
         withdraw = consumption - loan_draw

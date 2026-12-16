@@ -821,6 +821,40 @@ feasibility acceptance surface.
 
 ---
 
+## Part 52 Phase D1 Workbook-Independent Coverage
+
+**Decision:** Phase D1 is authorized and in progress for coverage that can be
+implemented and validated from the committed Part 52 specification and
+fixtures. The authorized workbook-independent scope is: a deterministic
+121 x 41 WR/Borrow grid over the documented domain with exact workbook formula
+identities and supported response invariants; `AB40` zero/negative-portfolio
+LTV fallback and boundary tests; invalid, missing, and synthetic evaluator
+cases; generalized initial-row triggers under the documented `B23`/`B24`
+formulas on the active `B25=3` path; and optimizer regressions justified by the
+existing evaluator and fixtures. Global LTV monotonicity and global optimality
+are not asserted.
+
+**Why:** The committed fixtures support these checks without additional
+workbook evidence, while the active `B25=3` reproduction and C2 search behavior
+must remain unchanged. This coverage improves regression protection without
+expanding scenarios, exposing an API, integrating into production, or changing
+canonical anchors or acceptance criteria.
+
+**Blocked and outstanding:** `M35`/`M36` recovery and `M36=1`; non-active `B25`
+draw/repay mappings and OFFSET-selected columns; nominal drawdown/repayment
+formulas and outputs; alternate solvency formulas and outputs; initial-row
+semantics depending on those branches; and fixture regeneration or extraction
+validation requiring the original workbook. These require the original
+workbook or an authoritative equivalent and must not be inferred or fabricated.
+D1 remains in progress until they are resolved or explicitly accepted as out of
+scope. Phase D2 remains separate and unauthorized.
+
+**Consequence:** D1 workbook-independent tests and documentation are test-only
+and preserve the active trajectory and recorded optimum. `TODO.md` records the
+implemented and blocked requirements separately.
+
+---
+
 ## Simulation Contract Ownership
 
 **Decision:** The execution pipeline owns mutable simulation state and the

@@ -8,10 +8,14 @@ production Part 52 trajectory kernel.
 from __future__ import annotations
 
 import ast
+import copy
 import hashlib
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 from tests.support.ern import part52_workbook_formula as formula
 
@@ -23,6 +27,13 @@ _EXPECTED_WORKBOOK_SHA256 = "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef36641
 _CASH_TOLERANCE = Decimal("1e-6")
 _LTV_TOLERANCE = Decimal("1e-9")
 _RATE_TOLERANCE = Decimal("1e-12")
+_ZERO = Decimal("0")
+_ONE = Decimal("1")
+_LTV_FLOOR = Decimal("1.01")
+_FULL_GRID_WR_UPPER = Decimal("0.06")
+_FULL_GRID_WR_STEPS = 120
+_FULL_GRID_BORROW_UPPER = Decimal("1")
+_FULL_GRID_BORROW_STEPS = 40
 
 
 def _sha256(path: Path) -> str:
@@ -78,6 +89,161 @@ def _evaluate_recorded_active() -> formula.Part52WorkbookEvaluation:
         withdrawal_rate=Decimal(active["B11"]),
         borrow_pct=Decimal(active["B21"]),
     )
+
+
+def _grid_values(upper: Decimal, steps: int) -> tuple[Decimal, ...]:
+    return tuple(upper * Decimal(index) / Decimal(steps) for index in range(steps + 1))
+
+
+def _synthetic_spec(
+    *,
+    observation_count: int,
+    b23: str = "-0.2",
+    b24: str = "0",
+) -> dict[str, Any]:
+    spec = copy.deepcopy(formula.load_spec())
+    spec["cohort"]["observation_count"] = observation_count
+    spec["workbook_inputs"]["B23"] = b23
+    spec["workbook_inputs"]["B24"] = b24
+    return spec
+
+
+def _synthetic_rows(
+    spx_tr: tuple[str, ...],
+    bond_10y: tuple[str, ...],
+    cpi: tuple[str, ...] | None = None,
+) -> tuple[dict[str, str], ...]:
+    if len(spx_tr) != len(bond_10y):
+        raise ValueError("Synthetic spx_tr and bond_10y lengths must match")
+    count = len(spx_tr)
+    cpi_values = cpi if cpi is not None else ("1",) * count
+    if len(cpi_values) != count:
+        raise ValueError("Synthetic cpi length must match spx_tr")
+    return tuple(
+        {
+            "date": f"2000-{index + 1:02d}-01",
+            "cpi": cpi_values[index],
+            "spx_tr": spx_tr[index],
+            "bond_10y": bond_10y[index],
+            "ffr": "0",
+        }
+        for index in range(count)
+    )
+
+
+def _expected_ltv(debt: Decimal, portfolio: Decimal) -> Decimal:
+    if portfolio > _ZERO:
+        return debt / portfolio
+    return _LTV_FLOOR
+
+
+def _assert_month_formula_identities(
+    evaluation: formula.Part52WorkbookEvaluation,
+    spec: dict[str, Any],
+    cpi: tuple[Decimal, ...],
+    spx_tr: tuple[Decimal, ...],
+    bond_10y: tuple[Decimal, ...],
+    ffr: tuple[Decimal, ...],
+) -> None:
+    inputs = spec["workbook_inputs"]
+    b5 = Decimal(str(inputs["B5"]))
+    b7 = Decimal(str(inputs["B7"]))
+    b8 = Decimal(str(inputs["B8"]))
+    b9 = Decimal(str(inputs["B9"]))
+    b20 = Decimal(str(inputs["B20"]))
+    b22 = Decimal(str(inputs["B22"]))
+    b23 = Decimal(str(inputs["B23"]))
+    b24 = Decimal(str(inputs["B24"]))
+    consumption = evaluation.monthly_consumption
+    previous: formula.Part52WorkbookMonth | None = None
+
+    for month in evaluation.months:
+        assert month.row == 40 + month.t
+        assert month.net_worth == month.portfolio - month.debt
+        if previous is None:
+            assert month.portfolio == b5
+            assert month.debt == _ZERO
+            assert month.real_drawdown == _ZERO
+            assert month.portfolio_real_return is None
+            assert month.debt_real_rate is None
+        else:
+            assert month.portfolio_real_return is not None
+            assert month.debt_real_rate is not None
+            cpi_ratio = cpi[month.t] / cpi[month.t - 1]
+            spx_real_return = spx_tr[month.t] / spx_tr[month.t - 1] / cpi_ratio - _ONE
+            bond_real_return = bond_10y[month.t] / bond_10y[month.t - 1] / cpi_ratio - _ONE
+            expected_portfolio_real_return = (
+                spx_real_return * b7 + bond_real_return * b8 - b9 / Decimal("12")
+            )
+            expected_debt_real_rate = (
+                _ONE + ffr[month.t - 1] / Decimal("12") + b20 / Decimal("12")
+            ) / cpi_ratio - _ONE
+            assert month.portfolio_real_return == expected_portfolio_real_return
+            assert month.debt_real_rate == expected_debt_real_rate
+            assert month.portfolio == previous.portfolio_after_withdrawal * (
+                _ONE + month.portfolio_real_return
+            )
+            assert month.debt == previous.debt_after_draw * (_ONE + month.debt_real_rate)
+            if month.t != evaluation.withdrawal_months:
+                assert previous.real_drawdown is not None
+                expected_drawdown = min(
+                    _ZERO,
+                    (_ONE + previous.real_drawdown)
+                    * spx_tr[month.t]
+                    / spx_tr[month.t - 1]
+                    / cpi_ratio
+                    - _ONE,
+                )
+                assert month.real_drawdown == expected_drawdown
+
+        if month.t == evaluation.withdrawal_months:
+            assert month.consumption is None
+            assert month.withdraw is None
+            assert month.loan_draw is None
+            assert month.real_drawdown is None
+            assert month.draw_threshold_hit is None
+            assert month.draw_flag is None
+            assert month.repay_signal is None
+            assert month.repay_flag is None
+            assert month.debt_after_draw == month.debt
+            assert month.portfolio_after_withdrawal == month.portfolio
+            assert month.net_worth_after == month.net_worth
+        else:
+            assert month.consumption == consumption
+            assert month.withdraw is not None
+            assert month.loan_draw is not None
+            assert month.real_drawdown is not None
+            assert month.draw_threshold_hit is not None
+            assert month.draw_flag is not None
+            assert month.repay_signal is not None
+            assert month.repay_flag is not None
+            expected_draw_threshold_hit = 1 if month.real_drawdown <= b23 else 0
+            expected_repay_signal = (
+                1
+                if (
+                    expected_draw_threshold_hit == 0
+                    and month.debt > _ZERO
+                    and month.real_drawdown >= b24
+                )
+                else 0
+            )
+            assert month.draw_threshold_hit == expected_draw_threshold_hit
+            assert month.draw_flag == expected_draw_threshold_hit
+            assert month.repay_signal == expected_repay_signal
+            assert month.repay_flag == expected_repay_signal
+            assert month.loan_draw == (
+                consumption * evaluation.borrow_pct * month.draw_flag
+                - month.repay_flag * min(month.debt, consumption * b22)
+            )
+            assert month.withdraw == consumption - month.loan_draw
+            assert month.debt_after_draw == month.loan_draw + month.debt
+            assert month.portfolio_after_withdrawal == month.portfolio - month.withdraw
+            assert month.net_worth_after == (
+                month.portfolio_after_withdrawal - month.debt_after_draw
+            )
+
+        assert month.ltv == _expected_ltv(month.debt_after_draw, month.portfolio_after_withdrawal)
+        previous = month
 
 
 def test_spec_provenance_is_traceable() -> None:
@@ -488,3 +654,275 @@ def test_evaluator_is_deterministic() -> None:
     first = formula.evaluate_part52_workbook(spec, rows, **arguments)
     second = formula.evaluate_part52_workbook(spec, rows, **arguments)
     assert first == second
+
+
+@pytest.mark.slow
+def test_full_wr_borrow_grid_matches_formula_identities() -> None:
+    """Exercise all 4,961 pairs in the documented 121 x 41 WR/Borrow grid.
+
+    Each evaluation checks the workbook cash, debt, LTV, trigger, and recurrence
+    identities for all 361 rows. The full grid is materially slower than the
+    sampled response tests and is marked slow.
+    """
+    spec = formula.load_spec()
+    rows = formula.load_input_rows()
+    cpi = tuple(Decimal(row["cpi"]) for row in rows)
+    spx_tr = tuple(Decimal(row["spx_tr"]) for row in rows)
+    bond_10y = tuple(Decimal(row["bond_10y"]) for row in rows)
+    ffr = tuple(Decimal(row["ffr"]) for row in rows)
+    b5 = Decimal(str(spec["workbook_inputs"]["B5"]))
+    expected_draw_months = int(spec["recorded_active"]["B26"])
+    withdrawal_rates = _grid_values(_FULL_GRID_WR_UPPER, _FULL_GRID_WR_STEPS)
+    borrow_pcts = _grid_values(_FULL_GRID_BORROW_UPPER, _FULL_GRID_BORROW_STEPS)
+    final_net_worth_at_zero_borrow: list[Decimal] = []
+
+    for withdrawal_rate in withdrawal_rates:
+        zero_borrow_evaluation: formula.Part52WorkbookEvaluation | None = None
+        for borrow_pct in borrow_pcts:
+            evaluation = formula.evaluate_part52_workbook(
+                spec,
+                rows,
+                withdrawal_rate=withdrawal_rate,
+                borrow_pct=borrow_pct,
+            )
+            assert evaluation.withdrawal_rate == withdrawal_rate
+            assert evaluation.borrow_pct == borrow_pct
+            assert evaluation.monthly_consumption == b5 * withdrawal_rate / Decimal("12")
+            assert evaluation.withdrawal_months == 360
+            assert evaluation.draw_months == expected_draw_months
+            assert evaluation.final_net_worth == evaluation.final_portfolio - evaluation.final_debt
+            _assert_month_formula_identities(evaluation, spec, cpi, spx_tr, bond_10y, ffr)
+            if borrow_pct == _ZERO:
+                zero_borrow_evaluation = evaluation
+
+        assert zero_borrow_evaluation is not None
+        final_net_worth_at_zero_borrow.append(zero_borrow_evaluation.final_net_worth)
+
+    assert all(
+        current < previous
+        for previous, current in zip(
+            final_net_worth_at_zero_borrow[:-1],
+            final_net_worth_at_zero_borrow[1:],
+            strict=True,
+        )
+    )
+
+
+def test_ab40_ltv_fallback_at_zero_and_negative_portfolio() -> None:
+    formulas = formula.load_spec()["formula_semantics"]
+    assert formulas["AB40"] == "IF(Z40>0,  Y40/Z40, 1.01)"
+
+    assert formula._ltv(Decimal("10"), Decimal("20")) == Decimal("0.5")
+    assert formula._ltv(Decimal("10"), Decimal("0")) == _LTV_FLOOR
+    assert formula._ltv(Decimal("10"), Decimal("-0.0001")) == _LTV_FLOOR
+    assert formula._ltv(Decimal("0"), Decimal("0")) == _LTV_FLOOR
+
+
+def test_synthetic_nonpositive_portfolio_uses_ltv_fallback() -> None:
+    spec = _synthetic_spec(observation_count=3)
+    rows = _synthetic_rows(
+        ("1", "0.000001", "0.000001"),
+        ("1", "0.000001", "0.000001"),
+    )
+
+    evaluation = formula.evaluate_part52_workbook(
+        spec,
+        rows,
+        withdrawal_rate=Decimal("0.04"),
+        borrow_pct=Decimal("0.5"),
+    )
+
+    assert evaluation.months[1].portfolio_after_withdrawal < _ZERO
+    assert evaluation.months[1].ltv == _LTV_FLOOR
+    assert evaluation.months[2].portfolio_after_withdrawal < _ZERO
+    assert evaluation.months[2].ltv == _LTV_FLOOR
+    assert evaluation.max_ltv == _LTV_FLOOR
+
+
+@pytest.mark.parametrize(
+    ("b23", "expected_draw_threshold_hit"),
+    (("-0.2", 0), ("0", 1), ("0.1", 1)),
+)
+@pytest.mark.parametrize("b24", ("-1", "0", "1"))
+def test_initial_row_trigger_uses_documented_b23_b24_formulas(
+    b23: str,
+    b24: str,
+    expected_draw_threshold_hit: int,
+) -> None:
+    spec = _synthetic_spec(observation_count=3, b23=b23, b24=b24)
+    rows = _synthetic_rows(("1", "1", "1"), ("1", "1", "1"))
+
+    evaluation = formula.evaluate_part52_workbook(
+        spec,
+        rows,
+        withdrawal_rate=Decimal("0.03"),
+        borrow_pct=Decimal("0.5"),
+    )
+    first = evaluation.months[0]
+
+    assert first.real_drawdown == _ZERO
+    assert first.draw_threshold_hit == expected_draw_threshold_hit
+    assert first.draw_flag == expected_draw_threshold_hit
+    assert first.repay_signal == 0
+    assert first.repay_flag == 0
+    expected_loan_draw = (
+        evaluation.monthly_consumption * Decimal("0.5") * expected_draw_threshold_hit
+    )
+    assert first.loan_draw == expected_loan_draw
+    assert first.debt_after_draw == expected_loan_draw
+
+
+def test_synthetic_spec_supports_terminal_row_without_withdrawal() -> None:
+    spec = _synthetic_spec(observation_count=4)
+    rows = _synthetic_rows(("1", "1", "1", "1"), ("1", "1", "1", "1"))
+
+    evaluation = formula.evaluate_part52_workbook(
+        spec,
+        rows,
+        withdrawal_rate=Decimal("0.03"),
+        borrow_pct=Decimal("0.5"),
+    )
+    terminal = evaluation.months[-1]
+
+    assert evaluation.withdrawal_months == 3
+    assert terminal.t == 3
+    assert terminal.consumption is None
+    assert terminal.withdraw is None
+    assert terminal.loan_draw is None
+    assert terminal.debt_after_draw == terminal.debt
+    assert terminal.portfolio_after_withdrawal == terminal.portfolio
+    assert terminal.net_worth_after == terminal.net_worth
+
+
+def test_missing_workbook_input_is_rejected() -> None:
+    spec = copy.deepcopy(formula.load_spec())
+    del spec["workbook_inputs"]["B23"]
+
+    with pytest.raises(ValueError, match="missing required cell 'B23'"):
+        formula.evaluate_part52_workbook(
+            spec,
+            formula.load_input_rows(),
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+
+def test_missing_input_column_is_rejected() -> None:
+    rows = list(formula.load_input_rows())
+    del rows[0]["cpi"]
+
+    with pytest.raises(ValueError, match="missing required columns: cpi"):
+        formula.evaluate_part52_workbook(
+            formula.load_spec(),
+            tuple(rows),
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+
+def test_missing_input_column_in_non_initial_row_is_rejected() -> None:
+    rows = list(formula.load_input_rows())
+    del rows[1]["cpi"]
+
+    with pytest.raises(ValueError, match="missing required columns: cpi"):
+        formula.evaluate_part52_workbook(
+            formula.load_spec(),
+            tuple(rows),
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+
+@pytest.mark.parametrize(
+    ("source", "key"),
+    (
+        ("workbook_input", "B5"),
+        ("limit", "max_ltv"),
+        ("row", "cpi"),
+    ),
+)
+def test_malformed_numeric_input_is_rejected(source: str, key: str) -> None:
+    spec = copy.deepcopy(formula.load_spec())
+    rows = list(formula.load_input_rows())
+    if source == "workbook_input":
+        spec["workbook_inputs"][key] = "not-a-number"
+    elif source == "limit":
+        spec["limits"][key]["value"] = "not-a-number"
+    else:
+        rows[1][key] = "not-a-number"
+
+    with pytest.raises(
+        ValueError,
+        match="Part 52 numeric value is invalid: 'not-a-number'",
+    ) as exc_info:
+        formula.evaluate_part52_workbook(
+            spec,
+            tuple(rows),
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )
+    assert isinstance(exc_info.value.__cause__, InvalidOperation)
+
+
+def test_missing_spec_section_is_rejected() -> None:
+    spec = copy.deepcopy(formula.load_spec())
+    del spec["limits"]
+
+    with pytest.raises(ValueError, match="missing required object 'limits'"):
+        formula.evaluate_part52_workbook(
+            spec,
+            formula.load_input_rows(),
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+
+def test_missing_limit_value_is_rejected() -> None:
+    spec = copy.deepcopy(formula.load_spec())
+    del spec["limits"]["max_ltv"]
+
+    with pytest.raises(ValueError, match="missing required value 'max_ltv'"):
+        formula.evaluate_part52_workbook(
+            spec,
+            formula.load_input_rows(),
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+
+def test_non_integer_b25_is_rejected() -> None:
+    spec = copy.deepcopy(formula.load_spec())
+    spec["workbook_inputs"]["B25"] = "3.5"
+
+    with pytest.raises(ValueError, match="B25 must be an integer"):
+        formula.evaluate_part52_workbook(
+            spec,
+            formula.load_input_rows(),
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+
+def test_unsupported_b25_is_rejected() -> None:
+    spec = copy.deepcopy(formula.load_spec())
+    spec["workbook_inputs"]["B25"] = "2"
+
+    with pytest.raises(ValueError, match="supports the active workbook DD model B25=3, got 2"):
+        formula.evaluate_part52_workbook(
+            spec,
+            formula.load_input_rows(),
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+
+def test_observation_count_mismatch_is_rejected() -> None:
+    rows = formula.load_input_rows()
+
+    with pytest.raises(ValueError, match="do not match cohort observation count"):
+        formula.evaluate_part52_workbook(
+            formula.load_spec(),
+            rows[:-1],
+            withdrawal_rate=Decimal("0.03"),
+            borrow_pct=Decimal("0.5"),
+        )

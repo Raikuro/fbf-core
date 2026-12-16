@@ -599,6 +599,32 @@ def test_solution_is_not_dominated_on_coarse_grid() -> None:
     assert best_wr <= result.withdrawal_rate + _DOMINANCE_TOLERANCE
 
 
+@pytest.mark.slow
+def test_no_higher_wr_is_feasible_on_full_borrow_grid_above_optimum() -> None:
+    """Check the complete documented Borrow% grid above the returned WR.
+
+    This is a bounded grid regression, not a global-optimality proof. It
+    evaluates every Borrow% sample for each WR sample above the returned
+    optimum, which is materially slower than the coarse-grid dominance check.
+    """
+    result = _result()
+    borrow_pcts = tuple(Decimal(index) / Decimal("40") for index in range(41))
+    withdrawal_rates = tuple(
+        Decimal("0.06") * Decimal(index) / Decimal("120") for index in range(121)
+    )
+    checked_pairs = 0
+
+    for withdrawal_rate in withdrawal_rates:
+        if withdrawal_rate <= result.withdrawal_rate + _DOMINANCE_TOLERANCE:
+            continue
+        for borrow_pct in borrow_pcts:
+            evaluation = _optimizer().evaluate(withdrawal_rate, borrow_pct)
+            assert evaluation.strictly_feasible is False
+            checked_pairs += 1
+
+    assert checked_pairs > 0
+
+
 def test_evaluator_responds_to_multiple_wr_borrow_pairs() -> None:
     withdrawal_rates = (Decimal("0.02"), Decimal("0.03"), Decimal("0.039"))
 
