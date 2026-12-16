@@ -31,18 +31,30 @@
     "AA41": "Z41-Y41",
     "AB40": "IF(Z40>0,  Y40/Z40, 1.01)",
     "AB41": "IF(Z41>0,  Y41/Z41, 1.01)",
+    "AE35": "SUMPRODUCT(B7:B8,AE31:AE32)",
+    "AE36": "AE33",
+    "AE40": "IF($B$25=4,   FV($AF$35,360-A40,$B$12,-S40,1), 0)-T40*(1+$AF$36)^(360-A40)",
+    "AF35": "(1+AE35)^(1/12)-1",
+    "AF36": "(1+AE36)^(1/12)-1",
+    "AF40": "IF(AE40>$V$33,1,0)",
     "AI41": "MIN(0,(1+AI40)*E41/E40-1)",
     "AJ41": "MIN(0,(1+AJ40)*G41/G40-1)",
     "AK41": "MIN(0,(1+AK40)*G41/G40/D41*D40-1)",
+    "AL40": "IF(AI40<=$B$23,1,0)",
+    "AM40": "IF(AJ40<=$B$23,1,0)",
     "AN40": "IF(AK40<=$B$23,1,0)",
+    "AO40": "1-AF40",
     "AP40": "OFFSET(AL40,0,$B$25-1)",
     "AQ40": "IF(  AND(AL40=0,$T40>0,AI40>=$B$24), 1,0)",
+    "AR40": "IF(  AND(AM40=0,$T40>0,AJ40>=$B$24), 1,0)",
     "AS40": "IF(  AND(AN40=0,$T40>0,AK40>=$B$24), 1,0)",
+    "AT40": "IF(  AND(AO40=0,$T40>0), 1,0)",
     "AU40": "OFFSET(AQ40,0,$B$25-1)",
     "B12": "B5*B11/12",
     "B29": "MAX(AB40:AB400)",
     "K41": "G41/G40/$D41*$D40-1",
     "L41": "H41/H40/$D41*$D40-1",
+    "M35": "(1+M34)^(1/12)-1",
     "M41": "IF($M$36=1,$M$35,  (1+I40/12+$B$20/12)/D41*D40-1)",
     "N41": "MMULT(K41:L41,$B$7:$B$8)-$B$9/12",
     "S32": "MIN(U40:U400)",
@@ -69,18 +81,19 @@
     "withdrawal_rate_upper": "0.06"
   },
   "input_fixture": {
-    "canonical_source_slice_sha256": "93355b4a6cec56e104d8cd55eb1f3b47b21a377125f7d4f23e490da58ae6cdd7",
+    "canonical_source_slice_sha256": "5cc4b8da24a85c510c136589b943da529554064c8e4fe28214843ad95db3e272",
     "columns": [
       "date",
       "cpi",
       "spx_tr",
       "bond_10y",
-      "ffr"
+      "ffr",
+      "spx"
     ],
     "date_range": "1965-10-01 to 1995-10-01",
     "observation_count": 361,
     "path": "tests/fixtures/ern/part52_solver_workbook_1965_10.csv",
-    "sha256": "93355b4a6cec56e104d8cd55eb1f3b47b21a377125f7d4f23e490da58ae6cdd7",
+    "sha256": "5cc4b8da24a85c510c136589b943da529554064c8e4fe28214843ad95db3e272",
     "validation": "PASS"
   },
   "limits": {
@@ -99,6 +112,81 @@
     "terminal_net_worth": {
       "cell": "V33",
       "value": "250000"
+    }
+  },
+  "model_semantics": {
+    "b25": {
+      "cell": "B25",
+      "label": "1=SPX, 2=SPX-TR, 3=SPX-TR-Real, 4=PortfOnTrack",
+      "label_cell": "C25",
+      "models": {
+        "1": {
+          "draw_flag_cell": "AL",
+          "drawdown_cell": "AI",
+          "name": "SPX",
+          "repay_flag_cell": "AQ"
+        },
+        "2": {
+          "draw_flag_cell": "AM",
+          "drawdown_cell": "AJ",
+          "name": "SPX-TR",
+          "repay_flag_cell": "AR"
+        },
+        "3": {
+          "draw_flag_cell": "AN",
+          "drawdown_cell": "AK",
+          "name": "SPX-TR-Real",
+          "repay_flag_cell": "AS"
+        },
+        "4": {
+          "draw_flag_cell": "AO",
+          "drawdown_cell": null,
+          "name": "PortfOnTrack",
+          "on_track_cell": "AF",
+          "repay_flag_cell": "AT",
+          "solvency_cell": "AE"
+        }
+      },
+      "selected_draw_alias_fields": [
+        "draw_threshold_hit",
+        "draw_flag"
+      ],
+      "selected_draw_cell": "AP",
+      "selected_repay_alias_fields": [
+        "repay_signal",
+        "repay_flag"
+      ],
+      "selected_repay_cell": "AU",
+      "value": "3"
+    },
+    "m34": {
+      "cell": "M34",
+      "value": "0.015"
+    },
+    "m35": {
+      "cached_value": "0.0012414877164492744",
+      "cell": "M35",
+      "formula": "(1+M34)^(1/12)-1"
+    },
+    "m36": {
+      "cell": "M36",
+      "role": "When M36=1, M41 uses M35; otherwise M41 uses the FFR/B20/CPI formula.",
+      "value": "0"
+    },
+    "solvency": {
+      "annual_rate_inputs": {
+        "AE31": "0.05",
+        "AE32": "0.01",
+        "AE33": "0.01"
+      },
+      "fv_cell": "AE40",
+      "monthly_rate_cells": {
+        "AF35": "0.0032737397821989145",
+        "AF36": "0.0008295381143461622"
+      },
+      "on_track_cell": "AF40",
+      "portfolio_draw_cell": "AO40",
+      "portfolio_repay_cell": "AT40"
     }
   },
   "non_goals": [
@@ -540,11 +628,23 @@
       "repay_signal",
       "repay_flag",
       "portfolio_real_return",
-      "debt_real_rate"
+      "debt_real_rate",
+      "spx_drawdown",
+      "spx_tr_drawdown",
+      "solvency_fv",
+      "on_track",
+      "spx_draw_flag",
+      "spx_tr_draw_flag",
+      "real_draw_flag",
+      "portfolio_draw_flag",
+      "spx_repay_flag",
+      "spx_tr_repay_flag",
+      "real_repay_flag",
+      "portfolio_repay_flag"
     ],
     "path": "tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv",
     "row_count": 361,
-    "sha256": "628fc95d3bd2573b7e5badf68c22a96b88d1b5457a6cadeee2b0f2f472a1f841"
+    "sha256": "87011dab13c8392b934f8616b0dca55829c66cf1e21d717269c0c82d1840fbcc"
   },
   "workbook": {
     "core_properties": {
@@ -567,6 +667,9 @@
     "source_file": "Timing-Leverage-Calc.xlsx"
   },
   "workbook_inputs": {
+    "AE31": "0.05",
+    "AE32": "0.01",
+    "AE33": "0.01",
     "B10": "0.03584167471160478",
     "B2": "11",
     "B20": "0.005",
@@ -580,6 +683,8 @@
     "B6": "0.25",
     "B7": "0.75",
     "B8": "0.25",
-    "B9": "0.0005"
+    "B9": "0.0005",
+    "M34": "0.015",
+    "M36": "0"
   }
 }

@@ -238,12 +238,16 @@ What the procedure verifies:
   workbook constraints and implementation search bounds.
 - The independent formula evaluator reproduces the cached active workbook
   trajectory and active point without importing the production Part 52 kernel.
+- Recovered workbook-dependent D1 coverage checks `M34`/`M35`/`M36` model
+  semantics (including `M36=1`), `B25` values `1` through `4` with
+  OFFSET-selected draw/repay columns, nominal SPX drawdown and repayment,
+  SPX-TR and real branches, alternate solvency/on-track formulas, and
+  initial-row semantics including recovered branches.
 - Workbook-independent D1 coverage checks exact cash/debt/LTV/trigger/recurrence
   identities on every pair in the documented `121 x 41` WR/Borrow grid,
-  `AB40` zero/negative-portfolio fallback, invalid/missing/synthetic evaluator
-  cases, and documented `B23`/`B24` initial-row triggers on the active
-  `B25=3` path. The full-grid test is marked slow and takes tens of seconds; it
-  does not assert global LTV monotonicity.
+  `AB40` zero/negative-portfolio fallback, and invalid/missing/synthetic
+  evaluator cases. The full-grid test is marked slow and takes tens of seconds;
+  it does not assert global LTV monotonicity.
 - The deterministic optimizer reproduces the recorded active and secondary
   Solver points within established tolerances and is not dominated on the full
   documented Borrow% grid above the returned WR (bounded grid evidence only).
@@ -259,12 +263,10 @@ What the procedure does not verify:
 - It does not establish the canonical A2/A3/A10 published-anchor feasibility
   surface; that remains separate canonical acceptance.
 - It does not prove global optimality, certified scan resolution, exact GRG
-  iteration replay, or arbitrary evaluator input responsiveness beyond the
-  documented active `B25=3` path. Workbook-dependent D1 items—`M35`/`M36`,
-  `M36=1`, non-active `B25` OFFSET columns, nominal drawdown/repayment,
-  alternate solvency, dependent initial-row semantics, and fixture
-  regeneration—remain blocked on missing workbook evidence and are not
-  claimed as complete.
+  iteration replay, or general behavior outside the recovered workbook model
+  (`B25` values `1` through `4`, `M34`/`M35`/`M36`, nominal/SPX-TR/real/portfolio
+  branches, and alternate solvency). Unrecovered workbook targets are not
+  claimed. D2 global-optimality and scan-resolution guarantees remain open.
 - The production-kernel comparison uses a bounded scan-and-refine search over
   WR `[0, 0.06]` (120 intervals) and Borrow% `[0, 1]` (40 intervals), plus a
   coarse-grid dominance check. It preserves represented disconnected Borrow%
@@ -286,8 +288,9 @@ Required inputs:
 - A local copy of `Timing-Leverage-Calc.xlsx` with the authorized SHA-256
   `e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38`.
 - The existing committed input fixture
-  `tests/fixtures/ern/part52_solver_workbook_1965_10.csv`. The tool reads it,
-  compares it with the workbook's cached-value slice, and does not write it.
+  `tests/fixtures/ern/part52_solver_workbook_1965_10.csv` (including the
+  appended nominal `spx` column from `Return Data` column `D`). The tool reads
+  it, compares it with the workbook's cached-value slice, and does not write it.
 - The development environment from [section 1](#1-environment).
 
 Replace `/path/to/Timing-Leverage-Calc.xlsx` with the local workbook path:
@@ -304,9 +307,12 @@ What it validates:
 - The specification and cached trajectory rebuilt from workbook XML match
   `tests/fixtures/ern/part52_solver_workbook_spec.json` and
   `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`
-  byte-for-byte.
-- The committed input CSV matches the workbook's cached `Return Data` slice; a
-  mismatch raises an error.
+  byte-for-byte, including the recovered model semantics, inputs, and
+  branch/solvency trajectory columns.
+- The extractor resolves workbook shared strings, records the actual `C25`
+  model label, and derives the `B25` model names from it.
+- The committed input CSV matches the workbook's cached `Return Data` slice,
+  including the appended nominal `spx` column; a mismatch raises an error.
 - On success the tool prints `specification artifact: PASS (...)` and
   `trajectory artifact: PASS (...)` and exits `0`; missing or differing
   artifacts exit nonzero.

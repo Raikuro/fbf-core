@@ -1,10 +1,12 @@
 """Extract the Part 52 workbook Solver specification and cached trajectory.
 
 The authoritative source is ``Timing-Leverage-Calc.xlsx``. This tool reads
-cached workbook values and formulas directly from the XLSX XML. It does not
-re-evaluate formulas or depend on the production Part 52 trajectory kernel.
-Numeric values are parsed and serialized through Python binary floats; this
-preserves binary-double values but may reformat cached workbook text.
+cached workbook values, formulas, and shared strings directly from the XLSX
+XML. It does not re-evaluate formulas or depend on the production Part 52
+trajectory kernel. Numeric values are parsed and serialized through Python
+binary floats; this preserves binary-double values but may reformat cached
+workbook text. The ``B25`` model names are derived from the workbook ``C25``
+label.
 
 Outputs, relative to the repository root by default:
 
@@ -56,7 +58,7 @@ ARTICLE_TITLE = "Timing Leverage in Retirement – SWR Series Part 52"
 ARTICLE_PUBLISHED = "2022-03-21T08:00:00+00:00"
 ARTICLE_MODIFIED = "2024-11-02T17:07:11+00:00"
 
-_FIXTURE_COLUMNS = ("date", "cpi", "spx_tr", "bond_10y", "ffr")
+_FIXTURE_COLUMNS = ("date", "cpi", "spx_tr", "bond_10y", "ffr", "spx")
 _TRAJECTORY_COLUMNS = (
     "row",
     "t",
@@ -78,6 +80,18 @@ _TRAJECTORY_COLUMNS = (
     "repay_flag",
     "portfolio_real_return",
     "debt_real_rate",
+    "spx_drawdown",
+    "spx_tr_drawdown",
+    "solvency_fv",
+    "on_track",
+    "spx_draw_flag",
+    "spx_tr_draw_flag",
+    "real_draw_flag",
+    "portfolio_draw_flag",
+    "spx_repay_flag",
+    "spx_tr_repay_flag",
+    "real_repay_flag",
+    "portfolio_repay_flag",
 )
 _TRAJECTORY_CELLS = {
     "portfolio": "S",
@@ -91,12 +105,27 @@ _TRAJECTORY_CELLS = {
     "net_worth_after": "AA",
     "ltv": "AB",
     "real_drawdown": "AK",
-    "draw_threshold_hit": "AN",
+    # Legacy aliases intentionally follow the selected B25 branch (AP/AU).
+    # They are not fixed AN/AS mappings; the branch-specific fields below keep
+    # their actual workbook column mappings.
+    "draw_threshold_hit": "AP",
     "draw_flag": "AP",
-    "repay_signal": "AS",
+    "repay_signal": "AU",
     "repay_flag": "AU",
     "portfolio_real_return": "N",
     "debt_real_rate": "M",
+    "spx_drawdown": "AI",
+    "spx_tr_drawdown": "AJ",
+    "solvency_fv": "AE",
+    "on_track": "AF",
+    "spx_draw_flag": "AL",
+    "spx_tr_draw_flag": "AM",
+    "real_draw_flag": "AN",
+    "portfolio_draw_flag": "AO",
+    "spx_repay_flag": "AQ",
+    "spx_tr_repay_flag": "AR",
+    "real_repay_flag": "AS",
+    "portfolio_repay_flag": "AT",
 }
 _WORKBOOK_INPUT_CELLS = (
     "B2",
@@ -113,6 +142,11 @@ _WORKBOOK_INPUT_CELLS = (
     "B24",
     "B25",
     "B28",
+    "M34",
+    "M36",
+    "AE31",
+    "AE32",
+    "AE33",
 )
 _ACTIVE_CELLS = (
     "B11",
@@ -145,6 +179,11 @@ _FORMULA_CELLS = (
     "S32",
     "S33",
     "V33",
+    "M35",
+    "AE35",
+    "AF35",
+    "AE36",
+    "AF36",
     "S40",
     "U40",
     "V40",
@@ -154,6 +193,18 @@ _FORMULA_CELLS = (
     "Z40",
     "AA40",
     "AB40",
+    "AE40",
+    "AF40",
+    "AL40",
+    "AM40",
+    "AN40",
+    "AO40",
+    "AP40",
+    "AQ40",
+    "AR40",
+    "AS40",
+    "AT40",
+    "AU40",
     "K41",
     "L41",
     "M41",
@@ -165,14 +216,11 @@ _FORMULA_CELLS = (
     "Z41",
     "AA41",
     "AB41",
+    "AE41",
+    "AF41",
     "AI41",
     "AJ41",
     "AK41",
-    "AN40",
-    "AP40",
-    "AQ40",
-    "AS40",
-    "AU40",
 )
 
 _RELATIONSHIPS_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -196,6 +244,7 @@ class _Cell:
     formula: str | None
     formula_type: str | None
     shared_index: str | None
+    string_value: str | None = None
 
 
 def _local_name(tag: str) -> str:
@@ -283,7 +332,29 @@ def _core_properties(workbook: zipfile.ZipFile) -> dict[str, str]:
     return properties
 
 
-def _collect_cells(workbook: zipfile.ZipFile, sheet_path: str) -> dict[str, _Cell]:
+def _shared_strings(workbook: zipfile.ZipFile) -> tuple[str, ...]:
+    if "xl/sharedStrings.xml" not in workbook.namelist():
+        return ()
+    root = ElementTree.fromstring(workbook.read("xl/sharedStrings.xml"))
+    strings: list[str] = []
+    for node in root.iter():
+        if _local_name(node.tag) != "si":
+            continue
+        strings.append(
+            "".join(
+                child.text or ""
+                for child in node.iter()
+                if _local_name(child.tag) == "t"
+            )
+        )
+    return tuple(strings)
+
+
+def _collect_cells(
+    workbook: zipfile.ZipFile,
+    sheet_path: str,
+    shared_strings: tuple[str, ...],
+) -> dict[str, _Cell]:
     root = ElementTree.fromstring(workbook.read(sheet_path))
     cells: dict[str, _Cell] = {}
     for cell in root.iter():
@@ -292,6 +363,7 @@ def _collect_cells(workbook: zipfile.ZipFile, sheet_path: str) -> dict[str, _Cel
         ref = cell.get("r")
         if ref is None:
             continue
+        cell_type = cell.get("t")
         raw_value: str | None = None
         formula: str | None = None
         formula_type: str | None = None
@@ -310,12 +382,19 @@ def _collect_cells(workbook: zipfile.ZipFile, sheet_path: str) -> dict[str, _Cel
                 numeric_value = Decimal(raw_value)
             except InvalidOperation:
                 numeric_value = None
+        string_value: str | None = None
+        if cell_type == "s" and raw_value is not None:
+            index = int(raw_value)
+            if index < 0 or index >= len(shared_strings):
+                raise ValueError(f"Workbook cell {ref} has invalid shared-string index {index}")
+            string_value = shared_strings[index]
         cells[ref] = _Cell(
             raw_value=raw_value,
             value=numeric_value,
             formula=formula,
             formula_type=formula_type,
             shared_index=shared_index,
+            string_value=string_value,
         )
     return cells
 
@@ -336,6 +415,8 @@ def _numeric(cells: dict[str, _Cell], ref: str) -> Decimal:
 
 def _cell_text(cells: dict[str, _Cell], ref: str) -> str:
     cell = _require_cell(cells, ref)
+    if cell.string_value is not None:
+        return cell.string_value
     if cell.raw_value is None:
         return ""
     return _format_number(cell.raw_value)
@@ -345,6 +426,8 @@ def _optional_cell_text(cells: dict[str, _Cell], ref: str) -> str:
     cell = cells.get(ref)
     if cell is None or cell.raw_value is None:
         return ""
+    if cell.string_value is not None:
+        return cell.string_value
     return _format_number(cell.raw_value)
 
 
@@ -380,6 +463,7 @@ def _canonical_input_text(
                     _cell_text(return_cells, f"E{row_number}"),
                     _cell_text(return_cells, f"F{row_number}"),
                     _cell_text(return_cells, f"K{row_number}"),
+                    _cell_text(return_cells, f"D{row_number}"),
                 )
             )
         )
@@ -522,6 +606,66 @@ def _constraint_residuals(
     }
 
 
+def _model_names_from_label(label: str) -> dict[str, str]:
+    names: dict[str, str] = {}
+    for item in label.split(","):
+        key, separator, value = item.partition("=")
+        key = key.strip()
+        value = value.strip()
+        if not separator or key not in {"1", "2", "3", "4"} or not value:
+            raise ValueError(f"Invalid B25 model label entry: {item!r}")
+        if key in names:
+            raise ValueError(f"Duplicate B25 model label key: {key!r}")
+        names[key] = value
+    missing = sorted({"1", "2", "3", "4"} - names.keys())
+    if missing:
+        raise ValueError(f"B25 model label is missing keys: {', '.join(missing)}")
+    return names
+
+
+def _b25_model_semantics(calc_cells: dict[str, _Cell]) -> dict[str, object]:
+    label = _cell_text(calc_cells, "C25")
+    names = _model_names_from_label(label)
+    return {
+        "cell": "B25",
+        "label_cell": "C25",
+        "label": label,
+        "value": _cell_text(calc_cells, "B25"),
+        "models": {
+            "1": {
+                "name": names["1"],
+                "drawdown_cell": "AI",
+                "draw_flag_cell": "AL",
+                "repay_flag_cell": "AQ",
+            },
+            "2": {
+                "name": names["2"],
+                "drawdown_cell": "AJ",
+                "draw_flag_cell": "AM",
+                "repay_flag_cell": "AR",
+            },
+            "3": {
+                "name": names["3"],
+                "drawdown_cell": "AK",
+                "draw_flag_cell": "AN",
+                "repay_flag_cell": "AS",
+            },
+            "4": {
+                "name": names["4"],
+                "drawdown_cell": None,
+                "draw_flag_cell": "AO",
+                "repay_flag_cell": "AT",
+                "solvency_cell": "AE",
+                "on_track_cell": "AF",
+            },
+        },
+        "selected_draw_cell": "AP",
+        "selected_repay_cell": "AU",
+        "selected_draw_alias_fields": ["draw_threshold_hit", "draw_flag"],
+        "selected_repay_alias_fields": ["repay_signal", "repay_flag"],
+    }
+
+
 def _build_spec(
     workbook_path: Path,
     workbook_sha256: str,
@@ -616,6 +760,41 @@ def _build_spec(
             "constraints": constraints,
         },
         "workbook_inputs": workbook_inputs,
+        "model_semantics": {
+            "b25": _b25_model_semantics(calc_cells),
+            "m34": {
+                "cell": "M34",
+                "value": _format_decimal(_numeric(calc_cells, "M34")),
+            },
+            "m35": {
+                "cell": "M35",
+                "formula": _require_cell(calc_cells, "M35").formula,
+                "cached_value": _format_decimal(_numeric(calc_cells, "M35")),
+            },
+            "m36": {
+                "cell": "M36",
+                "value": _format_decimal(_numeric(calc_cells, "M36")),
+                "role": (
+                    "When M36=1, M41 uses M35; otherwise M41 uses the "
+                    "FFR/B20/CPI formula."
+                ),
+            },
+            "solvency": {
+                "annual_rate_inputs": {
+                    "AE31": _format_decimal(_numeric(calc_cells, "AE31")),
+                    "AE32": _format_decimal(_numeric(calc_cells, "AE32")),
+                    "AE33": _format_decimal(_numeric(calc_cells, "AE33")),
+                },
+                "monthly_rate_cells": {
+                    "AF35": _format_decimal(_numeric(calc_cells, "AF35")),
+                    "AF36": _format_decimal(_numeric(calc_cells, "AF36")),
+                },
+                "fv_cell": "AE40",
+                "on_track_cell": "AF40",
+                "portfolio_draw_cell": "AO40",
+                "portfolio_repay_cell": "AT40",
+            },
+        },
         "limits": limits,
         "recorded_active": active,
         "recorded_secondary_summary": secondary,
@@ -692,8 +871,9 @@ def _extract(workbook_path: Path) -> tuple[dict[str, object], str]:
         paths = _sheet_paths(workbook)
         defined_names = _defined_names(workbook)
         core_properties = _core_properties(workbook)
-        calc_cells = _collect_cells(workbook, paths[CALC_SHEET])
-        return_cells = _collect_cells(workbook, paths[RETURN_DATA_SHEET])
+        shared_strings = _shared_strings(workbook)
+        calc_cells = _collect_cells(workbook, paths[CALC_SHEET], shared_strings)
+        return_cells = _collect_cells(workbook, paths[RETURN_DATA_SHEET], shared_strings)
     trajectory = _trajectory_text(calc_cells, return_cells)
     trajectory_sha256 = _sha256_text(trajectory)
     spec = _build_spec(

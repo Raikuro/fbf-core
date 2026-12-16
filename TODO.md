@@ -113,25 +113,30 @@ Completed work is removed.
       committed with explicit approval and independent review is completed.
   - **Phase D — B2 follow-ups and corrections: IN PROGRESS (D1 only).**
     Scope: deferred work from the Part 52 reproduction brought under the Part 52
-    parent task. D1 is independently authorized and in progress using committed
-    specification and fixture evidence; D2 remains separate and unauthorized.
+    parent task. D1 is independently authorized and in progress using the
+    committed specification and fixtures plus the verified original workbook
+    for recovered workbook-dependent coverage; D2 remains separate and
+    unauthorized.
     The items are subsequent to completion of Phase C and are not prerequisites
     for C1 or C2. Neither D1 nor D2 requires global-optimality proof or
     certified scan resolution unless separately authorized.
     Dependencies: Phase C complete. D1 workbook-independent coverage uses the
-    committed specification and fixtures; its remaining workbook-dependent
-    requirements need the original workbook or an authoritative equivalent.
-    D1 and D2 are independent and neither is required for project acceptance.
-    Exclusions: no D2 implementation is authorized; no workbook-dependent
-    inference or fixture regeneration; no production, public API, canonical
-    anchor, or acceptance-criterion changes.
+    committed specification and fixtures; workbook-dependent coverage uses the
+    original workbook with authorized SHA-256
+    `e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38` and the
+    recorded extraction evidence. D1 and D2 are independent and neither is
+    required for project acceptance.
+    Exclusions: no D2 implementation is authorized; no production, public API,
+    canonical anchor, or acceptance-criterion changes; no additional workbook
+    cohorts or scenarios.
     - **D1 — Deferred formula and optimizer coverage: IN PROGRESS.**
       Source: Phase B1 independent review; Phase B2 implementation and
-      correction. Current limitation: the evaluator supports the active
-      `B25=3` single-cohort path; the optimizer uses finite Borrow% region scans
-      plus a finite WR scan. D1 is not complete because several requirements
-      need unavailable workbook evidence.
-      Implemented and validated using committed evidence (workbook-independent):
+      correction. Current limitation: the evaluator supports the recovered
+      active `B25=3` path and recovered workbook-dependent branches, but the
+      optimizer uses finite Borrow% region scans plus a finite WR scan; D2
+      remains open.
+      Implemented and validated using committed evidence and the verified
+      workbook:
       - Exhaustive deterministic 121 x 41 WR/Borrow grid over the documented
         domain in
         `tests/integration/ern/test_part52_workbook_formula_evaluator.py`,
@@ -142,30 +147,33 @@ Completed work is removed.
       - Invalid and missing evaluator input tests, plus synthetic specification
         cases for general behavior outside the active workbook path.
       - Generalized initial-row trigger flags using the documented `B23`/`B24`
-        formulas on the active `B25=3` path.
-      - Optimizer regression checking the complete documented Borrow% grid
-        above the returned WR, preserving C2 search behavior and recorded
-        optimum without a global-optimality claim.
+        formulas on the active `B25=3` path and recovered branch initial-row
+        semantics.
+      - Recovered `M34`/`M35`/`M36` model semantics, including the cached `M35`
+        monthly real-rate value and `M36=1` debt-rate branch.
+      - Recovered `B25` values `1` through `4`, OFFSET-selected draw/repay
+        columns, nominal SPX input and drawdown/repayment formulas, SPX-TR and
+        real drawdown branches, portfolio draw/repay behavior, and alternate
+        solvency/on-track formulas including terminal-row handling.
+      - Regenerated committed specification, trajectory, and input fixtures
+        from the verified workbook, including the appended `spx` input column
+        and branch/solvency trajectory columns; updated provenance metadata.
+        Extraction validation replays the workbook artifacts byte-for-byte.
+      - Optimizer integration checks for recovered `B25` branches and
+        `M36=1`, while preserving the active trajectory, recorded optimum, C2
+        search behavior, and bounded grid evidence without a global-optimality
+        claim.
       Validation: focused Part 52 formula/optimizer/reproduction tests pass
-      (`77 passed`); full default suite passes (`3064 passed, 132 skipped`);
-      contract tests pass (`22 passed`); `ruff check .` and `mypy --strict .`
-      pass. E2E tests remain skipped; no workbook extraction write or
-      workbook-dependent validation was run.
-      Workbook-dependent and outstanding (blocked, not completed):
-      - `M36=1` and recovery of `M35`/`M36` values and roles.
-      - `B25` values other than `3` and the non-active OFFSET-selected
-        draw/repay columns.
-      - Nominal drawdown/repayment formulas and outputs.
-      - Alternate solvency formulas and outputs.
-      - Any initial-row behavior whose semantics depend on those unrecovered
-        branches.
-      - Fixture regeneration or extraction validation requiring the workbook.
-      Condition before remaining work proceeds: supply the original workbook or
-      an authoritative equivalent containing the missing formulas and cached
-      values. Do not infer formulas or fabricate fixture values.
-      Close when: every remaining workbook-dependent item is implemented with
-      tests or explicitly accepted as out of scope, and all D1 validation and
-      review are complete.
+      (`106 passed, 2 skipped`; extractor tests skip without
+      `ERN_TIMING_WORKBOOK`); focused extractor tests with the read-only
+      workbook pass (`2 passed`); full default suite passes (`3093 passed, 132
+      skipped`); contract tests pass (`22 passed`); `ruff check .`,
+      `mypy --strict .`, and `git diff --check` pass. E2E tests remain skipped;
+      the authoritative workbook was read-only throughout.
+      Review and close: D1 implementation and validation are complete;
+      independent review and explicit commit approval remain. Close when the
+      independent review is complete and the D1 change is committed. Do not
+      infer unrecovered workbook behavior or alter canonical values.
     - **D2 — Global optimality and scan-resolution guarantees remain open:
       PLANNED, NOT STARTED.**
       Source: Phase B2 independent reviews and correction.
@@ -187,8 +195,10 @@ Completed work is removed.
       branch-and-bound, or certified-resolution scope.
       Close when: a global optimality proof or certified bound is implemented
       and reviewed, or the limitation is explicitly accepted.
-- Authorization: Phases A, B1, B2, and C are complete. D1 workbook-independent
-  coverage is authorized and in progress; D2 remains unauthorized.
+- Authorization: Phases A, B1, B2, and C are complete. D1, including recovered
+  workbook-dependent coverage using the verified original workbook, is
+  authorized and in progress pending independent review and commit; D2 remains
+  unauthorized.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
 - Phase C completion: C0, C1, and C2 are complete, their acceptance criteria are
@@ -210,9 +220,10 @@ Completed work is removed.
     records one active Solver result and one secondary summary at the active
     `1965-10..1995-10`, `B25=3` point; no additional recorded Solver target is
     recovered or evidenced.
-  - Expanded formula/evaluator coverage: workbook-independent D1 coverage is
-    implemented; workbook-dependent D1 requirements remain blocked on missing
-    workbook evidence, and D1 remains in progress.
+  - Expanded formula/evaluator coverage: workbook-independent and recovered
+    workbook-dependent D1 coverage is implemented and validated, pending
+    independent review and commit; D1 remains in progress until review and
+    commit.
   - Public or research-facing API: no consumer or concrete use case is
     established, and a public API would blur the workbook-reproduction versus
     production-ERN distinction.

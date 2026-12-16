@@ -106,6 +106,7 @@ _EXPECTED_SOURCE_COLUMNS = {
     "spx_tr": "E",
     "bond_10y": "F",
     "ffr": "K",
+    "spx": "D",
 }
 
 _EQUITY = AssetClass(id="equity", name="", description="")
@@ -180,7 +181,7 @@ def _read_fixture() -> tuple[dict[str, str], ...]:
     with _FIXTURE.open(newline="", encoding="utf-8") as handle:
         reader = csv.reader(handle)
         header = next(reader)
-        expected = ["date", "cpi", "spx_tr", "bond_10y", "ffr"]
+        expected = ["date", "cpi", "spx_tr", "bond_10y", "ffr", "spx"]
         assert header == expected, f"Unexpected fixture header: {header}"
         rows: list[dict[str, str]] = []
         for raw_row in reader:

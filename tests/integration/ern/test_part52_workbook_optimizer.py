@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import copy
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
@@ -637,6 +638,69 @@ def test_evaluator_responds_to_multiple_wr_borrow_pairs() -> None:
     at_fixed_wr = [_optimizer().evaluate(Decimal("0.03"), borrow_pct) for borrow_pct in borrow_pcts]
     for previous, current in zip(at_fixed_wr[:-1], at_fixed_wr[1:], strict=True):
         assert current.max_ltv > previous.max_ltv
+
+
+@pytest.mark.parametrize(
+    ("b25", "draw_field", "repay_field"),
+    (
+        ("1", "spx_draw_flag", "spx_repay_flag"),
+        ("2", "spx_tr_draw_flag", "spx_tr_repay_flag"),
+        ("3", "real_draw_flag", "real_repay_flag"),
+        ("4", "portfolio_draw_flag", "portfolio_repay_flag"),
+    ),
+)
+def test_optimizer_evaluator_supports_recovered_b25_branches(
+    b25: str,
+    draw_field: str,
+    repay_field: str,
+) -> None:
+    spec = copy.deepcopy(formula.load_spec())
+    spec["workbook_inputs"]["B25"] = b25
+    active = spec["recorded_active"]
+    evaluation = optimizer.Part52WorkbookOptimizer(
+        spec,
+        formula.load_input_rows(),
+    ).evaluate(
+        Decimal(active["B11"]),
+        Decimal(active["B21"]),
+    )
+
+    assert evaluation.withdrawal_months == 360
+    _assert_decimal_close(
+        evaluation.monthly_consumption,
+        Decimal(active["B12"]),
+        _MONTHLY_CONSUMPTION_TOLERANCE,
+        "monthly consumption",
+    )
+    for month in evaluation.months[:-1]:
+        assert month.draw_flag == getattr(month, draw_field)
+        assert month.repay_flag == getattr(month, repay_field)
+
+
+def test_optimizer_evaluator_supports_m36_one_branch() -> None:
+    spec = copy.deepcopy(formula.load_spec())
+    spec["workbook_inputs"]["M36"] = "1"
+    active = spec["recorded_active"]
+    evaluation = optimizer.Part52WorkbookOptimizer(
+        spec,
+        formula.load_input_rows(),
+    ).evaluate(
+        Decimal(active["B11"]),
+        Decimal(active["B21"]),
+    )
+    m35 = (
+        Decimal("1") + Decimal(spec["workbook_inputs"]["M34"])
+    ) ** (Decimal("1") / Decimal("12")) - Decimal("1")
+
+    assert evaluation.withdrawal_months == 360
+    for month in evaluation.months[1:]:
+        assert month.debt_real_rate is not None
+        _assert_decimal_close(
+            month.debt_real_rate,
+            m35,
+            Decimal("1e-12"),
+            f"row {month.row} M36=1 debt real rate",
+        )
 
 
 def test_search_domain_matches_documented_implementation_domain() -> None:

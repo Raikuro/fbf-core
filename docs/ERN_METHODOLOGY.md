@@ -759,14 +759,27 @@ WR/Borrow grid over the documented domain (`4,961` pairs), checking the exact
 cash, debt, LTV, trigger, and recurrence identities for all 361 rows plus
 supported response invariants. It also covers the `AB40` zero/negative-portfolio
 LTV fallback, invalid/missing inputs, synthetic specification cases, and
-generalized initial-row flags under the documented `B23`/`B24` formulas on the
-active `B25=3` path. The full-grid test is marked slow and is materially slower
-than the sampled checks. These checks do not assert global LTV monotonicity.
-Workbook-dependent D1 items remain outstanding: `M35`/`M36` recovery and
-`M36=1`, non-active `B25` OFFSET-selected columns, nominal drawdown/repayment,
-alternate solvency, initial-row semantics depending on those branches, and
-fixture regeneration requiring the original workbook. D1 remains in progress
-until those are supplied and validated or explicitly accepted as out of scope.
+generalized initial-row flags under the documented `B23`/`B24` formulas. The
+full-grid test is marked slow and is materially slower than the sampled checks.
+These checks do not assert global LTV monotonicity.
+
+Recovered workbook-dependent D1 coverage extends the same test-only evaluator
+and fixtures using the verified original workbook. It recovers
+`M34`/`M35`/`M36` model semantics (including the cached `M35` monthly real rate
+and `M36=1` debt-rate branch), `B25` values `1` through `4` with OFFSET-selected
+draw/repay columns, nominal SPX drawdown and repayment from `Return Data`
+column `D`, SPX-TR and real branches, portfolio draw/repay behavior, alternate
+solvency/on-track formulas, terminal-row handling, and initial-row semantics
+including recovered branches. The legacy `draw_threshold_hit` and
+`repay_signal` fields are selected-branch aliases (`AP`/`AU`), not fixed
+`AN`/`AS` mappings; the branch-specific fields retain their actual workbook
+column mappings. The specification, trajectory, and input fixtures were
+regenerated from the verified workbook, including the appended `spx` input
+column and branch/solvency trajectory columns; extraction validation replays
+the workbook artifacts byte-for-byte. The active `B25=3` trajectory and
+recorded optimum remain unchanged. D1 implementation and validation are
+complete pending independent review and commit; D2 remains separate and
+unauthorized.
 
 A test-only optimizer in `tests/support/ern/part52_workbook_optimizer.py` uses a
 deterministic scan-and-refine search over that evaluator. Fixed-WR growth
@@ -892,9 +905,9 @@ expected values automatically when implementation or canonical inputs change.
   formula evaluator and scan-and-refine optimizer. Phase B2 is complete and
   independently reviewed. They reproduce the recorded workbook optimum but do
   not prove global optimality or replay GRG's iteration path. D1
-  workbook-independent evaluator/optimizer coverage is implemented; D1 remains
-  in progress because workbook-dependent branches are blocked on missing
-  workbook evidence. D2 remains separate.
+  workbook-independent and recovered workbook-dependent evaluator/optimizer
+  coverage is implemented and validated, pending independent review and commit;
+  D1 remains in progress until review and commit. D2 remains separate.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
 

@@ -802,7 +802,8 @@ those areas would add unvalidated scope without new workbook evidence.
   is recovered or evidenced.
 - Expanded formula/evaluator coverage (`M35`/`M36`, `B25` values other than `3`,
   nominal drawdown/repayment columns, generalized triggers, and zero/negative
-  LTV fallbacks); tracked in `TODO.md` "Part 52 scope", Phase D (D1).
+  LTV fallbacks); excluded from Phase C and subsequently authorized under Phase
+  D1 (`TODO.md` "Part 52 scope", Phase D).
 - A public or research-facing API; no justified consumer exists.
 - Integration with production Part 52 execution; it would remove the
   independent-oracle property required by Phase B1.
@@ -840,18 +841,65 @@ must remain unchanged. This coverage improves regression protection without
 expanding scenarios, exposing an API, integrating into production, or changing
 canonical anchors or acceptance criteria.
 
-**Blocked and outstanding:** `M35`/`M36` recovery and `M36=1`; non-active `B25`
-draw/repay mappings and OFFSET-selected columns; nominal drawdown/repayment
-formulas and outputs; alternate solvency formulas and outputs; initial-row
-semantics depending on those branches; and fixture regeneration or extraction
-validation requiring the original workbook. These require the original
-workbook or an authoritative equivalent and must not be inferred or fabricated.
-D1 remains in progress until they are resolved or explicitly accepted as out of
-scope. Phase D2 remains separate and unauthorized.
+**Initial workbook-dependent limits:** `M35`/`M36` recovery and `M36=1`;
+non-active `B25` draw/repay mappings and OFFSET-selected columns; nominal
+drawdown/repayment formulas and outputs; alternate solvency formulas and
+outputs; initial-row semantics depending on those branches; and fixture
+regeneration or extraction validation requiring the original workbook. These
+required the original workbook or an authoritative equivalent and were
+subsequently resolved by the authorized extension recorded in the following
+section. D1 remains in progress pending independent review and commit. Phase D2
+remains separate and unauthorized.
 
 **Consequence:** D1 workbook-independent tests and documentation are test-only
 and preserve the active trajectory and recorded optimum. `TODO.md` records the
-implemented and blocked requirements separately.
+implemented requirements and remaining review/commit state.
+
+---
+
+## Part 52 Phase D1 Workbook-Dependent Coverage
+
+**Decision:** Following explicit authorization and verification of the original
+workbook with SHA-256
+`e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38`, D1 was
+extended to the recovered workbook-dependent branches and extraction evidence.
+The approved extension adds:
+
+- Recovered `M34`/`M35`/`M36` model semantics, including the cached `M35`
+  monthly real-rate value and `M36=1` debt-rate branch.
+- Recovered `B25` values `1` through `4`, OFFSET-selected draw/repay columns,
+  nominal SPX input from `Return Data` column `D` and nominal drawdown/repayment
+  formulas, SPX-TR and real branches, portfolio draw/repay behavior, and
+  alternate solvency/on-track formulas including terminal-row handling.
+- Generalized initial-row triggers and recovered branch initial-row semantics.
+- Regenerated committed specification and trajectory fixtures, an input fixture
+  with the appended `spx` column, and updated provenance metadata, with
+  extraction validation against the workbook.
+- Formula-evaluator and optimizer integration tests covering the recovered
+  branches while preserving the active `B25=3` trajectory, recorded optimum, C2
+  search behavior, and bounded grid evidence.
+
+**Why:** The verified workbook supplies the authoritative formulas and cached
+values for the branches that the committed fixtures could not recover alone.
+The extension closes the recovered formula-coverage gap without changing
+canonical values, production behavior, or the independent test-only status of
+the reproduction.
+
+**Excluded:** D2 global-optimality and scan-resolution work remains separate and
+unauthorized; no production, public API, canonical anchor, acceptance-criterion,
+additional-cohort, or additional-scenario changes are authorized; no global
+optimality or exact Excel replay claim is made.
+
+**Validation:** Focused Part 52 formula/optimizer/reproduction tests pass
+(`106 passed, 2 skipped`; extractor tests skip without `ERN_TIMING_WORKBOOK`);
+focused extractor tests with the read-only workbook pass (`2 passed`); the full
+default suite passes (`3093 passed, 132 skipped`); contract tests pass
+(`22 passed`); `ruff check .`, `mypy --strict .`, and `git diff --check` pass.
+E2E tests remain skipped and the authoritative workbook was read-only.
+
+**Status:** D1 implementation and validation are complete; independent review
+and explicit commit approval remain. D1 stays in progress until review is
+complete and the change is committed.
 
 ---
 

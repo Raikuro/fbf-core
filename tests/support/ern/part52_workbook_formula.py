@@ -7,6 +7,12 @@ cached ``Return Data`` fixture and the recovered Solver-specification artifact.
 The workbook's effective cohort is ``1965-10..1995-10``: 360 withdrawal months
 plus one terminal valuation month. The terminal row applies market growth to
 the portfolio and debt but performs no withdrawal or loan draw.
+
+The legacy ``draw_threshold_hit`` and ``repay_signal`` fields are aliases for
+the selected ``B25`` branch flags (workbook ``AP``/``AU``). They are not fixed
+mappings to the real-branch cells ``AN``/``AS``. The branch-specific
+``spx_*``, ``real_*``, and ``portfolio_*`` fields retain their actual workbook
+column mappings.
 """
 
 from __future__ import annotations
@@ -36,7 +42,7 @@ _ZERO = Decimal("0")
 _ONE = Decimal("1")
 _TWELVE = Decimal("12")
 _LTV_FLOOR = Decimal("1.01")
-_REQUIRED_ROW_COLUMNS = ("date", "cpi", "spx_tr", "bond_10y", "ffr")
+_REQUIRED_ROW_COLUMNS = ("date", "cpi", "spx_tr", "bond_10y", "ffr", "spx")
 
 
 @dataclass(frozen=True)
@@ -57,12 +63,25 @@ class Part52WorkbookMonth:
     net_worth_after: Decimal
     ltv: Decimal
     real_drawdown: Decimal | None
+    # Selected-branch aliases (workbook AP/AU), not fixed AN/AS mappings.
     draw_threshold_hit: int | None
     draw_flag: int | None
     repay_signal: int | None
     repay_flag: int | None
     portfolio_real_return: Decimal | None
     debt_real_rate: Decimal | None
+    spx_drawdown: Decimal | None = None
+    spx_tr_drawdown: Decimal | None = None
+    solvency_fv: Decimal | None = None
+    on_track: int | None = None
+    spx_draw_flag: int | None = None
+    spx_tr_draw_flag: int | None = None
+    real_draw_flag: int | None = None
+    portfolio_draw_flag: int | None = None
+    spx_repay_flag: int | None = None
+    spx_tr_repay_flag: int | None = None
+    real_repay_flag: int | None = None
+    portfolio_repay_flag: int | None = None
 
 
 @dataclass(frozen=True)
@@ -151,7 +170,7 @@ def load_input_rows(
     """Load the exact workbook cohort input fixture."""
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
-        if reader.fieldnames != ["date", "cpi", "spx_tr", "bond_10y", "ffr"]:
+        if reader.fieldnames != ["date", "cpi", "spx_tr", "bond_10y", "ffr", "spx"]:
             raise ValueError(f"Unexpected Part 52 fixture columns: {reader.fieldnames!r}")
         return tuple({key: value or "" for key, value in row.items()} for row in reader)
 
@@ -210,19 +229,129 @@ def _validate_rows(rows: tuple[dict[str, str], ...]) -> None:
             )
 
 
-def _active_trigger_flags(
+def _monthly_rate(annual_rate: Decimal) -> Decimal:
+    return (_ONE + annual_rate) ** (_ONE / _TWELVE) - _ONE
+
+
+def _future_value(
+    rate: Decimal,
+    periods: int,
+    payment: Decimal,
+    present_value: Decimal,
+    *,
+    payment_at_start: bool,
+) -> Decimal:
+    if rate == _ZERO:
+        return -(present_value + payment * Decimal(periods))
+    growth = (_ONE + rate) ** periods
+    payment_factor = _ONE + rate if payment_at_start else _ONE
+    return -(
+        present_value * growth
+        + payment * payment_factor * (growth - _ONE) / rate
+    )
+
+
+@dataclass(frozen=True)
+class _BranchState:
+    spx_drawdown: Decimal
+    spx_tr_drawdown: Decimal
+    real_drawdown: Decimal
+    solvency_fv: Decimal
+    on_track: int
+    spx_draw_flag: int
+    spx_tr_draw_flag: int
+    real_draw_flag: int
+    portfolio_draw_flag: int
+    spx_repay_flag: int
+    spx_tr_repay_flag: int
+    real_repay_flag: int
+    portfolio_repay_flag: int
+
+    def draw_flags(self) -> tuple[int, int, int, int]:
+        return (
+            self.spx_draw_flag,
+            self.spx_tr_draw_flag,
+            self.real_draw_flag,
+            self.portfolio_draw_flag,
+        )
+
+    def repay_flags(self) -> tuple[int, int, int, int]:
+        return (
+            self.spx_repay_flag,
+            self.spx_tr_repay_flag,
+            self.real_repay_flag,
+            self.portfolio_repay_flag,
+        )
+
+
+def _branch_state(
+    *,
+    spx_drawdown: Decimal,
+    spx_tr_drawdown: Decimal,
     real_drawdown: Decimal,
+    solvency_fv: Decimal,
     debt: Decimal,
     b23: Decimal,
     b24: Decimal,
-) -> tuple[int, int, int, int]:
-    draw_threshold_hit = 1 if real_drawdown <= b23 else 0
-    draw_flag = draw_threshold_hit
-    repay_signal = (
-        1 if (draw_threshold_hit == 0 and debt > _ZERO and real_drawdown >= b24) else 0
+    terminal_net_worth_target: Decimal,
+) -> _BranchState:
+    spx_draw_flag = 1 if spx_drawdown <= b23 else 0
+    spx_tr_draw_flag = 1 if spx_tr_drawdown <= b23 else 0
+    real_draw_flag = 1 if real_drawdown <= b23 else 0
+    on_track = 1 if solvency_fv > terminal_net_worth_target else 0
+    portfolio_draw_flag = 1 - on_track
+    spx_repay_flag = (
+        1 if (spx_draw_flag == 0 and debt > _ZERO and spx_drawdown >= b24) else 0
     )
-    repay_flag = repay_signal
-    return draw_threshold_hit, draw_flag, repay_signal, repay_flag
+    spx_tr_repay_flag = (
+        1 if (spx_tr_draw_flag == 0 and debt > _ZERO and spx_tr_drawdown >= b24) else 0
+    )
+    real_repay_flag = (
+        1 if (real_draw_flag == 0 and debt > _ZERO and real_drawdown >= b24) else 0
+    )
+    portfolio_repay_flag = (
+        1 if (portfolio_draw_flag == 0 and debt > _ZERO) else 0
+    )
+    return _BranchState(
+        spx_drawdown=spx_drawdown,
+        spx_tr_drawdown=spx_tr_drawdown,
+        real_drawdown=real_drawdown,
+        solvency_fv=solvency_fv,
+        on_track=on_track,
+        spx_draw_flag=spx_draw_flag,
+        spx_tr_draw_flag=spx_tr_draw_flag,
+        real_draw_flag=real_draw_flag,
+        portfolio_draw_flag=portfolio_draw_flag,
+        spx_repay_flag=spx_repay_flag,
+        spx_tr_repay_flag=spx_tr_repay_flag,
+        real_repay_flag=real_repay_flag,
+        portfolio_repay_flag=portfolio_repay_flag,
+    )
+
+
+def _solvency_fv(
+    *,
+    b25: int,
+    portfolio: Decimal,
+    debt: Decimal,
+    t: int,
+    horizon_months: int,
+    monthly_consumption: Decimal,
+    af35: Decimal,
+    af36: Decimal,
+) -> Decimal:
+    remaining_months = horizon_months - t
+    if b25 == 4:
+        fv_component = _future_value(
+            af35,
+            remaining_months,
+            monthly_consumption,
+            -portfolio,
+            payment_at_start=True,
+        )
+    else:
+        fv_component = _ZERO
+    return fv_component - debt * (_ONE + af36) ** remaining_months
 
 
 def evaluate_part52_workbook(
@@ -262,10 +391,16 @@ def evaluate_part52_workbook(
     if b25_value != b25_value.to_integral_value():
         raise ValueError(f"Part 52 workbook input B25 must be an integer, got {b25_value}")
     b25 = int(b25_value)
-    if b25 != 3:
-        raise ValueError(
-            f"This single-cohort evaluator supports the active workbook DD model B25=3, got {b25}"
-        )
+    if b25 not in (1, 2, 3, 4):
+        raise ValueError(f"Part 52 workbook input B25 must be one of 1, 2, 3, 4, got {b25}")
+    m34 = _required_input(inputs, "M34")
+    m36_value = _required_input(inputs, "M36")
+    if m36_value not in (_ZERO, _ONE):
+        raise ValueError(f"Part 52 workbook input M36 must be 0 or 1, got {m36_value}")
+    m36 = int(m36_value)
+    ae31 = _required_input(inputs, "AE31")
+    ae32 = _required_input(inputs, "AE32")
+    ae33 = _required_input(inputs, "AE33")
 
     min_net_worth_target = _required_limit(limits, "min_net_worth")
     terminal_net_worth_target = _required_limit(limits, "terminal_net_worth")
@@ -273,25 +408,51 @@ def evaluate_part52_workbook(
     borrow_pct_limit = _required_limit(limits, "borrow_pct_upper")
 
     cpi = tuple(_decimal(row["cpi"]) for row in rows)
+    spx = tuple(_decimal(row["spx"]) for row in rows)
     spx_tr = tuple(_decimal(row["spx_tr"]) for row in rows)
     bond_10y = tuple(_decimal(row["bond_10y"]) for row in rows)
     ffr = tuple(_decimal(row["ffr"]) for row in rows)
     dates = tuple(date.fromisoformat(row["date"]) for row in rows)
 
     monthly_consumption = b5 * withdrawal_rate / _TWELVE
+    m35 = _monthly_rate(m34)
+    af35 = _monthly_rate(b7 * ae31 + b8 * ae32)
+    af36 = _monthly_rate(ae33)
+    horizon_months = int(cohort.get("withdrawal_months", observation_count - 1))
     months: list[Part52WorkbookMonth] = []
 
     portfolio = b5
     debt = _ZERO
     net_worth = portfolio - debt
     consumption = monthly_consumption
+    spx_drawdown = _ZERO
+    spx_tr_drawdown = _ZERO
     real_drawdown = _ZERO
-    draw_threshold_hit, draw_flag, repay_signal, repay_flag = _active_trigger_flags(
-        real_drawdown,
-        debt,
-        b23,
-        b24,
+    solvency_fv = _solvency_fv(
+        b25=b25,
+        portfolio=portfolio,
+        debt=debt,
+        t=0,
+        horizon_months=horizon_months,
+        monthly_consumption=monthly_consumption,
+        af35=af35,
+        af36=af36,
     )
+    branch = _branch_state(
+        spx_drawdown=spx_drawdown,
+        spx_tr_drawdown=spx_tr_drawdown,
+        real_drawdown=real_drawdown,
+        solvency_fv=solvency_fv,
+        debt=debt,
+        b23=b23,
+        b24=b24,
+        terminal_net_worth_target=terminal_net_worth_target,
+    )
+    # These legacy fields intentionally alias the selected B25 branch (AP/AU).
+    draw_threshold_hit = branch.draw_flags()[b25 - 1]
+    draw_flag = draw_threshold_hit
+    repay_signal = branch.repay_flags()[b25 - 1]
+    repay_flag = repay_signal
     loan_draw = consumption * borrow_pct * draw_flag - repay_flag * min(debt, consumption * b22)
     withdraw = consumption - loan_draw
     debt_after_draw = loan_draw + debt
@@ -319,6 +480,18 @@ def evaluate_part52_workbook(
             repay_flag=repay_flag,
             portfolio_real_return=None,
             debt_real_rate=None,
+            spx_drawdown=branch.spx_drawdown,
+            spx_tr_drawdown=branch.spx_tr_drawdown,
+            solvency_fv=branch.solvency_fv,
+            on_track=branch.on_track,
+            spx_draw_flag=branch.spx_draw_flag,
+            spx_tr_draw_flag=branch.spx_tr_draw_flag,
+            real_draw_flag=branch.real_draw_flag,
+            portfolio_draw_flag=branch.portfolio_draw_flag,
+            spx_repay_flag=branch.spx_repay_flag,
+            spx_tr_repay_flag=branch.spx_tr_repay_flag,
+            real_repay_flag=branch.real_repay_flag,
+            portfolio_repay_flag=branch.portfolio_repay_flag,
         )
     )
 
@@ -329,13 +502,29 @@ def evaluate_part52_workbook(
         spx_real_return = spx_tr[t] / spx_tr[t - 1] / cpi_ratio - _ONE
         bond_real_return = bond_10y[t] / bond_10y[t - 1] / cpi_ratio - _ONE
         portfolio_real_return = spx_real_return * b7 + bond_real_return * b8 - b9 / _TWELVE
-        debt_real_rate = (_ONE + ffr[t - 1] / _TWELVE + b20 / _TWELVE) / cpi_ratio - _ONE
+        if m36 == 1:
+            debt_real_rate = m35
+        else:
+            debt_real_rate = (
+                _ONE + ffr[t - 1] / _TWELVE + b20 / _TWELVE
+            ) / cpi_ratio - _ONE
 
         portfolio = previous.portfolio_after_withdrawal * (_ONE + portfolio_real_return)
         debt = previous.debt_after_draw * (_ONE + debt_real_rate)
         net_worth = portfolio - debt
 
         if t == observation_count - 1:
+            solvency_fv = _solvency_fv(
+                b25=b25,
+                portfolio=portfolio,
+                debt=debt,
+                t=t,
+                horizon_months=horizon_months,
+                monthly_consumption=monthly_consumption,
+                af35=af35,
+                af36=af36,
+            )
+            on_track = 1 if solvency_fv > terminal_net_worth_target else 0
             months.append(
                 Part52WorkbookMonth(
                     row=row_number,
@@ -358,23 +547,55 @@ def evaluate_part52_workbook(
                     repay_flag=None,
                     portfolio_real_return=portfolio_real_return,
                     debt_real_rate=debt_real_rate,
+                    solvency_fv=solvency_fv,
+                    on_track=on_track,
                 )
             )
             continue
 
-        previous_drawdown = previous.real_drawdown
-        if previous_drawdown is None:
+        if (
+            previous.spx_drawdown is None
+            or previous.spx_tr_drawdown is None
+            or previous.real_drawdown is None
+        ):
             raise ValueError("Previous non-terminal month has no drawdown value")
+        spx_drawdown = min(
+            _ZERO,
+            (_ONE + previous.spx_drawdown) * spx[t] / spx[t - 1] - _ONE,
+        )
+        spx_tr_drawdown = min(
+            _ZERO,
+            (_ONE + previous.spx_tr_drawdown) * spx_tr[t] / spx_tr[t - 1] - _ONE,
+        )
         real_drawdown = min(
             _ZERO,
-            (_ONE + previous_drawdown) * spx_tr[t] / spx_tr[t - 1] / cpi_ratio - _ONE,
+            (_ONE + previous.real_drawdown) * spx_tr[t] / spx_tr[t - 1] / cpi_ratio - _ONE,
         )
-        draw_threshold_hit, draw_flag, repay_signal, repay_flag = _active_trigger_flags(
-            real_drawdown,
-            debt,
-            b23,
-            b24,
+        solvency_fv = _solvency_fv(
+            b25=b25,
+            portfolio=portfolio,
+            debt=debt,
+            t=t,
+            horizon_months=horizon_months,
+            monthly_consumption=monthly_consumption,
+            af35=af35,
+            af36=af36,
         )
+        branch = _branch_state(
+            spx_drawdown=spx_drawdown,
+            spx_tr_drawdown=spx_tr_drawdown,
+            real_drawdown=real_drawdown,
+            solvency_fv=solvency_fv,
+            debt=debt,
+            b23=b23,
+            b24=b24,
+            terminal_net_worth_target=terminal_net_worth_target,
+        )
+        # These legacy fields intentionally alias the selected B25 branch (AP/AU).
+        draw_threshold_hit = branch.draw_flags()[b25 - 1]
+        draw_flag = draw_threshold_hit
+        repay_signal = branch.repay_flags()[b25 - 1]
+        repay_flag = repay_signal
         consumption = monthly_consumption
         loan_draw = consumption * borrow_pct * draw_flag - repay_flag * min(debt, consumption * b22)
         withdraw = consumption - loan_draw
@@ -403,6 +624,18 @@ def evaluate_part52_workbook(
                 repay_flag=repay_flag,
                 portfolio_real_return=portfolio_real_return,
                 debt_real_rate=debt_real_rate,
+                spx_drawdown=branch.spx_drawdown,
+                spx_tr_drawdown=branch.spx_tr_drawdown,
+                solvency_fv=branch.solvency_fv,
+                on_track=branch.on_track,
+                spx_draw_flag=branch.spx_draw_flag,
+                spx_tr_draw_flag=branch.spx_tr_draw_flag,
+                real_draw_flag=branch.real_draw_flag,
+                portfolio_draw_flag=branch.portfolio_draw_flag,
+                spx_repay_flag=branch.spx_repay_flag,
+                spx_tr_repay_flag=branch.spx_tr_repay_flag,
+                real_repay_flag=branch.real_repay_flag,
+                portfolio_repay_flag=branch.portfolio_repay_flag,
             )
         )
         previous = months[-1]
