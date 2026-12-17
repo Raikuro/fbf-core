@@ -777,9 +777,10 @@ column mappings. The specification, trajectory, and input fixtures were
 regenerated from the verified workbook, including the appended `spx` input
 column and branch/solvency trajectory columns; extraction validation replays
 the workbook artifacts byte-for-byte. The active `B25=3` trajectory and
-recorded optimum remain unchanged. D1 implementation and validation are
-complete pending independent review and commit; D2 remains separate and
-unauthorized.
+recorded optimum remain unchanged. D1 was subsequently completed and committed
+at `ef84f03`. D2.1 was subsequently authorized and implemented; it remains
+pending independent re-review and acceptance. D2.2–D2.4 remain planned and not
+started.
 
 A test-only optimizer in `tests/support/ern/part52_workbook_optimizer.py` uses a
 deterministic scan-and-refine search over that evaluator. Fixed-WR growth
@@ -906,8 +907,9 @@ expected values automatically when implementation or canonical inputs change.
   independently reviewed. They reproduce the recorded workbook optimum but do
   not prove global optimality or replay GRG's iteration path. D1
   workbook-independent and recovered workbook-dependent evaluator/optimizer
-  coverage is implemented and validated, pending independent review and commit;
-  D1 remains in progress until review and commit. D2 remains separate.
+  coverage is complete and committed at `ef84f03`. D2.1 was subsequently
+  authorized and implemented; it remains pending independent re-review and
+  acceptance. D2.2–D2.4 remain planned and not started.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
 

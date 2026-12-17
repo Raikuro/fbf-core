@@ -111,12 +111,12 @@ Completed work is removed.
       `1.0`. Focused Part 52 reproduction/optimizer/formula tests, `ruff check
       .`, and `mypy --strict .` pass. Completion: the C2 test change is
       committed with explicit approval and independent review is completed.
-  - **Phase D — B2 follow-ups and corrections: IN PROGRESS (D1 only).**
+  - **Phase D — B2 follow-ups and corrections: IN PROGRESS (D1 complete;
+    D2.1 corrections implemented, pending independent review and acceptance).**
     Scope: deferred work from the Part 52 reproduction brought under the Part 52
-    parent task. D1 is independently authorized and in progress using the
-    committed specification and fixtures plus the verified original workbook
-    for recovered workbook-dependent coverage; D2 remains separate and
-    unauthorized.
+    parent task. D1 is complete and committed. D2 is authorized for D2.1 only;
+    D2.1 corrections are implemented and validated pending independent review
+    and acceptance. D2.2–D2.4 remain planned and unauthorized.
     The items are subsequent to completion of Phase C and are not prerequisites
     for C1 or C2. Neither D1 nor D2 requires global-optimality proof or
     certified scan resolution unless separately authorized.
@@ -126,10 +126,10 @@ Completed work is removed.
     `e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38` and the
     recorded extraction evidence. D1 and D2 are independent and neither is
     required for project acceptance.
-    Exclusions: no D2 implementation is authorized; no production, public API,
-    canonical anchor, or acceptance-criterion changes; no additional workbook
-    cohorts or scenarios.
-    - **D1 — Deferred formula and optimizer coverage: IN PROGRESS.**
+    Exclusions: no D2.2, D2.3, or D2.4 implementation is authorized; no
+    production, public API, canonical anchor, or acceptance-criterion changes;
+    no additional workbook cohorts or scenarios.
+    - **D1 — Deferred formula and optimizer coverage: COMPLETE.**
       Source: Phase B1 independent review; Phase B2 implementation and
       correction. Current limitation: the evaluator supports the recovered
       active `B25=3` path and recovered workbook-dependent branches, but the
@@ -170,12 +170,12 @@ Completed work is removed.
       skipped`); contract tests pass (`22 passed`); `ruff check .`,
       `mypy --strict .`, and `git diff --check` pass. E2E tests remain skipped;
       the authoritative workbook was read-only throughout.
-      Review and close: D1 implementation and validation are complete;
-      independent review and explicit commit approval remain. Close when the
-      independent review is complete and the D1 change is committed. Do not
-      infer unrecovered workbook behavior or alter canonical values.
+      Review and close: D1 implementation, validation, independent review, and
+      commit are complete. Do not infer unrecovered workbook behavior or alter
+      canonical values.
     - **D2 — Global optimality and scan-resolution guarantees remain open:
-      PLANNED, NOT STARTED.**
+      IN PROGRESS (D2.1 corrections implemented, pending independent review and
+      acceptance; D2.2–D2.4 PLANNED, NOT STARTED).**
       Source: Phase B2 independent reviews and correction.
       Current limitation: the corrected scan-and-refine optimizer returns a
       feasible point and matches the recorded workbook optimum within the
@@ -195,10 +195,33 @@ Completed work is removed.
       branch-and-bound, or certified-resolution scope.
       Close when: a global optimality proof or certified bound is implemented
       and reviewed, or the limitation is explicitly accepted.
-- Authorization: Phases A, B1, B2, and C are complete. D1, including recovered
-  workbook-dependent coverage using the verified original workbook, is
-  authorized and in progress pending independent review and commit; D2 remains
-  unauthorized.
+      - **D2.1 — Certified interval model and containment tests: CORRECTIONS
+        IMPLEMENTED AND VALIDATED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.**
+        Authorized test-only scope: outward-rounded Decimal interval
+        arithmetic; rigorous monthly-rate/twelfth-root enclosures; active
+        `B25=3` interval evaluator; conservative uncertain-branch handling;
+        explicit rejection of unsupported `B25` branches; focused arithmetic
+        and containment tests; no production or optimizer changes.
+        - D2.1a Interval arithmetic and monthly-rate enclosures: CORRECTIONS
+          IMPLEMENTED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.
+        - D2.1b Active `B25=3` interval evaluator and branch over-approximation:
+          CORRECTIONS IMPLEMENTED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.
+        - D2.1c Focused arithmetic/containment validation: IMPLEMENTED AND
+          VALIDATED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.
+        Validation: focused D2.1 tests pass (`55 passed`); D2.1 plus existing
+        Part 52 formula/optimizer tests pass (`146 passed`); contract tests pass
+        (`22 passed`); the full default suite passes (`3150 passed, 132
+        skipped`); `ruff check .`, `mypy --strict .`, and `git diff --check`
+        pass. The authoritative workbook and production code were unchanged.
+      - **D2.2 — Certified branch-and-bound bound: PLANNED, NOT STARTED.**
+        Requires separate authorization after D2.1 review and commit.
+      - **D2.3 — Adversarial and regression validation: PLANNED, NOT STARTED.**
+      - **D2.4 — Documentation, status, and review closure: PLANNED, NOT
+        STARTED.**
+- Authorization: Phases A, B1, B2, and C are complete. D1 is complete and
+  committed. D2.1 is authorized; corrections are implemented and validated
+  pending independent review and acceptance; D2.2, D2.3, and D2.4 remain planned
+  and unauthorized.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
 - Phase C completion: C0, C1, and C2 are complete, their acceptance criteria are
@@ -221,9 +244,7 @@ Completed work is removed.
     `1965-10..1995-10`, `B25=3` point; no additional recorded Solver target is
     recovered or evidenced.
   - Expanded formula/evaluator coverage: workbook-independent and recovered
-    workbook-dependent D1 coverage is implemented and validated, pending
-    independent review and commit; D1 remains in progress until review and
-    commit.
+    workbook-dependent D1 coverage is complete and committed.
   - Public or research-facing API: no consumer or concrete use case is
     established, and a public API would blur the workbook-reproduction versus
     production-ERN distinction.

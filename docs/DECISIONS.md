@@ -824,7 +824,7 @@ feasibility acceptance surface.
 
 ## Part 52 Phase D1 Workbook-Independent Coverage
 
-**Decision:** Phase D1 is authorized and in progress for coverage that can be
+**Decision:** Phase D1 was authorized for coverage that can be
 implemented and validated from the committed Part 52 specification and
 fixtures. The authorized workbook-independent scope is: a deterministic
 121 x 41 WR/Borrow grid over the documented domain with exact workbook formula
@@ -848,12 +848,13 @@ outputs; initial-row semantics depending on those branches; and fixture
 regeneration or extraction validation requiring the original workbook. These
 required the original workbook or an authoritative equivalent and were
 subsequently resolved by the authorized extension recorded in the following
-section. D1 remains in progress pending independent review and commit. Phase D2
-remains separate and unauthorized.
+section. D1 was subsequently completed and committed at `ef84f03`. Phase D2
+remained separate and unauthorized at the time of this decision; D2.1 was
+subsequently authorized as a separate scope.
 
 **Consequence:** D1 workbook-independent tests and documentation are test-only
 and preserve the active trajectory and recorded optimum. `TODO.md` records the
-implemented requirements and remaining review/commit state.
+implemented requirements and current phase status.
 
 ---
 
@@ -885,10 +886,10 @@ The extension closes the recovered formula-coverage gap without changing
 canonical values, production behavior, or the independent test-only status of
 the reproduction.
 
-**Excluded:** D2 global-optimality and scan-resolution work remains separate and
-unauthorized; no production, public API, canonical anchor, acceptance-criterion,
-additional-cohort, or additional-scenario changes are authorized; no global
-optimality or exact Excel replay claim is made.
+**Excluded:** D2 global-optimality and scan-resolution work remained separate and
+unauthorized by this decision; no production, public API, canonical anchor,
+acceptance-criterion, additional-cohort, or additional-scenario changes are
+authorized; no global optimality or exact Excel replay claim is made.
 
 **Validation:** Focused Part 52 formula/optimizer/reproduction tests pass
 (`106 passed, 2 skipped`; extractor tests skip without `ERN_TIMING_WORKBOOK`);
@@ -897,9 +898,9 @@ default suite passes (`3093 passed, 132 skipped`); contract tests pass
 (`22 passed`); `ruff check .`, `mypy --strict .`, and `git diff --check` pass.
 E2E tests remain skipped and the authoritative workbook was read-only.
 
-**Status:** D1 implementation and validation are complete; independent review
-and explicit commit approval remain. D1 stays in progress until review is
-complete and the change is committed.
+**Status:** D1 was subsequently completed and committed at `ef84f03`. D2.1 was
+subsequently authorized and implemented; it remains pending independent
+re-review and acceptance. D2.2–D2.4 remain planned and not started.
 
 ---
 
