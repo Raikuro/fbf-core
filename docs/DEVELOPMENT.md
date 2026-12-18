@@ -186,7 +186,9 @@ Two distinct procedures validate the Part 52 Solver reproduction:
 
 Neither procedure changes production behaviour, canonical ERN anchors, fixture
 classifications, or acceptance criteria. Neither proves global optimality or
-replays Excel Solver/GRG iterations.
+replays Excel Solver/GRG iterations. Fixture-based and manual adversarial
+validation for the Phase D2.2 certified optimizer is documented separately
+below.
 
 ### Fixture-based reproduction
 
@@ -276,6 +278,35 @@ What the procedure does not verify:
   proofs. See
   [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52--timing-leverage-in-retirement)
   for the effective cohort, search assumptions, and non-monotonicity evidence.
+
+### Certified adversarial validation
+
+The deterministic D2.3 adversarial tests use committed fixtures and require no
+workbook or `data_dir`. Run them from the repository root:
+
+```bash
+.venv/bin/pytest -p no:cacheprovider -q \
+  tests/unit/ern/test_part52_workbook_certified_adversarial.py \
+  tests/integration/ern/test_part52_workbook_certified_adversarial.py
+```
+
+The two expensive manual validation runs in
+`tests/functional/ern/test_part52_workbook_certified_adversarial_research.py`
+are marked `research_validation` and are skipped by default. They check
+certificate properties against the known strictly feasible active point; run
+them only as an approved manual workload:
+
+```bash
+RUN_ERN_E2E=1 .venv/bin/pytest -p no:cacheprovider -q \
+  tests/functional/ern/test_part52_workbook_certified_adversarial_research.py
+```
+
+The default suite runs the deterministic adversarial tests and reports the two
+research-validation tests as skipped. The manual workload was not executed
+during D2.3 validation. These tests provide adversarial regression evidence and
+bounds for the configured domain and active model; they do not prove global
+optimality or change canonical anchors, production behavior, or the D2.2
+optimizer.
 
 ### Workbook-dependent extraction validation
 

@@ -900,8 +900,10 @@ E2E tests remain skipped and the authoritative workbook was read-only.
 
 **Status:** D1 was subsequently completed and committed at `ef84f03`. D2.1 was
 subsequently completed and committed at `45e870d`. D2.2 was subsequently
-authorized, implemented, and validated; it remains pending independent review
-and acceptance. D2.3–D2.4 remain planned and not started.
+authorized, implemented, independently reviewed, and committed at `c79b60d`.
+D2.3 was subsequently authorized, implemented, and validated; it remains
+pending independent review and acceptance. D2.4 remains planned and not
+started.
 
 ---
 

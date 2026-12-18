@@ -779,8 +779,10 @@ column and branch/solvency trajectory columns; extraction validation replays
 the workbook artifacts byte-for-byte. The active `B25=3` trajectory and
 recorded optimum remain unchanged. D1 was subsequently completed and committed
 at `ef84f03`. D2.1 was completed and committed at `45e870d`. D2.2 was
-subsequently authorized, implemented, and validated; it remains pending
-independent review and acceptance. D2.3–D2.4 remain planned and not started.
+subsequently authorized, implemented, independently reviewed, and committed at
+`c79b60d`. D2.3 was subsequently authorized, implemented, and validated; it
+remains pending independent review and acceptance. D2.4 remains planned and not
+started.
 
 A test-only optimizer in `tests/support/ern/part52_workbook_optimizer.py` uses a
 deterministic scan-and-refine search over that evaluator. Fixed-WR growth
@@ -840,8 +842,29 @@ seconds with 126 processed boxes, 126 interval evaluations, 119 scalar
 evaluations, 9 unresolved boxes, lower bound `0.0384375`, upper bound
 `0.039375`, and gap `0.0009375`. A tolerance `1e-4` run exhausted the
 256-node/256-interval budget in 8.400 seconds with gap `0.0001171875` and status
-`UNRESOLVED`. D2.2 remains pending independent review and acceptance; D2.3–D2.4
-remain planned and not started.
+`UNRESOLVED`. D2.2 was independently reviewed and committed at `c79b60d`.
+
+Phase D2.3 adds deterministic adversarial and regression validation for the
+certified optimizer without changing its implementation or canonical data.
+Synthetic unit tests cover narrow and disconnected feasible regions missed by
+the initial grid, retained unresolved high pockets, high-Borrow% non-monotonic
+feasibility, equality and strict-violation boundaries for minimum net worth,
+terminal net worth, maximum LTV, and Borrow%, unresolved LTV denominator
+intervals, scalar-budget exhaustion, early gap termination with an unprocessed
+root, failed-child upper-bound retention, malformed specifications, and
+unsupported interval branches. Integration tests use the actual active
+evaluator on copied specifications: one relaxes maximum LTV to `1.01` to
+exercise non-monotonic high-Borrow% growth near WR `0.0463`, and one uses a
+near-zero `B5` with zero net-worth limits to exercise an unresolved LTV
+denominator without false infeasibility pruning. Two expensive manual runs in
+`tests/functional/ern/test_part52_workbook_certified_adversarial_research.py`
+check certificate properties against the known strictly feasible point WR
+`0.0390831346512` and Borrow% `0.4107749409173`; they are marked
+`research_validation`, are skipped by default, and were not executed with
+`RUN_ERN_E2E=1`. D2.3 remains pending independent review and acceptance; D2.4
+remains planned and not started. These tests provide adversarial regression
+evidence and bounds only for the configured domain and model; they do not
+establish global optimality.
 
 The fixed-WR counterexample is directly verified by the evaluator. The region
 helpers preserve sampled disconnected growth and LTV regions, including
@@ -935,9 +958,10 @@ expected values automatically when implementation or canonical inputs change.
   not prove global optimality or replay GRG's iteration path. D1
   workbook-independent and recovered workbook-dependent evaluator/optimizer
   coverage is complete and committed at `ef84f03`. D2.1 was completed and
-  committed at `45e870d`; D2.2 was subsequently authorized, implemented, and
-  validated and remains pending independent review and acceptance. D2.3–D2.4
-  remain planned and not started.
+  committed at `45e870d`; D2.2 was subsequently authorized, implemented,
+  independently reviewed, and committed at `c79b60d`. D2.3 was implemented and
+  validated and remains pending independent review and acceptance; D2.4 remains
+  planned and not started.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
 
