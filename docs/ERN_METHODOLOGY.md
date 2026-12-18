@@ -778,9 +778,9 @@ regenerated from the verified workbook, including the appended `spx` input
 column and branch/solvency trajectory columns; extraction validation replays
 the workbook artifacts byte-for-byte. The active `B25=3` trajectory and
 recorded optimum remain unchanged. D1 was subsequently completed and committed
-at `ef84f03`. D2.1 was subsequently authorized and implemented; it remains
-pending independent re-review and acceptance. D2.2–D2.4 remain planned and not
-started.
+at `ef84f03`. D2.1 was completed and committed at `45e870d`. D2.2 was
+subsequently authorized, implemented, and validated; it remains pending
+independent review and acceptance. D2.3–D2.4 remain planned and not started.
 
 A test-only optimizer in `tests/support/ern/part52_workbook_optimizer.py` uses a
 deterministic scan-and-refine search over that evaluator. Fixed-WR growth
@@ -815,6 +815,33 @@ the bracket between the highest feasible sampled WR and the next higher sample,
 and assumes no isolated feasible WR pocket inside that bracket. It does not
 refine or rule out every possible higher pocket. Numerical refinement precision
 is separate from scan coverage.
+
+Phase D2.2 adds a separate test-only deterministic branch-and-bound optimizer in
+`tests/support/ern/part52_workbook_certified_optimizer.py` over the same
+explicit WR `[0, 0.06]` and Borrow% `[0, 1]` domain and active `B25=3` model.
+Scalar-verified feasible initial candidates come from a deterministic grid or
+verified caller-supplied points. Each box is enclosed with the D2.1 interval
+evaluator. A box is pruned as infeasible only when a strict interval comparison
+proves a feasibility constraint fails for every point in the box, and pruned as
+non-improving only when its WR upper bound is no greater than a verified
+incumbent. Inconclusive or uncertain boxes, LTV intervals containing zero, and
+failed evaluations remain in the upper-bound accounting; uncertain boxes are
+subdivided and failed boxes are retained rather than treated as infeasible. The
+global upper bound is the maximum WR upper bound over all open, uncertain,
+retained, or failed boxes and the incumbent; the lower bound is the highest
+scalar-verified feasible WR. Statuses distinguish `CERTIFIED_GAP`,
+`CERTIFIED_UPPER_ONLY`, `UNRESOLVED`, and `UNSUPPORTED`. Defaults are tolerance
+`1e-3` and deterministic budgets of 256 processed boxes, 256 interval
+evaluations, and 1024 scalar evaluations, with no wall-clock timeout. The
+certificate covers only the configured domain and active `B25=3` model; it does
+not replace production behavior, canonical anchors, or the scan-and-refine
+optimizer. Under a default active run, D2.2 returned `CERTIFIED_GAP` in 4.181
+seconds with 126 processed boxes, 126 interval evaluations, 119 scalar
+evaluations, 9 unresolved boxes, lower bound `0.0384375`, upper bound
+`0.039375`, and gap `0.0009375`. A tolerance `1e-4` run exhausted the
+256-node/256-interval budget in 8.400 seconds with gap `0.0001171875` and status
+`UNRESOLVED`. D2.2 remains pending independent review and acceptance; D2.3–D2.4
+remain planned and not started.
 
 The fixed-WR counterexample is directly verified by the evaluator. The region
 helpers preserve sampled disconnected growth and LTV regions, including
@@ -907,9 +934,10 @@ expected values automatically when implementation or canonical inputs change.
   independently reviewed. They reproduce the recorded workbook optimum but do
   not prove global optimality or replay GRG's iteration path. D1
   workbook-independent and recovered workbook-dependent evaluator/optimizer
-  coverage is complete and committed at `ef84f03`. D2.1 was subsequently
-  authorized and implemented; it remains pending independent re-review and
-  acceptance. D2.2–D2.4 remain planned and not started.
+  coverage is complete and committed at `ef84f03`. D2.1 was completed and
+  committed at `45e870d`; D2.2 was subsequently authorized, implemented, and
+  validated and remains pending independent review and acceptance. D2.3–D2.4
+  remain planned and not started.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
 

@@ -111,12 +111,14 @@ Completed work is removed.
       `1.0`. Focused Part 52 reproduction/optimizer/formula tests, `ruff check
       .`, and `mypy --strict .` pass. Completion: the C2 test change is
       committed with explicit approval and independent review is completed.
-  - **Phase D — B2 follow-ups and corrections: IN PROGRESS (D1 complete;
-    D2.1 corrections implemented, pending independent review and acceptance).**
+  - **Phase D — B2 follow-ups and corrections: IN PROGRESS (D1 and D2.1
+    complete and committed; D2.2 implemented and validated, pending
+    independent review and acceptance).**
     Scope: deferred work from the Part 52 reproduction brought under the Part 52
-    parent task. D1 is complete and committed. D2 is authorized for D2.1 only;
-    D2.1 corrections are implemented and validated pending independent review
-    and acceptance. D2.2–D2.4 remain planned and unauthorized.
+    parent task. D1 is complete and committed. D2.1 is complete and committed
+    at `45e870d`. D2.2 implementation and validation are complete pending
+    independent review and acceptance; commit is not authorized. D2.3–D2.4
+    remain planned and unauthorized.
     The items are subsequent to completion of Phase C and are not prerequisites
     for C1 or C2. Neither D1 nor D2 requires global-optimality proof or
     certified scan resolution unless separately authorized.
@@ -126,9 +128,10 @@ Completed work is removed.
     `e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38` and the
     recorded extraction evidence. D1 and D2 are independent and neither is
     required for project acceptance.
-    Exclusions: no D2.2, D2.3, or D2.4 implementation is authorized; no
-    production, public API, canonical anchor, or acceptance-criterion changes;
-    no additional workbook cohorts or scenarios.
+    Exclusions: no D2.3 or D2.4 implementation is authorized; D2.2 commit is
+    not authorized pending review and acceptance; no production, public API,
+    canonical anchor, or acceptance-criterion changes; no additional workbook
+    cohorts or scenarios.
     - **D1 — Deferred formula and optimizer coverage: COMPLETE.**
       Source: Phase B1 independent review; Phase B2 implementation and
       correction. Current limitation: the evaluator supports the recovered
@@ -174,8 +177,9 @@ Completed work is removed.
       commit are complete. Do not infer unrecovered workbook behavior or alter
       canonical values.
     - **D2 — Global optimality and scan-resolution guarantees remain open:
-      IN PROGRESS (D2.1 corrections implemented, pending independent review and
-      acceptance; D2.2–D2.4 PLANNED, NOT STARTED).**
+      IN PROGRESS (D2.1 complete and committed at `45e870d`; D2.2 implemented
+      and validated, pending independent review and acceptance; D2.3–D2.4
+      PLANNED, NOT STARTED).**
       Source: Phase B2 independent reviews and correction.
       Current limitation: the corrected scan-and-refine optimizer returns a
       feasible point and matches the recorded workbook optimum within the
@@ -195,33 +199,56 @@ Completed work is removed.
       branch-and-bound, or certified-resolution scope.
       Close when: a global optimality proof or certified bound is implemented
       and reviewed, or the limitation is explicitly accepted.
-      - **D2.1 — Certified interval model and containment tests: CORRECTIONS
-        IMPLEMENTED AND VALIDATED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.**
+      - **D2.1 — Certified interval model and containment tests: COMPLETE;
+        COMMITTED AT `45e870d`.**
         Authorized test-only scope: outward-rounded Decimal interval
         arithmetic; rigorous monthly-rate/twelfth-root enclosures; active
         `B25=3` interval evaluator; conservative uncertain-branch handling;
         explicit rejection of unsupported `B25` branches; focused arithmetic
         and containment tests; no production or optimizer changes.
-        - D2.1a Interval arithmetic and monthly-rate enclosures: CORRECTIONS
-          IMPLEMENTED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.
+        - D2.1a Interval arithmetic and monthly-rate enclosures: COMPLETE.
         - D2.1b Active `B25=3` interval evaluator and branch over-approximation:
-          CORRECTIONS IMPLEMENTED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.
-        - D2.1c Focused arithmetic/containment validation: IMPLEMENTED AND
-          VALIDATED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.
+          COMPLETE.
+        - D2.1c Focused arithmetic/containment validation: COMPLETE.
         Validation: focused D2.1 tests pass (`55 passed`); D2.1 plus existing
         Part 52 formula/optimizer tests pass (`146 passed`); contract tests pass
         (`22 passed`); the full default suite passes (`3150 passed, 132
         skipped`); `ruff check .`, `mypy --strict .`, and `git diff --check`
         pass. The authoritative workbook and production code were unchanged.
-      - **D2.2 — Certified branch-and-bound bound: PLANNED, NOT STARTED.**
-        Requires separate authorization after D2.1 review and commit.
+      - **D2.2 — Certified branch-and-bound bound: IMPLEMENTED AND VALIDATED;
+        PENDING INDEPENDENT REVIEW AND ACCEPTANCE.**
+        Authorized test-only scope: deterministic certified branch-and-bound
+        over the WR/Borrow domain using the D2.1 interval evaluator; verified
+        scalar incumbents; sound strict feasibility and non-improving pruning;
+        retained unresolved/uncertain/failed upper bounds; explicit unsupported
+        statuses; focused unit/integration tests; no production, canonical, or
+        existing optimizer changes.
+        Implementation:
+        `tests/support/ern/part52_workbook_certified_optimizer.py` applies a
+        deterministic initial scalar grid or verified supplied candidates,
+        exact-rational midpoint subdivision, best-first box processing, and
+        deterministic node/interval/scalar budgets without a wall-clock
+        timeout. Statuses are `CERTIFIED_GAP`, `CERTIFIED_UPPER_ONLY`,
+        `UNRESOLVED`, and `UNSUPPORTED`; no global-correctness label is emitted.
+        Focused unit and integration tests use synthetic callbacks and the
+        actual D2.1 active evaluator, including LTV crossing zero and retained
+        evaluation failures.
+        Validation: focused D2.2 tests pass (`23 passed`); the full default
+        suite passes (`3173 passed, 132 skipped`); contract tests pass (`22
+        passed`); `ruff check .`, `mypy --strict .`, and `git diff --check`
+        pass. A default active run returned `CERTIFIED_GAP` at tolerance `1e-3`
+        in 4.181 seconds with 126 processed boxes, 126 interval evaluations,
+        119 scalar evaluations, 9 unresolved boxes, lower bound `0.0384375`,
+        upper bound `0.039375`, and gap `0.0009375`; a `1e-4` tolerance run
+        returned `UNRESOLVED` after exhausting the 256-node/256-interval budget
+        in 8.400 seconds with gap `0.0001171875`.
       - **D2.3 — Adversarial and regression validation: PLANNED, NOT STARTED.**
       - **D2.4 — Documentation, status, and review closure: PLANNED, NOT
         STARTED.**
-- Authorization: Phases A, B1, B2, and C are complete. D1 is complete and
-  committed. D2.1 is authorized; corrections are implemented and validated
-  pending independent review and acceptance; D2.2, D2.3, and D2.4 remain planned
-  and unauthorized.
+- Authorization: Phases A, B1, B2, and C are complete. D1 and D2.1 are complete
+  and committed. D2.2 implementation and validation are complete pending
+  independent review and acceptance; D2.3 and D2.4 remain planned and
+  unauthorized.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
 - Phase C completion: C0, C1, and C2 are complete, their acceptance criteria are

@@ -899,8 +899,9 @@ default suite passes (`3093 passed, 132 skipped`); contract tests pass
 E2E tests remain skipped and the authoritative workbook was read-only.
 
 **Status:** D1 was subsequently completed and committed at `ef84f03`. D2.1 was
-subsequently authorized and implemented; it remains pending independent
-re-review and acceptance. D2.2–D2.4 remain planned and not started.
+subsequently completed and committed at `45e870d`. D2.2 was subsequently
+authorized, implemented, and validated; it remains pending independent review
+and acceptance. D2.3–D2.4 remain planned and not started.
 
 ---
 
