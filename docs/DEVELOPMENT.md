@@ -212,18 +212,19 @@ Required committed fixtures:
 - `tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json`
 - `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`
 
-Run the three integration test modules from the repository root:
+Run the four integration test modules from the repository root:
 
 ```bash
 .venv/bin/pytest -p no:cacheprovider -q \
   tests/integration/ern/test_part52_workbook_formula_evaluator.py \
   tests/integration/ern/test_part52_workbook_optimizer.py \
-  tests/integration/ern/test_part52_workbook_solver_reproduction.py
+  tests/integration/ern/test_part52_workbook_solver_reproduction.py \
+  tests/integration/ern/test_part52_workbook_grg_replay.py
 ```
 
 Execution order does not matter because the modules do not share mutable state.
-Recommended order is formula evaluator, optimizer, then production-kernel
-comparison.
+Recommended order is formula evaluator, optimizer, production-kernel comparison,
+then GRG replay.
 
 Expected results and acceptance criteria:
 
@@ -247,6 +248,14 @@ Expected results and acceptance criteria:
   for WR and Borrow%, matches `125` draw months and `47` repayment months, and
   validates fixture provenance, feasibility/leverage boundary transitions, and
   coarse-grid dominance.
+- **GRG replay** (source: `tests/integration/ern/test_part52_workbook_grg_replay.py`):
+  The deterministic GRG-style solver reproduces the recorded workbook optimum
+  within WR `1e-06`, Borrow% `1e-06`, and monthly consumption `1e-03` when
+  started from a feasible point in the basin of attraction. Every iteration is
+  traced for comparison with the original Solver run. Exact Frontline Systems
+  GRG iteration-by-iteration replay is not possible from available evidence
+  (no iteration trail in the workbook, unknown starting point, proprietary
+  algorithm internals).
 
 What the procedure verifies:
 
@@ -270,6 +279,8 @@ What the procedure verifies:
   documented Borrow% grid above the returned WR (bounded grid evidence only).
 - The production Part 52 kernel reproduces the same cohort's recorded point,
   loan activity, and boundary behavior.
+- The GRG-style solver deterministically reproduces the recorded optimum with
+  full iteration tracing, using the recovered workbook Solver settings.
 
 What the procedure does not verify:
 

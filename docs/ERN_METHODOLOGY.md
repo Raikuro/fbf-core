@@ -703,9 +703,52 @@ Full-universe results are diagnostics, not canonical acceptance:
 There is no article- or workbook-defined complete Part 52 universe. Full-universe
 reports must state layer and vintage, report 1,506 alongside 1,453 sensitivity,
 and never present either as canonical acceptance. Expanded certification,
-additional targets, full Solver replication including exact GRG replay, and
-general global optimality are unfinished work tracked in `TODO.md`; canonical
-acceptance does not require them.
+additional targets, and general global optimality are unfinished work tracked in
+`TODO.md`; canonical acceptance does not require them.
+
+### Part 52 GRG Solver Replication
+
+A deterministic GRG-style solver with full iteration tracing is implemented in
+`tests/support/ern/part52_workbook_grg_solver.py`. It uses the Solver settings
+recovered from the workbook's hidden defined names:
+
+| Setting | Recovered Value |
+|---|---|
+| Engine | GRG Nonlinear (code 1) |
+| Objective | Maximize `Calc!B12` (monthly consumption = B5 × B11 / 12) |
+| Decision variables | `Calc!B11` (WR), `Calc!B21` (Borrow%) |
+| Convergence | `0.0001` (`solver_cvg`) |
+| Constraint precision | `1e-06` (`solver_pre`) |
+| Assume non-negative | Unchecked (code 2) |
+| Automatic scaling | Enabled (`solver_scl = 1`) |
+| Max iterations | Unbounded (`solver_itr = 2147483647`) |
+| Unique constraints | 6 (8 stored, 2 duplicates) |
+
+The solver reproduces the recorded workbook optimum within documented tolerances
+(WR `1e-06`, Borrow% `1e-06`, monthly consumption `1e-03`) when started from a
+feasible point in the basin of attraction, and traces every iteration for
+comparison with the original Solver run.
+
+Exact iteration-by-iteration replay of Frontline Systems' proprietary GRG
+implementation is **not possible** from available evidence:
+
+1. The workbook stores only cached values at convergence; Excel Solver does not
+   write an iteration trail to the file.
+2. The Solver starting point (initial values of B11 and B21 before optimization)
+   is not recorded anywhere in the workbook or repository.
+3. Frontline Systems' GRG internals (scaling application, active-set
+   management, line-search details, precision interaction with automatic
+   scaling) are proprietary and not publicly documented.
+
+The recovered specification records `solver_precision_interpretation` as
+`unknown` for this reason. The GRG-style solver is therefore a faithful
+reproduction of the Solver's *result* using the documented settings, not a
+claim of exact Frontline GRG iteration replay. Tests live in
+`tests/integration/ern/test_part52_workbook_grg_replay.py`.
+
+Full Solver replication including exact GRG replay, and general global
+optimality, remain unfinished work tracked in `TODO.md`; canonical acceptance
+does not require them.
 
 ---
 

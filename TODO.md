@@ -1,8 +1,9 @@
 # TODO
 
 This is the canonical register of unfinished technical work that is still
-intended. It includes deferred work and conditional maintenance obligations.
-Completed work is removed.
+intended. Completed work is removed. Every remaining item is active pending
+work in the project-closure queue; nothing is deferred, postponed, parked, or
+conditionally blocked.
 
 Each item records its source, current limitation, prerequisites, and closure
 criteria. An item is closed only when its stated deliverables and acceptance
@@ -28,7 +29,7 @@ certification, not a prerequisite for unrelated work.
 
 ### Attribute residual historical Part 19/20 anchors
 
-- Status: Deferred. First pending Part 19/20 investigation.
+- Status: Pending. First pending Part 19/20 investigation.
 - Source: Historical audit at commit `0442fd7`;
   [`docs/DECISIONS.md`](docs/DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
 - Current limitation: The historical audit defines a 46-anchor Experiments A–D
@@ -57,7 +58,7 @@ certification, not a prerequisite for unrelated work.
 
 ### Test the Experiment E deterministic allocation-anchor ordering hypothesis
 
-- Status: Deferred. First pending Part 19/20 investigation.
+- Status: Pending. First pending Part 19/20 investigation.
 - Source: Historical audit at commit `0442fd7`;
   [`docs/DECISIONS.md`](docs/DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
 - Current limitation: The deterministic Experiment E allocation-anchor ordering
@@ -73,7 +74,7 @@ certification, not a prerequisite for unrelated work.
 
 ### Recheck the Part 49.1 analytical reproduction after canonical data regeneration
 
-- Status: Conditional maintenance obligation; not immediately executable.
+- Status: Pending maintenance obligation.
 - Source: [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-49-using-leverage-in-retirement);
   [`docs/DECISIONS.md`](docs/DECISIONS.md#part-491-analytical-reproduction-is-not-canonical-validation).
 - Current limitation: Part 49.1 is an analytical reconstruction within the
@@ -95,7 +96,7 @@ Solver targets are conditional on authoritative evidence.
 
 ### Recover additional Part 52 workbook cohorts, scenarios, and Solver targets
 
-- Status: Conditional input to expanded Part 52 certification.
+- Status: Pending input to expanded Part 52 certification.
 - Source: [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement);
   [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-solver-reproduction-scope-and-boundaries).
 - Current limitation: The recovered workbook specification records one active
@@ -114,7 +115,7 @@ Solver targets are conditional on authoritative evidence.
 
 ### Expand Part 52 certification and resolve active limitations
 
-- Status: Deferred. Follows Part 19/20 and is the next Part 52 milestone.
+- Status: Pending. Follows Part 19/20 and is the next Part 52 milestone.
 - Source: [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-certified-optimization);
   [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement).
 - Current limitation: The certified optimization layer applies only to the
@@ -138,31 +139,10 @@ Solver targets are conditional on authoritative evidence.
   reviewed and accepted without claiming general global optimality. Remove this
   item when the approved expanded scope is complete and accepted.
 
-### Replicate the full Part 52 Solver, including exact GRG replay
-
-- Status: Deferred separate milestone. Follows expanded certification.
-- Source: [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-full-universe-eligibility-is-diagnostic-only);
-  [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-solver-reproduction-scope-and-boundaries);
-  [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement).
-- Current limitation: Existing test-only evidence recovers the workbook model
-  and reproduces the recorded optimum within defined tolerances. It does not
-  replay Excel Solver/GRG iterations or reproduce the complete Solver behavior
-  and iteration path.
-- Condition: Approve a separate Solver-replication milestone with defined
-  authoritative workbook evidence, Solver settings, expected trajectory or
-  iteration artifacts, acceptance tolerances, and any target set supplied by
-  the conditional target-recovery task. Current canonical A2/A3/A10 acceptance
-  does not require this milestone.
-- Acceptance and closure: The approved Solver behavior is documented and
-  deterministically reproduced within its acceptance criteria, including exact
-  GRG iteration replay where defined, with tests and independent review. Do not
-  change canonical anchors or classifications without separate approval. Remove
-  this item when the milestone is complete and accepted, or when a decision
-  explicitly cancels it.
 
 ### Prove general global optimality beyond the current certificate
 
-- Status: Deferred separate research track; not part of the certification or
+- Status: Pending separate research track; not part of the certification or
   Solver-replication milestone sequence.
 - Source: [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-certified-optimization);
    [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement).
