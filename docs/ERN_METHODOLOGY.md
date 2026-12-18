@@ -199,9 +199,9 @@ result is a diagnostic only and must not be compared with 97%.
 #### 2016 historical replication configuration
 
 `src/fbf/core/research/config/part3_2016.yaml` is a separate, non-canonical
-configuration for the December 2016 article's Part 3 assumptions. It retains the
-canonical `1,739`-cohort universe (`1871-02` through `2015-12`) and the 30-year
-and 60-year simulation horizons, but uses a `2016-09-01` historical cutoff.
+configuration for the December 2016 article's Part 3 assumptions. It retains
+the canonical `1,739`-cohort universe (`1871-02` through `2015-12`) and the
+30-year and 60-year horizons, but uses a `2016-09-01` historical cutoff.
 
 The forward projection uses `6.6%` real equity throughout, `0%` real bonds for
 the first 120 projection months and `2.6%` thereafter, zero inflation, and a
@@ -214,41 +214,27 @@ percentage-point tolerance:
 
 | Anchor | Simulated | Published |
 |---|---:|---:|
-| A/30Y/CAPE20-30 | 89.66% (`321/358`) | 89% |
-| A/60Y/CAPE20-30 | 72.07% (`258/358`) | 72% |
-| B/60Y/CAPE20-30 | 71.23% (`255/358`) | 71% |
-| C/60Y/overall | 96.26% (`1674/1739`) | 96% |
-| C/60Y/CAPE20-30 | 88.83% (`318/358`) | 88% |
-| D/60Y/CAPE20-30 | 97.21% (`348/358`) | 97% |
+| A/30Y/CAPE20-30 | `89.66%` (`321/358`) | 89% |
+| A/60Y/CAPE20-30 | `72.07%` (`258/358`) | 72% |
+| B/60Y/CAPE20-30 | `71.23%` (`255/358`) | 71% |
+| C/60Y/overall | `96.26%` (`1674/1739`) | 96% |
+| C/60Y/CAPE20-30 | `88.83%` (`318/358`) | 88% |
+| D/60Y/CAPE20-30 | `97.21%` (`348/358`) | 97% |
 
-The D/60Y overall diagnostic is `99.08%` (`1723/1739`) and is not a published
-anchor. The prior-month CAPE convention changes regime membership: under the
-canonical universe the HIGH denominator is `358`, not `359`, and `BELOW_15`
-contains `803` rather than `802` cohorts. Published article percentages are
-rounded, so rounded headline agreement does not imply exact count reproduction.
+The `D/60Y` overall diagnostic is `99.08%` (`1723/1739`) and is not a published
+anchor. Under prior-month CAPE, the HIGH denominator is `358`, not `359`, and
+`BELOW_15` contains `803` rather than `802` cohorts. Published article values
+are rounded; rounded headline agreement does not imply exact count reproduction.
 
 This is a historical replication, not a claim of exact reproduction of the
 article methodology. Published anchors are approximate integer or chart-derived
 values. The corrected production path values the portfolio at `W-1`, withdraws,
 and then applies the cohort-month return, matching the workbook's `Case Study`
 recurrence and `SCR time series` indexing. All six published anchor counts match
-the independently recalculated workbook. The A/30Y and B/60Y overall-only
-differences observed in the initial comparison were caused by the
-cutoff/projection-start mismatch documented in the return-timing section below;
-they are not an implementation discrepancy. The 2016 cohort eligibility is
-resolved to `1,739` monthly starts from `1871-02` through `2015-12`; Part 1's
-December 2016 wording is an error, as documented below. The controlled
-archived-vintage experiment bounds CAPE-vintage sensitivity at `0.28`
-percentage points; all anchors remain within 1 point. Historical limitations are
-the unidentified exact 2016 Shiller CAPE vintage and the undocumented pre-1881
-workbook CAPE values, documented in the provenance section below. The original
-GNU Octave implementation is unavailable; the published specification and
-independent workbook are sufficient to verify the documented methodology, but
-they cannot prove source-code identity with the original engine. The canonical
-2026 configuration remains a separate study and is not expected to reproduce the
-2016 article anchors without the article-era assumptions above. Its E2E tests
-assert deterministic canonical regression snapshots, not the historical 2016
-anchors; comparisons with the published values are diagnostic only.
+the independently recalculated workbook. The canonical 2026 configuration remains
+a separate study and is not expected to reproduce the 2016 anchors without the
+article-era assumptions above; its E2E tests assert deterministic canonical
+regression snapshots, and published-value comparisons are diagnostic only.
 
 The current v2.0 workbook is a methodological reference, not proof that every
 detail of the original 2016 GNU Octave research engine has been reproduced.
@@ -283,68 +269,53 @@ it does not identify the exact Shiller data vintage used in 2016.
 
 #### Controlled decomposition of the canonical 2026 C divergence
 
-The run labels A-C in this subsection are decomposition labels, not Part 3
-experiments A-C. All runs use experiment C (`3.5%` withdrawal, `50%` final
-target, `100%` equity, 60-year horizon). Because C is 100% equity, its results
-are independent of the bond projection; the relevant differences are the
-historical cutoff and the equity projection.
+The run labels A-C here are decomposition labels, not Part 3 experiments. All
+runs use experiment C (`3.5%` withdrawal, `50%` final target, `100%` equity,
+60-year horizon); bond projection is irrelevant because equity is 100%.
 
 | Run | Historical cutoff | Equity projection | Overall | CAPE 20-30 |
 |---|---|---|---:|---:|
 | A | 2016-09-01 | 6.6% | 96.26% (`1674/1739`) | 88.83% (`318/358`) |
 | B | 2026-06-01 | 6.6% | 97.99% (`1704/1739`) | 91.62% (`328/358`) |
 | C | 2016-09-01 | 4.0% then 5.5% | 95.69% (`1664/1739`) | 88.27% (`316/358`) |
-| Canonical (both changes) | 2026-06-01 | 4.0% then 5.5% | 97.76% (`1700/1739`) | 91.62% (`328/358`) |
+| Canonical | 2026-06-01 | 4.0% then 5.5% | 97.76% (`1700/1739`) | 91.62% (`328/358`) |
 
-Relative to the 2016 run, extending the historical cutoff to June 2026 alone
-adds about `1.73` percentage points overall and `2.79` points in CAPE 20-30.
-The lower canonical equity projection alone subtracts about `0.58` points
-overall and `0.56` points in CAPE 20-30. The combined canonical run is `1.50`
-points above the 2016 overall result and `2.79` points above its CAPE 20-30
-result.
-
-The cutoff effect is caused by replacing projected returns with realized
-returns. From October 2016 through June 2026, the canonical SPX real-return
-series compounds to `2.950x` (`11.74%` annualized) versus `1.865x` under the
-6.6% assumption. Relative to the 2016 run, 26 cohorts change from failure to
-success, all starting in 1965-69, the 1990s, or the 2000s; 10 are in CAPE 20-30
-and 16 are in CAPE above 30. The canonical C divergence is therefore an expected
-consequence of the 2026 data vintage and projection assumptions, not a
-C-specific implementation defect.
+Extending the cutoff adds realized returns from Oct 2016–Jun 2026, compounding
+to `2.950x` versus `1.865x` under 6.6%, and accounts for about `1.73` points
+overall and `2.79` points in CAPE 20-30. The lower canonical projection alone
+subtracts about `0.58` points overall and `0.56` points in CAPE 20-30. Twenty-six
+cohorts change from failure to success; ten are in CAPE 20-30 and sixteen above
+30. The canonical C divergence is therefore expected from data vintage and
+projection assumptions, not a C-specific implementation defect.
 
 #### Independent workbook recalculation
 
 Copies of `SWR_Toolbox_v2.0.xlsx` were recalculated with LibreOffice using the
 workbook's own `Asset Returns` and `SCR time series` formulas. The workbook does
-not expose the Part 3 four-regime table directly; its per-cohort SCR values
-(`SCR time series!E8:E1746`) were aggregated externally using prior-month
-Shiller CAPE (`Asset Returns!O`) with `20 < CAPE <= 30`. This is an independent
-workbook recurrence path, not an export from the production engine.
+not expose the Part 3 four-regime table directly; per-cohort SCR values were
+aggregated externally using prior-month Shiller CAPE. This is an independent
+workbook recurrence path, not an export from production.
 
-The 2016 comparison used a workbook copy with historical data through
-`2016-06` and projection beginning `2016-07`; the canonical 2026 comparison uses
-the full v2.0 history through `2026-06`. Production's `part3_2016.yaml` uses a
-`2016-09` historical cutoff and projection beginning `2016-10`. Comparisons of
-overall results require aligned historical cutoffs and projection start dates.
-The 2016 C comparisons below are insensitive to this three-month difference; the
-A/30Y and B/60Y boundary comparisons are not, as documented in the return-timing
-section.
+The 2016 copy contained history through `2016-06` and projected from `2016-07`;
+the canonical copy contains history through `2026-06`. Production's
+`part3_2016.yaml` uses a `2016-09` cutoff and projects from `2016-10`. Overall
+comparisons require aligned cutoffs and projection starts; the 2016 C
+comparisons are insensitive to this three-month difference, but A/30Y and B/60Y
+boundary comparisons are not.
 
 The workbook exactly reproduces the four C comparisons:
 
 | C comparison | Production | Workbook |
-|---|---:|---:|
+|---|---|---|
 | 2016 overall | `1674/1739` | `1674/1739` |
 | 2016 CAPE 20-30 | `318/358` | `318/358` |
 | 2026 overall | `1700/1739` | `1700/1739` |
 | 2026 CAPE 20-30 | `328/358` | `328/358` |
 
-The workbook's historical inputs also agree exactly with the canonical
-datasets: `Asset Returns!Q` matches `spx_tr_real.csv` and `Asset Returns!O`
-matches `cape_shiller.csv` across 1,865 monthly real-return observations and
-1,866 CAPE observations, with a maximum absolute difference of `0.0`. The
-workbook and production therefore consume identical historical inputs for these
-columns.
+Workbook historical inputs agree exactly with canonical datasets:
+`Asset Returns!Q` matches `spx_tr_real.csv` and `Asset Returns!O` matches
+`cape_shiller.csv` across 1,865 monthly real-return observations and 1,866 CAPE
+observations, maximum absolute difference `0.0`.
 
 #### Cohort date range and count reconciliation
 
@@ -361,62 +332,43 @@ a typographical error.
 
 #### Historical CAPE provenance and 2016 vintage
 
-Part 3 identifies Shiller CAPE and links Shiller's `ie_data.xls`, and reports
-that the `2016-09-30` CAPE was just under 27. It does not identify a download
+Part 3 identifies Shiller CAPE and links Shiller's `ie_data.xls`, reporting that
+the September 2016 CAPE was just under 27. It does not identify a download
 date, file version, or historical data vintage.
 
-A Wayback Machine snapshot of `ie_data.xls` (`20161202223950`) provides a
-recoverable contemporaneous source. It contains data through December 2016 and
-reports `26.770189...` for September 2016, consistent with the article's
-qualitative statement. This establishes a recovery path for a contemporaneous
-Shiller file, not proof of the exact file the author used.
+A Wayback snapshot of `ie_data.xls` captured at `20161202223950` contains data
+through December 2016 and reports `26.770...` for September 2016, consistent
+with the article's qualitative statement. It is a verified contemporaneous
+source, not proof of the exact file or download date used by the author.
 
-The current v2.0 workbook CAPE series is not that 2016 vintage. Across the
+The current workbook CAPE series is not that 2016 vintage. Across the
 `1,632` overlapping months from 1881 through 2016, every value differs from the
-archived Shiller snapshot; the mean absolute difference is `0.241` CAPE points
-and the maximum is `3.973` (`1929-10`). Using prior-month CAPE, `38` cohort
-regime classifications change among starts from `1881-02` through `2015-12`.
-The archived file marks `1871-1880` CAPE as `NA`, while the workbook
-contains values from 1871 and does not document their derivation. The exact 2016
-CAPE vintage is therefore not reproduced. The controlled experiment below
-bounds the effect of the reproduced-vintage difference, but the archive must not
-be substituted for the canonical series or treated as the exact 2016 source.
+archived snapshot; mean absolute difference is `0.241` CAPE points, maximum is
+`3.973` (`1929-10`). With prior-month CAPE, `38` cohort regime classifications
+change among starts from `1881-02` through `2015-12`. The archived file marks
+`1871-1880` as `NA`, while the workbook contains values from 1871 with no
+documented derivation. The exact 2016 CAPE vintage is therefore not reproduced,
+and the archive must not be substituted for the canonical series.
 
 #### Controlled CAPE-vintage sensitivity experiment
 
-A controlled experiment isolated the CAPE vintage by replacing only the CAPE
-observation series and holding every other input, plan, and configuration fixed.
-The current run uses the canonical workbook extraction. The archived run uses
-the verified Wayback snapshot of Shiller's `ie_data.xls` captured at
-`20161202223950`.
+A controlled experiment replaced only the CAPE observation series while holding
+every other input, plan, and configuration fixed.
 
 | Vintage | Source and range | Observations used through `2016-09` | CAPE CSV SHA-256 |
 |---|---|---|---:|
 | Current | `SWR_Toolbox_v2.0.xlsx`, `Asset Returns!O6:O1871`; `1871-01..2026-06` | 1,749 | `8b486b95f4ec332923c71a8abef306b89d5d0eddc2dd1755541c66fddd9d8c59` |
-| Archived | Original `ie_data.xls`, Wayback `20161202223950`; `1871-01..2016-12` | 1,629 numeric | `e2dcc4e66e7107e44d36569a1fbcee9244907ff0d870978cdbd0889afb239a68` |
+| Archived | Wayback `ie_data.xls`, `20161202223950`; `1871-01..2016-12` | 1,629 numeric | `e2dcc4e66e7107e44d36569a1fbcee9244907ff0d870978cdbd0889afb239a68` |
 
-The current workbook is `SWR_Toolbox_v2.0.xlsx` with SHA-256
-`d393e898a918e179d381768b187c8d5b54f58050500190b9e69403321acdf2c6`. The
-archived original `.xls` has SHA-1 Base32
-`BSJOZ733VM3HS4TIM5QJ2MNBPISJAN4W`, matching the Wayback CDX digest, and was
-last saved `2016-12-02 22:35:17`. Its `Data` sheet has 1,752 monthly rows from
-`1871-01` through `2016-12`; CAPE is `NA` for the 120 months `1871-01..1880-12`
-and numeric for the 1,632 months `1881-01..2016-12`.
-The archive reports `26.7701890837232` for September 2016; the current workbook
-reports `26.90111014`; the article states only that the value was just under 27.
-The archived file is a verified contemporaneous snapshot, not proof of the exact
-file or download date used by the author.
-
-Both runs used `part3_2016.yaml`, the `1,739` cohorts from `1871-02` through
-`2015-12`, 168 parameter configurations, 21 equity weights, 2 horizons, and 4
-experiments: 292,152 simulation units per vintage. Cohort membership, plan
-units, per-unit datasets, horizons, fees, and terminal targets were identical;
-only the CAPE CSV differed. The current run reproduced the validated baseline
-counts. The outcome digest was identical across both runs: **0 success/failure
-changes and 0 final-wealth changes across all 292,152 units**.
+The current workbook has SHA-256
+`d393e898a918e179d381768b187c8d5b54f58050500190b9e69403321acdf2c6`. Both
+runs used `part3_2016.yaml`, the `1,739` cohorts, 168 configurations, 21 equity
+weights, 2 horizons, and 4 experiments: 292,152 units per vintage. Only the
+CAPE CSV differed, and the outcome digest was identical: **0 success/failure
+changes and 0 final-wealth changes**.
 
 | Anchor | Current vintage | Archived vintage | Vintage Δ pp | Published |
-|---|---:|---:|---:|---:|
+|---|---|---|---:|---:|
 | A/30Y/CAPE20-30 | `321/358` (89.66%) | `320/358` (89.39%) | -0.28 | 89% |
 | A/60Y/CAPE20-30 | `258/358` (72.07%) | `258/358` (72.07%) | 0.00 | 72% |
 | B/60Y/CAPE20-30 | `255/358` (71.23%) | `255/358` (71.23%) | 0.00 | 71% |
@@ -424,121 +376,75 @@ changes and 0 final-wealth changes across all 292,152 units**.
 | C/60Y/CAPE20-30 | `318/358` (88.83%) | `317/358` (88.55%) | -0.28 | 88% |
 | D/60Y/CAPE20-30 | `348/358` (97.21%) | `347/358` (96.93%) | -0.28 | 97% |
 
-All six anchors remain within the one-percentage-point acceptance tolerance.
-The maximum published-anchor change is `0.28` percentage points. The A/30Y raw
-value moves from `89.66%` to `89.39%`, so its nearest-integer display changes
-from `90%` to `89%`; both remain within `0.66` and `0.39` points of the
-published `89%`. The published subgroup-count differences arise from cohort
-classification, not from different financial simulation outcomes.
+All six anchors remain within tolerance; maximum change is `0.28` points. Among
+the `1,619` cohorts observed in both series, restricting C/60Y overall to the
+common population yields `1554/1619` under both vintages; CAPE-conditioned counts
+match archived all-cohort results.
 
-Among the `1,619` cohorts with observations in both series (`1881-02` through
-`2015-12`):
+`38` cohorts change regime: `11` enter HIGH and `11` leave HIGH; the other 16
+changes are between `BELOW_15` and `MODERATE`. Entering HIGH cohorts are not
+listed here because none alters a published anchor beyond the table above; net
+anchor-count effects are A/30Y `-1`, C/60Y CAPE20-30 `-1`, and D/60Y CAPE20-30
+`-1`.
 
-| Population | BELOW_15 | MODERATE | HIGH | EXTREME | Unclassified |
-|---|---:|---:|---:|---:|---:|
-| Current, all 1,739 | 803 | 520 | 358 | 58 | 0 |
-| Archived, all 1,739 | 690 | 514 | 358 | 57 | 120 |
-| Current, common 1,619 | 694 | 509 | 358 | 58 | 0 |
-| Archived, common 1,619 | 690 | 514 | 358 | 57 | 0 |
-
-`38` cohorts change regime. HIGH membership remains `358`, with `11` cohorts
-entering and `11` leaving. The other `16` changes are between `BELOW_15` and
-`MODERATE` and do not affect the published HIGH anchors.
-
-- Entered HIGH: `1901-01`, `1929-08`, `1930-10`, `1937-05`, `1962-05`,
-  `1994-07`, `1994-12`, `1997-06`, `2008-10`, `2010-02`, `2010-06`.
-- Left HIGH: `1928-04`, `1937-08`, `1961-04`, `1963-08`, `1968-04`, `1992-08`,
-  `1992-12`, `1995-01`, `2002-02`, `2010-03`, `2010-08`.
-
-`1929-08` fails every anchor cell after entering HIGH; all other entering
-cohorts succeed. `1968-04` fails A/60Y and B/60Y after leaving HIGH; all other
-leaving cohorts succeed in every anchor cell. The net anchor-count effects are:
-A/30Y `-1`, A/60Y `0`, B/60Y `0`, C/60Y overall `0`, C/60Y CAPE20-30 `-1`, and
-D/60Y CAPE20-30 `-1`.
-
-Restricting the C/60Y overall denominator to the `1,619` common cohorts yields
-`1554/1619` (95.99%) under both vintages. The CAPE-conditioned anchor counts in
-that restricted population are identical to the archived all-cohort results
-above. The vintage effects are therefore not caused by the archived missing
-early observations.
-
-The archive has no CAPE from `1871-01` through `1880-12`. In the full universe,
-`119` cohorts starting `1871-02..1880-12` lack a cohort-month CAPE value, and
-`120` cohorts starting `1871-02..1881-01` lack a prior-month CAPE value;
-`1881-01` has a CAPE observation but no prior month. With `require_cape=True`,
-construction fails at `1871-02`; with the existing supported
-`require_cape=False` behavior, those cohorts remain in overall metrics but are
-excluded from four-regime statistics. No imputation, forward-fill, or
-interpolation was used.
+The archive has no CAPE for `1871-01..1880-12`. In the full universe, `119`
+cohorts starting `1871-02..1880-12` lack a cohort-month CAPE value and `120`
+cohorts starting `1871-02..1881-01` lack a prior-month CAPE value. With
+`require_cape=False`, those cohorts remain in overall metrics but are excluded
+from four-regime statistics when no prior CAPE exists. No imputation,
+forward-fill, or interpolation was used.
 
 The workbook's 120 early CAPE values are numeric constants in
 `Asset Returns!O6:O125`, with no formulas, comments, or documented derivation.
-They are not validated historical Shiller observations. Under the current
-series they comprise `109` `BELOW_15` and `10` `MODERATE` cohorts, and all `120`
-early C/60Y cohorts (`1871-02..1881-01`) succeed. This is why the archive's
-missing early CAPE does not change C/60Y overall.
+They comprise `109` `BELOW_15` and `10` `MODERATE` cohorts under the current
+series, and all 120 early C/60Y cohorts succeed; hence missing early archive
+CAPE does not change C/60Y overall.
 
 #### Historical uncertainty assessment
 
 **Exact 2016 CAPE vintage.** Available evidence cannot identify the author's
 exact Shiller file or download date. Part 3 gives no date or version; the
 archived file is contemporaneous but not proven identical; the current workbook
-differs from it across every overlapping month; and both the archived and
-current Shiller files omit pre-1881 CAPE. No practical recovery path remains
-beyond unverifiable speculation, so this is a historical provenance limitation,
-not an active research task.
+differs from it across every overlapping month; both files omit pre-1881 CAPE.
+No practical recovery path remains beyond unverifiable speculation. This is a
+historical provenance limitation, not an active research task.
 
 **1871-1880 CAPE values.** The workbook's 120 early values have no documented
-source, formula, or derivation. The available Shiller files mark this period
-`NA`, and the underlying Shiller price/earnings series begin in 1871, so a
-ten-year CAPE for 1871-1880 cannot be reconstructed without an undocumented
-pre-1871 earnings history. A speculative reconstruction from external pre-1871
-earnings could produce a candidate series, but it could not establish the
-workbook's actual source. This is an unresolved data-provenance limitation.
-It affects only the earliest cohorts' CAPE-regime membership; those cohorts
-remain in overall metrics and are excluded from CAPE-conditioned statistics
-when no prior CAPE exists. The controlled experiment shows the published
-anchors are robust to the archive's missing early CAPE, so the limitation does
-not invalidate the current published-anchor replication.
+source, formula, or derivation. A ten-year CAPE for 1871-1880 cannot be
+reconstructed without undocumented pre-1871 earnings history. This affects only
+earliest cohorts' regime membership and does not invalidate the current
+published-anchor replication. Revisit only if new primary-source evidence
+becomes available, such as the author's exact 2016 file or documented
+pre-1871 earnings history.
 
 #### Return-timing correction and D reconciliation
 
 The workbook values the portfolio at the previous month-end, withdraws, and then
-applies the return for cohort month `W`. `Case Study!H26` resolves to
-`Asset Returns!AF` for month `W`, and `SCR time series!E_r` uses the cumulative
-factors from row `r-1`. Production previously sliced the dataset at `W`, so its
-first factor was `W -> W+1`, one month late. Part 3 now starts at the manifest's
-prior-month snapshot (`W-1`) and still consumes `T+1` snapshots, yielding return
-intervals `W-1 -> W` through `W+T-2 -> W+T-1`.
+applies the return for cohort month `W`. Production previously sliced at `W`,
+so its first factor was one month late. Part 3 now starts at the prior-month
+snapshot (`W-1`) while still consuming `T+1` snapshots, yielding return
+intervals `W-1 → W` through `W+T-2 → W+T-1`.
 
-After the correction the 2016 C and D per-cohort success classifications match
-the independently recalculated workbook for all `1,739` cohorts:
+After correction, 2016 C and D per-cohort classifications match the workbook for
+all `1,739` cohorts:
 
 | 2016 comparison | Production | Workbook |
-|---|---:|---:|
+|---|---|---|
 | C/60Y overall | `1674/1739` | `1674/1739` |
 | C/60Y CAPE 20-30 | `318/358` | `318/358` |
 | D/60Y overall | `1723/1739` | `1723/1739` |
 | D/60Y CAPE 20-30 | `348/358` | `348/358` |
 
-The former five-cohort D/CAPE boundary disagreement was therefore caused by the
-one-month offset, not by float64 sensitivity or formula-evaluation differences.
-The canonical D/60Y/CAPE20-30 regression snapshot moves from `348/358` to
-`349/358`; canonical overall remains `1727/1739`. The 2016 A/30Y, A/60Y, and
-B/60Y CAPE 20-30 counts continue to match the workbook (`321`, `258`, and `255`).
+The former five-cohort D/CAPE boundary disagreement was caused by the one-month
+offset, not by float sensitivity or formula differences. Canonical D/60Y/CAPE20-30
+moves from `348/358` to `349/358`; canonical overall remains `1727/1739`.
 
-The five A/30Y and B/60Y overall-only status differences are fully explained by
-a cutoff and projection-start mismatch. The workbook copy used in the initial
-2016 comparison contained historical data through `2016-06` and began
-projection in `2016-07`; `part3_2016.yaml` uses a `2016-09` historical cutoff
-and begins projection in `2016-10`. The affected cohorts are A/30Y `1999-05`,
-`1999-11`, `2000-11` and B/60Y `1969-12`, `1972-07`; their first divergence is
-`2016-07-01`. All five lie outside CAPE 20-30, so no published anchor is
-affected. Aligning the workbook projection start to October 2016 removes all
-five per-cohort differences. The aligned workbook reproduces production exactly:
-A/30Y `1688/1739` overall and `321/358` in CAPE 20-30, and B/60Y `1529/1739`
-overall and `255/358` in CAPE 20-30. No unresolved A/30Y or B/60Y engine
-discrepancy remains.
+The five A/30Y and B/60Y overall-only status differences were fully explained by
+a cutoff/projection-start mismatch: the initial 2016 workbook compared history
+through `2016-06` and projected from `2016-07`, while `part3_2016.yaml` uses a
+`2016-09` cutoff and projects from `2016-10`. Aligning the workbook projection
+start to October 2016 removes all five per-cohort differences. No unresolved
+A/30Y or B/60Y engine discrepancy remains.
 
 ### Part 19 — Equity Glidepaths
 
@@ -551,67 +457,56 @@ Published Experiment B evidence (CAPE > 20):
 | Static 80% 5th percentile | 3.47% |
 | 60→100% glidepath 5th percentile | 3.57%-3.63% |
 
-Ranges reflect distinct 60→100% variants. Compare at the article's displayed
-precision; do not invent a tolerance when the unrounded value is unpublished.
+Ranges reflect distinct 60→100% variants. Compare at displayed precision; do not
+invent tolerance where unrounded values are unpublished.
 
-The published Part 19 and Part 20 “variants” are the 24 and 32 glidepath
-configurations described in those articles. They are distinct from the internal
-Part 20 audit difference-attribution hypotheses A/B/C (execution ordering,
-nominal ATH, and their combination), which are not ERN-published methodology;
-see [DECISIONS.md](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
-Legacy T2.1 runtime evidence strings using “variant isolation” describe the
-historical baseline and do not imply that A/B/C are published ERN variants or
-that current-canonical-data attribution is complete.
+Published Part 19/20 variants are the 24 and 32 glidepath configurations
+described in the articles. They are distinct from internal audit hypotheses A/B/C
+(execution ordering, nominal ATH, and their combination), which are not ERN
+published methodology; see
+[`DECISIONS.md`](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
 
-Primary sources establish that ERN used withdrawal-first ordering for the
-monthly Part 19 A–D simulations: the withdrawal is taken at the beginning of
-the month, then the month's real market return is applied, and the next
-withdrawal/rebalance occurs at month end. Part 1 describes the initial
-withdrawal before current-month growth; Part 8 states that the final month's
-withdrawal earns the final month's return because it is taken at the beginning
-of the month; Part 39 places the first withdrawal at the prior month-end and
-confirms monthly rebalancing throughout the series, including Part 19 and
-Part 20. The market-first alternative (`return → withdrawal → rebalance`) pairs
-the withdrawal with the preceding return and is contrary to those sources.
-Part 20's annual beginning-of-period example is specific to that deterministic
-case study and is not needed for this conclusion.
+Primary sources establish withdrawal-first ordering for monthly Part 19 A–D
+simulations: withdrawal is taken at beginning of month, then month's real
+return is applied, next withdrawal/rebalance at month end. Part 1 describes
+initial withdrawal before current-month growth; Part 8 states final withdrawal
+earns final return because it is taken at beginning of month; Part 39 places
+first withdrawal at prior month-end and confirms monthly rebalancing throughout,
+including Part 19/20. The market-first alternative pairs withdrawal with the
+preceding return and is contrary to those sources.
 
-Historical V1's reorder was a structural no-op, not a valid execution-order
-experiment. A separate market-first counterfactual on the 46 historical A–D
-anchors is sensitivity evidence only; it changed 33/46 anchors, produced more
-worsenings than improvements, and raised aggregate absolute error, so it does not
-explain the residual. The durable artifact retains the per-anchor and
-per-cohort results with pinned input hashes and is regenerated by
-`tools/ern/build_part20_market_first_counterfactual.py`; it remains sensitivity
-evidence and does not change production or canonical acceptance. Variant A is
-rejected because it is not ERN's method, Variant B is superseded by the real-ATH
-clarification, and Variant C (A + B)
-remains withdrawn and was not independently executed; its status follows from
-A and B. None is an attribution for the current canonical baseline drift. The
-residual UNEXPLAINED anchors remain unattributed and require independent
-hypotheses. See
-[DECISIONS.md](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
+Historical V1's reorder was a structural no-op. The separate market-first
+counterfactual on 46 historical A–D anchors changed 33/46 anchors, produced more
+worsenings than improvements, and raised aggregate absolute error, so it does
+not explain residual differences. The durable artifact under
+`tests/fixtures/ern/` retains per-anchor and per-cohort results with pinned
+input hashes and is regenerated by
+`tools/ern/build_part20_market_first_counterfactual.py`; it is sensitivity
+evidence only and changes no production or canonical acceptance.
 
+Variant A is rejected, Variant B is superseded by the real-ATH clarification,
+and Variant C (A+B) remains withdrawn and was not independently executed. None
+is an attribution for current canonical baseline drift. Residual UNEXPLAINED
+anchors remain unattributed and require independent hypotheses; see
+[`DECISIONS.md`](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses)
+and [`TODO.md`](../TODO.md).
 ### Part 20 — More Thoughts on Equity Glidepaths
 
 The deterministic 10-year case study is automated by the Experiment E adapter
 in `src/fbf/core/research/part20_experiment_e.py`, which uses annual withdrawals
-and annual rebalancing. The adapter reproduces the published annual table with
-two explicitly Experiment E-specific conventions: each annual return is
-realized in the twelfth month of its twelve-month block, with eleven
-zero-return months before it, and the expense ratio is zero for table
-reproduction. These are research-adapter conventions for the published Part 20
-table, not a claim that ERN's general methodology uses a zero expense ratio;
-the general 0.05% expense-ratio reference remains distinct and applies to the
-historical Part 20 planner simulations. The published case-study balances
-reconcile exactly without an expense deduction. The year-end realization
-convention does not establish the canonical historical monthly path or resolve
-every methodological question.
+and annual rebalancing. Each annual return is realized in the twelfth month of
+its twelve-month block, with eleven zero-return months before it; the expense
+ratio is zero for table reproduction. These are research-adapter conventions for
+the published table, not a claim that ERN's general methodology uses zero fees;
+the general `0.05%` reference remains distinct and applies to historical Part 20
+planner simulations. The case-study balances reconcile exactly without an
+expense deduction, and the year-end realization convention does not establish
+the canonical historical monthly path.
 
-The canonical published-anchor inventory uses the composite identity
-`E.<scenario>.<strategy>.<metric>` for two scenarios (`bear_bull`, `bull_bear`)
-and two strategies (`gp_070_090_annual`, `static_080`). It contains 18 directly
-published scalar values from Tables 01 and 05:
+The canonical published-anchor inventory uses `E.<scenario>.<strategy>.<metric>`
+for two scenarios (`bear_bull`, `bull_bear`) and two strategies
+(`gp_070_090_annual`, `static_080`), comprising 18 directly published scalar
+values from Tables 01 and 05:
 
 | Scenario | Strategy | Metric | Published |
 |---|---|---|---:|
@@ -634,45 +529,19 @@ published scalar values from Tables 01 and 05:
 | Bull→Bear | static 80% | `withdrawal_source_stock` | `115.1%` |
 | Bull→Bear | static 80% | `withdrawal_source_bond` | `-15.1%` |
 
-Withdrawal-source shares are the percentages of total withdrawals funded from
-stocks or bonds. They are not portfolio allocation weights, and they are not
-Year-2 or Year-10 allocation checkpoints. They are cumulative over the 10-year
-case. Negative shares are valid and must not be clipped. The four
-total-withdrawal anchors share the printed `$383,240` value but remain separate
-published cells.
-
-Comparison uses the existing displayed-precision protocol: whole-dollar
-portfolio and total-withdrawal values use a `$1` quantum; withdrawal-source
-shares use a `0.1` percentage-point quantum. No relative acceptance tolerance is
-introduced.
+Withdrawal-source shares are cumulative stock/bond funding percentages, not
+allocation weights; negative shares are valid and must not be clipped. Portfolio
+and total-withdrawal values use `$1` quantum; shares use `0.1` percentage-point
+quantum. No relative tolerance is introduced.
 
 The canonical audit executes the four Experiment E cases and accepts all 18
-deterministic Table 01/05 anchors as `REPRODUCED` at display precision: all six
-portfolio-value anchors, all eight withdrawal-source percentage anchors, and
-all four total-withdrawal anchors. A separate review-only comparison path
-remains available as a diagnostic and is not used for canonical classification.
-The six portfolio observations are:
-
-| Scenario | Strategy | Metric | Published | Displayed observation |
-|---|---|---|---:|---:|
-| Bear→Bull | glidepath | `portfolio_y2` | `$733,314` | `$733,314` |
-| Bear→Bull | static 80% | `portfolio_y2` | `$691,746` | `$691,746` |
-| Bear→Bull | glidepath | `portfolio_y10` | `$1,074,558` | `$1,074,558` |
-| Bear→Bull | static 80% | `portfolio_y10` | `$995,378` | `$995,378` |
-| Bull→Bear | glidepath | `portfolio_y10` | `$1,089,990` | `$1,089,990` |
-| Bull→Bear | static 80% | `portfolio_y10` | `$1,162,099` | `$1,162,099` |
-
-This acceptance is scoped to the published Table 01/05 values under documented
-conventions; it does not validate ERN's general methodology. The zero expense
-ratio is a table-reproduction convention; the author's general `0.05% p.a.`
-expense-ratio reference applies to the historical Part 20 planner simulations.
-The published case-study balances confirm this fee-free convention. The 11 zero
-monthly returns followed by the annual return are a year-end-realization convention
-that reproduces the table, not a historical monthly return path. Experiment E
-supports only the four prescribed Bear→Bull and Bull→Bear cases and does not
-expose arbitrary synthetic sequences through the canonical dataset or CLI
-configuration. This is an accepted research-adapter scope limitation, not a
-pending canonical workflow; see [DECISIONS.md](DECISIONS.md).
+Table 01/05 anchors as `REPRODUCED` at display precision. A review-only
+comparison path remains available as a diagnostic but is not used for canonical
+classification. Experiment E supports only the four prescribed cases and does
+not expose arbitrary synthetic sequences through canonical dataset or CLI
+configuration. See
+[`DECISIONS.md`](DECISIONS.md#experiment-e-presets-remain-research-adapter-only)
+for the settled product-scope exclusion.
 
 ### Part 42 — One More Year Syndrome
 
@@ -706,8 +575,7 @@ are diagnostic evidence; do not promote visual estimates to exact oracles.
 
 ### Part 52 — Timing Leverage in Retirement
 
-Canonical acceptance is the published-anchor fixed-parameter feasibility
-surface:
+Canonical acceptance is the published-anchor fixed-parameter feasibility surface:
 
 | Anchor | Retirement | Requirement |
 |---|---|---|
@@ -715,279 +583,103 @@ surface:
 | A3 | `1965-11` | Gross survival plus all three workbook feasibility conditions |
 | A10 | `1929-09` | Gross survival plus all three workbook feasibility conditions |
 
-The published optimized WR/Borrow% values are Solver outputs. A test-only
+Published optimized WR/Borrow% values are Solver outputs. A test-only
 reproduction in
 `tests/integration/ern/test_part52_workbook_solver_reproduction.py` recovers
-the workbook's Solver model: maximize `Calc!B12` (monthly consumption),
-equivalently WR (`Calc!B11`), over WR and Borrow% (`Calc!B21`), subject to
+the workbook model: maximize `Calc!B12` (monthly consumption), equivalently WR
+(`Calc!B11`), over WR and Borrow% (`Calc!B21`), subject to
 `S32 >= 1000`, `S33 >= 250000`, `B29 <= 0.50`, and `B21 <= 1`. The workbook's
 OFFSET base maps its effective cohort to `1965-10..1995-10` (360 withdrawal
-months plus a terminal valuation), one month before the canonical `1965-11`
-anchor; the two conventions are intentionally separate.
+months plus terminal valuation), one month before canonical `1965-11`; the
+conventions are separate.
 
-A deterministic scan-and-refine optimizer on the exact cached `Return Data`
+The deterministic scan-and-refine optimizer on the exact cached `Return Data`
 fixture reproduces the recorded `WR = 3.9083138465%` and
-`Borrow% = 41.0775049508%` within `1e-6`. This reproduces the recorded
-optimum; it does not replay GRG's iteration path or prove global optimality of
-the original run. Canonical acceptance remains the A2/A3/A10 fixed-parameter
-feasibility surface.
+`Borrow% = 41.0775049508%` within `1e-6`. This reproduces the recorded optimum;
+it does not replay GRG's iteration path or prove global optimality.
 
 The active `Calc` result is the primary exact workbook anchor. The workbook also
-stores a near-identical secondary Solver result in the `BE:BL` summary; the two
-are recorded separately and are not averaged or reconciled. The workbook stores
-`solver_pre = 1e-6`, but the effective interpretation of that setting for these
-constraints is not established: available Frontline documentation describes
-Constraint Precision as a tolerance on the difference between a constraint's
-calculated left-hand side and right-hand side, while the workbook also enables
-automatic scaling (`solver_scl=1`). The active point is not strictly feasible.
-Its recorded terminal-net-worth shortfall is `0.22429620166` and its maximum-LTV
-excess is `2.0153e-7`; these residuals are reported independently rather than
-characterized as within Solver precision.
+stores a near-identical secondary `BE:BL` Solver result; the two are recorded
+separately and are not averaged or reconciled. The workbook stores
+`solver_pre = 1e-6`, but the effective interpretation is not established; the
+workbook also enables automatic scaling. The active point is not strictly
+feasible: terminal-net-worth shortfall is `0.22429620166` and maximum-LTV excess
+is `2.0153e-7`; residuals are reported independently rather than characterized
+as within Solver precision.
 
-A test-only formula-level evaluator in
-`tests/support/ern/part52_workbook_formula.py` evaluates the workbook formulas
-for the effective `1965-10..1995-10` cohort without calling the production
-Part 52 trajectory kernel. Its recovered specification and cached active
-trajectory are in `tests/fixtures/ern/part52_solver_workbook_spec.json` and
+A test-only formula evaluator in
+`tests/support/ern/part52_workbook_formula.py` evaluates the recovered workbook
+formulas for the effective cohort without calling the production Part 52 kernel.
+Recovered specification and cached active trajectory are in
+`tests/fixtures/ern/part52_solver_workbook_spec.json` and
 `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`. Workbook
-constraints remain separate from implementation search assumptions: the
-workbook has no lower bounds on WR or Borrow% and Solver non-negativity is
-unchecked.
+constraints remain separate from implementation search assumptions: the workbook
+has no lower bounds on WR or Borrow%, and Solver non-negativity is unchecked.
 
-Phase D1 workbook-independent coverage exercises the deterministic 121 x 41
-WR/Borrow grid over the documented domain (`4,961` pairs), checking the exact
-cash, debt, LTV, trigger, and recurrence identities for all 361 rows plus
-supported response invariants. It also covers the `AB40` zero/negative-portfolio
-LTV fallback, invalid/missing inputs, synthetic specification cases, and
-generalized initial-row flags under the documented `B23`/`B24` formulas. The
-full-grid test is marked slow and is materially slower than the sampled checks.
-These checks do not assert global LTV monotonicity.
+Phase D1 coverage exercises the deterministic `121 x 41` WR/Borrow grid over
+the documented domain (`4,961` pairs), checking exact cash, debt, LTV, trigger,
+and recurrence identities for all 361 rows plus supported response invariants.
+It also covers `AB40` zero/negative-portfolio LTV fallback, invalid/missing and
+synthetic evaluator cases, generalized initial-row flags under documented
+`B23`/`B24` formulas, and optimizer regressions justified by existing
+evaluators/fixtures. The full-grid test is marked slow and does not assert
+global LTV monotonicity.
 
-Recovered workbook-dependent D1 coverage extends the same test-only evaluator
-and fixtures using the verified original workbook. It recovers
-`M34`/`M35`/`M36` model semantics (including the cached `M35` monthly real rate
-and `M36=1` debt-rate branch), `B25` values `1` through `4` with OFFSET-selected
-draw/repay columns, nominal SPX drawdown and repayment from `Return Data`
-column `D`, SPX-TR and real branches, portfolio draw/repay behavior, alternate
-solvency/on-track formulas, terminal-row handling, and initial-row semantics
-including recovered branches. The legacy `draw_threshold_hit` and
-`repay_signal` fields are selected-branch aliases (`AP`/`AU`), not fixed
-`AN`/`AS` mappings; the branch-specific fields retain their actual workbook
-column mappings. The specification, trajectory, and input fixtures were
-regenerated from the verified workbook, including the appended `spx` input
-column and branch/solvency trajectory columns; extraction validation replays
-the workbook artifacts byte-for-byte. The active `B25=3` trajectory and
-recorded optimum remain unchanged. D1 was subsequently completed and committed
-at `ef84f03`. D2.1 was completed and committed at `45e870d`. D2.2 was
-subsequently authorized, implemented, independently reviewed, and committed at
-`c79b60d`. D2.3 was subsequently authorized, implemented, independently
-reviewed, and committed at `5d21855`. D2.4 documentation and phase-closure work
-is complete pending independent review and acceptance; see `TODO.md` for the
-current phase record.
-
-A test-only optimizer in `tests/support/ern/part52_workbook_optimizer.py` uses a
-deterministic scan-and-refine search over that evaluator. Fixed-WR growth
-feasibility is not globally monotonic in Borrow%. At WR `0.0463`, growth is
-feasible at Borrow% `0.975` and `0.98` but infeasible at `0.99` and `1.0`. The
-minimum net worth is `2339.8636497`, `1788.0791373`, `684.5101125`, and
-`-419.0589123` at those four points. The earlier upper-endpoint rejection was
-therefore invalid: Borrow% `1.0` being growth-infeasible does not establish
-that no lower Borrow% is feasible. The same model also makes maximum-growth WR
-and maximum LTV decrease from Borrow% `0.975` to `1.0`, so maximum-growth
-LTV is not a valid feasibility proxy.
+Recovered workbook-dependent D1 coverage extends the same evaluator and
+fixtures using the verified original workbook. It recovers `M34`/`M35`/`M36`
+model semantics (including cached `M35` monthly real rate and `M36=1` debt-rate
+branch), `B25` values `1` through `4` with OFFSET-selected draw/repay columns,
+nominal SPX drawdown and repayment from `Return Data` column `D`, SPX-TR and
+real branches, portfolio draw/repay behavior, alternate solvency/on-track
+formulas, terminal-row handling, and initial-row semantics including recovered
+branches. Legacy `draw_threshold_hit` and `repay_signal` fields are
+selected-branch aliases (`AP`/`AU`), not fixed `AN`/`AS` mappings. Specification,
+trajectory, and input fixtures were regenerated from the verified workbook,
+including appended `spx` input column and branch/solvency trajectory columns;
+extraction validation replays workbook artifacts byte-for-byte. Active `B25=3`
+trajectory and recorded optimum remain unchanged.
 
 The corrected optimizer scans Borrow% on a configurable grid, including both
-endpoints. It groups consecutive growth-feasible samples into regions and
-refines each region's first and last observed transition locally with
-bisection. It then evaluates LTV feasibility at the growth-region endpoints and
-at all Borrow% samples inside each region, groups consecutive LTV-feasible
-points, and refines observed true-to-false LTV boundaries. Disconnected growth
-and LTV regions represented by the scan are preserved; the largest feasible
-Borrow% across all intersections is selected. A WR is feasible when any such
-Borrow% exists. WR is scanned on a configurable grid, including both endpoints,
-and the highest feasible WR bracket is refined with bisection.
+endpoints, groups consecutive growth-feasible samples into regions, refines
+first/last observed transitions locally, then evaluates LTV feasibility at
+region endpoints and all in-region samples. Disconnected growth/LTV regions
+represented by the scan are preserved; largest feasible Borrow% across
+intersections is selected. WR is scanned similarly and highest feasible bracket
+refined with bisection. Default WR `[0, 0.06]` with `120` intervals
+(step `0.0005`), Borrow% `[0, 1]` with `40` intervals (step `0.025`),
+convergence `1e-10`, max `100` iterations per boundary.
 
-The default search uses WR `[0, 0.06]` with `120` intervals (step `0.0005`) and
-Borrow% `[0, 1]` with `40` intervals (step `0.025`), a convergence tolerance of
-`1e-10`, and `100` maximum iterations per boundary. Both scans include their
-endpoints. A growth or LTV region narrower than the Borrow% scan interval can
-be missed. A transition hidden between adjacent Borrow% samples can also be
-missed. LTV upper-bound refinement assumes a locally observed true-to-false
-bracket has no additional transition inside it. WR refinement only considers
-the bracket between the highest feasible sampled WR and the next higher sample,
-and assumes no isolated feasible WR pocket inside that bracket. It does not
-refine or rule out every possible higher pocket. Numerical refinement precision
-is separate from scan coverage.
+Fixed-WR growth feasibility is not globally monotonic in Borrow%. At WR
+`0.0463`, growth is feasible at Borrow% `0.975`/`0.98` but infeasible at
+`0.99`/`1.0`; minimum net worth is `2339.8636497`, `1788.0791373`,
+`684.5101125`, and `-419.0589123`. A region narrower than the scan interval or
+a transition between adjacent samples can be missed; LTV upper-bound refinement
+assumes no additional transition inside a locally observed bracket; WR
+refinement assumes no isolated feasible pocket inside the final bracket. These
+are bounded diagnostics, not global proofs.
 
-Phase D2.2 adds a separate test-only deterministic branch-and-bound optimizer in
-`tests/support/ern/part52_workbook_certified_optimizer.py`. Its objective is to
-maximize the workbook withdrawal rate (`Calc!B11`, equivalently the active
-workbook's monthly-consumption objective `Calc!B12`) over the decision
-variables withdrawal rate (`WR`) and Borrow% (`Calc!B21`). The search domain is
-the explicit implementation assumption `WR in [0, 0.06]` and `Borrow% in
-[0, 1]`; it is not a workbook constraint. Feasible points must satisfy the
-recovered workbook limits: `min_net_worth >= limit` (`S32 >= 1000` for the
-active specification), `terminal_net_worth >= limit` (`S33 >= 250000`),
-`max_ltv <= limit` (`B29 <= 0.50`), and `borrow_pct <= limit` (`B21 <= 1`).
-This optimizer is separate from the scan-and-refine optimizer above, which
-remains D1 reproduction behavior. The certified optimizer is test-only: it does
-not replace production Part 52 execution, canonical anchors, fixtures,
-acceptance criteria, or the scan-and-refine optimizer.
+Phase D2 adds a separate test-only deterministic branch-and-bound optimizer in
+`tests/support/ern/part52_workbook_certified_optimizer.py`, with objective,
+decision variables, domain, and constraints as specified in
+[`DECISIONS.md`](DECISIONS.md#part-52-certified-optimization). It supplies
+interval-arithmetic containment, deterministic box processing, strict pruning,
+and sound upper-bound accounting. Statuses `CERTIFIED_GAP`, `UNRESOLVED`,
+`CERTIFIED_UPPER_ONLY`, and `UNSUPPORTED` mean exactly what
+`DECISIONS.md` states; they are scoped to the active `B25=3` model and
+configured domain/tolerance and are conditional on interval and scalar
+verification.
 
-The branch-and-bound search obtains scalar-verified feasible candidates from a
-deterministic default 9 x 9 initial grid (`8` WR steps and `8` Borrow% steps) or
-from caller-supplied candidates. A candidate becomes an incumbent only after
-the formula evaluator verifies every feasibility constraint. Open boxes are
-processed best-first by WR upper bound, then Borrow% upper bound and insertion
-order. A box is pruned as infeasible only when an interval enclosure proves a
-constraint fails for every point using strict comparisons: `min_net_worth.upper
-< limit`, `terminal_net_worth.upper < limit`, a finite unresolved-free
-`max_ltv.lower > limit`, or the box Borrow% lower bound above the Borrow% limit.
-Equality at a feasibility boundary is retained. A box is pruned as
-non-improving only when its WR upper bound is no greater than a verified
-incumbent's WR. Uncertain boxes, unresolved LTV denominator intervals, and
-failed evaluations are never converted into infeasibility proofs; they are
-subdivided where possible or retained with their WR upper bounds in the
-certificate. Boxes are split by exact-rational midpoint along the wider
-normalized dimension, so the search uses deterministic Decimal boxes.
+Under default active validation, D2.2 returned `CERTIFIED_GAP` with lower bound
+`0.0384375`, upper bound `0.039375`, gap `0.0009375`; a `1e-4` budget-exhausted
+run returned `UNRESOLVED` with gap `0.0001171875`. These are implementation
+validation records, not general global-optimality claims. The scan-and-refine
+production-kernel comparison uses the same bounded search structure over WR
+`[0, 0.06]`/`Borrow% [0, 1]`; its coarse-grid regression asserts non-decrease
+only at sampled Borrow% points, and its high-Borrow% regression preserves
+`0.975`/`0.98`/`0.99`/`1.0` behavior at WR `0.0463`.
 
-The **global lower bound** is the highest scalar-verified feasible WR, namely
-the incumbent's WR, or is absent when no incumbent exists. The **global upper
-bound** is the maximum WR upper bound over all open, uncertain, retained, or
-failed boxes and the verified incumbent; if no box or incumbent accounts for an
-upper bound, it defaults to the configured domain upper endpoint. The
-**optimality gap** is `global_upper_bound - global_lower_bound` and is defined
-only when an incumbent and upper bound exist. Because every unresolved or
-failed box remains in the upper-bound accounting, these bounds form a
-conditional certificate for the configured domain and active model, assuming
-the D2.1 interval enclosures are sound and scalar verification is valid for the
-supported inputs. The certificate measures distance from the best verified WR;
-it is not a proof of the exact global optimum or a replay of Excel Solver/GRG
-iterations.
-
-Termination statuses have distinct meanings:
-
-- **`CERTIFIED_GAP`** — a verified incumbent exists and `global_upper_bound -
-  incumbent.withdrawal_rate <= tolerance`. This is a certified
-  epsilon-optimality statement within the configured domain and active model:
-  no feasible point in that scope can improve WR by more than the requested
-  tolerance, subject to the interval and scalar assumptions above. The default
-  is tolerance `1e-3` with deterministic budgets of `256` processed boxes,
-  `256` interval evaluations, and `1024` scalar evaluations; there is no
-  wall-clock timeout. The search stops early once the gap condition holds.
-- **`UNRESOLVED`** — a verified incumbent exists, but the gap was not closed
-  within the deterministic node/interval/scalar budgets or boxes remain open.
-  Reported bounds retain sound accounting, but the epsilon-optimality
-  guarantee is not certified.
-- **`CERTIFIED_UPPER_ONLY`** — no scalar-verified feasible incumbent was found;
-  only a sound upper bound is reported. No feasible point, lower bound, or
-  optimality gap is claimed.
-- **`UNSUPPORTED`** — specification or model validation failed, including
-  unsupported active-branch requests. No certificate or infeasibility proof is
-  reported.
-
-The certificate applies only to the active `B25=3` model and the configured
-domain. The D2.1 interval evaluator explicitly rejects `B25=1`, `B25=2`, and
-`B25=4`, supports the recovered active branches including `M36=1` within its
-exact-root domain, and leaves maximum LTV unresolved when a portfolio/LTV
-denominator interval contains zero. Conservative branch hulls, denominator
-uncertainty, or evaluation failures can retain boxes and widen the gap; they
-never justify a false infeasibility prune. The certificate depends on the D2.1
-outward-rounded Decimal interval guarantee and does not certify production
-behavior, public API behavior, additional cohorts, or unsupported branches. No
-global-optimality proof outside the reported certificate and no exact GRG
-iteration replay is claimed.
-
-Under a default active implementation-validation run, D2.2 returned
-`CERTIFIED_GAP` in `4.181` seconds with `126` processed boxes, `126` interval
-evaluations, `119` scalar evaluations, `9` unresolved boxes, lower bound
-`0.0384375`, upper bound `0.039375`, and gap `0.0009375`. A `1e-4` tolerance run
-with `256`-node/`256`-interval budgets exhausted the budget in `8.400` seconds
-with gap `0.0001171875` and status `UNRESOLVED`. These values are
-implementation-validation records for D2.2; D2.2 was independently reviewed and
-committed at `c79b60d`.
-
-Phase D2.3 adds deterministic adversarial and regression validation for the
-certified optimizer without changing its implementation or canonical data.
-Synthetic unit tests cover narrow and disconnected feasible regions missed by
-the initial grid, retained unresolved high pockets, high-Borrow% non-monotonic
-feasibility, equality and strict-violation boundaries for minimum net worth,
-terminal net worth, maximum LTV, and Borrow%, unresolved LTV denominator
-intervals, scalar-budget exhaustion, early gap termination with an unprocessed
-root, failed-child upper-bound retention, malformed specifications, and
-unsupported interval branches. Integration tests use the actual active
-evaluator on copied specifications: one relaxes maximum LTV to `1.01` to
-exercise non-monotonic high-Borrow% growth near WR `0.0463`, and one uses a
-near-zero `B5` with zero net-worth limits to exercise an unresolved LTV
-denominator without false infeasibility pruning.
-
-Two expensive manual runs in
-`tests/functional/ern/test_part52_workbook_certified_adversarial_research.py`
-check certificate properties against the known strictly feasible point WR
-`0.0390831346512` and Borrow% `0.4107749409173`; they are marked
-`research_validation`, are skipped by default, and require the documented
-manual command with `RUN_ERN_E2E=1`. Implementation validation did not execute
-them with `RUN_ERN_E2E=1`. Independent D2.3 review executed both functions
-directly without setting `RUN_ERN_E2E=1`: the default run returned
-`CERTIFIED_GAP` with bounds `[0.0384375, 0.039375]` and gap `0.0009375`; the
-extended run (`tolerance=1e-4`, `512` nodes, `512` interval evaluations, `2048`
-scalar evaluations) returned `CERTIFIED_GAP` with bounds
-`[0.0390234375, 0.039111328125]` and gap `0.000087890625`. The full default
-suite result (`3200 passed, 134 skipped` in `413.99` seconds) remains
-implementation-reported and was not independently rerun during D2.3 review.
-Independent focused review reported combined D2.3/D2.1/D2.2 tests (`105 passed,
-2 skipped`), contract tests (`22 passed`), and `ruff`, strict `mypy`, and
-`git diff --check` passing. These tests provide adversarial regression evidence
-and bounds only for the configured domain and model; they do not establish
-global optimality.
-
-Phase D2.4 closes the documentation and phase record only. It records the
-certified objective, domain, constraints, bound and status semantics, active
-model scope, and limitations here; records D2 design decisions and non-goals in
-`DECISIONS.md`; documents focused D2.1/D2.2/D2.3, contract, and manual
-research-validation commands in `DEVELOPMENT.md`; and reconciles status across
-`TODO.md` and these documents. D2.4 makes no changes to production code, the
-D2.1/D2.2 implementation, D2.3 tests, canonical fixtures, classifications,
-accepted ERN constants, or the acceptance matrix.
-
-The fixed-WR counterexample is directly verified by the evaluator. The region
-helpers preserve sampled disconnected growth and LTV regions, including
-endpoint-touching, single-sample, multiple-LTV-subregion, and
-adjacent-transition cases, as exercised by synthetic tests. Those tests also
-record the finite-scan miss for a too-narrow region. The optimizer tests also
-check that no strictly feasible point occurs on the complete documented
-WR/Borrow grid above the returned WR; this is bounded grid evidence, not a
-global-optimality proof. Preservation is therefore sampled evidence, not an
-exhaustive scan proof. The local transition and WR pocket assumptions remain
-assumptions. No global-optimality claim is supported.
-
-The optimizer returns WR `0.0390831346512`, Borrow% `0.4107749409173`, and
-monthly consumption `3256.92788760`. The result is strictly feasible: terminal
-net worth is `250000.0030160`, minimum net worth is `170344.0547664`, maximum
-LTV is `0.4999999999668`, and draw/repayment months are `125`/`47`. It is
-compared separately with the active and secondary `BE:BL` anchors, never
-averaged. Differences from the active point are WR `-3.81e-9`, Borrow%
-`-1.09e-7`, and monthly consumption `-3.18e-4`; differences from the secondary
-summary are WR `+1.90e-9`, Borrow% `+9.25e-8`, and monthly consumption
-`+1.58e-4`. The comparison tolerances are `1e-6` for WR and Borrow%, and
-`1e-3` for monthly consumption. This reproduces the recorded optimum but does
-not replay GRG's iteration path or prove global optimality.
-
-The production-kernel comparison in the reproduction test uses the same
-bounded scan-and-refine structure with production feasibility metrics and
-cached evaluations: WR `[0, 0.06]` with `120` intervals, Borrow% `[0, 1]` with
-`40` intervals, local growth/LTV boundary refinement, and a `1e-14` search
-tolerance to preserve the existing terminal-net-worth cash tolerance. It scans
-Borrow% regions at each sampled WR and preserves represented disconnected
-growth and LTV regions instead of assuming monotonicity; its coarse-grid
-regression asserts non-decrease only at its sampled Borrow% points, and its
-high-Borrow% regression preserves the `0.975`/`0.98`/`0.99`/`1.0` behavior at
-WR `0.0463`. The finite-scan and local-bracket assumptions above apply to both
-searches, and neither proves global optimality.
-
-The fixture-based reproduction commands, required fixtures, expected results,
-and the separate workbook-dependent extraction validation procedure are
-documented in
+Fixture-based reproduction commands, required fixtures, expected results, and
+the workbook-dependent extraction validation procedure are documented in
 [`DEVELOPMENT.md`](DEVELOPMENT.md#7-part-52-solver-reproduction).
 
 Full-universe results are diagnostics, not canonical acceptance:
@@ -999,8 +691,12 @@ Full-universe results are diagnostics, not canonical acceptance:
 | Distribution/projection | 1,739 | Projection-only diagnostic |
 | Legacy terminal filter | 1,452 | Retired from eligibility policy |
 
-There is no article- or workbook-defined complete Part 52 universe. Do not
-choose one merely because it has more observations.
+There is no article- or workbook-defined complete Part 52 universe. Full-universe
+reports must state layer and vintage, report 1,506 alongside 1,453 sensitivity,
+and never present either as canonical acceptance. Expanded certification,
+additional targets, full Solver replication including exact GRG replay, and
+general global optimality are unfinished work tracked in `TODO.md`; canonical
+acceptance does not require them.
 
 ---
 
@@ -1025,36 +721,25 @@ expected values automatically when implementation or canonical inputs change.
 
 - **Part 2.3**: no additional independent, source-supported Part 2 anchors exist
   beyond the four listed above. The 65% and 95% values are Part 1
-  cross-references, the warm-up values are already pinned, and remaining
-  article figures are aggregate or qualitative.
+  cross-references, warm-up values are already pinned, and remaining article
+  figures are aggregate or qualitative.
 - **Part 3 CAPE vintage sensitivity**: the archived 2016 Shiller snapshot
   changes no simulation outcomes and at most `0.28` percentage points of any
   published anchor; all six remain within 1 point. The exact 2016 vintage and
-  the pre-1881 workbook CAPE values remain historical limitations.
+  the pre-1881 workbook CAPE values remain historical provenance limitations.
 - **Part 42**: retired; structural/oracle coverage only.
 - **Part 49.1**: analytical reconstruction, not canonical market-data
-  validation.
+  validation; recheck only after an approved canonical data regeneration that
+  changes relevant inputs.
 - **Part 52**: canonical acceptance is the A2/A3/A10 published-anchor
   feasibility surface; full-universe reporting is diagnostic-only.
-- **Part 52 Solver reproduction**: implemented as a test-only deterministic
-  formula evaluator and scan-and-refine optimizer. Phase B2 is complete and
-  independently reviewed. They reproduce the recorded workbook optimum but do
-  not prove global optimality or replay GRG's iteration path. D1
-  workbook-independent and recovered workbook-dependent evaluator/optimizer
-  coverage is complete and committed at `ef84f03`. D2.1 was completed and
-  committed at `45e870d`; D2.2 was subsequently authorized, implemented,
-  independently reviewed, and committed at `c79b60d`; D2.3 was authorized,
-  implemented, independently reviewed, and committed at `5d21855`. D2.1–D2.3
-  provide a test-only active-`B25=3`, configured-domain certified
-  epsilon-optimality bound and adversarial regression validation; they do not
-  establish general global optimality or production functionality. D2.4
-  documentation and phase-closure work is complete pending independent review
-  and acceptance; D2.4 commit is not authorized. The certified certificate is
-  conditional on the documented interval and scalar assumptions and does not
-  replace the scan-and-refine optimizer, canonical anchors, or acceptance
-  surface.
-- **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
-  execution change.
+- **Part 52 Solver reproduction**: implemented as test-only deterministic
+  formula evaluator and scan-and-refine optimizer. It reproduces the recorded
+  workbook optimum but does not prove global optimality or replay GRG's
+  iteration path. The active `B25=3` certified bound and its documentation
+  closure are complete; expanded certification, additional targets, full Solver
+  replication including exact GRG replay, and general global optimality remain
+  unfinished work tracked in `TODO.md`.
 
 Frozen artifacts and their modification restrictions are listed in
 [`DATASETS.md`](../DATASETS.md).

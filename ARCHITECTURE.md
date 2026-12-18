@@ -14,11 +14,9 @@ For environment setup, extraction, and validation workflows, see
 
 ## 1. Design Priorities
 
-Design decisions follow the ordering in
+Architecture choices follow the priority ordering in
 [`docs/DESIGN.md`](./docs/DESIGN.md#priority-hierarchy): correctness,
-reproducibility, traceability, extensibility, then performance. Performance is
-never traded for the higher priorities, and optimizations are opt-in and
-empirically validated.
+reproducibility, traceability, extensibility, then performance.
 
 ## 2. Repository Overview
 
@@ -246,7 +244,9 @@ lookup, or process-local dataset cache. `fbf-cli` exposes `--data-dir`;
 
 ---
 
-## 12. Execution Data Flow
+## 12. Execution Flow and Semantics
+
+### 12.1 Data Flow
 
 Simulation execution operates on materialized, immutable dataset data prepared
 before task execution.
@@ -268,6 +268,37 @@ Optimization decisions must be based on measurement, not theoretical
 complexity analysis, and must not assume that an improvement in one category
 addresses another. See [docs/PROFILING.md](./docs/PROFILING.md) for the
 profiling and timing workflow.
+
+### 12.2 Withdrawal Timing Semantics
+
+A withdrawal strategy fixes both an amount schedule and a cash-flow timing.
+For the escalating-withdrawal strategy:
+
+* **Annual lump sums occur at month 0.** The first annual withdrawal is taken at
+  `m = 0` using the base annual amount before any escalation; escalation then
+  advances once per year at `m % 12 == 0`, using
+  `(1 + escalation_rate) ** (m // 12)`.
+* **Monthly withdrawals are one twelfth of the applicable annual amount**, taken
+  every month, with the escalation step still advancing at annual boundaries.
+* **Withdrawal precedes growth.** Each month's withdrawal is applied to the
+  portfolio value before that month's market return.
+* **No growth after the final withdrawal.** Market growth is applied for months
+  `0 … horizon - 2`; the last scheduled withdrawal closes the trajectory.
+
+When escalating withdrawals are combined with a glidepath allocation, the
+withdrawal timing above is preserved. The glidepath target advances according to
+its configured cadence (`MONTHLY`, or annually at `m // 12` boundaries) and is
+rebalanced monthly before each growth period. This combined path is distinct
+from the workbook fixed-real glidepath recurrence and from the deterministic
+Experiment E adapter, which retain their own contracts.
+
+The failure boundary is intentional: a scheduled withdrawal **strictly greater**
+than the available value fails at that month, whereas a withdrawal **exactly
+equal** to it drains the portfolio to zero without triggering that failure
+condition. These rules are encoded by the Numba kernel (`numba_kernel.py`) and
+pinned by hand-calculated and independent-recurrence tests. Changing them
+changes results and is a semantic change, not a refactor. See
+[`docs/DESIGN.md`](./docs/DESIGN.md#withdrawal-timing-semantics) for rationale.
 
 ---
 
@@ -307,37 +338,38 @@ See [docs/DESIGN.md](./docs/DESIGN.md) for persistence design rationale.
 
 ## 14. Architectural Principles
 
+The normative architecture is defined by the layers, API tiers, invariants, and
+execution semantics above. The rationale and rejected alternatives for these
+principles are in [`docs/DESIGN.md`](./docs/DESIGN.md); domain contracts are in
+[`docs/DOMAIN.md`](./docs/DOMAIN.md).
+
 ### Specification-Driven Development
 
-Specifications define contracts. Code implements them. Tests validate them.
-If code and documentation disagree, the specification is the authority;
-correct the code or propose a specification update. Never silently redefine
-unspecified behaviour.
+Intended contracts are documented; code implements them and tests validate them.
+A divergence between code and documented intent is a finding to resolve
+explicitly, never permission to silently redefine intended behaviour.
 
 ### Immutability by Default
 
-Value objects are frozen dataclasses. State transitions are explicit. Hidden
-mutation should be avoided. Referential transparency is the goal.
+Value objects are frozen dataclasses. State transitions are explicit, and hidden
+mutation is avoided. The domain/execution ownership of simulation contracts is
+recorded in
+[`docs/DECISIONS.md`](./docs/DECISIONS.md#simulation-contract-ownership).
 
 ### Policy Abstraction
 
-Policies make decisions. Services execute those decisions. Policies should not
-contain execution actions merely to simplify a particular implementation.
-This separation keeps strategies swappable without touching execution logic.
-
-Policy contract: `decide(context: DecisionContext) -> PolicyDecision`. The
-same `DecisionContext` must produce an identical `PolicyDecision`. Policies are
-stateless; all state resides in `DecisionContext` (immutable snapshot).
+Policies make decisions; services execute them. The policy contract and
+determinism requirements are defined in
+[`docs/DOMAIN.md`](./docs/DOMAIN.md#policies).
 
 ### Deterministic Execution
 
-Identical inputs must produce identical outputs unless nondeterminism is
-explicitly part of the modeled behaviour. This applies to simulation runs,
-the low-level test-only parallel helper, and all domain computations.
+Identical inputs produce identical outputs unless nondeterminism is explicitly
+part of the modeled behaviour. This applies to simulation runs, the low-level
+test-only parallel helper, and all domain computations.
 
 ### YAGNI
 
-Before introducing a new abstraction, extensibility point, hook, strategy,
-callback, or generic interface, demonstrate that it is required by the current
-specification or an approved milestone. Potential future use cases alone are
-insufficient justification.
+A new abstraction, extension point, hook, strategy, callback, or generic
+interface requires justification from the current specification or an approved
+milestone. Potential future use cases alone are insufficient.

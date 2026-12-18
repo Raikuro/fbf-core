@@ -148,6 +148,18 @@ prior hybrid CAPE composition are not canonical CAPE sources. No raw
 `cape_shiller.csv` is the exact workbook-only extraction; historical provenance
 records that no merge with `ie_data.csv` occurred.
 
+**Historical CAPE limitations.** The exact 2016 Shiller CAPE vintage cannot be
+established: Part 3 gives no download date, file version, or vintage; the
+archived Shiller snapshot is contemporaneous but not proven identical; the
+current workbook differs from it across every overlapping month; and both
+archived and current files omit `1871-1880`. The workbook's `1871-1880` values
+are numeric constants with no documented source, formula, or derivation, so a
+ten-year CAPE for that period cannot be reconstructed without undocumented
+pre-1871 earnings history. These are accepted provenance limitations, not
+pending data replacements. Revisit only if new primary-source evidence becomes
+available, such as the author's exact 2016 file or documented pre-1871
+earnings history. See [`docs/DECISIONS.md`](docs/DECISIONS.md#part-3-historical-provenance-limitations).
+
 Each workbook-generated canonical output has a sibling
 `<name>.provenance.json` recording source workbook, sheet, column/cells,
 observation count, date range, artifact hash, and validation result. CAPE
@@ -174,9 +186,11 @@ during a run.
 Workbook `M` matches the raw FRED series after `/100` for all 810 overlapping
 months (`1954-07..2021-12`). The workbook's pre-1954 short-term-yield fallback
 column `N` has no documented upstream vintage; accepting it is a recorded
-fidelity limitation. The former `ffr_monthly.json` reconstructed research
-series and its raw FFH* inputs have been removed; reconstructed FFR must not
-replace the historical segment.
+fidelity limitation. External FFH/T-bill reconstruction must not replace this
+segment, and the frozen extension must not be refreshed during a run. Revisit
+pre-1954 FFR only if an identifiable authoritative source satisfies the dataset
+policy and an approved scope accepts its diagnostic impact.
+See [`docs/DECISIONS.md`](docs/DECISIONS.md#historical-ffr-provenance-limitation).
 
 The SWR workbook's cash-return index (`Asset Returns!I`) is a T-bill
 total-return series, not a federal funds rate. It must not be used as an FFR

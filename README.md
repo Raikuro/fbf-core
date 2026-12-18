@@ -86,20 +86,22 @@ Full setup, extraction, regeneration, and validation workflows are in
 | Document | Purpose |
 |---|---|
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System boundaries, API tiers, invariants, execution flow |
-| [`docs/DESIGN.md`](./docs/DESIGN.md) | Design rationale and rejected approaches |
-| [`docs/DECISIONS.md`](./docs/DECISIONS.md) | Durable architectural decisions |
-| [`docs/DOMAIN.md`](./docs/DOMAIN.md) | Domain model and simulation state |
+| [`docs/DESIGN.md`](./docs/DESIGN.md) | Design rationale, rejected approaches, and non-goals |
+| [`docs/DECISIONS.md`](./docs/DECISIONS.md) | Durable decisions, accepted limitations, and scope decisions |
+| [`docs/DOMAIN.md`](./docs/DOMAIN.md) | Domain model, policies, and invariants |
 | [`docs/PROFILING.md`](./docs/PROFILING.md) | Profiling and timing instrumentation |
-| [`DATASETS.md`](./DATASETS.md) | Dataset inventory, source policy, and provenance |
-| [`docs/ERN_METHODOLOGY.md`](./docs/ERN_METHODOLOGY.md) | ERN methodology and published anchors |
-| [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development and canonical-data workflow |
-| [`TODO.md`](./TODO.md) | Unresolved technical work |
+| [`DATASETS.md`](./DATASETS.md) | Dataset inventory, source policy, provenance, and frozen artifacts |
+| [`docs/ERN_METHODOLOGY.md`](./docs/ERN_METHODOLOGY.md) | ERN methodology, published anchors, and acceptance categories |
+| [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development, extraction, regeneration, and validation workflows |
+| [`TODO.md`](./TODO.md) | Unfinished intended work, including deferred and conditional items |
 | [`AGENTS.md`](./AGENTS.md) | Contributor and coding-agent constraints |
 
 Documentation describes the current state of the project. Historical audits,
-completed roadmaps, progress snapshots, and implementation-history documents
-are not retained. Durable decisions live in
-[`docs/DECISIONS.md`](./docs/DECISIONS.md); unresolved work lives in
+completed roadmaps, progress snapshots, and implementation reports are not
+retained. Durable decisions, accepted limitations, and cancelled scope live in
+[`docs/DECISIONS.md`](./docs/DECISIONS.md); design rationale and permanent
+design-level non-goals live in [`docs/DESIGN.md`](./docs/DESIGN.md); unfinished
+intended work, including deferred and conditional obligations, lives in
 [`TODO.md`](./TODO.md).
 
 Datasets are external to the wheel. Point `--data-dir` (CLI) or the `data_dir`

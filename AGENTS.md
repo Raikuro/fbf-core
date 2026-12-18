@@ -129,20 +129,25 @@ and corresponding consumer dependency-pin updates.
 | Question | Authority |
 |---|---|
 | Current behaviour | Code + tests |
-| Intended architecture | `ARCHITECTURE.md` |
-| Design rationale | `docs/DESIGN.md` |
-| Rejected alternatives | `docs/DECISIONS.md` |
-| ERN methodology and anchors | `docs/ERN_METHODOLOGY.md` |
-| Dataset sources and provenance | `DATASETS.md` |
-| Development and regeneration | `docs/DEVELOPMENT.md` |
-| Unresolved technical work | `TODO.md` |
+| Intended architecture and system invariants | `ARCHITECTURE.md` |
+| Domain model, policies, and domain invariants | `docs/DOMAIN.md` |
+| Design rationale, design-level rejected approaches, and non-goals | `docs/DESIGN.md` |
+| Durable decisions, accepted limitations, and decision-specific rejected alternatives | `docs/DECISIONS.md` |
+| ERN methodology, anchors, and acceptance categories | `docs/ERN_METHODOLOGY.md` |
+| Dataset distribution, sources, provenance, and frozen artifacts | `DATASETS.md` |
+| Development, extraction, regeneration, and validation workflows | `docs/DEVELOPMENT.md` |
+| Profiling and timing instrumentation | `docs/PROFILING.md` |
+| Unfinished intended technical work, including deferred and conditional items | `TODO.md` |
+| Project overview and documentation index | `README.md` |
 
 Documentation must describe the current state of the project. Do not add or
 retain historical audit documents, completed roadmaps, progress snapshots,
 implementation reports, session notes, investigation diaries, or duplicate
-copies of existing knowledge. Durable design decisions belong in
-`docs/DECISIONS.md`; unresolved work belongs in `TODO.md`. Link to the
-authoritative source instead.
+copies of existing knowledge. Durable decisions, accepted limitations, and
+cancelled scope belong in `docs/DECISIONS.md`; design rationale and permanent
+design-level non-goals belong in `docs/DESIGN.md`; unfinished intended work,
+including deferred and conditional obligations, belongs in `TODO.md`. Link to
+the authoritative source instead.
 
 ---
 
@@ -177,10 +182,15 @@ and quality gates before committing.
 
 ### Technical TODOs
 
-`TODO.md` is the canonical register of unresolved technical work. Add an item
-only when it is verified, genuinely unfinished, durable beyond the current
-session, and specific enough for another contributor to act on.
+`TODO.md` is the canonical register of unfinished technical work that is still
+intended, including deferred work and conditional maintenance obligations. Add
+an item only when it is verified, genuinely unfinished, durable beyond the
+current session, and specific enough for another contributor to act on. Record
+the source, current limitation, condition or trigger, and acceptance criteria.
 
 Do not add session notes, troubleshooting history, environment incidents,
-resolved issues, speculative improvements, or competing TODO lists. Remove
-items once resolved. Keep `TODO.md` empty when no unresolved work exists.
+completed work, speculative improvements, permanent non-goals, accepted
+limitations, or competing TODO lists. Remove an item only when its deliverables
+and acceptance criteria are met and reviewed or accepted. Cancellation is not
+completion: record it in `docs/DECISIONS.md`, then remove the item. Keep
+`TODO.md` empty when no unfinished intended technical work exists.

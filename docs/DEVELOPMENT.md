@@ -128,9 +128,9 @@ matrix from `workbook_returns.csv` in `tests/fixtures/ern/`:
 
 The published-ERN p49 oracle and the production-derived Part 2 regression
 fixture are retired and have been removed. Do not recreate either artifact or
-reinstate a generator for them. The historical T+1/multiplicative-fee
-distinction remains documented in
-[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md).
+reinstate a generator for them. See [`DATASETS.md`](../DATASETS.md) for frozen
+and retired artifacts and [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md) for the
+historical T+1/multiplicative-fee distinction.
 
 ---
 
@@ -168,6 +168,8 @@ Only after explicit authorization:
 2. Build the runtime effective manifest to a temporary path and review it.
 3. Replace only approved artifacts. Do not delete legacy/research artifacts.
 4. Re-derive structural populations and review published-anchor differences.
+   If canonical inputs relevant to Part 49.1 changed, schedule and record the
+   Part 49.1 analytical recheck required by [`TODO.md`](../TODO.md).
 5. Run focused unit, integration, contract, and functional tests.
 6. Request authorization for final canonical E2E/research validation.
 7. Record any acceptance exception rather than silently re-baselining anchors.
@@ -277,10 +279,10 @@ What the procedure does not verify:
   coarse-grid check asserts non-decrease only at its sampled Borrow% points.
   These are bounded diagnostics, not general monotonicity or global-optimality
   proofs. See
-  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52--timing-leverage-in-retirement)
+   [`ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement`](ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement)
   for the effective cohort, search assumptions, and non-monotonicity evidence.
 
-### Certified optimization validation (Phase D2)
+### Certified optimization validation
 
 Prerequisites: the Python environment from [section 1](#1-environment) with the
 declared development dependencies installed. The deterministic D2.1, D2.2, and
@@ -320,19 +322,12 @@ RUN_ERN_E2E=1 .venv/bin/pytest -p no:cacheprovider -q \
 ```
 
 The manual command is excluded from routine validation; do not set
-`RUN_ERN_E2E=1` for routine changes. Implementation validation did not execute
-the manual workload with `RUN_ERN_E2E=1`. Independent D2.3 review executed both
-functions directly without setting `RUN_ERN_E2E=1`: the default run returned
-`CERTIFIED_GAP` with gap `0.0009375`, and the extended run returned
-`CERTIFIED_GAP` with gap `0.000087890625`. The full default suite result
-(`3200 passed, 134 skipped`) remains implementation-reported and was not
-independently rerun during D2.3 review; the review's focused and contract
-results are recorded in `TODO.md`. These tests provide adversarial regression
+`RUN_ERN_E2E=1` for routine changes. These tests provide adversarial regression
 evidence and certificate-bound coverage for the configured domain and active
 model; they do not prove global optimality or change canonical anchors,
-production behavior, or the D2.2 optimizer. D2.4 validation verifies the
-focused deterministic commands and research-module collection but does not run
-the manual workload with `RUN_ERN_E2E=1`.
+production behavior, or the D2 optimizer. The focused deterministic commands
+and research-module collection are verified without running the manual workload
+with `RUN_ERN_E2E=1`.
 
 ### Workbook-dependent extraction validation
 

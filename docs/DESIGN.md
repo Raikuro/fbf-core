@@ -128,20 +128,16 @@ once at simulation end and never modified.
 
 ## Two-Domain Split
 
-The system is split into two conceptually distinct domains that must never
-cross-contaminate:
+The system is split into two conceptually distinct domains:
 
-* **Engine** — executes simulations. It knows only generic financial and
-  simulation concepts (Portfolio, Allocation, Withdrawal, Dataset, Simulation).
-  It never knows about specific studies, EarlyRetirementNow, or any particular
-  experiment.
+* **Engine** — executes simulations using generic financial concepts
+  (Portfolio, Allocation, Withdrawal, Dataset, Simulation). It never knows
+  about specific studies or experiments.
 * **Research** — defines scientific studies. It describes which simulations
   must be executed, never implements simulation logic, and expresses everything
   through configuration using only Engine capabilities.
 
-This separation ensures the simulation engine is reusable for any retirement
-research, not just the original ERN studies. New research can be defined
-without modifying the engine.
+See [`docs/DOMAIN.md`](./DOMAIN.md) for model definitions and lifecycle contracts.
 
 ---
 
@@ -161,69 +157,40 @@ others.
 ## Policy Abstraction
 
 Policies are pure decision functions. They receive a `DecisionContext`
-(immutable snapshot of current state) and return a `PolicyDecision`. They
-never modify state, never perform I/O, and never depend on execution or
+(immutable snapshot of current state) and return a `PolicyDecision`. They never
+modify state, never perform I/O, and never depend on execution or
 infrastructure.
-
-**Why:** This separation keeps strategies swappable without touching
-execution logic. A withdrawal policy can be changed without modifying the
-pipeline. An allocation policy can be tested in isolation.
 
 Policy contract: `decide(context: DecisionContext) -> PolicyDecision`. The same
 `DecisionContext` must produce an identical `PolicyDecision`.
+
+Services apply policy decisions without side effects from policies. This keeps
+strategies swappable without touching execution logic and lets each policy be
+tested in isolation. See [`docs/DOMAIN.md`](./DOMAIN.md#policies).
 
 ---
 
 ## Withdrawal Timing Semantics
 
-A withdrawal strategy fixes both an *amount schedule* and a *cash-flow timing*.
-For the escalating-withdrawal strategy the timing is part of the strategy
-definition, not an incidental implementation detail, because it changes the
-simulated outcome:
-
-* **Annual lump sums occur at month 0.** The first annual withdrawal is taken at
-  `m = 0` using the base annual amount before any escalation; escalation then
-  advances once per year at `m % 12 == 0`, using
-  `(1 + escalation_rate) ** (m // 12)`.
-* **Monthly withdrawals are one twelfth of the applicable annual amount**, taken
-  every month, with the escalation step still advancing at annual boundaries.
-* **Withdrawal precedes growth.** Each month's withdrawal is applied to the
-  portfolio value before that month's market return.
-* **No growth after the final withdrawal.** Market growth is applied for months
-  `0 … horizon - 2`; the last scheduled withdrawal closes the trajectory.
-
-When escalating withdrawals are combined with a glidepath allocation, the
-withdrawal timing above is preserved. The glidepath target advances according to
-its configured cadence (`MONTHLY`, or annually at `m // 12` boundaries) and is
-rebalanced monthly before each growth period. This combined path is distinct
-from the workbook fixed-real glidepath recurrence and from the deterministic
-Experiment E adapter, which retain their own contracts.
-
-The failure boundary is likewise intentional: a scheduled withdrawal **strictly
-greater** than the available value fails at that month, whereas a withdrawal
-**exactly equal** to it drains the portfolio to zero without triggering that
-failure condition. This distinguishes running out before a withdrawal can be met
-from exhausting the portfolio exactly at the final withdrawal.
-
-These rules are encoded by the Numba kernel (`numba_kernel.py`) and pinned by
-hand-calculated and independent-recurrence tests. Changing them changes results
-and is therefore a semantic change, not a refactor.
+Withdrawal timing is part of a strategy definition because it changes the
+simulated outcome. The normative timing rules, failure boundary, and Numba
+encoding are specified in
+[`ARCHITECTURE.md#122-withdrawal-timing-semantics`](../ARCHITECTURE.md#122-withdrawal-timing-semantics).
 
 ---
 
 ## Performance Principles
 
-* **Profile before optimising.** Measure with benchmarks, change one thing
-  at a time.
-* **Document every optimisation.** Record what changed and why.
-* **Correctness before performance.** Engine, research, and optimization
-  layers are frozen; never trade correctness for speed.
-* **Opt-in only.** Explicit performance modes (multi-horizon derivation and
-  timeline materialization) are activated deliberately and never alter default
-  financial semantics.
-* **Memory boundedness.** Plan-build RSS is measured. Slice-based dispatch
-  bounds memory by slice sizing. Whole-plan materialization is explicitly
-  prohibited when extrapolation exceeds available RAM.
+* Profile before optimising; measure benchmarks and change one thing at a time.
+* Correctness is never traded for speed.
+* Optimisations are opt-in and empirically validated; explicit performance
+  modes never alter default financial semantics.
+* Memory is bounded by slice sizing; whole-plan materialization is prohibited
+  when extrapolation exceeds available RAM.
+
+See [`ARCHITECTURE.md#12-execution-flow-and-semantics`](../ARCHITECTURE.md#12-execution-flow-and-semantics) for the
+current execution and performance categories; [`docs/PROFILING.md`](./PROFILING.md)
+for instrumentation.
 
 ---
 
@@ -231,67 +198,42 @@ and is therefore a semantic change, not a refactor.
 
 SQLite is the initial persistence implementation because it is file-based,
 requires no server, supports concurrent reads, and provides transactional
-durability. However, the domain never depends on persistence implementation
-details. The same simulation engine can run without SQLite, without YAML,
-without CSV, using only in-memory objects.
+durability. The domain never depends on persistence implementation details, so
+SQLite is swappable for PostgreSQL, DuckDB, Parquet, or CSV by implementing new
+Repository adapters.
 
-**Schema philosophy:** The database stores only results, never serves as a
-data source during simulation. Normalized tables (no serialized blobs when
-normalization is possible). All Decimal values stored as strings to avoid
-floating-point precision loss. Policy parameters stored as JSON. Dates as
-ISO 8601.
+Current mechanics are documented in
+[`ARCHITECTURE.md#13-persistence`](../ARCHITECTURE.md#13-persistence). The durable
+rationale behind that design is below.
 
-**Schema evolution:** A version-tracking table records the current schema
-version. Databases created by an older schema are rejected on open and their
-persisted studies must be regenerated; no in-place migration or legacy fallback
-is provided. Every persisted result stores simulator version, dataset version,
-and schema version for provenance.
+**Schema philosophy:** Store only results, never use persistence as a simulation
+data source. Normalized tables whenever possible; Decimal values as strings;
+dates ISO 8601; policy parameters as JSON.
 
-**Codec pattern:** New persisted types require a corresponding encoder/
-decoder. Lossless round-trip is mandatory: every domain object persisted and
-retrieved must be field-for-field identical.
+**Schema evolution:** A version-tracking table records the schema. Older
+databases are rejected and must be regenerated; no in-place migration or legacy
+fallback.
 
-**Write concurrency:** SQLite allows only one writer at a time. Writes are
-serialized while reads can be parallelized. WAL mode and synchronous NORMAL
-provide durability with acceptable performance.
+**Write concurrency:** One SQLite writer at a time; WAL mode and synchronous
+NORMAL give durable writes with concurrent readers.
 
-**Incremental execution:** Large materialized runs cannot retain the whole
-result set in memory, so persistence accepts completed slices. Each slice's
-result rows and counters commit in one `BEGIN IMMEDIATE` transaction. A
-per-attempt token makes retries and stale writers detectable, and slice
-appends must be contiguous and idempotent for an already-committed range.
-Completion verifies expected unit and result coverage before the execution
-becomes visible to completed-result readers. An `executing` attempt is never
-failed by age; it must be completed, failed, or abandoned explicitly. This
-keeps an interrupted run out of historical results without conflating
-"unknown" with "failed".
+**Incremental execution:** Persistence accepts completed slices, each committed
+in one `BEGIN IMMEDIATE` transaction. Appends are contiguous and idempotent per
+attempt; coverage verification runs before results become visible.
+Interrupted work is recovered or failed explicitly, never by age.
 
-**Soft deletion:** Implemented via `deleted_at` columns. Restoration requires
-semantic equivalence of content fields (name, revision, description, dataset
-configuration, policy definitions), not ID matching. Storage-generated UUIDs
-are incidental to identity.
+**Soft deletion:** `deleted_at` columns restore by semantic equivalence of
+content fields, not ID matching.
 
 ---
 
 ## API Philosophy
 
-The facade (`fbf.core`, Tier 1) is the curated public surface intended for
-external consumers. It re-exports the essential types and functions needed to
-configure, execute, and persist simulations without reaching into internal
-modules.
-
-**What is intentionally not public:** Tier 3 modules (internal pipeline
-steps, study internals) are implementation details. The executor exposes no
-API for executing monthly pipeline steps, calculating financial values, or
-constructing statistics directly.
-
-**Compatibility:** Public interfaces remain stable between minor versions.
-Breaking changes require a minor version increment. The facade does not expose
-persistence internals, optimization algorithms, or pipeline step details.
-
-**Conceptual guarantees:** External consumers can rely on the facade to
-provide configuration, execution, and persistence. Anything not exported
-through the facade is subject to change without notice.
+The facade (`fbf.core`, Tier 1) is the curated public surface. It re-exports
+the types and functions external consumers need without requiring imports into
+internal modules. Tier 3 modules are implementation details and may change
+without notice. Stability and import tiers are defined in
+[`ARCHITECTURE.md#5-public-core-api-boundary`](../ARCHITECTURE.md#5-public-core-api-boundary).
 
 ---
 
