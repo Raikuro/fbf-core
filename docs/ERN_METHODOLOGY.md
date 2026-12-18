@@ -780,9 +780,10 @@ the workbook artifacts byte-for-byte. The active `B25=3` trajectory and
 recorded optimum remain unchanged. D1 was subsequently completed and committed
 at `ef84f03`. D2.1 was completed and committed at `45e870d`. D2.2 was
 subsequently authorized, implemented, independently reviewed, and committed at
-`c79b60d`. D2.3 was subsequently authorized, implemented, and validated; it
-remains pending independent review and acceptance. D2.4 remains planned and not
-started.
+`c79b60d`. D2.3 was subsequently authorized, implemented, independently
+reviewed, and committed at `5d21855`. D2.4 documentation and phase-closure work
+is complete pending independent review and acceptance; see `TODO.md` for the
+current phase record.
 
 A test-only optimizer in `tests/support/ern/part52_workbook_optimizer.py` uses a
 deterministic scan-and-refine search over that evaluator. Fixed-WR growth
@@ -819,30 +820,92 @@ refine or rule out every possible higher pocket. Numerical refinement precision
 is separate from scan coverage.
 
 Phase D2.2 adds a separate test-only deterministic branch-and-bound optimizer in
-`tests/support/ern/part52_workbook_certified_optimizer.py` over the same
-explicit WR `[0, 0.06]` and Borrow% `[0, 1]` domain and active `B25=3` model.
-Scalar-verified feasible initial candidates come from a deterministic grid or
-verified caller-supplied points. Each box is enclosed with the D2.1 interval
-evaluator. A box is pruned as infeasible only when a strict interval comparison
-proves a feasibility constraint fails for every point in the box, and pruned as
+`tests/support/ern/part52_workbook_certified_optimizer.py`. Its objective is to
+maximize the workbook withdrawal rate (`Calc!B11`, equivalently the active
+workbook's monthly-consumption objective `Calc!B12`) over the decision
+variables withdrawal rate (`WR`) and Borrow% (`Calc!B21`). The search domain is
+the explicit implementation assumption `WR in [0, 0.06]` and `Borrow% in
+[0, 1]`; it is not a workbook constraint. Feasible points must satisfy the
+recovered workbook limits: `min_net_worth >= limit` (`S32 >= 1000` for the
+active specification), `terminal_net_worth >= limit` (`S33 >= 250000`),
+`max_ltv <= limit` (`B29 <= 0.50`), and `borrow_pct <= limit` (`B21 <= 1`).
+This optimizer is separate from the scan-and-refine optimizer above, which
+remains D1 reproduction behavior. The certified optimizer is test-only: it does
+not replace production Part 52 execution, canonical anchors, fixtures,
+acceptance criteria, or the scan-and-refine optimizer.
+
+The branch-and-bound search obtains scalar-verified feasible candidates from a
+deterministic default 9 x 9 initial grid (`8` WR steps and `8` Borrow% steps) or
+from caller-supplied candidates. A candidate becomes an incumbent only after
+the formula evaluator verifies every feasibility constraint. Open boxes are
+processed best-first by WR upper bound, then Borrow% upper bound and insertion
+order. A box is pruned as infeasible only when an interval enclosure proves a
+constraint fails for every point using strict comparisons: `min_net_worth.upper
+< limit`, `terminal_net_worth.upper < limit`, a finite unresolved-free
+`max_ltv.lower > limit`, or the box Borrow% lower bound above the Borrow% limit.
+Equality at a feasibility boundary is retained. A box is pruned as
 non-improving only when its WR upper bound is no greater than a verified
-incumbent. Inconclusive or uncertain boxes, LTV intervals containing zero, and
-failed evaluations remain in the upper-bound accounting; uncertain boxes are
-subdivided and failed boxes are retained rather than treated as infeasible. The
-global upper bound is the maximum WR upper bound over all open, uncertain,
-retained, or failed boxes and the incumbent; the lower bound is the highest
-scalar-verified feasible WR. Statuses distinguish `CERTIFIED_GAP`,
-`CERTIFIED_UPPER_ONLY`, `UNRESOLVED`, and `UNSUPPORTED`. Defaults are tolerance
-`1e-3` and deterministic budgets of 256 processed boxes, 256 interval
-evaluations, and 1024 scalar evaluations, with no wall-clock timeout. The
-certificate covers only the configured domain and active `B25=3` model; it does
-not replace production behavior, canonical anchors, or the scan-and-refine
-optimizer. Under a default active run, D2.2 returned `CERTIFIED_GAP` in 4.181
-seconds with 126 processed boxes, 126 interval evaluations, 119 scalar
-evaluations, 9 unresolved boxes, lower bound `0.0384375`, upper bound
-`0.039375`, and gap `0.0009375`. A tolerance `1e-4` run exhausted the
-256-node/256-interval budget in 8.400 seconds with gap `0.0001171875` and status
-`UNRESOLVED`. D2.2 was independently reviewed and committed at `c79b60d`.
+incumbent's WR. Uncertain boxes, unresolved LTV denominator intervals, and
+failed evaluations are never converted into infeasibility proofs; they are
+subdivided where possible or retained with their WR upper bounds in the
+certificate. Boxes are split by exact-rational midpoint along the wider
+normalized dimension, so the search uses deterministic Decimal boxes.
+
+The **global lower bound** is the highest scalar-verified feasible WR, namely
+the incumbent's WR, or is absent when no incumbent exists. The **global upper
+bound** is the maximum WR upper bound over all open, uncertain, retained, or
+failed boxes and the verified incumbent; if no box or incumbent accounts for an
+upper bound, it defaults to the configured domain upper endpoint. The
+**optimality gap** is `global_upper_bound - global_lower_bound` and is defined
+only when an incumbent and upper bound exist. Because every unresolved or
+failed box remains in the upper-bound accounting, these bounds form a
+conditional certificate for the configured domain and active model, assuming
+the D2.1 interval enclosures are sound and scalar verification is valid for the
+supported inputs. The certificate measures distance from the best verified WR;
+it is not a proof of the exact global optimum or a replay of Excel Solver/GRG
+iterations.
+
+Termination statuses have distinct meanings:
+
+- **`CERTIFIED_GAP`** — a verified incumbent exists and `global_upper_bound -
+  incumbent.withdrawal_rate <= tolerance`. This is a certified
+  epsilon-optimality statement within the configured domain and active model:
+  no feasible point in that scope can improve WR by more than the requested
+  tolerance, subject to the interval and scalar assumptions above. The default
+  is tolerance `1e-3` with deterministic budgets of `256` processed boxes,
+  `256` interval evaluations, and `1024` scalar evaluations; there is no
+  wall-clock timeout. The search stops early once the gap condition holds.
+- **`UNRESOLVED`** — a verified incumbent exists, but the gap was not closed
+  within the deterministic node/interval/scalar budgets or boxes remain open.
+  Reported bounds retain sound accounting, but the epsilon-optimality
+  guarantee is not certified.
+- **`CERTIFIED_UPPER_ONLY`** — no scalar-verified feasible incumbent was found;
+  only a sound upper bound is reported. No feasible point, lower bound, or
+  optimality gap is claimed.
+- **`UNSUPPORTED`** — specification or model validation failed, including
+  unsupported active-branch requests. No certificate or infeasibility proof is
+  reported.
+
+The certificate applies only to the active `B25=3` model and the configured
+domain. The D2.1 interval evaluator explicitly rejects `B25=1`, `B25=2`, and
+`B25=4`, supports the recovered active branches including `M36=1` within its
+exact-root domain, and leaves maximum LTV unresolved when a portfolio/LTV
+denominator interval contains zero. Conservative branch hulls, denominator
+uncertainty, or evaluation failures can retain boxes and widen the gap; they
+never justify a false infeasibility prune. The certificate depends on the D2.1
+outward-rounded Decimal interval guarantee and does not certify production
+behavior, public API behavior, additional cohorts, or unsupported branches. No
+global-optimality proof outside the reported certificate and no exact GRG
+iteration replay is claimed.
+
+Under a default active implementation-validation run, D2.2 returned
+`CERTIFIED_GAP` in `4.181` seconds with `126` processed boxes, `126` interval
+evaluations, `119` scalar evaluations, `9` unresolved boxes, lower bound
+`0.0384375`, upper bound `0.039375`, and gap `0.0009375`. A `1e-4` tolerance run
+with `256`-node/`256`-interval budgets exhausted the budget in `8.400` seconds
+with gap `0.0001171875` and status `UNRESOLVED`. These values are
+implementation-validation records for D2.2; D2.2 was independently reviewed and
+committed at `c79b60d`.
 
 Phase D2.3 adds deterministic adversarial and regression validation for the
 certified optimizer without changing its implementation or canonical data.
@@ -856,15 +919,36 @@ unsupported interval branches. Integration tests use the actual active
 evaluator on copied specifications: one relaxes maximum LTV to `1.01` to
 exercise non-monotonic high-Borrow% growth near WR `0.0463`, and one uses a
 near-zero `B5` with zero net-worth limits to exercise an unresolved LTV
-denominator without false infeasibility pruning. Two expensive manual runs in
+denominator without false infeasibility pruning.
+
+Two expensive manual runs in
 `tests/functional/ern/test_part52_workbook_certified_adversarial_research.py`
 check certificate properties against the known strictly feasible point WR
 `0.0390831346512` and Borrow% `0.4107749409173`; they are marked
-`research_validation`, are skipped by default, and were not executed with
-`RUN_ERN_E2E=1`. D2.3 remains pending independent review and acceptance; D2.4
-remains planned and not started. These tests provide adversarial regression
-evidence and bounds only for the configured domain and model; they do not
-establish global optimality.
+`research_validation`, are skipped by default, and require the documented
+manual command with `RUN_ERN_E2E=1`. Implementation validation did not execute
+them with `RUN_ERN_E2E=1`. Independent D2.3 review executed both functions
+directly without setting `RUN_ERN_E2E=1`: the default run returned
+`CERTIFIED_GAP` with bounds `[0.0384375, 0.039375]` and gap `0.0009375`; the
+extended run (`tolerance=1e-4`, `512` nodes, `512` interval evaluations, `2048`
+scalar evaluations) returned `CERTIFIED_GAP` with bounds
+`[0.0390234375, 0.039111328125]` and gap `0.000087890625`. The full default
+suite result (`3200 passed, 134 skipped` in `413.99` seconds) remains
+implementation-reported and was not independently rerun during D2.3 review.
+Independent focused review reported combined D2.3/D2.1/D2.2 tests (`105 passed,
+2 skipped`), contract tests (`22 passed`), and `ruff`, strict `mypy`, and
+`git diff --check` passing. These tests provide adversarial regression evidence
+and bounds only for the configured domain and model; they do not establish
+global optimality.
+
+Phase D2.4 closes the documentation and phase record only. It records the
+certified objective, domain, constraints, bound and status semantics, active
+model scope, and limitations here; records D2 design decisions and non-goals in
+`DECISIONS.md`; documents focused D2.1/D2.2/D2.3, contract, and manual
+research-validation commands in `DEVELOPMENT.md`; and reconciles status across
+`TODO.md` and these documents. D2.4 makes no changes to production code, the
+D2.1/D2.2 implementation, D2.3 tests, canonical fixtures, classifications,
+accepted ERN constants, or the acceptance matrix.
 
 The fixed-WR counterexample is directly verified by the evaluator. The region
 helpers preserve sampled disconnected growth and LTV regions, including
@@ -959,9 +1043,16 @@ expected values automatically when implementation or canonical inputs change.
   workbook-independent and recovered workbook-dependent evaluator/optimizer
   coverage is complete and committed at `ef84f03`. D2.1 was completed and
   committed at `45e870d`; D2.2 was subsequently authorized, implemented,
-  independently reviewed, and committed at `c79b60d`. D2.3 was implemented and
-  validated and remains pending independent review and acceptance; D2.4 remains
-  planned and not started.
+  independently reviewed, and committed at `c79b60d`; D2.3 was authorized,
+  implemented, independently reviewed, and committed at `5d21855`. D2.1–D2.3
+  provide a test-only active-`B25=3`, configured-domain certified
+  epsilon-optimality bound and adversarial regression validation; they do not
+  establish general global optimality or production functionality. D2.4
+  documentation and phase-closure work is complete pending independent review
+  and acceptance; D2.4 commit is not authorized. The certified certificate is
+  conditional on the documented interval and scalar assumptions and does not
+  replace the scan-and-refine optimizer, canonical anchors, or acceptance
+  surface.
 - **UI timeline persistence**: completed in `fbf-ui`; it requires no Core
   execution change.
 

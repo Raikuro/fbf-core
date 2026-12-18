@@ -111,15 +111,14 @@ Completed work is removed.
       `1.0`. Focused Part 52 reproduction/optimizer/formula tests, `ruff check
       .`, and `mypy --strict .` pass. Completion: the C2 test change is
       committed with explicit approval and independent review is completed.
-  - **Phase D — B2 follow-ups and corrections: IN PROGRESS (D1, D2.1, and
-    D2.2 complete and committed; D2.3 implemented and validated, pending
-    independent review and acceptance).**
+  - **Phase D — B2 follow-ups and corrections: IN PROGRESS (D1 and
+    D2.1–D2.3 complete and committed; D2.4 documentation closure complete,
+    pending independent review and acceptance).**
     Scope: deferred work from the Part 52 reproduction brought under the Part 52
     parent task. D1 is complete and committed. D2.1 is complete and committed
-    at `45e870d`. D2.2 is complete and committed at `c79b60d`. D2.3
-    implementation and validation are complete pending independent review and
-    acceptance; commit is not authorized. D2.4 remains planned and
-    unauthorized.
+    at `45e870d`. D2.2 is complete and committed at `c79b60d`. D2.3 is complete
+    and committed at `5d21855`. D2.4 documentation and closure work is complete
+    pending independent review and acceptance; commit is not authorized.
     The items are subsequent to completion of Phase C and are not prerequisites
     for C1 or C2. Neither D1 nor D2 requires global-optimality proof or
     certified scan resolution unless separately authorized.
@@ -129,16 +128,17 @@ Completed work is removed.
     `e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38` and the
     recorded extraction evidence. D1 and D2 are independent and neither is
     required for project acceptance.
-    Exclusions: no D2.4 implementation is authorized; D2.3 commit is not
-    authorized pending review and acceptance; no production, public API,
-    canonical anchor, or acceptance-criterion changes; no additional workbook
-    cohorts or scenarios.
+    Exclusions: D2.4 commit is not authorized pending independent review and
+    acceptance; no D2.5 or unrelated future work; no production, public API,
+    canonical anchor, fixture/classification, acceptance-criterion, or
+    validation changes; no additional workbook cohorts or scenarios.
     - **D1 — Deferred formula and optimizer coverage: COMPLETE.**
       Source: Phase B1 independent review; Phase B2 implementation and
       correction. Current limitation: the evaluator supports the recovered
-      active `B25=3` path and recovered workbook-dependent branches, but the
-      optimizer uses finite Borrow% region scans plus a finite WR scan; D2
-      remains open.
+      active `B25=3` path and recovered workbook-dependent branches, while the
+      D1 scan-and-refine optimizer uses finite Borrow% region scans plus a
+      finite WR scan. D2 adds a separate active-scope certified bound without
+      changing that optimizer.
       Implemented and validated using committed evidence and the verified
       workbook:
       - Exhaustive deterministic 121 x 41 WR/Borrow grid over the documented
@@ -177,11 +177,11 @@ Completed work is removed.
       Review and close: D1 implementation, validation, independent review, and
       commit are complete. Do not infer unrecovered workbook behavior or alter
       canonical values.
-    - **D2 — Global optimality and scan-resolution guarantees remain open:
-      IN PROGRESS (D2.1 complete and committed at `45e870d`; D2.2 complete and
-      committed at `c79b60d`; D2.3 implemented and validated, pending
-      independent review and acceptance; D2.4 PLANNED, NOT STARTED).**
-      Source: Phase B2 independent reviews and correction.
+    - **D2 — Global optimality and certified bounds: IN PROGRESS (D2.1, D2.2,
+      and D2.3 complete and committed; D2.4 documentation closure complete,
+      pending independent review and acceptance).**
+      Source: Phase B2 independent reviews and correction; Phase D2
+      authorization.
       Current limitation: the corrected scan-and-refine optimizer returns a
       feasible point and matches the recorded workbook optimum within the
       established tolerances, but it does not prove global optimality. Fixed-WR
@@ -195,11 +195,19 @@ Completed work is removed.
       scan also has a finite resolution, and its local refinement assumes no
       isolated feasible WR pocket between the highest feasible sample and the
       next higher sample. Numerical convergence does not establish scan
-      coverage or global optimality.
-      Condition before work proceeds: approve a separate proof, interval
-      branch-and-bound, or certified-resolution scope.
-      Close when: a global optimality proof or certified bound is implemented
-      and reviewed, or the limitation is explicitly accepted.
+      coverage or global optimality. D2.1–D2.3 add a separate certified
+      branch-and-bound certificate for the active `B25=3` model and configured
+      search domain, without changing the scan-and-refine optimizer; the
+      certificate is conditional on the D2.1 interval guarantee and scalar
+      verification and does not supply a general global-optimality proof.
+      Resolution: D2.1 provides the interval arithmetic and active-model
+      evaluator, D2.2 implements the deterministic branch-and-bound
+      certificate, D2.3 validates adversarial and regression behavior, and
+      D2.4 completes the documentation, commands, decisions, and phase record.
+      Global optimality outside the reported certificate and exact GRG replay
+      remain accepted non-goals, not production functionality.
+      Close when: D2.4 independent review and acceptance are complete and the
+      approved change is committed.
       - **D2.1 — Certified interval model and containment tests: COMPLETE;
         COMMITTED AT `45e870d`.**
         Authorized test-only scope: outward-rounded Decimal interval
@@ -245,8 +253,8 @@ Completed work is removed.
         in 8.400 seconds with gap `0.0001171875`. Independent review and
         acceptance are complete; the approved change was committed at
         `c79b60d`.
-      - **D2.3 — Adversarial and regression validation: IMPLEMENTED AND
-        VALIDATED; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.**
+      - **D2.3 — Adversarial and regression validation: COMPLETE; COMMITTED AT
+        `5d21855`.**
         Authorized test-only scope: adversarial/regression validation of the
         committed D2.2 optimizer; no production, canonical-fixture, acceptance,
         or D2.2 implementation changes.
@@ -269,18 +277,48 @@ Completed work is removed.
         contains two expensive manual runs marked `research_validation`; they
         check certificate properties against the known strictly feasible point
         WR `0.0390831346512` and Borrow% `0.4107749409173`. They are skipped by
-        default and were not executed with `RUN_ERN_E2E=1`; the reproducible
-        command is in `docs/DEVELOPMENT.md`.
-        Validation: focused D2.3 tests pass (`27 passed, 2 skipped`); the full
-        default suite passes (`3200 passed, 134 skipped` in 413.99 seconds);
-        contract tests pass (`22 passed`); `ruff check --no-cache .`,
-        `mypy --strict .`, and `git diff --check` pass.
-      - **D2.4 — Documentation, status, and review closure: PLANNED, NOT
-        STARTED.**
-- Authorization: Phases A, B1, B2, and C are complete. D1, D2.1, and D2.2 are
-  complete and committed. D2.3 implementation and validation are complete
-  pending independent review and acceptance; commit is not authorized. D2.4
-  remains planned and unauthorized.
+        default. Implementation validation did not execute them with
+        `RUN_ERN_E2E=1`; the reproducible manual command is in
+        `docs/DEVELOPMENT.md`. Independent D2.3 review executed both functions
+        directly without setting `RUN_ERN_E2E=1`: default returned
+        `CERTIFIED_GAP` with gap `0.0009375`, and extended returned
+        `CERTIFIED_GAP` with gap `0.000087890625`.
+        Validation: focused D2.3 tests pass (`27 passed`); implementation
+        validation reports the full default suite as `3200 passed, 134 skipped`
+        in `413.99` seconds; independent review reports combined D2.3, D2.1, and
+        D2.2 tests (`105 passed, 2 skipped`), contract tests (`22 passed`), and
+        `ruff check --no-cache .`, `mypy --strict .`, and `git diff --check`
+        passing. The full default suite remains implementation-reported and was
+        not independently rerun during D2.3 review. Independent review and
+        acceptance are complete; the approved change was committed at
+        `5d21855`.
+      - **D2.4 — Documentation, status, and review closure: IMPLEMENTATION AND
+        CLOSURE WORK COMPLETE; PENDING INDEPENDENT REVIEW AND ACCEPTANCE.**
+        Authorized documentation-only scope: update TODO status, document the
+        certified optimization objective, decision variables, search domain,
+        feasibility constraints, interval branch-and-bound, bound/gap/status
+        semantics, active-model scope, and certificate limitations in
+        `docs/ERN_METHODOLOGY.md`; record D2 design decisions, rationale,
+        assumptions, and non-goals in `docs/DECISIONS.md`; document focused
+        D2.1/D2.2/D2.3, contract, and manual research-validation commands and
+        exclusions in `docs/DEVELOPMENT.md`; reconcile cross-document status
+        and distinguish implementation-reported full-suite results from
+        independently reviewed focused validation. No production, optimizer,
+        canonical, fixture, classification, acceptance-matrix, or test changes
+        are required. D2.4 was recorded in progress while the documentation and
+        validation closure work was performed and is now complete for
+        independent review.
+        Validation: focused D2.1 tests pass (`55 passed`), focused D2.2 tests
+        pass (`23 passed`), focused D2.3 tests pass (`27 passed`), contract
+        tests pass (`22 passed`), and the research-validation module collects
+        exactly the two documented manual tests while skipping them by default
+        without `RUN_ERN_E2E=1`; the manual workload was not executed during
+        D2.4 validation. `ruff check --no-cache .`, `mypy --strict .`, and
+        `git diff --check` pass. D2.4 commit is not authorized pending
+        independent review and acceptance.
+- Authorization: Phases A, B1, B2, and C are complete. D1 and D2.1–D2.3 are
+  complete and committed. D2.4 implementation and closure work is complete
+  pending independent review and acceptance; commit is not authorized.
 - Project acceptance does not require replaying GRG iterations or proving global
   optimality.
 - Phase C completion: C0, C1, and C2 are complete, their acceptance criteria are
@@ -310,9 +348,11 @@ Completed work is removed.
   - Integration with production Part 52 execution: Phase B1 requires an
     independent evaluator; integrating it into production would remove the
     independent-oracle property.
-  - Global optimality, certified scan resolution, and GRG iteration replay:
-    tracked in Phase D (D2) and remain accepted non-goals for project
-    acceptance.
+  - Global optimality proof, certified scan resolution outside the D2 active
+    `B25=3` model and configured search domain, and exact GRG iteration replay:
+    D2.1–D2.3 provide an active-scope certified bound and regression evidence,
+    but a general global-optimality proof and GRG replay remain accepted
+    non-goals for project acceptance.
 - Close when: each candidate is approved with explicit evidence and criteria, or
   a decision records it as permanently out of scope.
 

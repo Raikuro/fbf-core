@@ -901,9 +901,90 @@ E2E tests remain skipped and the authoritative workbook was read-only.
 **Status:** D1 was subsequently completed and committed at `ef84f03`. D2.1 was
 subsequently completed and committed at `45e870d`. D2.2 was subsequently
 authorized, implemented, independently reviewed, and committed at `c79b60d`.
-D2.3 was subsequently authorized, implemented, and validated; it remains
-pending independent review and acceptance. D2.4 remains planned and not
-started.
+D2.3 was subsequently authorized, implemented, independently reviewed, and
+committed at `5d21855`. D2.4 documentation and phase-closure work is complete
+pending independent review and acceptance; commit is not authorized.
+
+---
+
+## Part 52 Phase D2 Certified Optimization
+
+**Decision:** Phase D2 is a separate, test-only certified optimization layer for
+the recovered active `B25=3` workbook model. It does not alter production
+Part 52 execution, the workbook-reproduction scan-and-refine optimizer,
+canonical fixtures, published anchors, classifications, or acceptance criteria.
+The certified objective is to maximize withdrawal rate (`Calc!B11`,
+corresponding to the active workbook's monthly-consumption objective
+`Calc!B12`) over decision variables withdrawal rate and Borrow% (`Calc!B21`).
+Feasibility requires the recovered workbook limits: `min_net_worth >= limit`
+(`S32 >= 1000` for the active specification), `terminal_net_worth >= limit`
+(`S33 >= 250000`), `max_ltv <= limit` (`B29 <= 0.50`), and `borrow_pct <= limit`
+(`B21 <= 1`). The domain `WR in [0, 0.06]` and `Borrow% in [0, 1]` is an explicit
+implementation assumption, not a workbook constraint.
+
+D2.1 supplies outward-rounded Decimal interval arithmetic, rigorous
+monthly-rate and exact-real twelfth-root enclosures, and an interval evaluator
+for the active `B25=3` model with conservative hulls across uncertain draw,
+repayment, and solvency branches. Non-active `B25=1`, `B25=2`, and `B25=4`
+branches are rejected rather than approximated. Maximum LTV remains unresolved
+when a denominator interval contains zero and debt is nonzero. D2.2 supplies a
+deterministic branch-and-bound search: scalar-verified incumbent candidates
+come from a default 9 x 9 initial grid or caller-supplied points; boxes are
+processed best-first by withdrawal-rate upper bound; strict interval
+comparisons prune infeasible boxes only when a constraint fails for every point
+in the box, with equality retained; non-improving pruning requires a box's WR
+upper bound to be no greater than a verified incumbent; and uncertain,
+unresolved, or failed boxes remain in the global upper-bound accounting. The
+global lower bound is the highest scalar-verified feasible WR, the global upper
+bound is the maximum WR upper bound over all unresolved boxes and the incumbent,
+and the gap is `upper - lower`. D2.3 adds deterministic adversarial and
+regression validation and two manual research-validation runs.
+
+**Why:** The earlier scan-and-refine optimizer samples finite WR/Borrow grids
+and refines only locally observed transitions. Fixed-WR growth feasibility is
+not monotonic in Borrow% (for example at WR `0.0463`, Borrow% `0.975`/`0.98`
+are feasible while `0.99`/`1.0` are infeasible), and narrow or disconnected
+regions can be missed. Sound interval enclosures plus branch-and-bound provide
+a bounded certificate when a finite scan cannot exclude open regions. Retaining
+uncertain and failed boxes prevents interval uncertainty from becoming a false
+infeasibility proof. Deterministic node, interval-evaluation, and
+scalar-evaluation budgets, with no wall-clock timeout, make results
+reproducible. Keeping the layer test-only preserves the distinction between
+workbook reproduction, research validation, and production Part 52
+functionality.
+
+**Status semantics and assumptions:** `CERTIFIED_GAP` means a verified
+incumbent exists and `global_upper_bound - incumbent.withdrawal_rate <=
+tolerance`; it is certified epsilon-optimality only for the configured domain,
+active `B25=3` model, and tolerance, conditional on the D2.1 outward-rounded
+interval guarantee and valid scalar verification. `UNRESOLVED` retains sound
+bounds for a verified incumbent but does not certify the requested tolerance.
+`CERTIFIED_UPPER_ONLY` reports a sound upper bound without a feasible incumbent
+or lower/gap claim. `UNSUPPORTED` reports validation failure or an unsupported
+branch and supplies no certificate or infeasibility proof. The initial scalar
+grid and box probes are heuristic incumbent discovery; certificate soundness
+comes from interval enclosures and complete upper-bound accounting, not grid
+completeness. The certificate relies on the supported interval-evaluator input
+domain, including the documented `M36=1` exact-root limitation for extreme
+`M34` values.
+
+**Non-goals:** D2 does not prove general global optimality beyond the reported
+certificate and tolerance, does not certify behavior outside the active
+`B25=3` model or configured domain, does not replay Excel Solver/GRG
+iterations, does not extend the production ERN API or integrate optimization
+into production Part 52 execution, does not change canonical values or the
+acceptance matrix, and does not add cohorts, scenarios, or a follow-on phase.
+These remain accepted limitations rather than implied guarantees.
+
+**Consequence:** Consumers must read statuses literally and must not present
+`UNRESOLVED` or `CERTIFIED_UPPER_ONLY` as certified optimality or
+`UNSUPPORTED` as infeasibility. D2 evidence remains test-only research support.
+D2.1 was committed at `45e870d`, D2.2 at `c79b60d`, and D2.3 at `5d21855`; D2.4
+documentation closure is complete pending independent review and acceptance,
+with commit not authorized. The D2.3 full default suite result (`3200 passed,
+134 skipped`) is implementation-reported; independent review verified focused
+tests and manual research functions directly without setting `RUN_ERN_E2E=1`,
+as recorded in `TODO.md`.
 
 ---
 
