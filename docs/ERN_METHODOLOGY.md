@@ -594,18 +594,27 @@ months plus terminal valuation), one month before canonical `1965-11`; the
 conventions are separate.
 
 The deterministic scan-and-refine optimizer on the exact cached `Return Data`
-fixture reproduces the recorded `WR = 3.9083138465%` and
-`Borrow% = 41.0775049508%` within `1e-6`. This reproduces the recorded optimum;
-it does not replay GRG's iteration path or prove global optimality.
+fixture reproduces the recorded workbook optimum within `1e-6` for WR and
+Borrow%:
 
-The active `Calc` result is the primary exact workbook anchor. The workbook also
-stores a near-identical secondary `BE:BL` Solver result; the two are recorded
-separately and are not averaged or reconciled. The workbook stores
-`solver_pre = 1e-6`, but the effective interpretation is not established; the
-workbook also enables automatic scaling. The active point is not strictly
-feasible: terminal-net-worth shortfall is `0.22429620166` and maximum-LTV excess
-is `2.0153e-7`; residuals are reported independently rather than characterized
-as within Solver precision.
+- **Recorded workbook optimum** (source:
+  `tests/integration/ern/test_part52_workbook_solver_reproduction.py`): WR
+  `0.039083138465484564`, Borrow% `0.41077504950778576`, monthly consumption
+  `3256.9282054570467`. This is the active workbook `Calc` point. It is not
+  strictly feasible: terminal-net-worth shortfall is `0.22429620166` and
+  maximum-LTV excess is `2.0153e-7`; residuals are reported independently rather
+  than characterized as within Solver precision.
+
+- **Strictly feasible scan-and-refine point** (source:
+  `tests/functional/ern/test_part52_workbook_certified_adversarial_research.py`):
+  WR `0.0390831346512`, Borrow% `0.4107749409173`. This is a distinct, strictly
+  feasible point recovered by the scan-and-refine search; its monthly
+  consumption is not pinned in the cited test source and is not reproduced here
+  as a confirmed constant. The two points must not be treated as identical, and
+  neither is silently substituted for the other.
+
+This reproduces the recorded optimum; it does not replay GRG's iteration path or
+prove global optimality.
 
 A test-only formula evaluator in
 `tests/support/ern/part52_workbook_formula.py` evaluates the recovered workbook

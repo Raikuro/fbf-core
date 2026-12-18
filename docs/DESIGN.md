@@ -47,29 +47,29 @@ are prefix subsets of the longest horizon. Execution runs only the
 longest-horizon context per family, then derives shorter horizons by
 truncation.
 
-**Why it exists:** It reduces month-work by exactly 3× (e.g. 169M → 56M
-months) without any correctness sacrifice. Derived results reuse identical
-`MonthlySimulationResult` objects and aggregation semantics.
+**Why it exists:** It reduces month-work by about 3× (historical measurement:
+e.g. 169M → 56M months) without any correctness sacrifice. Derived results
+reuse identical `MonthlySimulationResult` objects and aggregation semantics.
 
 **Why slice-based dispatch is mandatory:** Whole-plan materialization would
-hold ~0.37 MiB per unit, extrapolating to ~110 GiB for a full grid. Sliced
-dispatch bounds peak memory. Slices are cohort-aligned (cohorts
-never split) to preserve horizon families. Result merging is
-order-preserving, making sliced execution equivalent to
-whole-plan.
+hold ~0.37 MiB per unit (historical measurement), extrapolating to ~110 GiB
+for a full grid. Sliced dispatch bounds peak memory. Slices are cohort-aligned
+(cohorts never split) to preserve horizon families. Result merging is
+order-preserving, making sliced execution equivalent to whole-plan.
 
 ---
 
 ## Plan Execution Orchestration
 
-`execute_plan()` is the single low-level production orchestration path. It
-resolves one Numba executor for the complete plan, translates units through
-`ResearchExecutor`, and optionally strips per-month timelines for
-summary-only callers. It is not an execution-mode selector.
+`execute_plan()` is the per-slice execution primitive: it takes a resolved
+`SimulationExecutor`, translates units through `ResearchExecutor`, and
+optionally strips per-month timelines for summary-only callers. It is not an
+execution-mode selector.
 
-`iter_execute_study_plan()` slices the plan into cohort-aligned chunks and
-calls `execute_plan()` once per slice. Slices preserve horizon families and
-result order, so sliced execution is equivalent to whole-plan execution.
+`iter_execute_study_plan()` is the public slice-based streaming orchestration
+path. It slices the plan into cohort-aligned chunks and calls `execute_plan()`
+once per slice. Slices preserve horizon families and result order, so sliced
+execution is equivalent to whole-plan execution.
 
 ---
 

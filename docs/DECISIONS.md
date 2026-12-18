@@ -80,6 +80,13 @@ are simpler: `equity_allocation: [0.60, 0.75, 0.90]` crosses every value.
 requires exactly one value per array. There is no compatibility with earlier
 configuration formats.
 
+**Public API:** The parameter-configuration and sweep surface exposed at Tier 1
+is `StudyConfiguration`, `ParameterConfiguration`, `ParameterAxis`, and
+`ParameterSweepEngine` (all re-exported from `fbf.core.study`). Study YAML is
+the sole source of study-definition parameters; no command parses study YAML
+directly — `build_study_plan` normalizes it into a `ResearchPlan` of
+`PlannedSimulationUnit` values.
+
 ---
 
 ## Multi-Horizon Execution
@@ -89,9 +96,10 @@ horizons by truncation. Derived results reuse identical objects. Work is split
 into cohort-aligned slices and merged in plan order.
 
 **Why:** Derivation cuts month-work by about 3× without changing semantics
-(for example 169M → 56M months). Whole-plan materialization would hold about
-0.37 MiB per unit, extrapolating to roughly 110 GiB for a full ERN grid;
-sliced dispatch bounds peak memory.
+(historical measurement: for example 169M → 56M months). Whole-plan
+materialization would hold about 0.37 MiB per unit (historical measurement),
+extrapolating to roughly 110 GiB for a full ERN grid; sliced dispatch bounds
+peak memory.
 
 **Consequence:** Numba execution uses slice-based dispatch. Cohorts are never
 split. Process-parallel execution is not a production strategy.
@@ -104,7 +112,8 @@ split. Process-parallel execution is not a production strategy.
 than creating a fresh object per simulation unit.
 
 **Why:** Parameterized studies repeat policy values across units. Sharing
-reduced about 626k objects to roughly 14 instances and plan-build RSS by 46%.
+reduced about 626k objects to roughly 14 instances and plan-build RSS by 46%
+(historical measurement).
 
 **Consequence:** Policies must remain stateless for sharing to be safe.
 
@@ -484,6 +493,11 @@ the cohort's accumulation start. Accumulation is computed once per unique
 cohort and reused across retirement configurations. Total Part 42 time must not
 exceed 2× the measured retirement-only baseline on the same machine and output
 configuration.
+
+**Public API:** `OmyStudyConfiguration` and `build_omy_study_plan()` (in
+`fbf.core.study.builder`) build a Part 42 OMY research plan: accumulation runs
+once per cohort (cached by start date), and the accumulated portfolio becomes
+the `initial_portfolio` for the retirement units.
 
 ---
 

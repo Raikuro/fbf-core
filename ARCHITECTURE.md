@@ -225,7 +225,9 @@ validation, and release builds are documented in
 6. External consumers import exclusively through the public Core API (Tier 1 and Tier 2).
 7. No history is rewritten in any FBF repository after the initial migration commit.
 8. **Execution determinism:** the production Numba path is single-process and
-   deterministic. `execute_plan()` is the only low-level orchestration path.
+   deterministic. `execute_plan()` is the per-slice execution primitive; the
+   public slice-based streaming orchestration path is
+   `iter_execute_study_plan()`.
 9. **Domain purity:** `fbf.core.domain` never imports from execution, study, optimization, persistence, or CLI.
 10. **Policy determinism:** Same `DecisionContext` produces identical `PolicyDecision`.
 11. **Portfolio invariant:** Total wealth equals sum of asset holdings; no negative holdings; allocation sums to 100%.
@@ -299,6 +301,48 @@ condition. These rules are encoded by the Numba kernel (`numba_kernel.py`) and
 pinned by hand-calculated and independent-recurrence tests. Changing them
 changes results and is a semantic change, not a refactor. See
 [`docs/DESIGN.md`](./docs/DESIGN.md#withdrawal-timing-semantics) for rationale.
+
+### 12.3 Public Execution API
+
+The execution layer exposes the following public symbols:
+
+**Tier 1 (`fbf.core`):**
+* **`execute_study_plan(plan, options)`** — executes a complete `BuiltStudy`
+  plan through a single selected Numba executor and returns a
+  `ResearchExecutionResult`.
+* **`ExecutionOptions`** — execution configuration with fields including
+  `profiler` (default `NoOpProfiler`), `summary_only`, `materialize_timeline`
+  (opt-in full per-month timeline reconstruction; mutually exclusive with
+  `summary_only`), `max_materialized_units` (safety guard, default `1_000`),
+  and `glidepath_gf_cache` (optional shared glidepath growth-factor cache
+  across bisection searches).
+* **Deterministic execution** — `execute_deterministic_trajectory()`,
+  `DeterministicResult`, and `DeterministicTrajectory` provide a
+  Decimal-based deterministic trajectory evaluation path independent of the
+  Numba kernels.
+
+**Tier 2 (`fbf.core.execution`):**
+* **`execute_plan(plan, simulation_executor, ...)`** — the per-slice execution
+  primitive; takes a resolved `SimulationExecutor` and runs the plan through
+  `ResearchExecutor`, optionally stripping per-month timelines when
+  `summary_only` is set. Returns a `ResearchExecutionResult`. Executor
+  selection is performed by `execute_study_plan`.
+* **`iter_execute_study_plan(plan, options, *, max_units_per_slice)`** — the
+  public slice-based streaming orchestration path. Slices the plan into
+  cohort-aligned chunks and calls `execute_plan()` once per slice, yielding
+  `ExecutionSlice` values. Cohorts are never split; callers should release the
+  previous slice before advancing to keep memory bounded.
+* **`ExecutionSlice(start_index, result)`** — one contiguous slice of a
+  streamed execution; `start_index` is the global index of the first unit in
+  the complete plan.
+* **`ProgressCallback` / `ProgressEvent`** — `ProgressCallback` is
+  `Callable[[int, int], None]` receiving `(completed_units, total_units)`;
+  `ProgressEvent` is a frozen dataclass carrying `completed_units` and
+  `total_units`.
+
+See [`docs/DESIGN.md`](./docs/DESIGN.md#plan-execution-orchestration) for the
+execution orchestration rationale and
+[`docs/PROFILING.md`](./docs/PROFILING.md) for profiling instrumentation.
 
 ---
 

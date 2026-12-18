@@ -142,6 +142,13 @@ Functional scenarios are defined as YAML studies in `examples/studies/` and
 application boundary (`fbf.core.application.run_study`) or the `sim-retire`
 CLI, never through private simulation functions.
 
+The `sim-retire` console script is provided by the sibling `fbf-cli`
+repository, not by `fbf-core` itself; binary resolution (via `SIM_RETIRE_BIN`,
+the interpreter directory, a sibling `fbf-cli/.venv/bin/sim-retire`, or `PATH`)
+depends on that repository being present. `fbf-core` does not contain or
+independently guarantee `sim-retire` behavior. CLI-binary use is confined to
+the `tests/functional/` suite (see `tests/functional/cli_harness.py`).
+
 ```bash
 # Fast functional/supporting tests
 .venv/bin/pytest tests/functional/ -p no:cacheprovider
@@ -224,11 +231,18 @@ Expected results and acceptance criteria:
   cached active workbook trajectory within its cash (`1e-6`), LTV (`1e-9`), and
   rate (`1e-12`) tolerances, and reproduces the active point's recorded
   constraint residuals without claiming strict feasibility.
-- The deterministic optimizer reproduces the recorded active and secondary
-  `BE:BL` Solver values separately within `1e-6` for WR and Borrow% and `1e-3`
-  for monthly consumption. It returns a deterministic, strictly feasible point
-  with WR `0.0390831346512`, Borrow% `0.4107749409173`, and monthly consumption
-  `3256.92788760`; draw/repayment months are `125`/`47`.
+- **Recorded workbook optimum** (source:
+  `tests/integration/ern/test_part52_workbook_solver_reproduction.py`): WR
+  `0.039083138465484564`, Borrow% `0.41077504950778576`, monthly consumption
+  `3256.9282054570467`. This is the active workbook `Calc` point; it is not
+  strictly feasible (terminal-net-worth shortfall `0.22429620166`,
+  maximum-LTV excess `2.0153e-7`), and residuals are reported independently.
+- **Strictly feasible scan-and-refine point** (source:
+  `tests/functional/ern/test_part52_workbook_certified_adversarial_research.py`):
+  WR `0.0390831346512`, Borrow% `0.4107749409173`. The monthly consumption for
+  this point is not pinned in the cited test source and is not reproduced here
+  as a confirmed constant; the two points are distinct and must not be treated
+  as identical. Draw/repayment months are `125`/`47`.
 - The production-kernel comparison reproduces the recorded optimum within `1e-6`
   for WR and Borrow%, matches `125` draw months and `47` repayment months, and
   validates fixture provenance, feasibility/leverage boundary transitions, and

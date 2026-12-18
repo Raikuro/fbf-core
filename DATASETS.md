@@ -26,12 +26,20 @@ regeneration commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
    forward projection in memory under explicit cutoff and projection rules.
 4. There is no generic JSON dataset discovery, identifier/version resolver, or
    process-local dataset cache. `build_study_plan` calls
-   `load_canonical_dataset(Path(data_dir))` unless the caller supplies an
-   already-loaded `Dataset`. The `data_dir` parameter is still required for
-   auxiliary series such as FFR when the configuration requests them.
+   `prepare_ern_dataset(Path(data_dir), ...)` directly unless the caller
+   supplies an already-loaded `Dataset`; `load_canonical_dataset()` is a thin
+   wrapper around that same preparation function. The `data_dir` parameter is
+   still required for auxiliary series such as FFR when the configuration
+   requests them.
 5. Installed-only deployments must obtain and supply the required files
    explicitly. There is no built-in fetch or materialization step.
 6. There is no environment-variable or well-known-path fallback.
+
+For research and experiment use, `build_prescribed_dataset(seq)` constructs a
+`Dataset` from a prescribed `ReturnSequence` of 120 monthly equity and bond
+returns (default initial index levels 100). It produces 120 monthly snapshots
+ready for engine consumption and is the programmatic alternative to loading
+canonical CSVs. See [`fbf.core.datasets.build_prescribed_dataset`] for the API.
 
 `Dataset` requires at least one snapshot, chronological order, unique dates, and
 the same AssetClass index levels in every snapshot. Consistently empty asset

@@ -106,8 +106,8 @@ CLI / Consumer
 | `numba_kernel_execution` | Numba kernels | `NumbaSimulationExecutor` |
 | `numba_assembly` | Numba assembly | `NumbaSimulationExecutor` |
 | `part52_grouping`, `part52_growth_factors`, `part52_kernel_execution`, `part52_assembly` | Part 52 phases | `Part52NumbaExecutor` |
-| `part49_grouping`, `part49_growth_factors`, `part49_kernel_execution`, `part49_assembly` | Part 49 phases | `Part49NumbaExecutor` |
-| `part49_bh_grouping`, `part49_bh_growth_factors`, `part49_bh_kernel_execution`, `part49_bh_assembly` | Part 49 buy-and-hold phases | `Part49BuyAndHoldNumbaExecutor` |
+| `part49_grouping` | Part 49 grouping phase | `Part49NumbaExecutor` |
+| `part49_bh_grouping` | Part 49 buy-and-hold grouping phase | `Part49BuyAndHoldNumbaExecutor` |
 
 ### Scalar Metrics
 
