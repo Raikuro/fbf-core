@@ -778,6 +778,48 @@ Expanding any area without new workbook evidence would add unvalidated scope.
 
 ---
 
+## Part 52 Workbook Evidence Recovery Boundary
+
+**Decision:** The Part 52 workbook-derived evidence currently preserved in the
+repository consists of previously extracted artifacts from
+`Timing-Leverage-Calc.xlsx` (authorized SHA-256
+`e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38`):
+
+- `tests/fixtures/ern/part52_solver_workbook_spec.json` — recovered Solver
+  configuration, formula semantics, and recorded active/secondary results
+- `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv` —
+  previously extracted cached trajectory for the 1965-10..1995-10 cohort
+- `tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json` —
+  provenance metadata for the extracted input fixture
+- `tests/fixtures/ern/part52_solver_workbook_1965_10.csv` — previously extracted
+  Return Data input fixture
+- `tools/ern/extract_part52_solver_spec.py` — extraction tool, unusable without
+  the original workbook file
+
+The original workbook file is not present in the repository, so its full
+contents cannot currently be inspected. The available evidence contains one
+recorded cohort (1965-10 through 1995-10, 360 withdrawal months plus terminal
+valuation), one active Solver result, and one secondary summary (`BE:BL`).
+No additional recorded cohort, scenario, or Solver target is recovered or
+evidenced in the repository. The unavailable evidence includes additional
+workbook cohorts, additional Solver targets, the original Solver starting
+point, and GRG iteration history.
+
+The canonical A1-A11 functional scenarios documented in
+`tests/functional/ern/test_part52_replication.py` use published WR/Borrow%
+values with the production kernel on canonical data; they are not recovered
+workbook Solver targets. Reconstructed optimizer outputs (for example the
+strictly feasible scan-and-refine point) are likewise not workbook evidence.
+No additional target can be supported by the evidence currently available.
+
+**Consequence:** No implementation changes, new fixtures, or tests are
+warranted for additional Part 52 workbook target recovery. Any future recovery
+requires the original workbook file or another authoritative source supplying
+target definitions, inputs, and expected results. Until such evidence is
+available, the task remains closed by this decision rather than expanded.
+
+---
+
 ## Part 52 Certified Optimization
 
 **Decision:** The certified optimization layer is separate test-only support for

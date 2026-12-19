@@ -64,25 +64,6 @@ active-`B25=3` certified-optimization layer are complete test-only evidence and
 do not satisfy the deferred work below. Additional cohorts, scenarios, and
 Solver targets are conditional on authoritative evidence.
 
-### Recover additional Part 52 workbook cohorts, scenarios, and Solver targets
-
-- Status: Pending input to expanded Part 52 certification.
-- Source: [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement);
-  [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-solver-reproduction-scope-and-boundaries).
-- Current limitation: The recovered workbook specification records one active
-  Solver result and one secondary `BE:BL` summary at the active
-  `1965-10..1995-10`, `B25=3` point. No additional recorded cohort, scenario, or
-  Solver target is recovered or evidenced.
-- Condition: Authoritative workbook evidence or another approved source must
-  supply the target definition, inputs, and expected result. Do not invent or
-  extrapolate targets.
-- Scope: Recover and document the evidence, then extend the test-only
-  reproduction and verification for the supported targets. This work feeds
-  expanded certification.
-- Acceptance and closure: Evidence-backed targets are recovered, reproduced, and
-  independently reviewed, or a decision records that no additional target can be
-  supported by available evidence. Remove this item after the accepted outcome.
-
 ### Expand Part 52 certification and resolve active limitations
 
 - Status: Pending. Follows Part 19/20 and is the next Part 52 milestone.
