@@ -640,6 +640,15 @@ changes relevant inputs; this conditional obligation is tracked in
 `TODO.md`. Do not promote chart or visual estimates to exact oracles, and do
 not use Part 49.1 as production acceptance.
 
+**Recheck record (closure mode):** No canonical data regeneration has occurred
+that changes inputs relevant to Part 49.1. Part 49.1 is a pure analytical
+calculation (`fbf.core.research.part49_preliminary`) whose inputs are hardcoded
+analytical parameters (initial capital, final portfolio target, final loan
+target, real interest rate, horizon years) and which imports no canonical
+dataset module. All 18 published Table 01 cells continue to reproduce within
+the table's `0.01` percentage-point display precision against the current
+canonical data baseline. No relevant canonical inputs changed.
+
 ---
 
 ## Part 52: Index-Level Drawdown and Repayment Triggers

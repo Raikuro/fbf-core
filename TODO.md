@@ -56,22 +56,6 @@ certification, not a prerequisite for unrelated work.
   current baseline. Remove this item only after the accepted outcome is
   recorded.
 
-## Part 49 maintenance
-
-### Recheck the Part 49.1 analytical reproduction after canonical data regeneration
-
-- Status: Pending maintenance obligation.
-- Source: [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-49-using-leverage-in-retirement);
-  [`docs/DECISIONS.md`](docs/DECISIONS.md#part-491-analytical-reproduction-is-not-canonical-validation).
-- Current limitation: Part 49.1 is an analytical reconstruction within the
-  published table's `0.01` percentage-point display precision. It is not
-  canonical market-data validation.
-- Trigger: Perform the recheck only as part of an approved canonical data
-  regeneration that changes inputs relevant to Part 49.1.
-- Acceptance and closure: The regeneration includes and records the recheck, or
-  a decision records that no relevant canonical inputs changed. Remove this item
-  once that outcome is recorded.
-
 ## Part 52
 
 Current canonical acceptance is the published-anchor A2/A3/A10 fixed-parameter

@@ -131,3 +131,68 @@ def test_rejects_invalid_analytical_inputs(
             real_interest_rate=real_interest_rate,
             horizon_years=_HORIZON_YEARS,
         )
+
+
+def test_analytical_reproduction_has_no_canonical_data_dependency() -> None:
+    """Part 49.1 is a pure analytical reconstruction with no canonical data input.
+
+    The implementation imports only standard-library modules (__future__, dataclass,
+    Decimal) and takes no data_dir or Dataset parameter. No canonical dataset
+    (spx_tr_real.csv, bond_10y_tr_real.csv, cpi.csv, cape_shiller.csv, ffr.csv)
+    is read, referenced, or validated by this calculation. Therefore no
+    canonical data regeneration can change any Part 49.1 input.
+    """
+    import ast
+    import inspect
+
+    import fbf.core.research.part49_preliminary as prelim
+
+    source = inspect.getsource(prelim)
+    tree = ast.parse(source)
+    imported_modules: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported_modules.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module is not None:
+            imported_modules.add(node.module)
+
+    canonical_data_modules = {
+        "fbf.core.datasets",
+        "fbf.core.datasets.ern",
+        "fbf.core.datasets._monthly",
+    }
+    assert not imported_modules & canonical_data_modules, (
+        f"Part 49.1 imports canonical data modules: "
+        f"{imported_modules & canonical_data_modules}"
+    )
+    assert "fbf.core" not in imported_modules or all(
+        not m.startswith("fbf.core.datasets") for m in imported_modules
+    ), f"Part 49.1 imports dataset modules: {imported_modules}"
+
+
+def test_analytical_reproduction_works_without_data_dir() -> None:
+    """Part 49.1 calculation requires no data_dir argument.
+
+    The function signature takes only analytical parameters (initial_capital,
+    final_portfolio_target, final_loan_target, real_interest_rate,
+    horizon_years). No Dataset, data_dir, or canonical data path is needed,
+    confirming independence from canonical data regeneration.
+    """
+    import inspect
+
+    import fbf.core.research.part49_preliminary as prelim
+
+    sig = inspect.signature(prelim.calculate_preliminary_leverage)
+    param_names = set(sig.parameters.keys())
+    expected_params = {
+        "initial_capital",
+        "final_portfolio_target",
+        "final_loan_target",
+        "real_interest_rate",
+        "horizon_years",
+    }
+    assert param_names == expected_params, (
+        f"Unexpected parameters: {param_names}"
+    )
+    assert "data_dir" not in param_names
+    assert "dataset" not in param_names
