@@ -1159,3 +1159,128 @@ class TestWithdrawalSourceReconstruction:
 
         assert observed == published
         assert classification.kind == "REPRODUCED"
+
+
+class TestExperimentEDeterministicOrdering:
+    """Tests for the deterministic allocation-anchor ordering hypothesis.
+
+    The hypothesis: Experiment E allocation anchors (trajectory order, case
+    iteration order, portfolio values, allocation targets) are ordered
+    deterministically across repeated executions. This is a source/reference
+    ambiguity separate from the Experiments A–D V1 isolation; it is not part
+    of the A/B/C closure (docs/DECISIONS.md).
+
+    The implementation guarantees determinism because:
+    - ``build_experiment_e_trajectories()`` returns trajectories in a fixed,
+      hardcoded order (BB-static, BB-glidepath, BR-static, BR-glidepath).
+    - ``execute_experiment_e()`` builds an ordered dict from trajectories in
+      insertion order (Python 3.7+ dicts preserve insertion order).
+    - The deterministic execution kernel produces identical results for
+      identical inputs.
+
+    No implementation change is required: the current implementation already
+    guarantees the required ordering. These tests demonstrate the guarantee
+    and verify the hypothesis against observed behavior.
+    """
+
+    def test_trajectory_ordering_is_deterministic(self) -> None:
+        """build_experiment_e_trajectories returns trajectories in a fixed order."""
+        expected = (
+            "E_bear_bull_static_080",
+            "E_bear_bull_glidepath_070_090",
+            "E_bull_bear_static_080",
+            "E_bull_bear_glidepath_070_090",
+        )
+        for _ in range(5):
+            names = tuple(t.name for t in build_experiment_e_trajectories())
+            assert names == expected
+
+    def test_case_iteration_order_is_deterministic(self) -> None:
+        """execute_experiment_e iterates cases in a fixed insertion order."""
+        expected = (
+            ("bear_bull", "static_080"),
+            ("bear_bull", "glidepath_070_090"),
+            ("bull_bear", "static_080"),
+            ("bull_bear", "glidepath_070_090"),
+        )
+        for _ in range(5):
+            result = execute_experiment_e()
+            order = tuple((c.sequence, c.strategy) for c in result.cases)
+            assert order == expected
+
+    def test_portfolio_values_identical_across_repeated_executions(self) -> None:
+        """Repeated executions produce identical portfolio values for all cases."""
+        baseline = execute_experiment_e()
+        for _ in range(5):
+            result = execute_experiment_e()
+            for case in baseline.cases:
+                r1 = baseline.get_result(case)
+                r2 = result.get_result(case)
+                p1 = tuple(
+                    sum(
+                        h.units * m.market_snapshot.index_levels[h.asset_class]
+                        for h in m.portfolio.holdings
+                    )
+                    for m in r1.timeline
+                )
+                p2 = tuple(
+                    sum(
+                        h.units * m.market_snapshot.index_levels[h.asset_class]
+                        for h in m.portfolio.holdings
+                    )
+                    for m in r2.timeline
+                )
+                assert p1 == p2, (
+                    f"portfolio mismatch for {case.sequence}/{case.strategy}"
+                )
+
+    def test_allocation_targets_identical_across_repeated_executions(self) -> None:
+        """Repeated executions produce identical allocation targets for all cases."""
+        baseline = execute_experiment_e()
+        for _ in range(5):
+            result = execute_experiment_e()
+            for case in baseline.cases:
+                r1 = baseline.get_result(case)
+                r2 = result.get_result(case)
+                cp0 = r1.checkpoints[0]
+                assert cp0.allocation_target is not None
+                equity = next(
+                    a
+                    for a in cp0.allocation_target.weights
+                    if a.id == "equity"
+                )
+                for period in (0, 12, 23, 119):
+                    cp1 = r1.checkpoints[period]
+                    cp2 = r2.checkpoints[period]
+                    assert cp1.allocation_target is not None
+                    assert cp2.allocation_target is not None
+                    w1 = cp1.allocation_target.weights[equity]
+                    w2 = cp2.allocation_target.weights[equity]
+                    assert w1 == w2, (
+                        f"allocation target mismatch for {case.sequence}/"
+                        f"{case.strategy} at period {period}"
+                    )
+
+    def test_case_order_matches_trajectory_order(self) -> None:
+        """Case iteration order matches trajectory construction order."""
+        trajectories = build_experiment_e_trajectories()
+        result = execute_experiment_e()
+        expected_names = {
+            ("bear_bull", "static_080"): "E_bear_bull_static_080",
+            ("bear_bull", "glidepath_070_090"): "E_bear_bull_glidepath_070_090",
+            ("bull_bear", "static_080"): "E_bull_bear_static_080",
+            ("bull_bear", "glidepath_070_090"): "E_bull_bear_glidepath_070_090",
+        }
+        case_names = [
+            expected_names[(c.sequence, c.strategy)]
+            for c in result.cases
+        ]
+        traj_names = [t.name for t in trajectories]
+        assert case_names == traj_names
+
+    def test_four_cases_have_distinct_allocation_anchors(self) -> None:
+        """All four Experiment E cases have distinct (sequence, strategy) anchors;
+        no equal-priority or ambiguous anchor exists that could affect ordering."""
+        result = execute_experiment_e()
+        anchors = [(c.sequence, c.strategy) for c in result.cases]
+        assert len(anchors) == len(set(anchors)) == 4

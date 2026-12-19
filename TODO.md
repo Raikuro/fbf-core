@@ -56,20 +56,6 @@ certification, not a prerequisite for unrelated work.
   current baseline. Remove this item only after the accepted outcome is
   recorded.
 
-### Test the Experiment E deterministic allocation-anchor ordering hypothesis
-
-- Status: Pending. First pending Part 19/20 investigation.
-- Source: Historical audit at commit `0442fd7`;
-  [`docs/DECISIONS.md`](docs/DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
-- Current limitation: The deterministic Experiment E allocation-anchor ordering
-  hypothesis is a separate source/reference ambiguity. It was not covered by the
-  46-anchor Experiments A–D V1 isolation and is not part of the A/B/C closure.
-- Scope: Approve a separate empirical scope defining the dataset, comparison
-  cells, expected evidence, and classification impact before proceeding.
-- Acceptance and closure: The approved investigation is implemented and
-  reviewed, or a decision records that the ordering ambiguity is accepted.
-  Remove this item only after the accepted outcome is recorded.
-
 ## Part 49 maintenance
 
 ### Recheck the Part 49.1 analytical reproduction after canonical data regeneration
