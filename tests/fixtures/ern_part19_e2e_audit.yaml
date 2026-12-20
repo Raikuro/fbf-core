@@ -84,10 +84,10 @@ cross_validation_anchors:
   - { experiment: A, strategy: "static_080", metric: "p05", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.47", unit: percent }
   - { experiment: A, strategy: "static_100", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "2.58", unit: percent }
   # Part 19 glidepaths that have Part 20 Experiment A anchors
-  - { experiment: A, strategy: "gp_060_100_0.003_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.29", unit: percent }
+  - { experiment: A, strategy: "gp_060_100_0.003_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.44", unit: percent }
   - { experiment: A, strategy: "gp_060_100_0.004_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.42", unit: percent }
-  - { experiment: A, strategy: "gp_060_100_0.003_active", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.28", unit: percent }
-  - { experiment: A, strategy: "gp_060_100_0.004_active", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.34", unit: percent }
+  - { experiment: A, strategy: "gp_060_100_0.003_active", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.42", unit: percent }
+  - { experiment: A, strategy: "gp_060_100_0.004_active", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.47", unit: percent }
   - { experiment: A, strategy: "gp_030_070_0.00111_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "2.83", unit: percent }
   - { experiment: A, strategy: "gp_020_060_0.00111_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "2.67", unit: percent }
 

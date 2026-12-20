@@ -64,8 +64,8 @@
       "withdrawal_rate": null
     },
     {
-      "baseline_abs_error": "0.14",
-      "baseline_classification": "UNEXPLAINED DIFFERENCE",
+      "baseline_abs_error": "0.01",
+      "baseline_classification": "EXPLAINED DIFFERENCE",
       "baseline_displayed": "3.43",
       "cape_regime": "HIGH",
       "changed": true,
@@ -74,12 +74,12 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "A04",
-      "market_first_abs_error": "0.15",
-      "market_first_classification": "UNEXPLAINED DIFFERENCE",
+      "market_first_abs_error": "0.00",
+      "market_first_classification": "REPRODUCED",
       "market_first_displayed": "3.44",
       "metric": "failsafe",
       "metric_kind": "percentile_search",
-      "published": "3.29",
+      "published": "3.44",
       "strategy": "gp_060_100_0.003_passive",
       "unit": "percent",
       "withdrawal_rate": null
@@ -106,8 +106,8 @@
       "withdrawal_rate": null
     },
     {
-      "baseline_abs_error": "0.14",
-      "baseline_classification": "UNEXPLAINED DIFFERENCE",
+      "baseline_abs_error": "0.00",
+      "baseline_classification": "REPRODUCED",
       "baseline_displayed": "3.42",
       "cape_regime": "HIGH",
       "changed": true,
@@ -116,19 +116,19 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "A06",
-      "market_first_abs_error": "0.15",
-      "market_first_classification": "UNEXPLAINED DIFFERENCE",
+      "market_first_abs_error": "0.01",
+      "market_first_classification": "EXPLAINED DIFFERENCE",
       "market_first_displayed": "3.43",
       "metric": "failsafe",
       "metric_kind": "percentile_search",
-      "published": "3.28",
+      "published": "3.42",
       "strategy": "gp_060_100_0.003_active",
       "unit": "percent",
       "withdrawal_rate": null
     },
     {
-      "baseline_abs_error": "0.13",
-      "baseline_classification": "UNEXPLAINED DIFFERENCE",
+      "baseline_abs_error": "0.00",
+      "baseline_classification": "REPRODUCED",
       "baseline_displayed": "3.47",
       "cape_regime": "HIGH",
       "changed": true,
@@ -137,12 +137,12 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "A07",
-      "market_first_abs_error": "0.14",
-      "market_first_classification": "UNEXPLAINED DIFFERENCE",
+      "market_first_abs_error": "0.01",
+      "market_first_classification": "EXPLAINED DIFFERENCE",
       "market_first_displayed": "3.48",
       "metric": "failsafe",
       "metric_kind": "percentile_search",
-      "published": "3.34",
+      "published": "3.47",
       "strategy": "gp_060_100_0.004_active",
       "unit": "percent",
       "withdrawal_rate": null
@@ -358,7 +358,7 @@
       "withdrawal_rate": null
     },
     {
-      "baseline_abs_error": "6.5",
+      "baseline_abs_error": "1.9",
       "baseline_classification": "UNEXPLAINED DIFFERENCE",
       "baseline_displayed": "6.5",
       "cape_regime": "HIGH",
@@ -368,18 +368,18 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "C01",
-      "market_first_abs_error": "5.8",
+      "market_first_abs_error": "2.6",
       "market_first_classification": "UNEXPLAINED DIFFERENCE",
       "market_first_displayed": "5.8",
       "metric": "failure_rate",
       "metric_kind": "fixed_swr_failure_rate",
-      "published": "0.0",
+      "published": "8.4",
       "strategy": "static_075",
       "unit": "percent_1dp",
       "withdrawal_rate": "0.035"
     },
     {
-      "baseline_abs_error": "15.4",
+      "baseline_abs_error": "5.3",
       "baseline_classification": "UNEXPLAINED DIFFERENCE",
       "baseline_displayed": "21.2",
       "cape_regime": "HIGH",
@@ -389,19 +389,19 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "C02",
-      "market_first_abs_error": "14.9",
+      "market_first_abs_error": "5.8",
       "market_first_classification": "UNEXPLAINED DIFFERENCE",
       "market_first_displayed": "20.7",
       "metric": "failure_rate",
       "metric_kind": "fixed_swr_failure_rate",
-      "published": "5.8",
+      "published": "26.5",
       "strategy": "static_075",
       "unit": "percent_1dp",
       "withdrawal_rate": "0.0375"
     },
     {
-      "baseline_abs_error": "0.2",
-      "baseline_classification": "UNEXPLAINED DIFFERENCE",
+      "baseline_abs_error": "0.0",
+      "baseline_classification": "REPRODUCED",
       "baseline_displayed": "0.2",
       "cape_regime": "HIGH",
       "changed": false,
@@ -410,18 +410,18 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "C03",
-      "market_first_abs_error": "0.2",
-      "market_first_classification": "UNEXPLAINED DIFFERENCE",
+      "market_first_abs_error": "0.0",
+      "market_first_classification": "REPRODUCED",
       "market_first_displayed": "0.2",
       "metric": "failure_rate",
       "metric_kind": "fixed_swr_failure_rate",
-      "published": "0.0",
+      "published": "0.2",
       "strategy": "static_080",
       "unit": "percent_1dp",
       "withdrawal_rate": "0.0325"
     },
     {
-      "baseline_abs_error": "4.8",
+      "baseline_abs_error": "2.4",
       "baseline_classification": "UNEXPLAINED DIFFERENCE",
       "baseline_displayed": "4.8",
       "cape_regime": "HIGH",
@@ -431,18 +431,18 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "C04",
-      "market_first_abs_error": "4.6",
+      "market_first_abs_error": "2.6",
       "market_first_classification": "UNEXPLAINED DIFFERENCE",
       "market_first_displayed": "4.6",
       "metric": "failure_rate",
       "metric_kind": "fixed_swr_failure_rate",
-      "published": "0.0",
+      "published": "7.2",
       "strategy": "static_080",
       "unit": "percent_1dp",
       "withdrawal_rate": "0.035"
     },
     {
-      "baseline_abs_error": "15.9",
+      "baseline_abs_error": "5.1",
       "baseline_classification": "UNEXPLAINED DIFFERENCE",
       "baseline_displayed": "21.4",
       "cape_regime": "HIGH",
@@ -452,12 +452,12 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "C05",
-      "market_first_abs_error": "15.7",
+      "market_first_abs_error": "5.3",
       "market_first_classification": "UNEXPLAINED DIFFERENCE",
       "market_first_displayed": "21.2",
       "metric": "failure_rate",
       "metric_kind": "fixed_swr_failure_rate",
-      "published": "5.5",
+      "published": "26.5",
       "strategy": "static_080",
       "unit": "percent_1dp",
       "withdrawal_rate": "0.0375"
@@ -568,7 +568,7 @@
       "withdrawal_rate": "0.04"
     },
     {
-      "baseline_abs_error": "0.7",
+      "baseline_abs_error": "0.3",
       "baseline_classification": "UNEXPLAINED DIFFERENCE",
       "baseline_displayed": "0.7",
       "cape_regime": "HIGH",
@@ -578,12 +578,12 @@
       "final_value_target": "0",
       "horizon_years": 60,
       "id": "C11",
-      "market_first_abs_error": "0.7",
+      "market_first_abs_error": "0.3",
       "market_first_classification": "UNEXPLAINED DIFFERENCE",
       "market_first_displayed": "0.7",
       "metric": "failure_rate",
       "metric_kind": "fixed_swr_failure_rate",
-      "published": "0.0",
+      "published": "1.0",
       "strategy": "gp_060_100_0.003_passive",
       "unit": "percent_1dp",
       "withdrawal_rate": "0.035"
@@ -715,8 +715,8 @@
       "withdrawal_rate": "0.04"
     },
     {
-      "baseline_abs_error": "0.2",
-      "baseline_classification": "UNEXPLAINED DIFFERENCE",
+      "baseline_abs_error": "0.0",
+      "baseline_classification": "REPRODUCED",
       "baseline_displayed": "0.2",
       "cape_regime": "HIGH",
       "changed": false,
@@ -725,12 +725,12 @@
       "final_value_target": "0",
       "horizon_years": 30,
       "id": "C18",
-      "market_first_abs_error": "0.2",
-      "market_first_classification": "UNEXPLAINED DIFFERENCE",
+      "market_first_abs_error": "0.0",
+      "market_first_classification": "REPRODUCED",
       "market_first_displayed": "0.2",
       "metric": "failure_rate",
       "metric_kind": "fixed_swr_failure_rate",
-      "published": "0.0",
+      "published": "0.2",
       "strategy": "static_080",
       "unit": "percent_1dp",
       "withdrawal_rate": "0.0375"
@@ -982,7 +982,7 @@
     "source": "docs/DECISIONS.md Part 19/20 Difference-Attribution Variants Are Internal Audit Hypotheses"
   },
   "provenance": {
-    "canonical_audit_fixture_sha256": "ae0ab5acb18d12e9dbe4eb8ae3ffeed006f9da3759ca6dd41c7b3def2dd89c62",
+    "canonical_audit_fixture_sha256": "4c0c6f8896406e1daa8741c85c92551b3b0e9516524f096c80336eb109666818",
     "cape_regime": "HIGH",
     "cohort_population_size": {
       "ALL": 1739,
@@ -1005,19 +1005,19 @@
     "expense_ratio": "0.0005",
     "initial_wealth": "1000000",
     "manifest_sha256": "e78b7562fb82c6b87749cb2173dd44c3e71ea45da41d0d6ad025504ddfcda962",
-    "selector_fixture_sha256": "c0c69432b0038003182305924847ed4e49d6cec5a1a4953c5babfaffdd929982"
+    "selector_fixture_sha256": "6e3510e932850eee03f1188f71813f5aa4cceb641004c0b361ec464b29b188b0"
   },
   "schema_version": 1,
   "summary": {
     "all_anchors_abs_error": {
-      "baseline": "65.65",
-      "market_first": "68.37"
+      "baseline": "36.55",
+      "market_first": "42.45"
     },
     "baseline_counts": {
       "CAPABILITY GAP": 0,
-      "EXPLAINED DIFFERENCE": 2,
-      "REPRODUCED": 19,
-      "UNEXPLAINED DIFFERENCE": 25
+      "EXPLAINED DIFFERENCE": 3,
+      "REPRODUCED": 23,
+      "UNEXPLAINED DIFFERENCE": 20
     },
     "changed_anchors": 33,
     "changed_by_experiment": {
@@ -1027,29 +1027,29 @@
       "D": 2
     },
     "experiment_c_abs_error": {
-      "baseline": "65.1",
-      "market_first": "67.7"
+      "baseline": "36.4",
+      "market_first": "42.2"
     },
     "experiment_c_changes": {
-      "narrower": 6,
+      "narrower": 2,
       "unchanged": 8,
-      "wider": 11
+      "wider": 15
     },
-    "improvements": 2,
+    "improvements": 3,
     "market_first_counts": {
       "CAPABILITY GAP": 0,
-      "EXPLAINED DIFFERENCE": 9,
-      "REPRODUCED": 9,
-      "UNEXPLAINED DIFFERENCE": 28
+      "EXPLAINED DIFFERENCE": 11,
+      "REPRODUCED": 12,
+      "UNEXPLAINED DIFFERENCE": 23
     },
     "total_anchors": 46,
     "transitions": {
-      "EXPLAINED DIFFERENCE -> REPRODUCED": 1,
+      "EXPLAINED DIFFERENCE -> REPRODUCED": 2,
       "EXPLAINED DIFFERENCE -> UNEXPLAINED DIFFERENCE": 1,
-      "REPRODUCED -> EXPLAINED DIFFERENCE": 9,
+      "REPRODUCED -> EXPLAINED DIFFERENCE": 11,
       "REPRODUCED -> UNEXPLAINED DIFFERENCE": 3,
       "UNEXPLAINED DIFFERENCE -> REPRODUCED": 1
     },
-    "worsenings": 13
+    "worsenings": 15
   }
 }

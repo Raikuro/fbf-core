@@ -214,6 +214,11 @@ source, fallback, or extension.
 - `ie_data.csv` and Shiller JSON archives are not canonical CAPE sources and
   are not retained as repository artifacts. Historical CAPE provenance may
   still document the no-merge decision.
+- The Part 19/20 investigation retains provenance-backed, research-only CSV
+  extracts of two 2017 Wayback Shiller `ie_data.xls` snapshots under
+  `tests/fixtures/ern/cape_vintages/` (`part1920_20170821` and
+  `part1920_20171013`, plus `provenance.json`). They are not canonical CAPE
+  sources and must not replace `data/inputs/ern/cape_shiller.csv`.
 - The research-only reconstructed FFR artifact and its raw FFH* inputs are not
   retained; the raw daily series remain available from FRED category 33951
   (Anbil et al., 1928–1954).

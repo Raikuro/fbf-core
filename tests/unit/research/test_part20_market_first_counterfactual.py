@@ -124,39 +124,39 @@ def test_summary_matches_recorded_historical_result() -> None:
 
     assert summary["total_anchors"] == 46
     assert summary["baseline_counts"] == {
-        "REPRODUCED": 19,
-        "EXPLAINED DIFFERENCE": 2,
-        "UNEXPLAINED DIFFERENCE": 25,
+        "REPRODUCED": 23,
+        "EXPLAINED DIFFERENCE": 3,
+        "UNEXPLAINED DIFFERENCE": 20,
         "CAPABILITY GAP": 0,
     }
     assert summary["market_first_counts"] == {
-        "REPRODUCED": 9,
-        "EXPLAINED DIFFERENCE": 9,
-        "UNEXPLAINED DIFFERENCE": 28,
+        "REPRODUCED": 12,
+        "EXPLAINED DIFFERENCE": 11,
+        "UNEXPLAINED DIFFERENCE": 23,
         "CAPABILITY GAP": 0,
     }
     assert summary["changed_anchors"] == 33
     assert summary["changed_by_experiment"] == {"A": 9, "B": 5, "C": 17, "D": 2}
-    assert summary["improvements"] == 2
-    assert summary["worsenings"] == 13
+    assert summary["improvements"] == 3
+    assert summary["worsenings"] == 15
     assert summary["transitions"] == {
-        "EXPLAINED DIFFERENCE -> REPRODUCED": 1,
+        "EXPLAINED DIFFERENCE -> REPRODUCED": 2,
         "EXPLAINED DIFFERENCE -> UNEXPLAINED DIFFERENCE": 1,
-        "REPRODUCED -> EXPLAINED DIFFERENCE": 9,
+        "REPRODUCED -> EXPLAINED DIFFERENCE": 11,
         "REPRODUCED -> UNEXPLAINED DIFFERENCE": 3,
         "UNEXPLAINED DIFFERENCE -> REPRODUCED": 1,
     }
     assert summary["all_anchors_abs_error"] == {
-        "baseline": "65.65",
-        "market_first": "68.37",
+        "baseline": "36.55",
+        "market_first": "42.45",
     }
     assert summary["experiment_c_abs_error"] == {
-        "baseline": "65.1",
-        "market_first": "67.7",
+        "baseline": "36.4",
+        "market_first": "42.2",
     }
     assert summary["experiment_c_changes"] == {
-        "narrower": 6,
-        "wider": 11,
+        "narrower": 2,
+        "wider": 15,
         "unchanged": 8,
     }
 

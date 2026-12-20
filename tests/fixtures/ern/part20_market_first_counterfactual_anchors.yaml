@@ -18,10 +18,10 @@ anchors:
   - { id: A01, experiment: A, strategy: "static_075", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.25", unit: percent }
   - { id: A02, experiment: A, strategy: "static_080", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.14", unit: percent }
   - { id: A03, experiment: A, strategy: "static_080", metric: "p05", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.47", unit: percent }
-  - { id: A04, experiment: A, strategy: "gp_060_100_0.003_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.29", unit: percent }
+  - { id: A04, experiment: A, strategy: "gp_060_100_0.003_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.44", unit: percent }
   - { id: A05, experiment: A, strategy: "gp_060_100_0.004_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.42", unit: percent }
-  - { id: A06, experiment: A, strategy: "gp_060_100_0.003_active", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.28", unit: percent }
-  - { id: A07, experiment: A, strategy: "gp_060_100_0.004_active", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.34", unit: percent }
+  - { id: A06, experiment: A, strategy: "gp_060_100_0.003_active", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.42", unit: percent }
+  - { id: A07, experiment: A, strategy: "gp_060_100_0.004_active", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "3.47", unit: percent }
   - { id: A08, experiment: A, strategy: "static_100", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "2.58", unit: percent }
   - { id: A09, experiment: A, strategy: "gp_030_070_0.00111_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "2.83", unit: percent }
   - { id: A10, experiment: A, strategy: "gp_020_060_0.00111_passive", metric: "failsafe", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "2.67", unit: percent }
@@ -32,24 +32,24 @@ anchors:
   - { id: B05, experiment: B, strategy: "gp_040_100_0.005_passive", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "3.90", unit: percent }
   - { id: B06, experiment: B, strategy: "static_100", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "2.85", unit: percent }
   - { id: B07, experiment: B, strategy: "gp_030_070_0.00111_passive", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "3.56", unit: percent }
-  - { id: C01, experiment: C, strategy: "static_075", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.035", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
-  - { id: C02, experiment: C, strategy: "static_075", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0375", cape_regime: "HIGH", published: "5.8", unit: percent_1dp }
-  - { id: C03, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0325", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
-  - { id: C04, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.035", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
-  - { id: C05, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0375", cape_regime: "HIGH", published: "5.5", unit: percent_1dp }
+  - { id: C01, experiment: C, strategy: "static_075", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.035", cape_regime: "HIGH", published: "8.4", unit: percent_1dp }
+  - { id: C02, experiment: C, strategy: "static_075", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0375", cape_regime: "HIGH", published: "26.5", unit: percent_1dp }
+  - { id: C03, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0325", cape_regime: "HIGH", published: "0.2", unit: percent_1dp }
+  - { id: C04, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.035", cape_regime: "HIGH", published: "7.2", unit: percent_1dp }
+  - { id: C05, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0375", cape_regime: "HIGH", published: "26.5", unit: percent_1dp }
   - { id: C06, experiment: C, strategy: "static_100", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.03", cape_regime: "HIGH", published: "1.0", unit: percent_1dp }
   - { id: C07, experiment: C, strategy: "static_100", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0325", cape_regime: "HIGH", published: "4.1", unit: percent_1dp }
   - { id: C08, experiment: C, strategy: "static_100", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.035", cape_regime: "HIGH", published: "11.6", unit: percent_1dp }
   - { id: C09, experiment: C, strategy: "static_100", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0375", cape_regime: "HIGH", published: "23.4", unit: percent_1dp }
   - { id: C10, experiment: C, strategy: "static_100", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.04", cape_regime: "HIGH", published: "33.5", unit: percent_1dp }
-  - { id: C11, experiment: C, strategy: "gp_060_100_0.003_passive", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.035", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
+  - { id: C11, experiment: C, strategy: "gp_060_100_0.003_passive", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.035", cape_regime: "HIGH", published: "1.0", unit: percent_1dp }
   - { id: C12, experiment: C, strategy: "gp_060_100_0.003_passive", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0375", cape_regime: "HIGH", published: "14.0", unit: percent_1dp }
   - { id: C13, experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.03", cape_regime: "HIGH", published: "3.1", unit: percent_1dp }
   - { id: C14, experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.0325", cape_regime: "HIGH", published: "8.4", unit: percent_1dp }
   - { id: C15, experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.035", cape_regime: "HIGH", published: "27.0", unit: percent_1dp }
   - { id: C16, experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", horizon_years: 60, final_value_target: "0", withdrawal_rate: "0.04", cape_regime: "HIGH", published: "32.5", unit: percent_1dp }
   - { id: C17, experiment: C, strategy: "static_075", metric: "failure_rate", horizon_years: 30, final_value_target: "0", withdrawal_rate: "0.04", cape_regime: "HIGH", published: "5.8", unit: percent_1dp }
-  - { id: C18, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 30, final_value_target: "0", withdrawal_rate: "0.0375", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
+  - { id: C18, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 30, final_value_target: "0", withdrawal_rate: "0.0375", cape_regime: "HIGH", published: "0.2", unit: percent_1dp }
   - { id: C19, experiment: C, strategy: "static_080", metric: "failure_rate", horizon_years: 30, final_value_target: "0", withdrawal_rate: "0.04", cape_regime: "HIGH", published: "5.5", unit: percent_1dp }
   - { id: C20, experiment: C, strategy: "static_100", metric: "failure_rate", horizon_years: 30, final_value_target: "0", withdrawal_rate: "0.03", cape_regime: "HIGH", published: "0.5", unit: percent_1dp }
   - { id: C21, experiment: C, strategy: "static_100", metric: "failure_rate", horizon_years: 30, final_value_target: "0", withdrawal_rate: "0.0325", cape_regime: "HIGH", published: "1.0", unit: percent_1dp }

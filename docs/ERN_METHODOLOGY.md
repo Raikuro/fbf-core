@@ -492,6 +492,17 @@ anchors remain unattributed and require independent hypotheses; see
 and [`TODO.md`](../TODO.md).
 ### Part 20 — More Thoughts on Equity Glidepaths
 
+The historical Experiments A–D anchors in
+[`tests/fixtures/ern_part20_e2e_audit.yaml`](../tests/fixtures/ern_part20_e2e_audit.yaml)
+are transcribed from the Part 19/20 article tables. Primary-source
+reconciliation corrected ten transcription errors: Experiment A Table 02
+`A04=3.44`, `A06=3.42`, `A07=3.47`, and Experiment C Table 04 `C01=8.4`,
+`C02=26.5`, `C03=0.2`, `C04=7.2`, `C05=26.5`, `C11=1.0`, `C18=0.2`. The
+corrected Experiment A values also apply to the Part 19 cross-validation
+anchors that duplicate Part 20 Experiment A. These corrections align the
+external published references with the article tables; they do not change any
+acceptance threshold, classification rule, or production implementation.
+
 The deterministic 10-year case study is automated by the Experiment E adapter
 in `src/fbf/core/research/part20_experiment_e.py`, which uses annual withdrawals
 and annual rebalancing. Each annual return is realized in the twelfth month of
@@ -779,6 +790,20 @@ expected values automatically when implementation or canonical inputs change.
   changes no simulation outcomes and at most `0.28` percentage points of any
   published anchor; all six remain within 1 point. The exact 2016 vintage and
   the pre-1881 workbook CAPE values remain historical provenance limitations.
+- **Part 19/20 CAPE vintage sensitivity**: recovered 2017 publication-time
+  Shiller snapshots (`2017-08-21` and `2017-10-13`) select 415 HIGH-CAPE
+  cohorts versus 416 canonical (19 cohort-membership changes). Replacing only
+  CAPE shifts Experiment C failure rates by at most `0.28` pp and does not
+  close the multi-point residual gaps (for example corrected published C02 is
+  `26.5%`, versus canonical `21.15%` and recovered 2017 `21.20%`). With the
+  article's `2017-07-01` historical cutoff, C02 becomes `26.68%` with canonical
+  CAPE and `26.51%` with recovered 2017 CAPE; across the 25 Experiment C
+  anchors the cutoff changes classifications from `8/0/17` to `10/2/13`
+  (REPRODUCED/EXPLAINED/UNEXPLAINED), or `12/0/13` with recovered CAPE. The
+  corrected 46-anchor historical baseline is `23/3/20`; the remaining 20
+  residual anchors remain open in `TODO.md`; see
+  [`docs/DECISIONS.md`](DECISIONS.md#part-1920-residual-anchor-attribution-investigation-in-progress).
+  The recovered fixture is research-only and does not replace canonical CAPE.
 - **Part 42**: retired; structural/oracle coverage only.
 - **Part 49.1**: analytical reconstruction, not canonical market-data
   validation; recheck only after an approved canonical data regeneration that

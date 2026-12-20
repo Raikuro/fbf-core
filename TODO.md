@@ -34,27 +34,36 @@ certification, not a prerequisite for unrelated work.
   [`docs/DECISIONS.md`](docs/DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
 - Current limitation: The historical audit defines a 46-anchor Experiments A–D
   population (a subset of the current 87-anchor fixture: 69 A–D plus 18
-  Experiment E). The A/B/C attribution hypotheses are resolved: A is rejected,
-  B is superseded, and C remains withdrawn and was not independently validated.
-  The baseline for the historical population records `19` REPRODUCED, `2`
-  EXPLAINED, and `25` UNEXPLAINED anchors. The completed P1–P6
-  research-attribution phase partially explained C16 and left the other 24
+  Experiment E). Primary-source reconciliation corrected ten published anchor
+  transcriptions (A04/A06/A07 and C01/C02/C03/C04/C05/C11/C18); the corrected
+  baseline records `23` REPRODUCED, `3` EXPLAINED, and `20` UNEXPLAINED anchors.
+  The A/B/C attribution hypotheses are resolved: A is rejected, B is superseded,
+  and C remains withdrawn and was not independently validated. The completed
+  P1–P6 research-attribution phase partially explained C16 and left other
   anchors unresolved. The market-first V1 evidence and datasets remain in
   committed history, and the durable counterfactual artifact retains per-anchor
-  results and raw per-cohort outcomes with pinned hashes. The residual anchors
-  are not individually attributed, and no canonical classification has changed.
-- Scope: Use the original ERN article and supporting references together with
-  the durable artifact
-  (`tests/fixtures/ern/part20_market_first_counterfactual.json` and
-  `tests/fixtures/ern/part20_market_first_counterfactual_cohorts.csv.gz`) to
-  attribute the residual anchors at source level. Do not reopen Variants A/B/C
-  absent new primary-source evidence or a newly specified independent
-  hypothesis, and do not make an attribution claim before the analysis scope is
-  approved.
-- Acceptance and closure: Residual anchors are independently attributed and
-  reviewed, or a decision records an accepted unresolved limitation of the
-  current baseline. Remove this item only after the accepted outcome is
-  recorded.
+  results and raw per-cohort outcomes with pinned hashes; its current summary
+  is baseline `23/3/20` versus market-first `12/11/23`. Recovered 2017
+  publication-time Shiller CAPE vintages select 415 HIGH-CAPE cohorts versus
+  416 canonical and shift Experiment C failure rates by at most `0.28` pp. The
+  article's `2017-07-01` historical cutoff with recovered 2017 CAPE changes
+  Experiment C from `8/0/17` to `12/0/13`
+  (REPRODUCED/EXPLAINED/UNEXPLAINED), moving corrected C02 from `21.15%` to
+  `26.51%` (published `26.5%`), but 13 Experiment C anchors and the A/B/D
+  residual anchors remain unresolved. The residual anchors remain individually
+  unattributed, and no canonical classification or acceptance rule has changed
+  beyond correcting the published table transcriptions.
+- Scope: Investigate root causes of the residual differences between current
+  implementation and published ERN Part 19/20 anchors. Test known methodological
+  factors (cohort population, return/CPI coverage, CAPE conditioning/vintage,
+  withdrawal-return-rebalance ordering, expense convention, ATH definition)
+  through controlled comparisons. Fix genuine implementation defects. Document
+  per-anchor attribution using categories: DATA_VINTAGE_DIFFERENCE,
+  METHODOLOGY_DIFFERENCE, IMPLEMENTATION_DEFECT, EXPLAINED_COMBINED_EFFECT,
+  UNATTRIBUTED. Do not reopen Variants A/B/C absent new primary-source evidence.
+- Acceptance and closure: Residual anchors are individually attributed with
+  documented evidence, or a decision records accepted unresolved limitations with
+  justification. Remove this item only after the accepted outcome is recorded.
 
 ## Part 52
 

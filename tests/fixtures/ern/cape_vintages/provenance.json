@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "description": "Publication-time Shiller CAPE vintages recovered from Internet Archive Wayback Machine snapshots of Robert Shiller's ie_data.xls for the Part 19/20 residual-anchor attribution investigation. These are research-only fixtures, not canonical datasets.",
+  "publication_context": {
+    "part_19_published": "2017-09-13",
+    "part_19_data_cutoff": "2017-07",
+    "part_20_published": "2017-09-20",
+    "part_20_data_cutoff": "2017-07"
+  },
+  "canonical_dataset": {
+    "path": "data/inputs/ern/cape_shiller.csv",
+    "note": "Current canonical CAPE series carried by the ERN workbook; not replaced by these fixtures."
+  },
+  "snapshots": [
+    {
+      "id": "part1920_20170821",
+      "role": "Bracketing snapshot downloaded after the stated July 2017 data cutoff and before Part 19 publication.",
+      "wayback_timestamp": "20170821233032",
+      "wayback_url": "http://web.archive.org/web/20170821233032id_/http://www.econ.yale.edu:80/~shiller/data/ie_data.xls",
+      "raw_filename": "ie_data_20170821.xls",
+      "raw_xls_sha256": "b7938242b3b27c59fa846819e68d53a52be1ee84574798d958e2ca936050722f",
+      "raw_xls_bytes": 855040,
+      "csv_path": "part1920_20170821/cape_shiller.csv",
+      "csv_sha256": "d4030305d9331398076ebb3dda079902cbc9281cfc5db51325829f87054f6951",
+      "observation_count": 1640,
+      "date_range": [
+        "1881-01-01",
+        "2017-08-01"
+      ]
+    },
+    {
+      "id": "part1920_20171013",
+      "role": "Bracketing snapshot downloaded after Part 19 and Part 20 publication.",
+      "wayback_timestamp": "20171013232604",
+      "wayback_url": "http://web.archive.org/web/20171013232604id_/http://www.econ.yale.edu:80/~shiller/data/ie_data.xls",
+      "raw_filename": "ie_data_20171013232604.xls",
+      "raw_xls_sha256": "d7ae3652ed61cc9cfcc9db1c8fe5770db5f5824a10263069018af1d8585cd637",
+      "raw_xls_bytes": 856064,
+      "csv_path": "part1920_20171013/cape_shiller.csv",
+      "csv_sha256": "999914ae8c9da060ce7e7afd5fe7ebc1b8bf2875468736fa215988b69eba6bf5",
+      "observation_count": 1642,
+      "date_range": [
+        "1881-01-01",
+        "2017-10-01"
+      ]
+    }
+  ],
+  "extraction": {
+    "method": "Read the 'Data' sheet of each legacy .xls workbook, locate the row-8 header 'CAPE' (0-based row 7), and emit month starts from column A (YYYY.M) with the numeric CAPE value. Rows whose CAPE cell is blank or 'NA' are omitted; archived files have no CAPE observations for 1871-01 through 1880-12.",
+    "output_format": "date,value with ISO month-start dates and decimal values.",
+    "note": "Raw .xls files are not committed; re-fetch from wayback_url and verify raw_xls_sha256 before re-extracting. Extraction tooling is not part of the committed test path."
+  },
+  "cross_checks": [
+    {
+      "snapshot_date": "2016-12-02",
+      "wayback_timestamp": "20161202223950",
+      "wayback_url": "http://web.archive.org/web/20161202223950id_/http://www.econ.yale.edu/~shiller/data/ie_data.xls",
+      "raw_xls_sha256": "84b3757ab090a39b5cc23eb9879b920f12d32f453b0d82e73556fdc9938674b3",
+      "observation_count": 1632,
+      "date_range": [
+        "1881-01-01",
+        "2016-12-01"
+      ],
+      "high_cape_cohort_count": 415,
+      "high_cape_set_equal_to": "part1920_20170821"
+    },
+    {
+      "snapshot_date": "2017-07-13",
+      "wayback_timestamp": "20170713075503",
+      "wayback_url": "http://web.archive.org/web/20170713075503id_/http://www.econ.yale.edu:80/~shiller/data/ie_data.xls",
+      "raw_xls_sha256": "dbb27600652035d9ea51bb935963d1d5945bc3ed5c8fa2a474c9e284c59934e9",
+      "observation_count": 1639,
+      "date_range": [
+        "1881-01-01",
+        "2017-07-01"
+      ],
+      "high_cape_cohort_count": 415,
+      "high_cape_set_equal_to": "part1920_20170821"
+    },
+    {
+      "snapshot_date": "2017-12-08",
+      "wayback_timestamp": "20171208155527",
+      "wayback_url": "http://web.archive.org/web/20171208155527id_/http://www.econ.yale.edu:80/~shiller/data/ie_data.xls",
+      "raw_xls_sha256": "5767a725653a11def7c146e87a94032d7dd96751c8889738cd959db573f7ac8d",
+      "observation_count": 1643,
+      "date_range": [
+        "1881-01-01",
+        "2017-11-01"
+      ],
+      "high_cape_cohort_count": 415,
+      "high_cape_set_equal_to": "part1920_20170821"
+    },
+    {
+      "snapshot_date": "2022-03-07",
+      "wayback_timestamp": "20220307210943",
+      "wayback_url": "http://web.archive.org/web/20220307210943id_/http://www.econ.yale.edu/~shiller/data/ie_data.xls",
+      "raw_xls_sha256": "ed27e0150042ff61a6bbe71802425952ff1b15acc07a5bd11c898312f6bacfa8",
+      "observation_count": 1694,
+      "date_range": [
+        "1881-01-01",
+        "2022-02-01"
+      ],
+      "high_cape_cohort_count": 415,
+      "high_cape_set_equal_to": "part1920_20170821"
+    }
+  ],
+  "high_cape_comparison": {
+    "rule": "CAPE > 20 (HIGH); prior-month CAPE at cohort start, first cohort uses same-month CAPE.",
+    "cohort_start": "1871-02-01",
+    "cohort_end": "2015-12-01",
+    "canonical_high_cohort_count": 416,
+    "recovered_high_cohort_count": 415,
+    "symmetric_difference_count": 19,
+    "current_only_count": 10,
+    "vintage_only_count": 9,
+    "current_only": [
+      {"cohort": "1928-04-01", "prior_month": "1928-03-01", "current_cape": "20.9051", "vintage_cape": "19.9434"},
+      {"cohort": "1937-08-01", "prior_month": "1937-07-01", "current_cape": "20.1297", "vintage_cape": "19.6467"},
+      {"cohort": "1961-04-01", "prior_month": "1961-03-01", "current_cape": "20.2846", "vintage_cape": "19.8442"},
+      {"cohort": "1963-08-01", "prior_month": "1963-07-01", "current_cape": "20.0005", "vintage_cape": "19.9692"},
+      {"cohort": "1968-04-01", "prior_month": "1968-03-01", "current_cape": "20.7010", "vintage_cape": "19.9347"},
+      {"cohort": "1992-08-01", "prior_month": "1992-07-01", "current_cape": "20.0537", "vintage_cape": "19.6207"},
+      {"cohort": "1992-12-01", "prior_month": "1992-11-01", "current_cape": "20.2186", "vintage_cape": "19.8337"},
+      {"cohort": "1995-01-01", "prior_month": "1994-12-01", "current_cape": "20.0292", "vintage_cape": "19.9115"},
+      {"cohort": "2010-03-01", "prior_month": "2010-02-01", "current_cape": "20.1463", "vintage_cape": "19.9205"},
+      {"cohort": "2010-08-01", "prior_month": "2010-07-01", "current_cape": "20.0980", "vintage_cape": "19.6687"}
+    ],
+    "vintage_only": [
+      {"cohort": "1901-01-01", "prior_month": "1900-12-01", "current_cape": "19.5664", "vintage_cape": "20.7441"},
+      {"cohort": "1930-10-01", "prior_month": "1930-09-01", "current_cape": "18.8511", "vintage_cape": "21.0726"},
+      {"cohort": "1937-05-01", "prior_month": "1937-04-01", "current_cape": "19.8627", "vintage_cape": "20.5566"},
+      {"cohort": "1962-05-01", "prior_month": "1962-04-01", "current_cape": "19.8074", "vintage_cape": "20.6583"},
+      {"cohort": "1994-07-01", "prior_month": "1994-06-01", "current_cape": "19.8321", "vintage_cape": "20.2908"},
+      {"cohort": "1994-12-01", "prior_month": "1994-11-01", "current_cape": "19.8749", "vintage_cape": "20.2095"},
+      {"cohort": "2008-10-01", "prior_month": "2008-09-01", "current_cape": "19.5024", "vintage_cape": "20.3627"},
+      {"cohort": "2010-02-01", "prior_month": "2010-01-01", "current_cape": "19.5431", "vintage_cape": "20.5279"},
+      {"cohort": "2010-06-01", "prior_month": "2010-05-01", "current_cape": "19.9080", "vintage_cape": "20.4801"}
+    ],
+    "notes": [
+      "The two recovered fixtures and all four cross-check snapshots produce the same 415-cohort HIGH set.",
+      "Current canonical CAPE differs from the recovered vintages by small historical revisions and extends beyond 2017; membership differs on 19 cohorts.",
+      "The exact file downloaded by the article author is not proven identical; the bracketing Wayback snapshots are contemporaneous evidence."
+    ]
+  }
+}
