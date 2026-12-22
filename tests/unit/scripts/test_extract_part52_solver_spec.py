@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 from decimal import Decimal
@@ -11,6 +12,21 @@ from typing import cast
 import pytest
 
 from tools.ern import extract_part52_solver_spec as part52
+
+
+def test_research_metadata_is_preserved_outside_generated_spec() -> None:
+    spec = json.loads(part52.SPEC_PATH.read_text(encoding="utf-8"))
+    assert "grg_replay" not in spec
+    assert spec["non_goals"] == [
+        "Exact Frontline Systems GRG iteration-by-iteration replay",
+        "Proof of global optimality",
+    ]
+
+    metadata_path = part52.DEFAULT_OUTPUT_DIR / "part52_solver_grg_research_metadata.json"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    grg_replay = metadata["grg_replay"]
+    assert grg_replay["exact_frontline_replay"] is False
+    assert grg_replay["grg_solver_reproduces_recorded_optimum"] is True
 
 
 def test_renamed_workbook_validates_by_content(tmp_path: Path) -> None:
@@ -24,7 +40,8 @@ def test_renamed_workbook_validates_by_content(tmp_path: Path) -> None:
     renamed = tmp_path / "renamed-Timing-Leverage-Calc.xlsx"
     shutil.copyfile(workbook, renamed)
 
-    spec, trajectory = part52._extract(renamed)
+    extraction = part52._extract(renamed)
+    spec = extraction.spec
     workbook_spec = cast(dict[str, object], spec["workbook"])
     assert workbook_spec["source_file"] == "Timing-Leverage-Calc.xlsx"
     assert workbook_spec["sha256"] == part52.EXPECTED_WORKBOOK_SHA256
@@ -38,7 +55,67 @@ def test_renamed_workbook_validates_by_content(tmp_path: Path) -> None:
         "3": "SPX-TR-Real",
         "4": "PortfOnTrack",
     }
-    assert part52._validate_existing(spec, trajectory) is True
+    evidence = extraction.evidence
+    cohorts = cast(dict[str, dict[str, object]], evidence["cohorts"])
+    assert set(cohorts) == {"1929_08", "1965_10"}
+    scenario_blocks = cast(list[dict[str, object]], evidence["scenario_blocks"])
+    assert [block["id"] for block in scenario_blocks] == [
+        "calc_1965_scenarios",
+        "calc_1929_scenarios",
+        "calc_1965_loan_alternatives",
+    ]
+    blocks = {str(block["id"]): block for block in scenario_blocks}
+    assert blocks["calc_1965_scenarios"]["label_column"] == "BD"
+    assert blocks["calc_1929_scenarios"]["label_column"] == "BO"
+    assert blocks["calc_1965_loan_alternatives"]["label_column"] == "CB"
+    assert cast(dict[str, object], blocks["calc_1965_scenarios"]["row_labels"])["10"] == (
+        "SWR w/ zero leverage"
+    )
+
+    case_study_sheets = cast(list[dict[str, object]], evidence["case_study_sheets"])
+    provenance_by_cohort = {
+        str(sheet["cohort"]): cast(dict[str, object], sheet["formula_provenance"])
+        for sheet in case_study_sheets
+    }
+    expected_provenance = {
+        "1965-10": (26, 25, 1418),
+        "1929-08": (10, 9, 1434),
+    }
+    for cohort, (masters, shared_masters, dependents) in expected_provenance.items():
+        provenance = provenance_by_cohort[cohort]
+        assert provenance["total_formula_cell_count"] == 1444
+        assert provenance["formula_cell_ranges"] == [
+            "G6:G366",
+            "H6:H366",
+            "I6:I366",
+            "J6:J366",
+        ]
+        assert provenance["master_formula_definition_count"] == masters
+        assert provenance["shared_formula_master_definition_count"] == shared_masters
+        assert provenance["shared_formula_dependent_cell_count"] == dependents
+        assert provenance["normal_formula_cell_count"] == 1
+
+    reproduction = cast(dict[str, object], evidence["reproduction_evidence"])
+    coverage = cast(dict[str, object], reproduction["scenario_output_row_coverage"])
+    assert set(cast(dict[str, object], coverage["formula_reproduced_rows"])) == {
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "26",
+        "27",
+        "29",
+    }
+    assert set(cast(dict[str, object], coverage["cached_evidence_only_rows"])) == {
+        "10",
+        "18",
+    }
+    assert coverage["recovered_scenario_count"] == 19
+    solver_evidence = cast(dict[str, object], evidence["solver_evidence"])
+    assert solver_evidence["additional_solver_targets"] == []
+    assert part52._validate_existing(extraction) is True
 
 
 def test_model_names_are_derived_from_c25_label() -> None:

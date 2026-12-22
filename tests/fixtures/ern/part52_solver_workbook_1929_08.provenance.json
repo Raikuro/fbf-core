@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "source_file": "Timing-Leverage-Calc.xlsx",
+  "source_sha256": "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38",
+  "source_sheet": "Return Data",
+  "source_rows": "707:1067",
+  "source_columns": {
+    "date": "A (year) and B (month)",
+    "cpi": "C",
+    "spx_tr": "E",
+    "bond_10y": "F",
+    "ffr": "K",
+    "spx": "D"
+  },
+  "date_range": "1929-08-01 to 1959-08-01",
+  "observation_count": 361,
+  "extraction_method": "Direct cached-value extraction from XLSX XML; no formula re-evaluation. Numeric values are parsed and serialized through Python binary floats, preserving binary-double values while possibly reformatting cached text.",
+  "cohort_note": "The 1929 scenario block records month 9 and year 1929 (BP2=9, BP3=1929). Following the same one-month workbook OFFSET convention as the 1965 block (B2=11, B3=1965 -> 1965-10), the effective 1929 cohort is 1929-08 through 1959-08: 360 withdrawal months plus a terminal valuation month. The 1929 scenario block does not store a separate offset cell; dates are recovered from the Return Data rows.",
+  "artifact_sha256": "31b79bb8f5d796888986e5f58c1ba36afde33c3b5586ec52d7b9e3f3fe4729a3"
+}

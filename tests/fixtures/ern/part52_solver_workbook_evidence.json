@@ -1,0 +1,5523 @@
+{
+  "case_study_sheets": [
+    {
+      "cohort": "1965-10",
+      "columns": [
+        {
+          "column": "A",
+          "field": "t",
+          "header": "T",
+          "role": "month_index"
+        },
+        {
+          "column": "B",
+          "field": "portfolio",
+          "header": "Portfolio",
+          "role": "base_case_portfolio"
+        },
+        {
+          "column": "C",
+          "field": "loan_0_5_over_ffr",
+          "header": "0.5% over FFR",
+          "interpretation": {
+            "interest_rate_spread": "0.005",
+            "interest_rate_spread_cell": "B20",
+            "m36": "0",
+            "type": "ffr_spread"
+          },
+          "role": "base_case_loan_balance"
+        },
+        {
+          "column": "D",
+          "field": "loan_1_25_over_ffr",
+          "header": "1.25% over FFR",
+          "interpretation": {
+            "interest_rate_spread": "0.0125",
+            "interest_rate_spread_cell": "B20",
+            "m36": "0",
+            "type": "ffr_spread"
+          },
+          "role": "base_case_loan_balance"
+        },
+        {
+          "column": "E",
+          "field": "loan_2_75_over_ffr",
+          "header": "2.75% over FFR",
+          "interpretation": {
+            "interest_rate_spread": "0.0275",
+            "interest_rate_spread_cell": "B20",
+            "m36": "0",
+            "type": "ffr_spread"
+          },
+          "role": "base_case_loan_balance"
+        },
+        {
+          "column": "F",
+          "field": "loan_1_5_real",
+          "header": "1.5% Real",
+          "interpretation": {
+            "m34": "0.015",
+            "m34_cell": "M34",
+            "m36": "1",
+            "type": "m36_rate"
+          },
+          "role": "base_case_loan_balance"
+        },
+        {
+          "column": "G",
+          "field": "ltv_0_5_over_ffr",
+          "header": "0.5% over FFR",
+          "interpretation": {
+            "denominator": "B",
+            "numerator": "C"
+          },
+          "role": "loan_to_portfolio_ratio"
+        },
+        {
+          "column": "H",
+          "field": "ltv_1_25_over_ffr",
+          "header": "1.25% over FFR",
+          "interpretation": {
+            "denominator": "B",
+            "numerator": "D"
+          },
+          "role": "loan_to_portfolio_ratio"
+        },
+        {
+          "column": "I",
+          "field": "ltv_2_75_over_ffr",
+          "header": "2.75% over FFR",
+          "interpretation": {
+            "denominator": "B",
+            "numerator": "E"
+          },
+          "role": "loan_to_portfolio_ratio"
+        },
+        {
+          "column": "J",
+          "field": "ltv_1_5_real",
+          "header": "1.5% Real",
+          "interpretation": {
+            "denominator": "B",
+            "numerator": "F"
+          },
+          "role": "loan_to_portfolio_ratio"
+        }
+      ],
+      "first_data_row": 6,
+      "formula_provenance": {
+        "formula_cell_ranges": [
+          "G6:G366",
+          "H6:H366",
+          "I6:I366",
+          "J6:J366"
+        ],
+        "master_formula_definition_count": 26,
+        "master_formula_definitions": [
+          {
+            "cell": "G6",
+            "declared_shared_range": null,
+            "dependent_cell_count": 0,
+            "dependent_cell_ranges": [],
+            "formula": "C6/$B6",
+            "formula_type": null,
+            "shared_index": null
+          },
+          {
+            "cell": "H6",
+            "declared_shared_range": "H6:J6",
+            "dependent_cell_count": 2,
+            "dependent_cell_ranges": [
+              "I6",
+              "J6"
+            ],
+            "formula": "D6/$B6",
+            "formula_type": "shared",
+            "shared_index": "0"
+          },
+          {
+            "cell": "G7",
+            "declared_shared_range": "G7:G70",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "G8:G70"
+            ],
+            "formula": "C7/$B7",
+            "formula_type": "shared",
+            "shared_index": "1"
+          },
+          {
+            "cell": "H7",
+            "declared_shared_range": "H7:H70",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "H8:H70"
+            ],
+            "formula": "D7/$B7",
+            "formula_type": "shared",
+            "shared_index": "2"
+          },
+          {
+            "cell": "I7",
+            "declared_shared_range": "I7:I70",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "I8:I70"
+            ],
+            "formula": "E7/$B7",
+            "formula_type": "shared",
+            "shared_index": "3"
+          },
+          {
+            "cell": "J7",
+            "declared_shared_range": "J7:J70",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "J8:J70"
+            ],
+            "formula": "F7/$B7",
+            "formula_type": "shared",
+            "shared_index": "4"
+          },
+          {
+            "cell": "G71",
+            "declared_shared_range": "G71:G134",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "G72:G134"
+            ],
+            "formula": "C71/$B71",
+            "formula_type": "shared",
+            "shared_index": "5"
+          },
+          {
+            "cell": "H71",
+            "declared_shared_range": "H71:H134",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "H72:H134"
+            ],
+            "formula": "D71/$B71",
+            "formula_type": "shared",
+            "shared_index": "6"
+          },
+          {
+            "cell": "I71",
+            "declared_shared_range": "I71:I134",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "I72:I134"
+            ],
+            "formula": "E71/$B71",
+            "formula_type": "shared",
+            "shared_index": "7"
+          },
+          {
+            "cell": "J71",
+            "declared_shared_range": "J71:J134",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "J72:J134"
+            ],
+            "formula": "F71/$B71",
+            "formula_type": "shared",
+            "shared_index": "8"
+          },
+          {
+            "cell": "G135",
+            "declared_shared_range": "G135:G198",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "G136:G198"
+            ],
+            "formula": "C135/$B135",
+            "formula_type": "shared",
+            "shared_index": "9"
+          },
+          {
+            "cell": "H135",
+            "declared_shared_range": "H135:H198",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "H136:H198"
+            ],
+            "formula": "D135/$B135",
+            "formula_type": "shared",
+            "shared_index": "10"
+          },
+          {
+            "cell": "I135",
+            "declared_shared_range": "I135:I198",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "I136:I198"
+            ],
+            "formula": "E135/$B135",
+            "formula_type": "shared",
+            "shared_index": "11"
+          },
+          {
+            "cell": "J135",
+            "declared_shared_range": "J135:J198",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "J136:J198"
+            ],
+            "formula": "F135/$B135",
+            "formula_type": "shared",
+            "shared_index": "12"
+          },
+          {
+            "cell": "G199",
+            "declared_shared_range": "G199:G262",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "G200:G262"
+            ],
+            "formula": "C199/$B199",
+            "formula_type": "shared",
+            "shared_index": "13"
+          },
+          {
+            "cell": "H199",
+            "declared_shared_range": "H199:H262",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "H200:H262"
+            ],
+            "formula": "D199/$B199",
+            "formula_type": "shared",
+            "shared_index": "14"
+          },
+          {
+            "cell": "I199",
+            "declared_shared_range": "I199:I262",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "I200:I262"
+            ],
+            "formula": "E199/$B199",
+            "formula_type": "shared",
+            "shared_index": "15"
+          },
+          {
+            "cell": "J199",
+            "declared_shared_range": "J199:J262",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "J200:J262"
+            ],
+            "formula": "F199/$B199",
+            "formula_type": "shared",
+            "shared_index": "16"
+          },
+          {
+            "cell": "G263",
+            "declared_shared_range": "G263:G326",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "G264:G326"
+            ],
+            "formula": "C263/$B263",
+            "formula_type": "shared",
+            "shared_index": "17"
+          },
+          {
+            "cell": "H263",
+            "declared_shared_range": "H263:H326",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "H264:H326"
+            ],
+            "formula": "D263/$B263",
+            "formula_type": "shared",
+            "shared_index": "18"
+          },
+          {
+            "cell": "I263",
+            "declared_shared_range": "I263:I326",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "I264:I326"
+            ],
+            "formula": "E263/$B263",
+            "formula_type": "shared",
+            "shared_index": "19"
+          },
+          {
+            "cell": "J263",
+            "declared_shared_range": "J263:J326",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "J264:J326"
+            ],
+            "formula": "F263/$B263",
+            "formula_type": "shared",
+            "shared_index": "20"
+          },
+          {
+            "cell": "G327",
+            "declared_shared_range": "G327:G366",
+            "dependent_cell_count": 39,
+            "dependent_cell_ranges": [
+              "G328:G366"
+            ],
+            "formula": "C327/$B327",
+            "formula_type": "shared",
+            "shared_index": "21"
+          },
+          {
+            "cell": "H327",
+            "declared_shared_range": "H327:H366",
+            "dependent_cell_count": 39,
+            "dependent_cell_ranges": [
+              "H328:H366"
+            ],
+            "formula": "D327/$B327",
+            "formula_type": "shared",
+            "shared_index": "22"
+          },
+          {
+            "cell": "I327",
+            "declared_shared_range": "I327:I366",
+            "dependent_cell_count": 39,
+            "dependent_cell_ranges": [
+              "I328:I366"
+            ],
+            "formula": "E327/$B327",
+            "formula_type": "shared",
+            "shared_index": "23"
+          },
+          {
+            "cell": "J327",
+            "declared_shared_range": "J327:J366",
+            "dependent_cell_count": 39,
+            "dependent_cell_ranges": [
+              "J328:J366"
+            ],
+            "formula": "F327/$B327",
+            "formula_type": "shared",
+            "shared_index": "24"
+          }
+        ],
+        "normal_formula_cell_count": 1,
+        "note": "Columns B:F contain static cached values with no formulas. Columns G:J contain formulas in every data row 6..366; formula_cell_ranges identifies all formula cells. master_formula_definitions records only formula text explicitly stored in the workbook XML. Shared-formula dependent cells carry a shared index but no formula text in the XML and are represented by their master definitions and dependent ranges, not fabricated expanded formulas.",
+        "shared_formula_dependent_cell_count": 1418,
+        "shared_formula_master_definition_count": 25,
+        "total_formula_cell_count": 1444
+      },
+      "header_row": 5,
+      "last_data_row": 366,
+      "row_count": 361,
+      "sheet": "1965 Case Study",
+      "trajectory_fixture": {
+        "columns": [
+          "t",
+          "portfolio",
+          "loan_0_5_over_ffr",
+          "loan_1_25_over_ffr",
+          "loan_2_75_over_ffr",
+          "loan_1_5_real",
+          "ltv_0_5_over_ffr",
+          "ltv_1_25_over_ffr",
+          "ltv_2_75_over_ffr",
+          "ltv_1_5_real"
+        ],
+        "path": "tests/fixtures/ern/part52_solver_workbook_1965_10_case_study.csv",
+        "row_count": 361,
+        "sha256": "ce605e05706f7052a60fb38ffdf24ffe1897f63838855c25c23361c54ff2399f",
+        "value_serialization": "Cached binary-double values serialized through Python shortest round-trip formatting; no formula re-evaluation."
+      }
+    },
+    {
+      "cohort": "1929-08",
+      "columns": [
+        {
+          "column": "A",
+          "field": "t",
+          "header": "T",
+          "role": "month_index"
+        },
+        {
+          "column": "B",
+          "field": "portfolio",
+          "header": "Portfolio",
+          "role": "base_case_portfolio"
+        },
+        {
+          "column": "C",
+          "field": "loan_0_5_over_ffr",
+          "header": "0.5% over FFR",
+          "interpretation": {
+            "interest_rate_spread": "0.005",
+            "interest_rate_spread_cell": "B20",
+            "m36": "0",
+            "type": "ffr_spread"
+          },
+          "role": "base_case_loan_balance"
+        },
+        {
+          "column": "D",
+          "field": "loan_1_25_over_ffr",
+          "header": "1.25% over FFR",
+          "interpretation": {
+            "interest_rate_spread": "0.0125",
+            "interest_rate_spread_cell": "B20",
+            "m36": "0",
+            "type": "ffr_spread"
+          },
+          "role": "base_case_loan_balance"
+        },
+        {
+          "column": "E",
+          "field": "loan_2_75_over_ffr",
+          "header": "2.75% over FFR",
+          "interpretation": {
+            "interest_rate_spread": "0.0275",
+            "interest_rate_spread_cell": "B20",
+            "m36": "0",
+            "type": "ffr_spread"
+          },
+          "role": "base_case_loan_balance"
+        },
+        {
+          "column": "F",
+          "field": "loan_1_5_real",
+          "header": "1.5% Real",
+          "interpretation": {
+            "m34": "0.015",
+            "m34_cell": "M34",
+            "m36": "1",
+            "type": "m36_rate"
+          },
+          "role": "base_case_loan_balance"
+        },
+        {
+          "column": "G",
+          "field": "ltv_0_5_over_ffr",
+          "header": "0.5% over FFR",
+          "interpretation": {
+            "denominator": "B",
+            "numerator": "C"
+          },
+          "role": "loan_to_portfolio_ratio"
+        },
+        {
+          "column": "H",
+          "field": "ltv_1_25_over_ffr",
+          "header": "1.25% over FFR",
+          "interpretation": {
+            "denominator": "B",
+            "numerator": "D"
+          },
+          "role": "loan_to_portfolio_ratio"
+        },
+        {
+          "column": "I",
+          "field": "ltv_2_75_over_ffr",
+          "header": "2.75% over FFR",
+          "interpretation": {
+            "denominator": "B",
+            "numerator": "E"
+          },
+          "role": "loan_to_portfolio_ratio"
+        },
+        {
+          "column": "J",
+          "field": "ltv_1_5_real",
+          "header": "1.5% Real",
+          "interpretation": {
+            "denominator": "B",
+            "numerator": "F"
+          },
+          "role": "loan_to_portfolio_ratio"
+        }
+      ],
+      "first_data_row": 6,
+      "formula_provenance": {
+        "formula_cell_ranges": [
+          "G6:G366",
+          "H6:H366",
+          "I6:I366",
+          "J6:J366"
+        ],
+        "master_formula_definition_count": 10,
+        "master_formula_definitions": [
+          {
+            "cell": "G6",
+            "declared_shared_range": null,
+            "dependent_cell_count": 0,
+            "dependent_cell_ranges": [],
+            "formula": "C6/$B6",
+            "formula_type": null,
+            "shared_index": null
+          },
+          {
+            "cell": "H6",
+            "declared_shared_range": "H6:J21",
+            "dependent_cell_count": 47,
+            "dependent_cell_ranges": [
+              "H7:H21",
+              "I6:I21",
+              "J6:J21"
+            ],
+            "formula": "D6/$B6",
+            "formula_type": "shared",
+            "shared_index": "0"
+          },
+          {
+            "cell": "G7",
+            "declared_shared_range": "G7:J70",
+            "dependent_cell_count": 210,
+            "dependent_cell_ranges": [
+              "G8:G70",
+              "H22:H70",
+              "I22:I70",
+              "J22:J70"
+            ],
+            "formula": "C7/$B7",
+            "formula_type": "shared",
+            "shared_index": "1"
+          },
+          {
+            "cell": "G71",
+            "declared_shared_range": "G71:J134",
+            "dependent_cell_count": 254,
+            "dependent_cell_ranges": [
+              "G72:G134",
+              "H71:H134",
+              "I71:I134",
+              "J71:J133"
+            ],
+            "formula": "C71/$B71",
+            "formula_type": "shared",
+            "shared_index": "2"
+          },
+          {
+            "cell": "J134",
+            "declared_shared_range": "J134:J197",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "J135:J197"
+            ],
+            "formula": "F134/$B134",
+            "formula_type": "shared",
+            "shared_index": "3"
+          },
+          {
+            "cell": "G135",
+            "declared_shared_range": "G135:J198",
+            "dependent_cell_count": 192,
+            "dependent_cell_ranges": [
+              "G136:G198",
+              "H135:H198",
+              "I135:I198",
+              "J198"
+            ],
+            "formula": "C135/$B135",
+            "formula_type": "shared",
+            "shared_index": "4"
+          },
+          {
+            "cell": "G199",
+            "declared_shared_range": "G199:J262",
+            "dependent_cell_count": 254,
+            "dependent_cell_ranges": [
+              "G200:G262",
+              "H199:H262",
+              "I199:I262",
+              "J199:J261"
+            ],
+            "formula": "C199/$B199",
+            "formula_type": "shared",
+            "shared_index": "5"
+          },
+          {
+            "cell": "J262",
+            "declared_shared_range": "J262:J325",
+            "dependent_cell_count": 63,
+            "dependent_cell_ranges": [
+              "J263:J325"
+            ],
+            "formula": "F262/$B262",
+            "formula_type": "shared",
+            "shared_index": "6"
+          },
+          {
+            "cell": "G263",
+            "declared_shared_range": "G263:J326",
+            "dependent_cell_count": 192,
+            "dependent_cell_ranges": [
+              "G264:G326",
+              "H263:H326",
+              "I263:I326",
+              "J326"
+            ],
+            "formula": "C263/$B263",
+            "formula_type": "shared",
+            "shared_index": "7"
+          },
+          {
+            "cell": "G327",
+            "declared_shared_range": "G327:J366",
+            "dependent_cell_count": 159,
+            "dependent_cell_ranges": [
+              "G328:G366",
+              "H327:H366",
+              "I327:I366",
+              "J327:J366"
+            ],
+            "formula": "C327/$B327",
+            "formula_type": "shared",
+            "shared_index": "8"
+          }
+        ],
+        "normal_formula_cell_count": 1,
+        "note": "Columns B:F contain static cached values with no formulas. Columns G:J contain formulas in every data row 6..366; formula_cell_ranges identifies all formula cells. master_formula_definitions records only formula text explicitly stored in the workbook XML. Shared-formula dependent cells carry a shared index but no formula text in the XML and are represented by their master definitions and dependent ranges, not fabricated expanded formulas.",
+        "shared_formula_dependent_cell_count": 1434,
+        "shared_formula_master_definition_count": 9,
+        "total_formula_cell_count": 1444
+      },
+      "header_row": 5,
+      "last_data_row": 366,
+      "row_count": 361,
+      "sheet": "1929 Case Study",
+      "trajectory_fixture": {
+        "columns": [
+          "t",
+          "portfolio",
+          "loan_0_5_over_ffr",
+          "loan_1_25_over_ffr",
+          "loan_2_75_over_ffr",
+          "loan_1_5_real",
+          "ltv_0_5_over_ffr",
+          "ltv_1_25_over_ffr",
+          "ltv_2_75_over_ffr",
+          "ltv_1_5_real"
+        ],
+        "path": "tests/fixtures/ern/part52_solver_workbook_1929_08_case_study.csv",
+        "row_count": 361,
+        "sha256": "90e3fcf91dc050917be65d66c2f67adbb8a707a556c9aff61c602aab139f5b30",
+        "value_serialization": "Cached binary-double values serialized through Python shortest round-trip formatting; no formula re-evaluation."
+      }
+    }
+  ],
+  "cohorts": {
+    "1929_08": {
+      "case_study_fixture": {
+        "path": "tests/fixtures/ern/part52_solver_workbook_1929_08_case_study.csv",
+        "sha256": "90e3fcf91dc050917be65d66c2f67adbb8a707a556c9aff61c602aab139f5b30"
+      },
+      "case_study_sheet": "1929 Case Study",
+      "cohort": "1929-08",
+      "cohort_note": "The 1929 scenario block records BP2=9 and BP3=1929. Following the same one-month OFFSET convention as the 1965 block, the effective cohort is 1929-08 through 1959-08 (360 withdrawal months plus a terminal valuation month), one month before the canonical 1929-09 anchor. The block does not store a separate offset cell.",
+      "date_range": "1929-08-01 to 1959-08-01",
+      "input_fixture": {
+        "path": "tests/fixtures/ern/part52_solver_workbook_1929_08.csv",
+        "provenance_path": "tests/fixtures/ern/part52_solver_workbook_1929_08.provenance.json",
+        "provenance_sha256": "caff5107e773e3d232169ae7fe4ead0d1cc3ca5656b4d3e2dfc81b7e158f15b0",
+        "sha256": "31b79bb8f5d796888986e5f58c1ba36afde33c3b5586ec52d7b9e3f3fe4729a3"
+      },
+      "observation_count": 361,
+      "return_data_first_row": 707,
+      "return_data_last_row": 1067,
+      "scenario_block_ids": [
+        "calc_1929_scenarios"
+      ],
+      "source_columns": {
+        "bond_10y": "F",
+        "cpi": "C",
+        "date": "A (year) and B (month)",
+        "ffr": "K",
+        "spx": "D",
+        "spx_tr": "E"
+      },
+      "source_sheet": "Return Data",
+      "withdrawal_months": 360
+    },
+    "1965_10": {
+      "case_study_fixture": {
+        "path": "tests/fixtures/ern/part52_solver_workbook_1965_10_case_study.csv",
+        "sha256": "ce605e05706f7052a60fb38ffdf24ffe1897f63838855c25c23361c54ff2399f"
+      },
+      "case_study_sheet": "1965 Case Study",
+      "cohort": "1965-10",
+      "cohort_note": "The workbook OFFSET base maps Calc row 40 to Return Data row 1141 (1965-10). This is one month before the canonical A3 1965-11 anchor and must remain distinct.",
+      "date_range": "1965-10-01 to 1995-10-01",
+      "input_fixture": {
+        "path": "tests/fixtures/ern/part52_solver_workbook_1965_10.csv",
+        "provenance_path": "tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json",
+        "sha256": "5cc4b8da24a85c510c136589b943da529554064c8e4fe28214843ad95db3e272"
+      },
+      "observation_count": 361,
+      "return_data_first_row": 1141,
+      "return_data_last_row": 1501,
+      "scenario_block_ids": [
+        "calc_1965_scenarios",
+        "calc_1965_loan_alternatives"
+      ],
+      "source_columns": {
+        "bond_10y": "F",
+        "cpi": "C",
+        "date": "A (year) and B (month)",
+        "ffr": "K",
+        "spx": "D",
+        "spx_tr": "E"
+      },
+      "source_sheet": "Return Data",
+      "withdrawal_months": 360
+    }
+  },
+  "extraction": {
+    "method": "Direct cached-value and formula extraction from XLSX XML; no formula re-evaluation. Numeric values are serialized via Python binary float formatting.",
+    "numeric_serialization": "Cached XML numeric text is preserved as raw_value and also parsed to binary floats for cached_value. Binary-double values are preserved, but some numeric cells may differ textually from the workbook's cached strings.",
+    "spec_fixture": {
+      "path": "tests/fixtures/ern/part52_solver_workbook_spec.json",
+      "research_metadata_note": "Legitimate research metadata that cannot be derived from the workbook is preserved separately in tests/fixtures/ern/part52_solver_grg_research_metadata.json.",
+      "sha256": "e7b77345528a600f30b67188533b61b9f4160cc2649a6dcf09462bf2ed62d15f"
+    },
+    "tool": "tools/ern/extract_part52_solver_spec.py"
+  },
+  "non_goals": [
+    "Exact Frontline Systems GRG iteration-by-iteration replay",
+    "Proof of global optimality"
+  ],
+  "reproduction_evidence": {
+    "case_study_reproduction_assumptions": {
+      "B22": "0",
+      "B23": "0",
+      "B24": "0",
+      "B25": "3",
+      "M34": "0.015",
+      "borrow_pct": "0.25",
+      "notes": [
+        "Case-study columns B:F are static cached workbook values; the formula evaluator reproduces them from the cohort inputs and these base-case assumptions.",
+        "Columns G:J are loan-to-portfolio ratios (numerator loan column divided by portfolio column B); all G:J cells in data rows 6..366 are formula cells, represented in case_study_sheets[].formula_provenance by shared-formula master definitions and dependent cell ranges."
+      ],
+      "rate_columns": {
+        "loan_0_5_over_ffr": {
+          "B20": "0.005",
+          "M36": "0"
+        },
+        "loan_1_25_over_ffr": {
+          "B20": "0.0125",
+          "M36": "0"
+        },
+        "loan_1_5_real": {
+          "B20": "0.005",
+          "M36": "1"
+        },
+        "loan_2_75_over_ffr": {
+          "B20": "0.0275",
+          "M36": "0"
+        }
+      },
+      "withdrawal_rate": "0.04"
+    },
+    "scenario_formula_reproduction_assumptions": {
+      "b25_display_label_codes": {
+        "PortfOnTrack": "4",
+        "Real SPX-TR": "3"
+      },
+      "blank_input_defaults": {
+        "B22": "0",
+        "B23": "0",
+        "B24": "0",
+        "B25": "3"
+      },
+      "notes": [
+        "Scenario summary cells are evaluated at the recorded WR (row 11) and Borrow% (row 21) values.",
+        "Blank scenario input cells are interpreted with the listed defaults because the workbook block omits them; base cases draw every month under B23=0 and B25=3.",
+        "Scenario reproduction is formula evaluation at recorded inputs, not Solver optimization reproduction."
+      ]
+    },
+    "scenario_output_row_coverage": {
+      "blank_or_inapplicable_rows_by_scenario": {
+        "calc_1929_scenarios/25% DD cutoff": [],
+        "calc_1929_scenarios/30% DD cutoff": [],
+        "calc_1929_scenarios/35% DD cutoff": [],
+        "calc_1929_scenarios/Base Case": [
+          "27"
+        ],
+        "calc_1929_scenarios/Base case (50% LTV)": [
+          "27"
+        ],
+        "calc_1929_scenarios/Loan repay": [],
+        "calc_1929_scenarios/PortfOnTrack": [],
+        "calc_1929_scenarios/Timing Leverage": [
+          "27"
+        ],
+        "calc_1965_loan_alternatives/HELOC": [],
+        "calc_1965_loan_alternatives/IB Margin Loan": [],
+        "calc_1965_loan_alternatives/Loan through \"Box Spread\"": [],
+        "calc_1965_scenarios/25% DD cutoff": [],
+        "calc_1965_scenarios/30% DD cutoff": [],
+        "calc_1965_scenarios/35% DD cutoff": [],
+        "calc_1965_scenarios/Base Case": [
+          "27"
+        ],
+        "calc_1965_scenarios/Base case (50% LTV)": [
+          "27"
+        ],
+        "calc_1965_scenarios/Loan repay": [],
+        "calc_1965_scenarios/PortfOnTrack": [],
+        "calc_1965_scenarios/Timing Leverage": [
+          "27"
+        ]
+      },
+      "cached_evidence_only_rows": {
+        "10": "baseline_swr (underlying baseline-SWR formula not implemented; cached value preserved)",
+        "18": "real_irr (underlying RATE/IRR formula not implemented; cached value preserved)"
+      },
+      "formula_reproduced_rows": {
+        "12": "monthly_consumption",
+        "13": "improvement (withdrawal_rate / cached baseline SWR - 1)",
+        "14": "final_portfolio",
+        "15": "final_debt",
+        "16": "final_net_worth",
+        "17": "min_net_worth",
+        "26": "draw_months",
+        "27": "repayment_months",
+        "29": "actual_max_ltv"
+      },
+      "note": "All 19 recovered scenario summaries preserve cached workbook values. Formula reproduction covers rows 12, 13, 14, 15, 16, 17, 26, 27, and 29 where the scenario contains a value. Baseline SWR (row 10) and real IRR (row 18) are preserved as cached evidence only because their underlying workbook calculations are not implemented by the current evaluator. Row 27 is absent only where the workbook scenario cell is blank.",
+      "recovered_scenario_count": 19
+    },
+    "supported": {
+      "active_solver_optimum": "Reproduced by the existing formula evaluator and scan-and-refine/GRG-style solver support; see existing Part 52 integration tests.",
+      "case_study_base_case_trajectories": "Both 1929-08..1959-08 and 1965-10..1995-10 case-study sheets reproduce from the Return Data cohort inputs and the formula evaluator at base-case WR 0.04 and Borrow 0.25 for the 0.5%/1.25%/2.75% over FFR and 1.5% M36 rate assumptions.",
+      "scenario_summary_formula_evaluation": "All 19 recovered scenario summaries (8 1965 scenarios, 8 1929 scenarios, and 3 1965 loan alternatives) preserve their cached values. Formula evaluation reproduces rows 12, 13, 14, 15, 16, 17, 26, 27, and 29 where present at recorded WR/Borrow% inputs using documented blank-cell defaults. Rows 10 (baseline SWR) and 18 (real IRR) are cached evidence only. This is formula reproduction, not Solver optimization reproduction."
+    },
+    "unsupported": [
+      {
+        "reason": "Scenario blocks contain cached values only; no per-scenario Solver defined names, decision-variable bindings, constraints, or starting points exist.",
+        "target": "scenario_solver_optimization"
+      },
+      {
+        "reason": "The workbook has no iteration trail or starting point; Frontline GRG internals are proprietary.",
+        "target": "exact_frontline_grg_replay"
+      },
+      {
+        "reason": "The existing formula evaluator does not implement the workbook RATE/IRR or baseline-SWR formulas; cached row 10/18 values are preserved as evidence, not formula-reproduced.",
+        "target": "real_irr_and_baseline_swr_formulas"
+      }
+    ]
+  },
+  "scenario_blocks": [
+    {
+      "cohort": "1965-10",
+      "cohort_year": 1965,
+      "columns": [
+        "BE",
+        "BF",
+        "BG",
+        "BH",
+        "BI",
+        "BJ",
+        "BK",
+        "BL"
+      ],
+      "formula_cells": [],
+      "id": "calc_1965_scenarios",
+      "label_column": "BD",
+      "note": "Cells are cached workbook values copied into summary blocks; no formulas are present in the scenario columns. These blocks are recorded scenario results, not Solver target definitions.",
+      "row_labels": {
+        "10": "SWR w/ zero leverage",
+        "11": "WR",
+        "12": "monthly",
+        "13": "Improvement",
+        "14": "Final Portfolio",
+        "15": "Final Debt",
+        "16": "Final Net Worth",
+        "17": "Min Net Worth",
+        "18": "Real IRR",
+        "19": "Leverage:",
+        "2": "Month",
+        "20": "IntRateSpread",
+        "21": "Borrow%",
+        "22": "Payback%",
+        "23": "SPX-DD cut1 (draw)",
+        "24": "SPX-DD cut2 (pay back)",
+        "25": "DD Model",
+        "26": "#month draw",
+        "27": "#month payback",
+        "28": "Max Loan/Portf",
+        "29": "Actual max L/PF",
+        "3": "Year",
+        "4": "Portfolio:",
+        "5": "Starting Value",
+        "6": "FV Target(%)",
+        "7": "Stock Share",
+        "8": "Bond Share",
+        "9": "Expense Ratio"
+      },
+      "row_roles": {
+        "1": "scenario_name",
+        "10": "output_baseline_swr",
+        "11": "scenario_withdrawal_rate",
+        "12": "output_monthly_consumption",
+        "13": "output_improvement",
+        "14": "output_final_portfolio",
+        "15": "output_final_debt",
+        "16": "output_final_net_worth",
+        "17": "output_min_net_worth",
+        "18": "output_real_irr",
+        "19": "blank_separator",
+        "2": "input_month",
+        "20": "input_interest_rate_spread",
+        "21": "scenario_borrow_pct",
+        "22": "input_payback_pct",
+        "23": "input_spx_dd_cut1_draw",
+        "24": "input_spx_dd_cut2_payback",
+        "25": "input_dd_model",
+        "26": "output_draw_months",
+        "27": "output_repayment_months",
+        "28": "input_max_loan_to_portfolio",
+        "29": "output_actual_max_ltv",
+        "3": "input_year",
+        "4": "blank_separator",
+        "5": "input_starting_value",
+        "6": "input_fv_target",
+        "7": "input_stock_share",
+        "8": "input_bond_share",
+        "9": "input_expense_ratio"
+      },
+      "scenarios": [
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Base Case",
+              "cell": "BE1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "102",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "BE10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.04",
+              "cell": "BE11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.04",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3333.3333333333335",
+              "cell": "BE12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3333.3333333333335",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.1160192798426587",
+              "cell": "BE13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.1160192798426587",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "800750.3286453394",
+              "cell": "BE14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "800750.32864533935",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "497001.2118763572",
+              "cell": "BE15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "497001.21187635721",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "303749.11676898215",
+              "cell": "BE16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "303749.11676898215",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "133194.25788139453",
+              "cell": "BE17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "133194.25788139453",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.024559598082851464",
+              "cell": "BE18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2.4559598082851464E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "BE2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BE20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.25",
+              "cell": "BE21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "26": {
+              "cached_value": "360",
+              "cell": "BE26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "360",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BE28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.7229970464879284",
+              "cell": "BE29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.7229970464879284",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "BE3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BE5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BE6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BE7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BE8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BE9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BE",
+          "name": "Base Case"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Base case (50% LTV)",
+              "cell": "BF1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "98",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "BF10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.03776345613686273",
+              "cell": "BF11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.776345613686273E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3146.9546780718943",
+              "cell": "BF12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3146.9546780718943",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.053618628055784434",
+              "cell": "BF13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.3618628055784434E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "451996.82523694955",
+              "cell": "BF14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "451996.82523694955",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "201996.8285107924",
+              "cell": "BF15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "201996.8285107924",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "249999.99672615714",
+              "cell": "BF16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "249999.99672615714",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "195305.05412772574",
+              "cell": "BF17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "195305.05412772574",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.019541402304288802",
+              "cell": "BF18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1.9541402304288802E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "BF2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BF20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.10762554624678898",
+              "cell": "BF21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.10762554624678898",
+              "value_type": "number"
+            },
+            "26": {
+              "cached_value": "360",
+              "cell": "BF26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "360",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BF28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.5000001667443413",
+              "cell": "BF29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000016674434133",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "BF3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BF5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BF6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BF7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BF8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BF9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BF",
+          "name": "Base case (50% LTV)"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Timing Leverage",
+              "cell": "BG1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "103",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "BG10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.03844904228739468",
+              "cell": "BG11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.844904228739468E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3204.08685728289",
+              "cell": "BG12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3204.0868572828899",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.07274681210545353",
+              "cell": "BG13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "7.2746812105453529E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "449268.3400872021",
+              "cell": "BG14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "449268.34008720209",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "199268.35058473464",
+              "cell": "BG15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "199268.35058473464",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "249999.98950246745",
+              "cell": "BG16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "249999.98950246745",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "189791.78928992807",
+              "cell": "BG17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "189791.78928992807",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.02054562625509493",
+              "cell": "BG18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2.0545626255094929E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "BG2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BG20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.26479253045936824",
+              "cell": "BG21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.26479253045936824",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.2",
+              "cell": "BG23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.2",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BG25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "125",
+              "cell": "BG26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "125",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BG28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.500000072476439",
+              "cell": "BG29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000007247643896",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "BG3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BG5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BG6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BG7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BG8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BG9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BG",
+          "name": "Timing Leverage"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Loan repay",
+              "cell": "BH1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "104",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "BH10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.039083132753220236",
+              "cell": "BH11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.9083132753220236E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3256.9277294350195",
+              "cell": "BH12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3256.9277294350195",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.09043824173109694",
+              "cell": "BH13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9.0438241731096936E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "380446.97839489824",
+              "cell": "BH14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "380446.97839489824",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "130446.89853974326",
+              "cell": "BH15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "130446.89853974326",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "250000.07985515497",
+              "cell": "BH16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "250000.07985515497",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "170344.09118841635",
+              "cell": "BH17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "170344.09118841635",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.021470841044350486",
+              "cell": "BH18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2.1470841044350486E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "BH2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BH20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.410774848448862",
+              "cell": "BH21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.41077484844886197",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BH22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.2",
+              "cell": "BH23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.2",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "BH24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BH25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "125",
+              "cell": "BH26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "125",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "47",
+              "cell": "BH27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "47",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BH28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.499999874026192",
+              "cell": "BH29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.499999874026192",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "BH3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BH5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BH6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BH7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BH8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BH9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BH",
+          "name": "Loan repay"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "25% DD cutoff",
+              "cell": "BI1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "99",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "BI10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.039172217478693164",
+              "cell": "BI11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.9172217478693164E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3264.351456557764",
+              "cell": "BI12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3264.3514565577639",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.09292374851027896",
+              "cell": "BI13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9.2923748510278958E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "372503.5505569083",
+              "cell": "BI14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "372503.5505569083",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "122503.58986289559",
+              "cell": "BI15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "122503.58986289559",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "249999.9606940127",
+              "cell": "BI16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "249999.9606940127",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "171304.8017085304",
+              "cell": "BI17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "171304.8017085304",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.021600549739770658",
+              "cell": "BI18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2.1600549739770658E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "BI2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BI20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.5128513384178534",
+              "cell": "BI21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.51285133841785335",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BI22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.25",
+              "cell": "BI23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.25",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "BI24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BI25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "96",
+              "cell": "BI26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "96",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "47",
+              "cell": "BI27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "47",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BI28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.5000000408111739",
+              "cell": "BI29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000004081117388",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "BI3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BI5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BI6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BI7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BI8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BI9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BI",
+          "name": "25% DD cutoff"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "30% DD cutoff",
+              "cell": "BJ1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "100",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "BJ10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.03942283987015549",
+              "cell": "BJ11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.9422839870155491E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3285.236655846291",
+              "cell": "BJ12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3285.2366558462909",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.09991623403108463",
+              "cell": "BJ13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9.9916234031084628E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "372501.22608183394",
+              "cell": "BJ14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "372501.22608183394",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "122501.17199964593",
+              "cell": "BJ15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "122501.17199964593",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "250000.054082188",
+              "cell": "BJ16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "250000.054082188",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "172240.23013414902",
+              "cell": "BJ17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "172240.23013414902",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.021965118265150352",
+              "cell": "BJ18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2.1965118265150352E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "BJ2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BJ20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.7572994112045878",
+              "cell": "BJ21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75729941120458777",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BJ22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.3",
+              "cell": "BJ23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.3",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "BJ24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BJ25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "65",
+              "cell": "BJ26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "65",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "47",
+              "cell": "BJ27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "47",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BJ28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.4999999857787374",
+              "cell": "BJ29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.49999998577873739",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "BJ3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BJ5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BJ6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BJ7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BJ8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BJ9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BJ",
+          "name": "30% DD cutoff"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "35% DD cutoff",
+              "cell": "BK1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "101",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "BK10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.03726273398911887",
+              "cell": "BK11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.7262733989118869E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3105.227832426572",
+              "cell": "BK12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3105.2278324265721",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.039648238787625134",
+              "cell": "BK13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.9648238787625134E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "250000.00364849137",
+              "cell": "BK14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "250000.00364849137",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "0",
+              "cell": "BK15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "250000.00364849137",
+              "cell": "BK16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "250000.00364849137",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "221629.99754252253",
+              "cell": "BK17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "221629.99754252253",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.01880537222138945",
+              "cell": "BK18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1.8805372221389449E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "BK2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BK20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.9999999999999999",
+              "cell": "BK21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.99999999999999989",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BK22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.35",
+              "cell": "BK23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.35",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "BK24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BK25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "23",
+              "cell": "BK26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "23",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "37",
+              "cell": "BK27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "37",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BK28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.2614191955531162",
+              "cell": "BK29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.26141919555311621",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "BK3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BK5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BK6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BK7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BK8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BK9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BK",
+          "name": "35% DD cutoff"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "PortfOnTrack",
+              "cell": "BL1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "105",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "BL10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.037925638088613225",
+              "cell": "BL11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.7925638088613225E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3160.469840717769",
+              "cell": "BL12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3160.4698407177689",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.05814358268068598",
+              "cell": "BL13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.8143582680685979E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "449918.8326682245",
+              "cell": "BL14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "449918.83266822452",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "199918.83325194113",
+              "cell": "BL15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "199918.83325194113",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "249999.9994162834",
+              "cell": "BL16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "249999.99941628339",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "195336.7437238451",
+              "cell": "BL17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "195336.74372384511",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.019779328819349296",
+              "cell": "BL18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1.9779328819349296E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "BL2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BL20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.16259717284693198",
+              "cell": "BL21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.16259717284693198",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BL22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "PortfOnTrack",
+              "cell": "BL25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "105",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "267",
+              "cell": "BL26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "267",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "2",
+              "cell": "BL27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BL28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.500000004454082",
+              "cell": "BL29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000000445408199",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "BL3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BL5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BL6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BL7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BL8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BL9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BL",
+          "name": "PortfOnTrack"
+        }
+      ],
+      "sheet": "Calc"
+    },
+    {
+      "cohort": "1929-08",
+      "cohort_year": 1929,
+      "columns": [
+        "BP",
+        "BQ",
+        "BR",
+        "BS",
+        "BT",
+        "BU",
+        "BV",
+        "BW"
+      ],
+      "formula_cells": [],
+      "id": "calc_1929_scenarios",
+      "label_column": "BO",
+      "note": "Cells are cached workbook values copied into summary blocks; no formulas are present in the scenario columns. These blocks are recorded scenario results, not Solver target definitions.",
+      "row_labels": {
+        "10": "SWR w/ zero leverage",
+        "11": "WR",
+        "12": "monthly",
+        "13": "Improvement",
+        "14": "Final Portfolio",
+        "15": "Final Debt",
+        "16": "Final Net Worth",
+        "17": "Min Net Worth",
+        "18": "Real IRR",
+        "19": "Leverage:",
+        "2": "Month",
+        "20": "IntRateSpread",
+        "21": "Borrow%",
+        "22": "Payback%",
+        "23": "SPX-DD cut1 (draw)",
+        "24": "SPX-DD cut2 (pay back)",
+        "25": "DD Model",
+        "26": "#month draw",
+        "27": "#month payback",
+        "28": "Max Loan/Portf",
+        "29": "Actual max L/PF",
+        "3": "Year",
+        "4": "Portfolio:",
+        "5": "Starting Value",
+        "6": "FV Target(%)",
+        "7": "Stock Share",
+        "8": "Bond Share",
+        "9": "Expense Ratio"
+      },
+      "row_roles": {
+        "1": "scenario_name",
+        "10": "output_baseline_swr",
+        "11": "scenario_withdrawal_rate",
+        "12": "output_monthly_consumption",
+        "13": "output_improvement",
+        "14": "output_final_portfolio",
+        "15": "output_final_debt",
+        "16": "output_final_net_worth",
+        "17": "output_min_net_worth",
+        "18": "output_real_irr",
+        "19": "blank_separator",
+        "2": "input_month",
+        "20": "input_interest_rate_spread",
+        "21": "scenario_borrow_pct",
+        "22": "input_payback_pct",
+        "23": "input_spx_dd_cut1_draw",
+        "24": "input_spx_dd_cut2_payback",
+        "25": "input_dd_model",
+        "26": "output_draw_months",
+        "27": "output_repayment_months",
+        "28": "input_max_loan_to_portfolio",
+        "29": "output_actual_max_ltv",
+        "3": "input_year",
+        "4": "blank_separator",
+        "5": "input_starting_value",
+        "6": "input_fv_target",
+        "7": "input_stock_share",
+        "8": "input_bond_share",
+        "9": "input_expense_ratio"
+      },
+      "scenarios": [
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Base Case",
+              "cell": "BP1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "102",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03614172536849942",
+              "cell": "BP10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6141725368499418E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.04",
+              "cell": "BP11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.04",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3333.3333333333335",
+              "cell": "BP12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3333.3333333333335",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.10675402439041815",
+              "cell": "BP13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.10675402439041815",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "939948.798489891",
+              "cell": "BP14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "939948.79848989099",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "260437.58655155732",
+              "cell": "BP15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "260437.58655155732",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "679511.2119383337",
+              "cell": "BP16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "679511.2119383337",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "269679.2408419304",
+              "cell": "BP17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "269679.24084193038",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.034481816737442994",
+              "cell": "BP18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.4481816737442994E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "9",
+              "cell": "BP2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BP20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.25",
+              "cell": "BP21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "26": {
+              "cached_value": "360",
+              "cell": "BP26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "360",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BP28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.3589830837063379",
+              "cell": "BP29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.35898308370633791",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1929",
+              "cell": "BP3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1929",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BP5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BP6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BP7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BP8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BP9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BP",
+          "name": "Base Case"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Base case (50% LTV)",
+              "cell": "BQ1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "98",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03614172536849942",
+              "cell": "BQ10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6141725368499418E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.04394122619788033",
+              "cell": "BQ11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.394122619788033E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3661.7688498233606",
+              "cell": "BQ12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3661.7688498233606",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.21580322327884316",
+              "cell": "BQ13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.21580322327884316",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "946329.5115601604",
+              "cell": "BQ14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "946329.51156016043",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "364561.19690555055",
+              "cell": "BQ15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "364561.19690555055",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "581768.3146546099",
+              "cell": "BQ16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "581768.31465460989",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "211969.90769663002",
+              "cell": "BQ17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "211969.90769663002",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.036974474351282316",
+              "cell": "BQ18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6974474351282316E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "9",
+              "cell": "BQ2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BQ20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.3185624680509173",
+              "cell": "BQ21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.31856246805091731",
+              "value_type": "number"
+            },
+            "26": {
+              "cached_value": "360",
+              "cell": "BQ26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "360",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BQ28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.5000003511412847",
+              "cell": "BQ29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000035114128472",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1929",
+              "cell": "BQ3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1929",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BQ5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BQ6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BQ7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BQ8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BQ9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BQ",
+          "name": "Base case (50% LTV)"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Timing Leverage",
+              "cell": "BR1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "103",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03614172536849942",
+              "cell": "BR10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6141725368499418E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.04531075933331514",
+              "cell": "BR11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.5310759333315138E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3775.8966111095947",
+              "cell": "BR12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3775.8966111095947",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.25369663100830575",
+              "cell": "BR13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25369663100830575",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "439785.6619336084",
+              "cell": "BR14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "439785.66193360841",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "189785.73939820644",
+              "cell": "BR15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "189785.73939820644",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "249999.92253540197",
+              "cell": "BR16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "249999.92253540197",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "179552.12636610994",
+              "cell": "BR17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "179552.12636610994",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.030387396066631434",
+              "cell": "BR18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.0387396066631434E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "9",
+              "cell": "BR2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BR20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.3522124803794826",
+              "cell": "BR21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.35221248037948261",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.2",
+              "cell": "BR23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.2",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BR25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "182",
+              "cell": "BR26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "182",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BR28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.4999999648397739",
+              "cell": "BR29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.49999996483977388",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1929",
+              "cell": "BR3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1929",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BR5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BR6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BR7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BR8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BR9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BR",
+          "name": "Timing Leverage"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Loan repay",
+              "cell": "BS1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "104",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03614172536849942",
+              "cell": "BS10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6141725368499418E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.04627434140678071",
+              "cell": "BS11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.627434140678071E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3856.195117231726",
+              "cell": "BS12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3856.1951172317258",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.28035783944926784",
+              "cell": "BS13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.28035783944926784",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "283460.16540564154",
+              "cell": "BS14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "283460.16540564154",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "33460.22064397942",
+              "cell": "BS15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "33460.220643979417",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "249999.94476166213",
+              "cell": "BS16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "249999.94476166213",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "198721.58383892264",
+              "cell": "BS17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "198721.58383892264",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.031741430156422945",
+              "cell": "BS18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.1741430156422945E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "9",
+              "cell": "BS2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BS20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.4422902289761107",
+              "cell": "BS21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.4422902289761107",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BS22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.2",
+              "cell": "BS23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.2",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "BS24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BS25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "182",
+              "cell": "BS26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "182",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "54",
+              "cell": "BS27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "54",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BS28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.5000000448886261",
+              "cell": "BS29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000004488862615",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1929",
+              "cell": "BS3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1929",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BS5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BS6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BS7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BS8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BS9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BS",
+          "name": "Loan repay"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "25% DD cutoff",
+              "cell": "BT1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "99",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03614172536849942",
+              "cell": "BT10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6141725368499418E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.046611517864819776",
+              "cell": "BT11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.6611517864819776E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3884.293155401648",
+              "cell": "BT12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3884.2931554016482",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.28968712449587897",
+              "cell": "BT13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.28968712449587897",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "280320.79733603925",
+              "cell": "BT14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "280320.79733603925",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "30320.78456020656",
+              "cell": "BT15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "30320.784560206561",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "250000.0127758327",
+              "cell": "BT16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "250000.0127758327",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "201522.68533880528",
+              "cell": "BT17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "201522.68533880528",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.03221373034368091",
+              "cell": "BT18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.2213730343680913E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "9",
+              "cell": "BT2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BT20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.5044777083817392",
+              "cell": "BT21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50447770838173922",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BT22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.25",
+              "cell": "BT23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.25",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "BT24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BT25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "157",
+              "cell": "BT26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "157",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "54",
+              "cell": "BT27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "54",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BT28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.5000000040549917",
+              "cell": "BT29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000000405499168",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1929",
+              "cell": "BT3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1929",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BT5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BT6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BT7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BT8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BT9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BT",
+          "name": "25% DD cutoff"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "30% DD cutoff",
+              "cell": "BU1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "100",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03614172536849942",
+              "cell": "BU10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6141725368499418E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.0479672406489512",
+              "cell": "BU11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.79672406489512E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3997.2700540792666",
+              "cell": "BU12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3997.2700540792666",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.3271984156782599",
+              "cell": "BU13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.32719841567825991",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "428550.388019824",
+              "cell": "BU14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "428550.38801982399",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "49058.23936483167",
+              "cell": "BU15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "49058.239364831672",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "379492.14865499234",
+              "cell": "BU16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "379492.14865499234",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "228526.6592290055",
+              "cell": "BU17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "228526.65922900551",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.037375243495744837",
+              "cell": "BU18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.7375243495744837E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "9",
+              "cell": "BU2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BU20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.684137420873695",
+              "cell": "BU21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.684137420873695",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BU22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.3",
+              "cell": "BU23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.3",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "BU24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BU25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "127",
+              "cell": "BU26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "127",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "54",
+              "cell": "BU27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "54",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BU28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.5000003876087865",
+              "cell": "BU29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000038760878651",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1929",
+              "cell": "BU3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1929",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BU5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BU6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BU7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BU8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BU9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BU",
+          "name": "30% DD cutoff"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "35% DD cutoff",
+              "cell": "BV1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "101",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03614172536849942",
+              "cell": "BV10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6141725368499418E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.049272617287549426",
+              "cell": "BV11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.9272617287549426E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "4106.051440629119",
+              "cell": "BV12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4106.0514406291186",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.3633166868811055",
+              "cell": "BV13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.36331668688110552",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "250000.00288069985",
+              "cell": "BV14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "250000.00288069985",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "0",
+              "cell": "BV15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "250000.00288069985",
+              "cell": "BV16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "250000.00288069985",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "233920.00491674722",
+              "cell": "BV17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "233920.00491674722",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.03591490318270374",
+              "cell": "BV18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5914903182703739E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "9",
+              "cell": "BV2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BV20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.8648944222918785",
+              "cell": "BV21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.86489442229187852",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BV22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.35",
+              "cell": "BV23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.35",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "BV24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "Real SPX-TR",
+              "cell": "BV25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "106",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "86",
+              "cell": "BV26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "86",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "53",
+              "cell": "BV27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "53",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BV28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.49999999998823214",
+              "cell": "BV29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.49999999998823214",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1929",
+              "cell": "BV3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1929",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BV5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BV6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BV7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BV8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BV9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BV",
+          "name": "35% DD cutoff"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "PortfOnTrack",
+              "cell": "BW1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "105",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03614172536849942",
+              "cell": "BW10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.6141725368499418E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.045214590766656834",
+              "cell": "BW11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.5214590766656834E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3767.8825638880694",
+              "cell": "BW12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3767.8825638880694",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.25103575730408245",
+              "cell": "BW13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25103575730408245",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "1107493.5293898957",
+              "cell": "BW14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1107493.5293898957",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "0",
+              "cell": "BW15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "1107493.5293898957",
+              "cell": "BW16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1107493.5293898957",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "210818.64699183928",
+              "cell": "BW17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "210818.64699183928",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.0480558149653032",
+              "cell": "BW18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.8055814965303201E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "9",
+              "cell": "BW2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "BW20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "1",
+              "cell": "BW21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "BW22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "PortfOnTrack",
+              "cell": "BW25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "105",
+              "value_type": "shared_string"
+            },
+            "26": {
+              "cached_value": "177",
+              "cell": "BW26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "177",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "151",
+              "cell": "BW27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "151",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "BW28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.4949407971016818",
+              "cell": "BW29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.49494079710168182",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1929",
+              "cell": "BW3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1929",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "BW5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "BW6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "BW7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "BW8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "BW9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "BW",
+          "name": "PortfOnTrack"
+        }
+      ],
+      "sheet": "Calc"
+    },
+    {
+      "cohort": "1965-10",
+      "cohort_year": 1965,
+      "columns": [
+        "CC",
+        "CD",
+        "CE"
+      ],
+      "formula_cells": [],
+      "id": "calc_1965_loan_alternatives",
+      "label_column": "CB",
+      "note": "Cells are cached workbook values copied into summary blocks; no formulas are present in the scenario columns. These blocks are recorded scenario results, not Solver target definitions.",
+      "row_labels": {
+        "10": "Zero-Leverage SWR",
+        "11": "WR",
+        "12": "monthly",
+        "13": "Improvement",
+        "14": "Final Portfolio",
+        "15": "Final Debt",
+        "16": "Final Net Worth",
+        "17": "Min Net Worth",
+        "18": "Real IRR",
+        "19": "Leverage:",
+        "2": "Month",
+        "20": "IntRateSpread",
+        "21": "Borrow%",
+        "22": "Payback%",
+        "23": "SPX-DD cut1 (draw)",
+        "24": "SPX-DD cut2 (pay back)",
+        "25": "DD Model",
+        "26": "#month draw",
+        "27": "#month payback",
+        "28": "Max Loan/Portf",
+        "29": "Actual max L/PF",
+        "3": "Year",
+        "4": "Portfolio:",
+        "5": "Starting Value",
+        "6": "FV Target(%)",
+        "7": "Stock Share",
+        "8": "Bond Share",
+        "9": "Expense Ratio"
+      },
+      "row_roles": {
+        "1": "scenario_name",
+        "10": "output_baseline_swr",
+        "11": "scenario_withdrawal_rate",
+        "12": "output_monthly_consumption",
+        "13": "output_improvement",
+        "14": "output_final_portfolio",
+        "15": "output_final_debt",
+        "16": "output_final_net_worth",
+        "17": "output_min_net_worth",
+        "18": "output_real_irr",
+        "19": "blank_separator",
+        "2": "input_month",
+        "20": "input_interest_rate_spread",
+        "21": "scenario_borrow_pct",
+        "22": "input_payback_pct",
+        "23": "input_spx_dd_cut1_draw",
+        "24": "input_spx_dd_cut2_payback",
+        "25": "input_dd_model",
+        "26": "output_draw_months",
+        "27": "output_repayment_months",
+        "28": "input_max_loan_to_portfolio",
+        "29": "output_actual_max_ltv",
+        "3": "input_year",
+        "4": "blank_separator",
+        "5": "input_starting_value",
+        "6": "input_fv_target",
+        "7": "input_stock_share",
+        "8": "input_bond_share",
+        "9": "input_expense_ratio"
+      },
+      "scenarios": [
+        {
+          "cells": {
+            "1": {
+              "cached_value": "Loan through \"Box Spread\"",
+              "cell": "CC1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "109",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "CC10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.03917221747868941",
+              "cell": "CC11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.917221747868941E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3264.351456557451",
+              "cell": "CC12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3264.351456557451",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.09292374851017415",
+              "cell": "CC13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "9.2923748510174153E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "372503.5505570328",
+              "cell": "CC14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "372503.55055703281",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "122503.58986279866",
+              "cell": "CC15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "122503.58986279866",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "249999.96069423415",
+              "cell": "CC16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "249999.96069423415",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "171304.80170859746",
+              "cell": "CC17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "171304.80170859746",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.021600549739770658",
+              "cell": "CC18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2.1600549739770658E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "CC2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.005",
+              "cell": "CC20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-3",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.512851338417713",
+              "cell": "CC21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.51285133841771302",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "CC22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.25",
+              "cell": "CC23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.25",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "CC24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "3",
+              "cell": "CC25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3",
+              "value_type": "number"
+            },
+            "26": {
+              "cached_value": "96",
+              "cell": "CC26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "96",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "47",
+              "cell": "CC27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "47",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "CC28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.5000000408109783",
+              "cell": "CC29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000004081097826",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "CC3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "CC5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "CC6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "CC7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "CC8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "CC9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "CC",
+          "name": "Loan through \"Box Spread\""
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "IB Margin Loan",
+              "cell": "CD1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "110",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "CD10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.038670332616865116",
+              "cell": "CD11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.8670332616865116E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3222.527718072093",
+              "cell": "CD12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3222.5277180720932",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.0789209189587472",
+              "cell": "CD13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "7.8920918958747199E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "395362.3088155924",
+              "cell": "CD14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "395362.30881559238",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "145362.3041143545",
+              "cell": "CD15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "145362.30411435451",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "250000.00470123786",
+              "cell": "CD16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "250000.00470123786",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "173634.76027309985",
+              "cell": "CD17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "173634.76027309985",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.02086890283909848",
+              "cell": "CD18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2.086890283909848E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "CD2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.0125",
+              "cell": "CD20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1.2500000000000001E-2",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.4989079679749694",
+              "cell": "CD21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.49890796797496939",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "CD22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.25",
+              "cell": "CD23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.25",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "CD24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "3",
+              "cell": "CD25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3",
+              "value_type": "number"
+            },
+            "26": {
+              "cached_value": "96",
+              "cell": "CD26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "96",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "47",
+              "cell": "CD27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "47",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "CD28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.5000000333293158",
+              "cell": "CD29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.50000003332931575",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "CD3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "CD5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "CD6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "CD7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "CD8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "CD9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "CD",
+          "name": "IB Margin Loan"
+        },
+        {
+          "cells": {
+            "1": {
+              "cached_value": "HELOC",
+              "cell": "CE1",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "111",
+              "value_type": "shared_string"
+            },
+            "10": {
+              "cached_value": "0.03584167471160478",
+              "cell": "CE10",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.5841674711604779E-2",
+              "value_type": "number"
+            },
+            "11": {
+              "cached_value": "0.03751182092995996",
+              "cell": "CE11",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3.7511820929959958E-2",
+              "value_type": "number"
+            },
+            "12": {
+              "cached_value": "3125.985077496663",
+              "cell": "CE12",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3125.9850774966631",
+              "value_type": "number"
+            },
+            "13": {
+              "cached_value": "0.046597884496017095",
+              "cell": "CE13",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "4.6597884496017095E-2",
+              "value_type": "number"
+            },
+            "14": {
+              "cached_value": "430866.55065485195",
+              "cell": "CE14",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "430866.55065485195",
+              "value_type": "number"
+            },
+            "15": {
+              "cached_value": "180866.55192724476",
+              "cell": "CE15",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "180866.55192724476",
+              "value_type": "number"
+            },
+            "16": {
+              "cached_value": "249999.9987276072",
+              "cell": "CE16",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "249999.99872760719",
+              "value_type": "number"
+            },
+            "17": {
+              "cached_value": "183247.47113442537",
+              "cell": "CE17",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "183247.47113442537",
+              "value_type": "number"
+            },
+            "18": {
+              "cached_value": "0.019171789970642283",
+              "cell": "CE18",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1.9171789970642283E-2",
+              "value_type": "number"
+            },
+            "2": {
+              "cached_value": "11",
+              "cell": "CE2",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "11",
+              "value_type": "number"
+            },
+            "20": {
+              "cached_value": "0.0275",
+              "cell": "CE20",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "2.75E-2",
+              "value_type": "number"
+            },
+            "21": {
+              "cached_value": "0.4521463518414133",
+              "cell": "CE21",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.45214635184141327",
+              "value_type": "number"
+            },
+            "22": {
+              "cached_value": "1",
+              "cell": "CE22",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1",
+              "value_type": "number"
+            },
+            "23": {
+              "cached_value": "-0.25",
+              "cell": "CE23",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "-0.25",
+              "value_type": "number"
+            },
+            "24": {
+              "cached_value": "0",
+              "cell": "CE24",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0",
+              "value_type": "number"
+            },
+            "25": {
+              "cached_value": "3",
+              "cell": "CE25",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "3",
+              "value_type": "number"
+            },
+            "26": {
+              "cached_value": "96",
+              "cell": "CE26",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "96",
+              "value_type": "number"
+            },
+            "27": {
+              "cached_value": "47",
+              "cell": "CE27",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "47",
+              "value_type": "number"
+            },
+            "28": {
+              "cached_value": "0.5",
+              "cell": "CE28",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.5",
+              "value_type": "number"
+            },
+            "29": {
+              "cached_value": "0.49999995477615794",
+              "cell": "CE29",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.49999995477615794",
+              "value_type": "number"
+            },
+            "3": {
+              "cached_value": "1965",
+              "cell": "CE3",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1965",
+              "value_type": "number"
+            },
+            "5": {
+              "cached_value": "1000000",
+              "cell": "CE5",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "1000000",
+              "value_type": "number"
+            },
+            "6": {
+              "cached_value": "0.25",
+              "cell": "CE6",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "7": {
+              "cached_value": "0.75",
+              "cell": "CE7",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.75",
+              "value_type": "number"
+            },
+            "8": {
+              "cached_value": "0.25",
+              "cell": "CE8",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "0.25",
+              "value_type": "number"
+            },
+            "9": {
+              "cached_value": "0.0005",
+              "cell": "CE9",
+              "formula": null,
+              "formula_type": null,
+              "raw_value": "5.0000000000000001E-4",
+              "value_type": "number"
+            }
+          },
+          "column": "CE",
+          "name": "HELOC"
+        }
+      ],
+      "sheet": "Calc"
+    }
+  ],
+  "schema_version": "1.0",
+  "solver_evidence": {
+    "active_target": {
+      "constraints": [
+        {
+          "duplicate_of": null,
+          "effective": "S32 >= V32 (1000)",
+          "lhs_cell": "S32",
+          "lhs_value": "170343.98876532892",
+          "relation": ">=",
+          "rhs_cell": "V32",
+          "rhs_value": "1000",
+          "stored_index": 1
+        },
+        {
+          "duplicate_of": null,
+          "effective": "S33 >= V33 (250000)",
+          "lhs_cell": "S33",
+          "lhs_value": "249999.77570379834",
+          "relation": ">=",
+          "rhs_cell": "V33",
+          "rhs_value": "250000",
+          "stored_index": 2
+        },
+        {
+          "duplicate_of": null,
+          "effective": "B7 <= 1 (1)",
+          "lhs_cell": "B7",
+          "lhs_value": "0.75",
+          "relation": "<=",
+          "rhs_cell": null,
+          "rhs_value": "1",
+          "stored_index": 3
+        },
+        {
+          "duplicate_of": 3,
+          "effective": "B7 <= 1 (1)",
+          "lhs_cell": "B7",
+          "lhs_value": "0.75",
+          "relation": "<=",
+          "rhs_cell": null,
+          "rhs_value": "1",
+          "stored_index": 4
+        },
+        {
+          "duplicate_of": null,
+          "effective": "B21 <= 1 (1)",
+          "lhs_cell": "B21",
+          "lhs_value": "0.41077504950778576",
+          "relation": "<=",
+          "rhs_cell": null,
+          "rhs_value": "1",
+          "stored_index": 5
+        },
+        {
+          "duplicate_of": null,
+          "effective": "B23 <= 0 (0)",
+          "lhs_cell": "B23",
+          "lhs_value": "-0.2",
+          "relation": "<=",
+          "rhs_cell": null,
+          "rhs_value": "0",
+          "stored_index": 6
+        },
+        {
+          "duplicate_of": null,
+          "effective": "B29 <= B28 (0.5)",
+          "lhs_cell": "B29",
+          "lhs_value": "0.5000002015300957",
+          "relation": "<=",
+          "rhs_cell": "B28",
+          "rhs_value": "0.5",
+          "stored_index": 7
+        },
+        {
+          "duplicate_of": 7,
+          "effective": "B29 <= B28 (0.5)",
+          "lhs_cell": "B29",
+          "lhs_value": "0.5000002015300957",
+          "relation": "<=",
+          "rhs_cell": "B28",
+          "rhs_value": "0.5",
+          "stored_index": 8
+        }
+      ],
+      "decision_variables": [
+        "B11",
+        "B21"
+      ],
+      "defined_names": {
+        "solver_adj": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$11,Calc!$B$21"
+        },
+        "solver_cvg": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "0.0001"
+        },
+        "solver_drv": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_eng": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_est": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_itr": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "2147483647"
+        },
+        "solver_lhs1": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$S$32"
+        },
+        "solver_lhs2": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$S$33"
+        },
+        "solver_lhs3": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$7"
+        },
+        "solver_lhs4": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$7"
+        },
+        "solver_lhs5": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$21"
+        },
+        "solver_lhs6": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$23"
+        },
+        "solver_lhs7": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$29"
+        },
+        "solver_lhs8": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$29"
+        },
+        "solver_mip": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "2147483647"
+        },
+        "solver_mni": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "30"
+        },
+        "solver_mrt": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "0.075"
+        },
+        "solver_msl": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "2"
+        },
+        "solver_neg": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "2"
+        },
+        "solver_nod": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "2147483647"
+        },
+        "solver_num": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "8"
+        },
+        "solver_nwt": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_opt": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$12"
+        },
+        "solver_pre": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "0.000001"
+        },
+        "solver_rbv": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rel1": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "3"
+        },
+        "solver_rel2": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "3"
+        },
+        "solver_rel3": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rel4": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rel5": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rel6": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rel7": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rel8": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rhs1": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$V$32"
+        },
+        "solver_rhs2": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$V$33"
+        },
+        "solver_rhs3": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rhs4": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rhs5": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_rhs6": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "0"
+        },
+        "solver_rhs7": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$28"
+        },
+        "solver_rhs8": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "Calc!$B$28"
+        },
+        "solver_rlx": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "2"
+        },
+        "solver_rsd": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "0"
+        },
+        "solver_scl": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_sho": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "2"
+        },
+        "solver_ssz": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "100"
+        },
+        "solver_tim": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "2147483647"
+        },
+        "solver_tol": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "0.01"
+        },
+        "solver_typ": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "1"
+        },
+        "solver_val": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "0"
+        },
+        "solver_ver": {
+          "hidden": true,
+          "local_sheet_id": 0,
+          "value": "3"
+        }
+      },
+      "duplicate_constraint_indices": [
+        4,
+        8
+      ],
+      "limits": {
+        "borrow_pct_upper": {
+          "cell": "solver_rhs5",
+          "value": "1"
+        },
+        "max_ltv": {
+          "cell": "B28",
+          "value": "0.5"
+        },
+        "min_net_worth": {
+          "cell": "V32",
+          "value": "1000"
+        },
+        "terminal_net_worth": {
+          "cell": "V33",
+          "value": "250000"
+        }
+      },
+      "note": "The workbook stores one Solver target in Calc hidden defined names; see part52_solver_workbook_spec.json for decoded settings and residuals.",
+      "objective_cell": "B12",
+      "objective_expression": "B5*B11/12",
+      "unique_constraint_count": 6
+    },
+    "additional_solver_target_note": "No additional Solver defined names, objective cells, decision-variable bindings, or constraint definitions exist for the 1929/1965 scenario blocks or loan alternatives. Those blocks contain cached scenario results only; they do not establish independent Solver optimization targets.",
+    "additional_solver_targets": []
+  },
+  "workbook": {
+    "core_properties": {
+      "created": "2022-03-12T17:11:40Z",
+      "creator": "Admin",
+      "lastModifiedBy": "Admin",
+      "modified": "2022-03-21T20:16:41Z"
+    },
+    "expected_sha256": "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38",
+    "sha256": "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38",
+    "sheet_names": [
+      "Calc",
+      "Chart-Main",
+      "1929 Case Study",
+      "1965 Case Study",
+      "Return Data",
+      "Disclaimers"
+    ],
+    "size_bytes": 916987,
+    "source_file": "Timing-Leverage-Calc.xlsx"
+  }
+}

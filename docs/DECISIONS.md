@@ -5,8 +5,8 @@ should survive implementation churn. Each record states the choice, why it was
 made, and the consequence a future maintainer must respect. Historical context
 is retained only where needed to explain a durable decision or limitation;
 completed phase logs, test-validation reports, and implementation narratives
-are not maintained here. Unfinished intended work, including deferred and
-conditional items, belongs in `TODO.md`.
+are not maintained here. Unfinished intended actionable work belongs in
+`TODO.md`; accepted limitations and scope exclusions belong in this document.
 
 ---
 
@@ -955,9 +955,13 @@ recovered branch semantics.
 - The reproduction does not change canonical anchors, classifications,
   fixtures, acceptance criteria, or production behavior.
 - It does not replay Excel Solver/GRG iterations or prove global optimality.
-- Additional workbook cohorts, scenarios, or targets require authoritative
-  evidence and are tracked as conditional work in `TODO.md`.
-- Broader branch/domain certification is deferred work in `TODO.md`.
+- No additional Solver target is evidenced by the recovered workbook. The 19
+  scenario summaries are cached scenario results, not independently configured
+  Solver runs; formula reproduction at recorded inputs is not Solver
+  optimization reproduction.
+- Exact Frontline GRG iteration-by-iteration replay is not reproducible from
+  available workbook evidence and is an accepted limitation.
+- Broader branch/domain certification is unfinished work in `TODO.md`.
 - A public or research-facing API and integration into production Part 52
   execution require separate scope and design decisions; they are outside
   `TODO.md` absent an approved consumer requirement.
@@ -972,45 +976,90 @@ Expanding any area without new workbook evidence would add unvalidated scope.
 
 ---
 
-## Part 52 Workbook Evidence Recovery Boundary
+## Part 52 Workbook Evidence Recovery
 
-**Decision:** The Part 52 workbook-derived evidence currently preserved in the
-repository consists of previously extracted artifacts from
-`Timing-Leverage-Calc.xlsx` (authorized SHA-256
-`e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38`):
+**Decision:** The authoritative workbook `Timing-Leverage-Calc.xlsx` (SHA-256
+`e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38`) has been
+recovered and inspected. This supersedes the earlier closure decision that
+treated the workbook as unavailable and concluded that no additional workbook
+evidence or implementation work was warranted.
+
+`tools/ern/extract_part52_solver_spec.py` deterministically extracts and
+validates the workbook-derived artifacts:
 
 - `tests/fixtures/ern/part52_solver_workbook_spec.json` — recovered Solver
   configuration, formula semantics, and recorded active/secondary results
-- `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv` —
-  previously extracted cached trajectory for the 1965-10..1995-10 cohort
-- `tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json` —
-  provenance metadata for the extracted input fixture
-- `tests/fixtures/ern/part52_solver_workbook_1965_10.csv` — previously extracted
-  Return Data input fixture
-- `tools/ern/extract_part52_solver_spec.py` — extraction tool, unusable without
-  the original workbook file
+- `tests/fixtures/ern/part52_solver_workbook_1965_10.csv` and its provenance —
+  Return Data input fixture for the 1965-10..1995-10 cohort
+- `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv` — cached
+  active workbook trajectory
+- `tests/fixtures/ern/part52_solver_workbook_1929_08.csv` and its provenance —
+  Return Data input fixture for the 1929-08..1959-08 cohort
+- `tests/fixtures/ern/part52_solver_workbook_1965_10_case_study.csv` and
+  `tests/fixtures/ern/part52_solver_workbook_1929_08_case_study.csv` — cached
+  case-study trajectories for both cohorts
+- `tests/fixtures/ern/part52_solver_workbook_evidence.json` — workbook evidence
+  manifest recording source hash, cohort row ranges, case-study sheet columns
+  and formulas, cached scenario blocks, loan alternatives, Solver defined names,
+  constraints, objective, decision variables, and reproduction boundaries
 
-The original workbook file is not present in the repository, so its full
-contents cannot currently be inspected. The available evidence contains one
-recorded cohort (1965-10 through 1995-10, 360 withdrawal months plus terminal
-valuation), one active Solver result, and one secondary summary (`BE:BL`).
-No additional recorded cohort, scenario, or Solver target is recovered or
-evidenced in the repository. The unavailable evidence includes additional
-workbook cohorts, additional Solver targets, the original Solver starting
-point, and GRG iteration history.
+The manifest records the additional recovered workbook evidence:
 
-The canonical A1-A11 functional scenarios documented in
-`tests/functional/ern/test_part52_replication.py` use published WR/Borrow%
-values with the production kernel on canonical data; they are not recovered
-workbook Solver targets. Reconstructed optimizer outputs (for example the
-strictly feasible scan-and-refine point) are likewise not workbook evidence.
-No additional target can be supported by the evidence currently available.
+- A second workbook cohort: 1929-08 through 1959-08 (360 withdrawal months
+  plus terminal valuation), derived from the 1929 scenario block's month/year
+  inputs and the same one-month OFFSET convention as the 1965-10 cohort.
+- Cached scenario summary blocks `BE:BL` (1965) and `BP:BW` (1929), each with
+  eight scenarios (`Base Case`, `Base case (50% LTV)`, `Timing Leverage`,
+  `Loan repay`, `25% DD cutoff`, `30% DD cutoff`, `35% DD cutoff`,
+  `PortfOnTrack`), plus the 1965 loan-alternative block `CC:CE` (`Loan through
+  "Box Spread"`, `IB Margin Loan`, `HELOC`). These blocks contain cached values
+  only; their scenario columns have no formulas.
+- `1929 Case Study` and `1965 Case Study` sheets with 361-row base-case
+  portfolio trajectories and loan balances for four rate assumptions: `0.5%`,
+  `1.25%`, and `2.75%` over FFR and `1.5% Real` via the `M36=1` branch.
+  Portfolio and loan-balance columns `B:F` are static cached values. Ratio
+  columns `G:J` are formula cells in every data row `6..366` (1,444 formula
+  cells per sheet), represented through shared-formula master definitions and
+  dependent-cell ranges without fabricating formula text not stored in the XML.
+- One active Solver target: maximize `Calc!B12` (`B5*B11/12`) over decision
+  variables `Calc!B11` and `Calc!B21` with the recovered hidden defined names
+  and constraints. No additional Solver defined names, objective cells,
+  decision-variable bindings, constraints, or starting points exist for the
+  scenario blocks or loan alternatives. Those blocks are cached scenario
+  results, not independently configured Solver runs or recoverable Solver
+  optimization targets.
+- Exact Frontline Systems GRG iteration-by-iteration replay is not reproducible
+  from the available workbook evidence: the workbook contains no iteration trail
+  or Solver starting point, and the proprietary GRG internals are not publicly
+  documented. This is an accepted limitation, not an actionable TODO task.
+  Legitimate GRG research metadata is preserved separately in
+  `tests/fixtures/ern/part52_solver_grg_research_metadata.json`, outside the
+  workbook-generated specification.
 
-**Consequence:** No implementation changes, new fixtures, or tests are
-warranted for additional Part 52 workbook target recovery. Any future recovery
-requires the original workbook file or another authoritative source supplying
-target definitions, inputs, and expected results. Until such evidence is
-available, the task remains closed by this decision rather than expanded.
+The independent formula evaluator in
+`tests/support/ern/part52_workbook_formula.py` reproduces the case-study
+trajectories for both cohorts and the supported formula rows of all 19 recovered
+scenario summaries at their recorded WR/Borrow% inputs, using documented
+blank-cell defaults. The supported formula rows are `12`, `13`, `14`, `15`,
+`16`, `17`, `26`, `27`, and `29` where present; row `27` is absent only where
+the workbook scenario cell is blank. Cached baseline SWR (`row 10`) and real IRR
+(`row 18`) values are preserved as evidence but are not formula-reproduced by
+the current evaluator. This is formula reproduction, not Solver optimization
+reproduction. The existing active-optimum formula and optimizer reproduction
+remains as documented in the other Part 52 decisions in this document.
+
+The canonical A1-A11 functional scenarios, A2/A3/A10 published-anchor
+acceptance, Part 19/20 anchors, CAPE artifacts, and production Part 52 behavior
+are unchanged. Reconstructed optimizer outputs and cached scenario summaries
+are not canonical acceptance criteria.
+
+**Consequence:** Workbook evidence recovery is implemented and the earlier
+closure decision is superseded. Exact Frontline GRG iteration-by-iteration
+replay is not reproducible from available workbook evidence; no additional
+Solver target is evidenced, and the scenario blocks are cached scenario results
+rather than Solver optimization targets. Those are accepted limitations, not
+conditional TODO tasks. Expanded certification remains unfinished actionable
+work tracked in [`TODO.md`](../TODO.md).
 
 ---
 
@@ -1069,9 +1118,10 @@ depends on the supported interval-evaluator domain, including the documented
 **Scope limits:** This certificate applies only to the active `B25=3` model and
 configured domain/tolerance. It does not certify non-active branches, behavior
 outside the configured domain, production behavior, public API behavior, exact
-GRG iteration replay, or general global optimality. Broader certification, full
-Solver replication, and general-optimality proof are unfinished work tracked in
-`TODO.md`; they are not accepted current limitations of the project.
+GRG iteration replay, or general global optimality. Exact Frontline GRG
+iteration-by-iteration replay is an accepted limitation, not an actionable TODO
+task. Broader certification and general-optimality proof are unfinished work
+tracked in `TODO.md`; they are not accepted current limitations of the project.
 
 **Consequence:** Consumers must read statuses literally: `UNRESOLVED` or
 `CERTIFIED_UPPER_ONLY` are not certified optimality, and `UNSUPPORTED` is not

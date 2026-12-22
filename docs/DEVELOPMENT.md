@@ -75,26 +75,34 @@ historical segment and appends the frozen FRED extension:
 `data/inputs/ern/ffr.csv` is frozen. Do not regenerate it without explicit
 authorization.
 
-### Part 52 workbook Solver specification
+### Part 52 workbook Solver specification and evidence
 
 `tools/ern/extract_part52_solver_spec.py` extracts the recovered Solver
-configuration and the active cached workbook trajectory into test fixtures:
+configuration, active cached workbook trajectory, 1929 cohort input,
+case-study trajectories, cached scenario blocks, and workbook evidence
+manifest into test fixtures:
 
 ```bash
 .venv/bin/python tools/ern/extract_part52_solver_spec.py \
   --workbook /path/to/Timing-Leverage-Calc.xlsx
 ```
 
-`--validate-only` validates the committed specification and trajectory fixtures
-without writing, but it still requires `--workbook`; it does not make the
-operation independent of the original workbook. See
+`--validate-only` validates the committed specification, trajectory, 1929
+cohort input and provenance, case-study trajectory fixtures, and workbook
+evidence manifest without writing, but it still requires `--workbook`; it does
+not make the operation independent of the original workbook. See
 [section 7](#7-part-52-solver-reproduction) for both the fixture-based
 reproduction procedure and the workbook-dependent validation procedure.
 
 This tool is test-evidence extraction; it is not part of the production runtime.
 Numeric values are preserved as binary doubles but serialized through Python's
 shortest round-trip float representation, so some cells may differ textually
-from the workbook's cached strings without changing their numeric values.
+from the workbook's cached strings without changing their numeric values. Raw
+XML cached text is also retained in the evidence manifest for scenario cells.
+Legitimate GRG research metadata that cannot be derived from the workbook is
+preserved separately in
+`tests/fixtures/ern/part52_solver_grg_research_metadata.json`; it is not part of
+the generated specification.
 
 ---
 
@@ -190,8 +198,8 @@ Two distinct procedures validate the Part 52 Solver reproduction:
 1. **Fixture-based reproduction** runs from a clean checkout using committed
    fixtures and does not require the original workbook.
 2. **Workbook-dependent extraction validation** checks the committed
-   specification and trajectory fixtures against the original workbook and
-   requires a local copy of that workbook.
+   specification, trajectory, and workbook evidence fixtures against the
+   original workbook and requires a local copy of that workbook.
 
 Neither procedure changes production behaviour, canonical ERN anchors, fixture
 classifications, or acceptance criteria. Neither proves global optimality or
@@ -211,20 +219,27 @@ Required committed fixtures:
 - `tests/fixtures/ern/part52_solver_workbook_1965_10.csv`
 - `tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json`
 - `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`
+- `tests/fixtures/ern/part52_solver_workbook_1929_08.csv`
+- `tests/fixtures/ern/part52_solver_workbook_1929_08.provenance.json`
+- `tests/fixtures/ern/part52_solver_workbook_1965_10_case_study.csv`
+- `tests/fixtures/ern/part52_solver_workbook_1929_08_case_study.csv`
+- `tests/fixtures/ern/part52_solver_workbook_evidence.json`
+- `tests/fixtures/ern/part52_solver_grg_research_metadata.json`
 
-Run the four integration test modules from the repository root:
+Run the five integration test modules from the repository root:
 
 ```bash
 .venv/bin/pytest -p no:cacheprovider -q \
   tests/integration/ern/test_part52_workbook_formula_evaluator.py \
   tests/integration/ern/test_part52_workbook_optimizer.py \
   tests/integration/ern/test_part52_workbook_solver_reproduction.py \
-  tests/integration/ern/test_part52_workbook_grg_replay.py
+  tests/integration/ern/test_part52_workbook_grg_replay.py \
+  tests/integration/ern/test_part52_workbook_evidence_reproduction.py
 ```
 
 Execution order does not matter because the modules do not share mutable state.
 Recommended order is formula evaluator, optimizer, production-kernel comparison,
-then GRG replay.
+GRG replay, then workbook evidence reproduction.
 
 Expected results and acceptance criteria:
 
@@ -256,6 +271,23 @@ Expected results and acceptance criteria:
   GRG iteration-by-iteration replay is not possible from available evidence
   (no iteration trail in the workbook, unknown starting point, proprietary
   algorithm internals).
+- **Additional workbook evidence** (source:
+  `tests/integration/ern/test_part52_workbook_evidence_reproduction.py`):
+  The independent formula evaluator reproduces both recovered 361-row
+  case-study trajectories (1929-08..1959-08 and 1965-10..1995-10) across the
+  four rate assumptions within cash `1e-6` and LTV `1e-9` tolerances. It
+  reproduces the supported formula rows (`12`, `13`, `14`, `15`, `16`, `17`,
+  `26`, `27`, and `29` where present) of all 19 recovered scenario summaries
+  (8 1965, 8 1929, 3 loan alternatives) at their recorded WR/Borrow% inputs
+  within cash `1e-6` and LTV `1e-9` tolerances; row `27` is absent only where
+  the workbook scenario cell is blank. This is formula reproduction, not Solver
+  optimization reproduction; cached baseline SWR (`row 10`) and real IRR
+  (`row 18`) rows are preserved as evidence but not formula-reproduced. The
+  manifest records scenario label columns and complete case-study formula
+  provenance (1,444 formula cells per sheet through shared-formula masters and
+  dependent ranges). Exact Frontline GRG iteration replay is not reproducible
+  from available evidence, and no additional Solver target is evidenced by the
+  workbook.
 
 What the procedure verifies:
 
@@ -264,6 +296,13 @@ What the procedure verifies:
   workbook constraints and implementation search bounds.
 - The independent formula evaluator reproduces the cached active workbook
   trajectory and active point without importing the production Part 52 kernel.
+- Recovered workbook evidence includes the 1929-08..1959-08 cohort, both
+  case-study sheets, all cached scenario blocks and loan alternatives, and one
+  active Solver target with no additional Solver target evidenced.
+- Supported formula rows of cached scenario summaries reproduce at recorded
+  WR/Borrow% inputs; baseline SWR and real IRR remain cached evidence only;
+  scenario optimization and exact Frontline GRG iteration replay are not
+  claimed.
 - Recovered workbook-dependent D1 coverage checks `M34`/`M35`/`M36` model
   semantics (including `M36=1`), `B25` values `1` through `4` with
   OFFSET-selected draw/repay columns, nominal SPX drawdown and repayment,
@@ -293,10 +332,11 @@ What the procedure does not verify:
 - It does not prove global optimality, certified scan resolution, exact GRG
   iteration replay, or general behavior outside the recovered workbook model
   (`B25` values `1` through `4`, `M34`/`M35`/`M36`, nominal/SPX-TR/real/portfolio
-  branches, and alternate solvency). Unrecovered workbook targets are not
-  claimed. D2 provides only the active-scope certified bound and validation
+  branches, and alternate solvency). No additional workbook target is
+  evidenced. D2 provides only the active-scope certified bound and validation
   documented below; general global optimality, guarantees outside that scope,
-  and exact GRG replay remain outside this procedure.
+  and exact Frontline GRG iteration replay (an accepted limitation) remain
+  outside this procedure.
 - The production-kernel comparison uses a bounded scan-and-refine search over
   WR `[0, 0.06]` (120 intervals) and Borrow% `[0, 1]` (40 intervals), plus a
   coarse-grid dominance check. It preserves represented disconnected Borrow%
@@ -386,22 +426,34 @@ What it validates:
   `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`
   byte-for-byte, including the recovered model semantics, inputs, and
   branch/solvency trajectory columns.
+- The 1929 cohort input fixture and provenance, both case-study trajectory
+  fixtures, and the workbook evidence manifest match their workbook-derived
+  content byte-for-byte. The evidence manifest records source cells, formulas
+  where present, cached values, cohort ranges, scenario blocks, loan
+  alternatives, Solver defined names/constraints/objective/decision variables,
+  and reproduction boundaries.
 - The extractor resolves workbook shared strings, records the actual `C25`
   model label, and derives the `B25` model names from it.
-- The committed input CSV matches the workbook's cached `Return Data` slice,
-  including the appended nominal `spx` column; a mismatch raises an error.
-- On success the tool prints `specification artifact: PASS (...)` and
-  `trajectory artifact: PASS (...)` and exits `0`; missing or differing
-  artifacts exit nonzero.
+- The committed 1965 input CSV matches the workbook's cached `Return Data`
+  slice, including the appended nominal `spx` column; a mismatch raises an
+  error.
+- On success the tool prints a `PASS` line for each validated artifact and exits
+  `0`; missing or differing artifacts exit nonzero.
 
-Without `--validate-only`, the tool overwrites the specification and trajectory
-fixtures from the workbook and prints both output paths. It does not write the
-input CSV.
+Without `--validate-only`, the tool overwrites the specification, active
+trajectory, 1929 cohort input and provenance, both case-study trajectory
+fixtures, and the workbook evidence manifest from the workbook and prints their
+output paths. It does not write the existing 1965 input CSV.
 
 Expected artifacts:
 
 - `tests/fixtures/ern/part52_solver_workbook_spec.json`
 - `tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv`
+- `tests/fixtures/ern/part52_solver_workbook_1929_08.csv`
+- `tests/fixtures/ern/part52_solver_workbook_1929_08.provenance.json`
+- `tests/fixtures/ern/part52_solver_workbook_1965_10_case_study.csv`
+- `tests/fixtures/ern/part52_solver_workbook_1929_08_case_study.csv`
+- `tests/fixtures/ern/part52_solver_workbook_evidence.json`
 
 Limitations:
 
@@ -411,8 +463,11 @@ Limitations:
   iterations, or validate
   `tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json`;
   provenance and fixture consistency are checked by the fixture-based tests.
-- The tool does not write or regenerate the input CSV; the existing file must
-  already be present and match the workbook cached slice.
+- The tool does not write or regenerate the existing 1965 input CSV; that file
+  must already be present and match the workbook cached slice.
+- Legitimate GRG research metadata is preserved separately in
+  `tests/fixtures/ern/part52_solver_grg_research_metadata.json` and is not
+  regenerated from the workbook.
 
 Optional focused extractor tests use `ERN_TIMING_WORKBOOK` and skip when it is
 unset or points to a missing file:

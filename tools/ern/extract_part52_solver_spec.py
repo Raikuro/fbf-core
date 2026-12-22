@@ -1,4 +1,4 @@
-"""Extract the Part 52 workbook Solver specification and cached trajectory.
+"""Extract the Part 52 workbook Solver specification and workbook evidence.
 
 The authoritative source is ``Timing-Leverage-Calc.xlsx``. This tool reads
 cached workbook values, formulas, and shared strings directly from the XLSX
@@ -12,6 +12,11 @@ Outputs, relative to the repository root by default:
 
 * ``tests/fixtures/ern/part52_solver_workbook_spec.json``
 * ``tests/fixtures/ern/part52_solver_workbook_1965_10_trajectory.csv``
+* ``tests/fixtures/ern/part52_solver_workbook_1929_08.csv``
+* ``tests/fixtures/ern/part52_solver_workbook_1929_08.provenance.json``
+* ``tests/fixtures/ern/part52_solver_workbook_1965_10_case_study.csv``
+* ``tests/fixtures/ern/part52_solver_workbook_1929_08_case_study.csv``
+* ``tests/fixtures/ern/part52_solver_workbook_evidence.json``
 
 Usage:
     python tools/ern/extract_part52_solver_spec.py \
@@ -36,18 +41,30 @@ from xml.etree import ElementTree
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "tests" / "fixtures" / "ern"
 FIXTURE_PATH = DEFAULT_OUTPUT_DIR / "part52_solver_workbook_1965_10.csv"
+FIXTURE_1929_PATH = DEFAULT_OUTPUT_DIR / "part52_solver_workbook_1929_08.csv"
+PROVENANCE_1929_PATH = DEFAULT_OUTPUT_DIR / "part52_solver_workbook_1929_08.provenance.json"
 SPEC_PATH = DEFAULT_OUTPUT_DIR / "part52_solver_workbook_spec.json"
 TRAJECTORY_PATH = DEFAULT_OUTPUT_DIR / "part52_solver_workbook_1965_10_trajectory.csv"
+CASE_STUDY_1965_PATH = DEFAULT_OUTPUT_DIR / "part52_solver_workbook_1965_10_case_study.csv"
+CASE_STUDY_1929_PATH = DEFAULT_OUTPUT_DIR / "part52_solver_workbook_1929_08_case_study.csv"
+EVIDENCE_PATH = DEFAULT_OUTPUT_DIR / "part52_solver_workbook_evidence.json"
 
 EXPECTED_WORKBOOK_SHA256 = "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38"
 EXPECTED_WORKBOOK_FILENAME = "Timing-Leverage-Calc.xlsx"
 CALC_SHEET = "Calc"
 RETURN_DATA_SHEET = "Return Data"
+CASE_STUDY_1965_SHEET = "1965 Case Study"
+CASE_STUDY_1929_SHEET = "1929 Case Study"
 CALC_FIRST_DATA_ROW = 40
 CALC_LAST_WITHDRAWAL_ROW = 399
 CALC_TERMINAL_ROW = 400
 RETURN_DATA_FIRST_ROW = 1141
 RETURN_DATA_LAST_ROW = 1501
+RETURN_DATA_1929_FIRST_ROW = 707
+RETURN_DATA_1929_LAST_ROW = 1067
+CASE_STUDY_HEADER_ROW = 5
+CASE_STUDY_FIRST_DATA_ROW = 6
+CASE_STUDY_LAST_DATA_ROW = 366
 OBSERVATION_COUNT = 361
 WITHDRAWAL_MONTHS = 360
 
@@ -57,8 +74,154 @@ ARTICLE_URL = (
 ARTICLE_TITLE = "Timing Leverage in Retirement – SWR Series Part 52"
 ARTICLE_PUBLISHED = "2022-03-21T08:00:00+00:00"
 ARTICLE_MODIFIED = "2024-11-02T17:07:11+00:00"
+_NON_GOALS = (
+    "Exact Frontline Systems GRG iteration-by-iteration replay",
+    "Proof of global optimality",
+)
 
 _FIXTURE_COLUMNS = ("date", "cpi", "spx_tr", "bond_10y", "ffr", "spx")
+_CASE_STUDY_COLUMNS = (
+    ("A", "t", "month_index", None),
+    ("B", "portfolio", "base_case_portfolio", None),
+    (
+        "C",
+        "loan_0_5_over_ffr",
+        "base_case_loan_balance",
+        {
+            "type": "ffr_spread",
+            "interest_rate_spread_cell": "B20",
+            "interest_rate_spread": "0.005",
+            "m36": "0",
+        },
+    ),
+    (
+        "D",
+        "loan_1_25_over_ffr",
+        "base_case_loan_balance",
+        {
+            "type": "ffr_spread",
+            "interest_rate_spread_cell": "B20",
+            "interest_rate_spread": "0.0125",
+            "m36": "0",
+        },
+    ),
+    (
+        "E",
+        "loan_2_75_over_ffr",
+        "base_case_loan_balance",
+        {
+            "type": "ffr_spread",
+            "interest_rate_spread_cell": "B20",
+            "interest_rate_spread": "0.0275",
+            "m36": "0",
+        },
+    ),
+    (
+        "F",
+        "loan_1_5_real",
+        "base_case_loan_balance",
+        {
+            "type": "m36_rate",
+            "m34_cell": "M34",
+            "m34": "0.015",
+            "m36": "1",
+        },
+    ),
+    (
+        "G",
+        "ltv_0_5_over_ffr",
+        "loan_to_portfolio_ratio",
+        {"numerator": "C", "denominator": "B"},
+    ),
+    (
+        "H",
+        "ltv_1_25_over_ffr",
+        "loan_to_portfolio_ratio",
+        {"numerator": "D", "denominator": "B"},
+    ),
+    (
+        "I",
+        "ltv_2_75_over_ffr",
+        "loan_to_portfolio_ratio",
+        {"numerator": "E", "denominator": "B"},
+    ),
+    (
+        "J",
+        "ltv_1_5_real",
+        "loan_to_portfolio_ratio",
+        {"numerator": "F", "denominator": "B"},
+    ),
+)
+_SCENARIO_FORMULA_REPRODUCED_ROWS = {
+    "12": "monthly_consumption",
+    "13": "improvement (withdrawal_rate / cached baseline SWR - 1)",
+    "14": "final_portfolio",
+    "15": "final_debt",
+    "16": "final_net_worth",
+    "17": "min_net_worth",
+    "26": "draw_months",
+    "27": "repayment_months",
+    "29": "actual_max_ltv",
+}
+_SCENARIO_CACHED_EVIDENCE_ONLY_ROWS = {
+    "10": "baseline_swr (underlying baseline-SWR formula not implemented; cached value preserved)",
+    "18": "real_irr (underlying RATE/IRR formula not implemented; cached value preserved)",
+}
+_CASE_STUDY_TRAJECTORY_COLUMNS = ("t",) + tuple(item[1] for item in _CASE_STUDY_COLUMNS[1:])
+_SCENARIO_BLOCKS = (
+    (
+        "calc_1965_scenarios",
+        "1965-10",
+        1965,
+        "BD",
+        ("BE", "BF", "BG", "BH", "BI", "BJ", "BK", "BL"),
+    ),
+    (
+        "calc_1929_scenarios",
+        "1929-08",
+        1929,
+        "BO",
+        ("BP", "BQ", "BR", "BS", "BT", "BU", "BV", "BW"),
+    ),
+    (
+        "calc_1965_loan_alternatives",
+        "1965-10",
+        1965,
+        "CB",
+        ("CC", "CD", "CE"),
+    ),
+)
+_SCENARIO_ROW_ROLES = {
+    1: "scenario_name",
+    2: "input_month",
+    3: "input_year",
+    4: "blank_separator",
+    5: "input_starting_value",
+    6: "input_fv_target",
+    7: "input_stock_share",
+    8: "input_bond_share",
+    9: "input_expense_ratio",
+    10: "output_baseline_swr",
+    11: "scenario_withdrawal_rate",
+    12: "output_monthly_consumption",
+    13: "output_improvement",
+    14: "output_final_portfolio",
+    15: "output_final_debt",
+    16: "output_final_net_worth",
+    17: "output_min_net_worth",
+    18: "output_real_irr",
+    19: "blank_separator",
+    20: "input_interest_rate_spread",
+    21: "scenario_borrow_pct",
+    22: "input_payback_pct",
+    23: "input_spx_dd_cut1_draw",
+    24: "input_spx_dd_cut2_payback",
+    25: "input_dd_model",
+    26: "output_draw_months",
+    27: "output_repayment_months",
+    28: "input_max_loan_to_portfolio",
+    29: "output_actual_max_ltv",
+}
 _TRAJECTORY_COLUMNS = (
     "row",
     "t",
@@ -245,6 +408,18 @@ class _Cell:
     formula_type: str | None
     shared_index: str | None
     string_value: str | None = None
+    shared_range: str | None = None
+
+
+@dataclass(frozen=True)
+class _Extraction:
+    spec: dict[str, object]
+    trajectory: str
+    evidence: dict[str, object]
+    fixture_1929: str
+    provenance_1929: str
+    case_study_1965: str
+    case_study_1929: str
 
 
 def _local_name(tag: str) -> str:
@@ -341,11 +516,7 @@ def _shared_strings(workbook: zipfile.ZipFile) -> tuple[str, ...]:
         if _local_name(node.tag) != "si":
             continue
         strings.append(
-            "".join(
-                child.text or ""
-                for child in node.iter()
-                if _local_name(child.tag) == "t"
-            )
+            "".join(child.text or "" for child in node.iter() if _local_name(child.tag) == "t")
         )
     return tuple(strings)
 
@@ -368,6 +539,7 @@ def _collect_cells(
         formula: str | None = None
         formula_type: str | None = None
         shared_index: str | None = None
+        shared_range: str | None = None
         for child in cell:
             name = _local_name(child.tag)
             if name == "v":
@@ -376,6 +548,7 @@ def _collect_cells(
                 formula = child.text
                 formula_type = child.get("t")
                 shared_index = child.get("si")
+                shared_range = child.get("ref")
         numeric_value: Decimal | None = None
         if raw_value is not None:
             try:
@@ -395,6 +568,7 @@ def _collect_cells(
             formula_type=formula_type,
             shared_index=shared_index,
             string_value=string_value,
+            shared_range=shared_range,
         )
     return cells
 
@@ -450,9 +624,11 @@ def _read_fixture_rows() -> list[dict[str, str]]:
 
 def _canonical_input_text(
     return_cells: dict[str, _Cell],
+    first_row: int = RETURN_DATA_FIRST_ROW,
+    last_row: int = RETURN_DATA_LAST_ROW,
 ) -> str:
     lines = [",".join(_FIXTURE_COLUMNS)]
-    for row_number in range(RETURN_DATA_FIRST_ROW, RETURN_DATA_LAST_ROW + 1):
+    for row_number in range(first_row, last_row + 1):
         year = int(_numeric(return_cells, f"A{row_number}"))
         month = int(_numeric(return_cells, f"B{row_number}"))
         lines.append(
@@ -489,6 +665,651 @@ def _trajectory_text(
             values.append(_optional_cell_text(calc_cells, f"{cell_column}{row_number}"))
         lines.append(",".join(values))
     return "\n".join(lines) + "\n"
+
+
+def _cell_column(ref: str) -> str:
+    return "".join(character for character in ref if character.isalpha())
+
+
+def _cell_row(ref: str) -> int:
+    return int("".join(character for character in ref if character.isdigit()))
+
+
+def _cell_ref_key(ref: str) -> tuple[int, str]:
+    return _cell_row(ref), _cell_column(ref)
+
+
+def _cell_ranges(refs: list[str]) -> list[str]:
+    by_column: dict[str, list[int]] = {}
+    for ref in refs:
+        by_column.setdefault(_cell_column(ref), []).append(_cell_row(ref))
+    ranges: list[str] = []
+    for column in sorted(by_column):
+        rows = sorted(set(by_column[column]))
+        if not rows:
+            continue
+        start = previous = rows[0]
+        for row in rows[1:]:
+            if row == previous + 1:
+                previous = row
+                continue
+            ranges.append(
+                f"{column}{start}" if start == previous else f"{column}{start}:{column}{previous}"
+            )
+            start = previous = row
+        ranges.append(
+            f"{column}{start}" if start == previous else f"{column}{start}:{column}{previous}"
+        )
+    return ranges
+
+
+def _cell_evidence(ref: str, cell: _Cell) -> dict[str, object]:
+    if cell.string_value is not None:
+        value_type = "shared_string"
+        cached_value: str | None = cell.string_value
+    elif cell.value is not None:
+        value_type = "number"
+        cached_value = _format_number(cell.raw_value or "")
+    elif cell.raw_value is not None:
+        value_type = "text"
+        cached_value = cell.raw_value
+    else:
+        value_type = "empty"
+        cached_value = None
+    return {
+        "cell": ref,
+        "raw_value": cell.raw_value,
+        "cached_value": cached_value,
+        "value_type": value_type,
+        "formula": cell.formula,
+        "formula_type": cell.formula_type,
+    }
+
+
+def _case_study_text(sheet_cells: dict[str, _Cell]) -> str:
+    lines = [",".join(_CASE_STUDY_TRAJECTORY_COLUMNS)]
+    for row_number in range(CASE_STUDY_FIRST_DATA_ROW, CASE_STUDY_LAST_DATA_ROW + 1):
+        values = [
+            _optional_cell_text(sheet_cells, f"{column}{row_number}")
+            for column, _field, _role, _interpretation in _CASE_STUDY_COLUMNS
+        ]
+        lines.append(",".join(values))
+    return "\n".join(lines) + "\n"
+
+
+def _is_formula_cell(cell: _Cell) -> bool:
+    return (
+        cell.formula is not None
+        or cell.formula_type is not None
+        or cell.shared_index is not None
+    )
+
+
+def _case_study_formula_provenance(sheet_cells: dict[str, _Cell]) -> dict[str, object]:
+    formula_refs = sorted(
+        (ref for ref, cell in sheet_cells.items() if _is_formula_cell(cell)),
+        key=_cell_ref_key,
+    )
+    master_refs = [ref for ref in formula_refs if sheet_cells[ref].formula is not None]
+    dependents_by_index: dict[str, list[str]] = {}
+    for ref in formula_refs:
+        cell = sheet_cells[ref]
+        if cell.formula is not None:
+            continue
+        if cell.formula_type != "shared" or cell.shared_index is None:
+            raise ValueError(f"Case-study formula cell {ref} has no stored formula text")
+        dependents_by_index.setdefault(cell.shared_index, []).append(ref)
+
+    master_definitions: list[dict[str, object]] = []
+    seen_shared_indices: set[str] = set()
+    shared_master_count = 0
+    shared_dependent_count = 0
+    normal_formula_count = 0
+    for ref in master_refs:
+        cell = sheet_cells[ref]
+        dependents: list[str] = []
+        if cell.formula_type == "shared":
+            if cell.shared_index is None:
+                raise ValueError(f"Shared formula master {ref} has no shared index")
+            if cell.shared_index in seen_shared_indices:
+                raise ValueError(f"Duplicate shared formula index {cell.shared_index}")
+            seen_shared_indices.add(cell.shared_index)
+            dependents = dependents_by_index.get(cell.shared_index, [])
+            shared_master_count += 1
+            shared_dependent_count += len(dependents)
+        else:
+            normal_formula_count += 1
+        master_definitions.append(
+            {
+                "cell": ref,
+                "formula": cell.formula,
+                "formula_type": cell.formula_type,
+                "shared_index": cell.shared_index,
+                "declared_shared_range": cell.shared_range,
+                "dependent_cell_count": len(dependents),
+                "dependent_cell_ranges": _cell_ranges(dependents),
+            }
+        )
+    orphan_indices = sorted(set(dependents_by_index) - seen_shared_indices)
+    if orphan_indices:
+        raise ValueError(
+            "Case-study shared formula dependents lack masters: " + ", ".join(orphan_indices)
+        )
+    return {
+        "total_formula_cell_count": len(formula_refs),
+        "formula_cell_ranges": _cell_ranges(formula_refs),
+        "master_formula_definition_count": len(master_definitions),
+        "shared_formula_master_definition_count": shared_master_count,
+        "shared_formula_dependent_cell_count": shared_dependent_count,
+        "normal_formula_cell_count": normal_formula_count,
+        "master_formula_definitions": master_definitions,
+        "note": (
+            "Columns B:F contain static cached values with no formulas. "
+            "Columns G:J contain formulas in every data row 6..366; "
+            "formula_cell_ranges identifies all formula cells. "
+            "master_formula_definitions records only formula text explicitly "
+            "stored in the workbook XML. Shared-formula dependent cells carry a "
+            "shared index but no formula text in the XML and are represented by "
+            "their master definitions and dependent ranges, not fabricated "
+            "expanded formulas."
+        ),
+    }
+
+
+def _case_study_evidence(
+    sheet_name: str,
+    cohort: str,
+    sheet_cells: dict[str, _Cell],
+    fixture_path: Path,
+    fixture_text: str,
+) -> dict[str, object]:
+    columns: list[dict[str, object]] = []
+    for column, field, role, interpretation in _CASE_STUDY_COLUMNS:
+        entry: dict[str, object] = {
+            "column": column,
+            "header": _optional_cell_text(sheet_cells, f"{column}{CASE_STUDY_HEADER_ROW}"),
+            "field": field,
+            "role": role,
+        }
+        if interpretation is not None:
+            entry["interpretation"] = interpretation
+        columns.append(entry)
+    return {
+        "cohort": cohort,
+        "sheet": sheet_name,
+        "header_row": CASE_STUDY_HEADER_ROW,
+        "first_data_row": CASE_STUDY_FIRST_DATA_ROW,
+        "last_data_row": CASE_STUDY_LAST_DATA_ROW,
+        "row_count": OBSERVATION_COUNT,
+        "columns": columns,
+        "formula_provenance": _case_study_formula_provenance(sheet_cells),
+        "trajectory_fixture": {
+            "path": str(fixture_path.relative_to(REPO_ROOT)),
+            "sha256": _sha256_text(fixture_text),
+            "row_count": OBSERVATION_COUNT,
+            "columns": list(_CASE_STUDY_TRAJECTORY_COLUMNS),
+            "value_serialization": (
+                "Cached binary-double values serialized through Python "
+                "shortest round-trip formatting; no formula re-evaluation."
+            ),
+        },
+    }
+
+
+def _scenario_block_evidence(
+    block_id: str,
+    cohort: str,
+    cohort_year: int,
+    label_column: str,
+    columns: tuple[str, ...],
+    calc_cells: dict[str, _Cell],
+) -> dict[str, object]:
+    row_labels: dict[str, str] = {}
+    for row_number in range(2, 30):
+        label = _optional_cell_text(calc_cells, f"{label_column}{row_number}")
+        if label:
+            row_labels[str(row_number)] = label
+
+    scenarios: list[dict[str, object]] = []
+    formula_cells: list[dict[str, object]] = []
+    for column in columns:
+        name_cell = calc_cells.get(f"{column}1")
+        if name_cell is None or name_cell.string_value is None:
+            raise ValueError(f"Scenario block {block_id} column {column} is missing row-1 name")
+        cells: dict[str, object] = {}
+        for row_number in range(1, 30):
+            ref = f"{column}{row_number}"
+            cell = calc_cells.get(ref)
+            if cell is None or cell.raw_value is None:
+                continue
+            cells[str(row_number)] = _cell_evidence(ref, cell)
+            if cell.formula is not None:
+                formula_cells.append(
+                    {
+                        "cell": ref,
+                        "formula": cell.formula,
+                        "formula_type": cell.formula_type,
+                    }
+                )
+        scenarios.append(
+            {
+                "column": column,
+                "name": name_cell.string_value,
+                "cells": cells,
+            }
+        )
+
+    return {
+        "id": block_id,
+        "sheet": CALC_SHEET,
+        "cohort": cohort,
+        "cohort_year": cohort_year,
+        "label_column": label_column,
+        "columns": list(columns),
+        "row_roles": {str(row): role for row, role in sorted(_SCENARIO_ROW_ROLES.items())},
+        "row_labels": row_labels,
+        "formula_cells": formula_cells,
+        "scenarios": scenarios,
+        "note": (
+            "Cells are cached workbook values copied into summary blocks; no "
+            "formulas are present in the scenario columns. These blocks are "
+            "recorded scenario results, not Solver target definitions."
+        ),
+    }
+
+
+def _scenario_output_row_coverage(calc_cells: dict[str, _Cell]) -> dict[str, object]:
+    blank_by_scenario: dict[str, list[str]] = {}
+    scenario_count = 0
+    for block_id, _cohort, _cohort_year, _label_column, columns in _SCENARIO_BLOCKS:
+        for column in columns:
+            scenario_count += 1
+            name_cell = _require_cell(calc_cells, f"{column}1")
+            if name_cell.string_value is None:
+                raise ValueError(f"Scenario column {column} is missing row-1 name")
+            missing = sorted(
+                (
+                    row
+                    for row in _SCENARIO_FORMULA_REPRODUCED_ROWS
+                    if (cell := calc_cells.get(f"{column}{row}")) is None
+                    or cell.raw_value is None
+                ),
+                key=int,
+            )
+            blank_by_scenario[f"{block_id}/{name_cell.string_value}"] = missing
+    return {
+        "recovered_scenario_count": scenario_count,
+        "formula_reproduced_rows": dict(_SCENARIO_FORMULA_REPRODUCED_ROWS),
+        "cached_evidence_only_rows": dict(_SCENARIO_CACHED_EVIDENCE_ONLY_ROWS),
+        "blank_or_inapplicable_rows_by_scenario": blank_by_scenario,
+        "note": (
+            "All 19 recovered scenario summaries preserve cached workbook "
+            "values. Formula reproduction covers rows 12, 13, 14, 15, 16, "
+            "17, 26, 27, and 29 where the scenario contains a value. Baseline "
+            "SWR (row 10) and real IRR (row 18) are preserved as cached "
+            "evidence only because their underlying workbook calculations are "
+            "not implemented by the current evaluator. Row 27 is absent only "
+            "where the workbook scenario cell is blank."
+        ),
+    }
+
+
+def _date_range_from_fixture_text(fixture_text: str) -> str:
+    rows = fixture_text.splitlines()
+    if len(rows) < 2:
+        raise ValueError("Fixture text is missing data rows")
+    first_date = rows[1].split(",", 1)[0]
+    last_date = rows[-1].split(",", 1)[0]
+    return f"{first_date} to {last_date}"
+
+
+def _provenance_1929_text(workbook_sha256: str, fixture_text: str) -> str:
+    data = {
+        "schema_version": "1.0",
+        "source_file": EXPECTED_WORKBOOK_FILENAME,
+        "source_sha256": workbook_sha256,
+        "source_sheet": RETURN_DATA_SHEET,
+        "source_rows": f"{RETURN_DATA_1929_FIRST_ROW}:{RETURN_DATA_1929_LAST_ROW}",
+        "source_columns": {
+            "date": "A (year) and B (month)",
+            "cpi": "C",
+            "spx_tr": "E",
+            "bond_10y": "F",
+            "ffr": "K",
+            "spx": "D",
+        },
+        "date_range": _date_range_from_fixture_text(fixture_text),
+        "observation_count": OBSERVATION_COUNT,
+        "extraction_method": (
+            "Direct cached-value extraction from XLSX XML; no formula "
+            "re-evaluation. Numeric values are parsed and serialized through "
+            "Python binary floats, preserving binary-double values while "
+            "possibly reformatting cached text."
+        ),
+        "cohort_note": (
+            "The 1929 scenario block records month 9 and year 1929 (BP2=9, "
+            "BP3=1929). Following the same one-month workbook OFFSET "
+            "convention as the 1965 block (B2=11, B3=1965 -> 1965-10), the "
+            "effective 1929 cohort is 1929-08 through 1959-08: 360 withdrawal "
+            "months plus a terminal valuation month. The 1929 scenario block "
+            "does not store a separate offset cell; dates are recovered from "
+            "the Return Data rows."
+        ),
+        "artifact_sha256": _sha256_text(fixture_text),
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
+def _build_evidence(
+    workbook_path: Path,
+    workbook_sha256: str,
+    calc_cells: dict[str, _Cell],
+    return_cells: dict[str, _Cell],
+    defined_names: dict[str, dict[str, object]],
+    core_properties: dict[str, str],
+    sheet_names: tuple[str, ...],
+    case_study_1965_cells: dict[str, _Cell],
+    case_study_1929_cells: dict[str, _Cell],
+    fixture_1929_text: str,
+    provenance_1929_text: str,
+    case_study_1965_text: str,
+    case_study_1929_text: str,
+    spec_text: str,
+) -> dict[str, object]:
+    constraints, unique_count = _constraints(calc_cells, defined_names)
+    limits = _limits(calc_cells)
+    defined = dict(sorted(defined_names.items()))
+    scenario_blocks = [
+        _scenario_block_evidence(
+            block_id,
+            cohort,
+            cohort_year,
+            label_column,
+            columns,
+            calc_cells,
+        )
+        for block_id, cohort, cohort_year, label_column, columns in _SCENARIO_BLOCKS
+    ]
+    scenario_output_row_coverage = _scenario_output_row_coverage(calc_cells)
+    existing_fixture_rows = _read_fixture_rows()
+    fixture_1965_sha = _sha256(FIXTURE_PATH)
+    fixture_1929_sha = _sha256_text(fixture_1929_text)
+    cohorts: dict[str, object] = {
+        "1965_10": {
+            "cohort": "1965-10",
+            "source_sheet": RETURN_DATA_SHEET,
+            "return_data_first_row": RETURN_DATA_FIRST_ROW,
+            "return_data_last_row": RETURN_DATA_LAST_ROW,
+            "source_columns": {
+                "date": "A (year) and B (month)",
+                "cpi": "C",
+                "spx_tr": "E",
+                "bond_10y": "F",
+                "ffr": "K",
+                "spx": "D",
+            },
+            "date_range": (
+                f"{existing_fixture_rows[0]['date']} to " f"{existing_fixture_rows[-1]['date']}"
+            ),
+            "observation_count": OBSERVATION_COUNT,
+            "withdrawal_months": WITHDRAWAL_MONTHS,
+            "input_fixture": {
+                "path": str(FIXTURE_PATH.relative_to(REPO_ROOT)),
+                "sha256": fixture_1965_sha,
+                "provenance_path": str(
+                    FIXTURE_PATH.with_name(
+                        "part52_solver_workbook_1965_10.provenance.json"
+                    ).relative_to(REPO_ROOT)
+                ),
+            },
+            "case_study_sheet": CASE_STUDY_1965_SHEET,
+            "case_study_fixture": {
+                "path": str(CASE_STUDY_1965_PATH.relative_to(REPO_ROOT)),
+                "sha256": _sha256_text(case_study_1965_text),
+            },
+            "scenario_block_ids": [
+                "calc_1965_scenarios",
+                "calc_1965_loan_alternatives",
+            ],
+            "cohort_note": (
+                "The workbook OFFSET base maps Calc row 40 to Return Data "
+                "row 1141 (1965-10). This is one month before the canonical "
+                "A3 1965-11 anchor and must remain distinct."
+            ),
+        },
+        "1929_08": {
+            "cohort": "1929-08",
+            "source_sheet": RETURN_DATA_SHEET,
+            "return_data_first_row": RETURN_DATA_1929_FIRST_ROW,
+            "return_data_last_row": RETURN_DATA_1929_LAST_ROW,
+            "source_columns": {
+                "date": "A (year) and B (month)",
+                "cpi": "C",
+                "spx_tr": "E",
+                "bond_10y": "F",
+                "ffr": "K",
+                "spx": "D",
+            },
+            "date_range": _date_range_from_fixture_text(fixture_1929_text),
+            "observation_count": OBSERVATION_COUNT,
+            "withdrawal_months": WITHDRAWAL_MONTHS,
+            "input_fixture": {
+                "path": str(FIXTURE_1929_PATH.relative_to(REPO_ROOT)),
+                "sha256": fixture_1929_sha,
+                "provenance_path": str(PROVENANCE_1929_PATH.relative_to(REPO_ROOT)),
+                "provenance_sha256": _sha256_text(provenance_1929_text),
+            },
+            "case_study_sheet": CASE_STUDY_1929_SHEET,
+            "case_study_fixture": {
+                "path": str(CASE_STUDY_1929_PATH.relative_to(REPO_ROOT)),
+                "sha256": _sha256_text(case_study_1929_text),
+            },
+            "scenario_block_ids": ["calc_1929_scenarios"],
+            "cohort_note": (
+                "The 1929 scenario block records BP2=9 and BP3=1929. Following "
+                "the same one-month OFFSET convention as the 1965 block, the "
+                "effective cohort is 1929-08 through 1959-08 (360 withdrawal "
+                "months plus a terminal valuation month), one month before "
+                "the canonical 1929-09 anchor. The block does not store a "
+                "separate offset cell."
+            ),
+        },
+    }
+    case_study_sheets = [
+        _case_study_evidence(
+            CASE_STUDY_1965_SHEET,
+            "1965-10",
+            case_study_1965_cells,
+            CASE_STUDY_1965_PATH,
+            case_study_1965_text,
+        ),
+        _case_study_evidence(
+            CASE_STUDY_1929_SHEET,
+            "1929-08",
+            case_study_1929_cells,
+            CASE_STUDY_1929_PATH,
+            case_study_1929_text,
+        ),
+    ]
+    return {
+        "schema_version": "1.0",
+        "workbook": {
+            "source_file": EXPECTED_WORKBOOK_FILENAME,
+            "sha256": workbook_sha256,
+            "expected_sha256": EXPECTED_WORKBOOK_SHA256,
+            "size_bytes": workbook_path.stat().st_size,
+            "sheet_names": list(sheet_names),
+            "core_properties": core_properties,
+        },
+        "extraction": {
+            "tool": "tools/ern/extract_part52_solver_spec.py",
+            "method": (
+                "Direct cached-value and formula extraction from XLSX XML; "
+                "no formula re-evaluation. Numeric values are serialized via "
+                "Python binary float formatting."
+            ),
+            "numeric_serialization": (
+                "Cached XML numeric text is preserved as raw_value and also "
+                "parsed to binary floats for cached_value. Binary-double "
+                "values are preserved, but some numeric cells may differ "
+                "textually from the workbook's cached strings."
+            ),
+            "spec_fixture": {
+                "path": str(SPEC_PATH.relative_to(REPO_ROOT)),
+                "sha256": _sha256_text(spec_text),
+                "research_metadata_note": (
+                    "Legitimate research metadata that cannot be derived from "
+                    "the workbook is preserved separately in "
+                    "tests/fixtures/ern/part52_solver_grg_research_metadata.json."
+                ),
+            },
+        },
+        "cohorts": cohorts,
+        "case_study_sheets": case_study_sheets,
+        "scenario_blocks": scenario_blocks,
+        "solver_evidence": {
+            "active_target": {
+                "objective_cell": "B12",
+                "objective_expression": "B5*B11/12",
+                "decision_variables": ["B11", "B21"],
+                "defined_names": defined,
+                "constraints": constraints,
+                "unique_constraint_count": unique_count,
+                "duplicate_constraint_indices": [
+                    int(str(item["stored_index"]))
+                    for item in constraints
+                    if item["duplicate_of"] is not None
+                ],
+                "limits": limits,
+                "note": (
+                    "The workbook stores one Solver target in Calc hidden "
+                    "defined names; see part52_solver_workbook_spec.json for "
+                    "decoded settings and residuals."
+                ),
+            },
+            "additional_solver_targets": [],
+            "additional_solver_target_note": (
+                "No additional Solver defined names, objective cells, "
+                "decision-variable bindings, or constraint definitions exist "
+                "for the 1929/1965 scenario blocks or loan alternatives. "
+                "Those blocks contain cached scenario results only; they do "
+                "not establish independent Solver optimization targets."
+            ),
+        },
+        "reproduction_evidence": {
+            "scenario_formula_reproduction_assumptions": {
+                "blank_input_defaults": {
+                    "B22": "0",
+                    "B23": "0",
+                    "B24": "0",
+                    "B25": "3",
+                },
+                "b25_display_label_codes": {
+                    "Real SPX-TR": "3",
+                    "PortfOnTrack": "4",
+                },
+                "notes": [
+                    (
+                        "Scenario summary cells are evaluated at the recorded "
+                        "WR (row 11) and Borrow% (row 21) values."
+                    ),
+                    (
+                        "Blank scenario input cells are interpreted with the "
+                        "listed defaults because the workbook block omits "
+                        "them; base cases draw every month under B23=0 and "
+                        "B25=3."
+                    ),
+                    (
+                        "Scenario reproduction is formula evaluation at "
+                        "recorded inputs, not Solver optimization "
+                        "reproduction."
+                    ),
+                ],
+            },
+            "scenario_output_row_coverage": scenario_output_row_coverage,
+            "case_study_reproduction_assumptions": {
+                "withdrawal_rate": "0.04",
+                "borrow_pct": "0.25",
+                "B22": "0",
+                "B23": "0",
+                "B24": "0",
+                "B25": "3",
+                "M34": "0.015",
+                "rate_columns": {
+                    "loan_0_5_over_ffr": {"B20": "0.005", "M36": "0"},
+                    "loan_1_25_over_ffr": {"B20": "0.0125", "M36": "0"},
+                    "loan_2_75_over_ffr": {"B20": "0.0275", "M36": "0"},
+                    "loan_1_5_real": {"B20": "0.005", "M36": "1"},
+                },
+                "notes": [
+                    (
+                        "Case-study columns B:F are static cached workbook "
+                        "values; the formula evaluator reproduces them from "
+                        "the cohort inputs and these base-case assumptions."
+                    ),
+                    (
+                        "Columns G:J are loan-to-portfolio ratios (numerator "
+                        "loan column divided by portfolio column B); all G:J "
+                        "cells in data rows 6..366 are formula cells, "
+                        "represented in case_study_sheets[].formula_provenance "
+                        "by shared-formula master definitions and dependent "
+                        "cell ranges."
+                    ),
+                ],
+            },
+            "supported": {
+                "active_solver_optimum": (
+                    "Reproduced by the existing formula evaluator and "
+                    "scan-and-refine/GRG-style solver support; see existing "
+                    "Part 52 integration tests."
+                ),
+                "case_study_base_case_trajectories": (
+                    "Both 1929-08..1959-08 and 1965-10..1995-10 case-study "
+                    "sheets reproduce from the Return Data cohort inputs and "
+                    "the formula evaluator at base-case WR 0.04 and Borrow "
+                    "0.25 for the 0.5%/1.25%/2.75% over FFR and 1.5% M36 "
+                    "rate assumptions."
+                ),
+                "scenario_summary_formula_evaluation": (
+                    "All 19 recovered scenario summaries (8 1965 scenarios, 8 "
+                    "1929 scenarios, and 3 1965 loan alternatives) preserve "
+                    "their cached values. Formula evaluation reproduces rows "
+                    "12, 13, 14, 15, 16, 17, 26, 27, and 29 where present at "
+                    "recorded WR/Borrow% inputs using documented blank-cell "
+                    "defaults. Rows 10 (baseline SWR) and 18 (real IRR) are "
+                    "cached evidence only. This is formula reproduction, not "
+                    "Solver optimization reproduction."
+                ),
+            },
+            "unsupported": [
+                {
+                    "target": "scenario_solver_optimization",
+                    "reason": (
+                        "Scenario blocks contain cached values only; no "
+                        "per-scenario Solver defined names, decision-variable "
+                        "bindings, constraints, or starting points exist."
+                    ),
+                },
+                {
+                    "target": "exact_frontline_grg_replay",
+                    "reason": (
+                        "The workbook has no iteration trail or starting "
+                        "point; Frontline GRG internals are proprietary."
+                    ),
+                },
+                {
+                    "target": "real_irr_and_baseline_swr_formulas",
+                    "reason": (
+                        "The existing formula evaluator does not implement the "
+                        "workbook RATE/IRR or baseline-SWR formulas; cached "
+                        "row 10/18 values are preserved as evidence, not "
+                        "formula-reproduced."
+                    ),
+                },
+            ],
+        },
+        "non_goals": list(_NON_GOALS),
+    }
 
 
 def _constraints(
@@ -775,8 +1596,7 @@ def _build_spec(
                 "cell": "M36",
                 "value": _format_decimal(_numeric(calc_cells, "M36")),
                 "role": (
-                    "When M36=1, M41 uses M35; otherwise M41 uses the "
-                    "FFR/B20/CPI formula."
+                    "When M36=1, M41 uses M35; otherwise M41 uses the " "FFR/B20/CPI formula."
                 ),
             },
             "solvency": {
@@ -853,14 +1673,11 @@ def _build_spec(
             ),
             "input_fixture_validation": "PASS",
         },
-        "non_goals": [
-            "Excel Solver/GRG iteration replay",
-            "Proof of global optimality",
-        ],
+        "non_goals": list(_NON_GOALS),
     }
 
 
-def _extract(workbook_path: Path) -> tuple[dict[str, object], str]:
+def _extract(workbook_path: Path) -> _Extraction:
     workbook_sha256 = _sha256(workbook_path)
     if workbook_sha256 != EXPECTED_WORKBOOK_SHA256:
         raise ValueError(
@@ -874,6 +1691,12 @@ def _extract(workbook_path: Path) -> tuple[dict[str, object], str]:
         shared_strings = _shared_strings(workbook)
         calc_cells = _collect_cells(workbook, paths[CALC_SHEET], shared_strings)
         return_cells = _collect_cells(workbook, paths[RETURN_DATA_SHEET], shared_strings)
+        case_study_1965_cells = _collect_cells(
+            workbook, paths[CASE_STUDY_1965_SHEET], shared_strings
+        )
+        case_study_1929_cells = _collect_cells(
+            workbook, paths[CASE_STUDY_1929_SHEET], shared_strings
+        )
     trajectory = _trajectory_text(calc_cells, return_cells)
     trajectory_sha256 = _sha256_text(trajectory)
     spec = _build_spec(
@@ -886,29 +1709,85 @@ def _extract(workbook_path: Path) -> tuple[dict[str, object], str]:
         tuple(paths),
         trajectory_sha256,
     )
-    return spec, trajectory
+    spec_text = _json_text(spec)
+    fixture_1929_text = _canonical_input_text(
+        return_cells,
+        RETURN_DATA_1929_FIRST_ROW,
+        RETURN_DATA_1929_LAST_ROW,
+    )
+    provenance_1929_text = _provenance_1929_text(
+        workbook_sha256,
+        fixture_1929_text,
+    )
+    case_study_1965_text = _case_study_text(case_study_1965_cells)
+    case_study_1929_text = _case_study_text(case_study_1929_cells)
+    evidence = _build_evidence(
+        workbook_path,
+        workbook_sha256,
+        calc_cells,
+        return_cells,
+        defined_names,
+        core_properties,
+        tuple(paths),
+        case_study_1965_cells,
+        case_study_1929_cells,
+        fixture_1929_text,
+        provenance_1929_text,
+        case_study_1965_text,
+        case_study_1929_text,
+        spec_text,
+    )
+    return _Extraction(
+        spec=spec,
+        trajectory=trajectory,
+        evidence=evidence,
+        fixture_1929=fixture_1929_text,
+        provenance_1929=provenance_1929_text,
+        case_study_1965=case_study_1965_text,
+        case_study_1929=case_study_1929_text,
+    )
 
 
-def _json_text(spec: dict[str, object]) -> str:
-    return json.dumps(spec, indent=2, sort_keys=True) + "\n"
+def _json_text(data: dict[str, object]) -> str:
+    return json.dumps(data, indent=2, sort_keys=True) + "\n"
 
 
-def _validate_existing(
-    spec: dict[str, object],
-    trajectory: str,
-) -> bool:
-    expected_spec = _json_text(spec).encode("utf-8")
-    expected_trajectory = trajectory.encode("utf-8")
+def _validate_existing(extraction: _Extraction) -> bool:
     checks = (
         (
             SPEC_PATH,
-            expected_spec,
+            _json_text(extraction.spec).encode("utf-8"),
             "specification artifact",
         ),
         (
             TRAJECTORY_PATH,
-            expected_trajectory,
+            extraction.trajectory.encode("utf-8"),
             "trajectory artifact",
+        ),
+        (
+            FIXTURE_1929_PATH,
+            extraction.fixture_1929.encode("utf-8"),
+            "1929 cohort input fixture",
+        ),
+        (
+            PROVENANCE_1929_PATH,
+            extraction.provenance_1929.encode("utf-8"),
+            "1929 cohort input provenance",
+        ),
+        (
+            CASE_STUDY_1965_PATH,
+            extraction.case_study_1965.encode("utf-8"),
+            "1965 case-study trajectory fixture",
+        ),
+        (
+            CASE_STUDY_1929_PATH,
+            extraction.case_study_1929.encode("utf-8"),
+            "1929 case-study trajectory fixture",
+        ),
+        (
+            EVIDENCE_PATH,
+            _json_text(extraction.evidence).encode("utf-8"),
+            "workbook evidence fixture",
         ),
     )
     valid = True
@@ -924,12 +1803,14 @@ def _validate_existing(
     return valid
 
 
-def _write_outputs(
-    spec: dict[str, object],
-    trajectory: str,
-) -> None:
-    TRAJECTORY_PATH.write_text(trajectory, encoding="utf-8")
-    SPEC_PATH.write_text(_json_text(spec), encoding="utf-8")
+def _write_outputs(extraction: _Extraction) -> None:
+    TRAJECTORY_PATH.write_text(extraction.trajectory, encoding="utf-8")
+    SPEC_PATH.write_text(_json_text(extraction.spec), encoding="utf-8")
+    FIXTURE_1929_PATH.write_text(extraction.fixture_1929, encoding="utf-8")
+    PROVENANCE_1929_PATH.write_text(extraction.provenance_1929, encoding="utf-8")
+    CASE_STUDY_1965_PATH.write_text(extraction.case_study_1965, encoding="utf-8")
+    CASE_STUDY_1929_PATH.write_text(extraction.case_study_1929, encoding="utf-8")
+    EVIDENCE_PATH.write_text(_json_text(extraction.evidence), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -947,12 +1828,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    spec, trajectory = _extract(args.workbook)
+    extraction = _extract(args.workbook)
     if args.validate_only:
-        return 0 if _validate_existing(spec, trajectory) else 1
-    _write_outputs(spec, trajectory)
+        return 0 if _validate_existing(extraction) else 1
+    _write_outputs(extraction)
     print(f"wrote {SPEC_PATH}")
     print(f"wrote {TRAJECTORY_PATH}")
+    print(f"wrote {FIXTURE_1929_PATH}")
+    print(f"wrote {PROVENANCE_1929_PATH}")
+    print(f"wrote {CASE_STUDY_1965_PATH}")
+    print(f"wrote {CASE_STUDY_1929_PATH}")
+    print(f"wrote {EVIDENCE_PATH}")
     return 0
 
 

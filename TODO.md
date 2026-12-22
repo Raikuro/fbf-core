@@ -18,12 +18,11 @@ The agreed sequence for pending technical work is:
 1. Complete the Part 19/20 investigations, together with the Part 49.1 recheck
    when its trigger occurs.
 2. Execute the expanded Part 52 certification work.
-3. Execute full Part 52 Solver replication, including exact GRG replay, as a
-   separate milestone.
 
 General global-optimality research is a separate track outside that milestone
-sequence. Additional workbook targets are conditional inputs to expanded Part 52
-certification, not a prerequisite for unrelated work.
+sequence. The recovered workbook evidences no additional Solver target; its 19
+scenario summaries are cached scenario results, not independently configured
+Solver runs.
 
 ## Part 19/20 investigations
 
@@ -70,8 +69,7 @@ certification, not a prerequisite for unrelated work.
 Current canonical acceptance is the published-anchor A2/A3/A10 fixed-parameter
 feasibility surface. The deterministic formula/optimizer reproduction and the
 active-`B25=3` certified-optimization layer are complete test-only evidence and
-do not satisfy the deferred work below. Additional cohorts, scenarios, and
-Solver targets are conditional on authoritative evidence.
+do not satisfy the remaining work below.
 
 ### Expand Part 52 certification and resolve active limitations
 
@@ -87,23 +85,20 @@ Solver targets are conditional on authoritative evidence.
 - Scope: Resolve or explicitly bound the documented interval and coverage
   limitations for an expanded certification scope, including non-active `B25`
   branches, broader domains and tighter tolerances, the `M36`/`M34` root
-  limitation, zero-containing LTV denominator intervals, and additional
-  scenarios or cohorts supported by authoritative evidence from the conditional
-  target-recovery task above.
+  limitation, zero-containing LTV denominator intervals, and any already
+  evidenced scenarios or cohorts approved within the expanded scope.
 - Condition: Approve the expanded scope and acceptance criteria before
-  implementation. Evidence-dependent branches or targets wait for the
-  corresponding authoritative evidence.
-- Acceptance and closure: Each approved branch, domain, and target has a sound
+  implementation.
+- Acceptance and closure: Each approved branch, domain, and scenario has a sound
   containment/branching treatment, deterministic status and budget behavior,
   adversarial validation, and documented scope limits; it is independently
   reviewed and accepted without claiming general global optimality. Remove this
   item when the approved expanded scope is complete and accepted.
 
-
 ### Prove general global optimality beyond the current certificate
 
-- Status: Pending separate research track; not part of the certification or
-  Solver-replication milestone sequence.
+- Status: Pending separate research track; not part of the Part 52
+  certification sequence.
 - Source: [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-certified-optimization);
    [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement).
 - Current limitation: The existing certificate is conditional epsilon-optimality

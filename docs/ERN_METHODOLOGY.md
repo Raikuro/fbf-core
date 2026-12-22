@@ -659,6 +659,27 @@ including appended `spx` input column and branch/solvency trajectory columns;
 extraction validation replays workbook artifacts byte-for-byte. Active `B25=3`
 trajectory and recorded optimum remain unchanged.
 
+Recovered workbook evidence also includes a 1929-08..1959-08 cohort input
+fixture, 1929 and 1965 case-study trajectory fixtures, cached scenario summary
+blocks (`BE:BL` and `BP:BW`, eight scenarios each), and 1965 loan alternatives
+(`CC:CE`, three alternatives). The evidence manifest
+`tests/fixtures/ern/part52_solver_workbook_evidence.json` records source cells,
+cached values, labels, complete case-study formula provenance (1,444 formula
+cells per sheet: one normal formula and shared-formula master definitions with
+dependent-cell ranges), cohort ranges, and Solver configuration. The independent
+formula evaluator reproduces both 361-row case-study trajectories and the
+supported formula rows (`12`, `13`, `14`, `15`, `16`, `17`, `26`, `27`, and `29`
+where present) of all 19 recovered scenario summaries at their recorded
+WR/Borrow% inputs within documented tolerances; row `27` is absent only where
+the workbook scenario cell is blank. Scenario summary reproduction is formula
+reproduction, not Solver optimization reproduction. The workbook evidences one
+active Solver target only: no additional Solver defined names, objective cells,
+decision-variable bindings, constraints, or starting points exist for the
+cached scenario blocks. Cached baseline SWR (`row 10`) and real IRR (`row 18`)
+values are preserved as evidence but are not formula-reproduced by the current
+evaluator. Exact Frontline GRG iteration-by-iteration replay is not reproducible
+from available workbook evidence and is an accepted limitation.
+
 The corrected optimizer scans Borrow% on a configurable grid, including both
 endpoints, groups consecutive growth-feasible samples into regions, refines
 first/last observed transitions locally, then evaluates LTV feasibility at
@@ -713,9 +734,10 @@ Full-universe results are diagnostics, not canonical acceptance:
 
 There is no article- or workbook-defined complete Part 52 universe. Full-universe
 reports must state layer and vintage, report 1,506 alongside 1,453 sensitivity,
-and never present either as canonical acceptance. Expanded certification,
-additional targets, and general global optimality are unfinished work tracked in
-`TODO.md`; canonical acceptance does not require them.
+and never present either as canonical acceptance. Expanded certification and
+general global optimality are unfinished work tracked in `TODO.md`; no
+additional Solver target is evidenced, and canonical acceptance does not
+require them.
 
 ### Part 52 GRG Solver Replication
 
@@ -757,9 +779,11 @@ reproduction of the Solver's *result* using the documented settings, not a
 claim of exact Frontline GRG iteration replay. Tests live in
 `tests/integration/ern/test_part52_workbook_grg_replay.py`.
 
-Full Solver replication including exact GRG replay, and general global
-optimality, remain unfinished work tracked in `TODO.md`; canonical acceptance
-does not require them.
+Exact Frontline GRG iteration-by-iteration replay is not reproducible from
+available workbook evidence and is an accepted limitation, not an actionable
+TODO task. Expanded certification and general global optimality remain
+unfinished work tracked in `TODO.md`; canonical acceptance does not require
+them.
 
 ---
 
@@ -814,9 +838,9 @@ expected values automatically when implementation or canonical inputs change.
   formula evaluator and scan-and-refine optimizer. It reproduces the recorded
   workbook optimum but does not prove global optimality or replay GRG's
   iteration path. The active `B25=3` certified bound and its documentation
-  closure are complete; expanded certification, additional targets, full Solver
-  replication including exact GRG replay, and general global optimality remain
-  unfinished work tracked in `TODO.md`.
+  closure are complete; expanded certification and general global optimality
+  remain unfinished work tracked in `TODO.md`. No additional Solver target is
+  evidenced, and exact Frontline GRG iteration replay is an accepted limitation.
 
 Frozen artifacts and their modification restrictions are listed in
 [`DATASETS.md`](../DATASETS.md).
