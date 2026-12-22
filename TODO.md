@@ -95,6 +95,44 @@ do not satisfy the remaining work below.
   reviewed and accepted without claiming general global optimality. Remove this
   item when the approved expanded scope is complete and accepted.
 
+### Validate GRG-style solver numerical limits
+
+- Status: Pending. Independent of the certified-optimization expansion.
+- Source:
+  [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-grg-style-solver-fidelity);
+  [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-grg-style-solver-reproduction).
+- Current limitation: The deterministic GRG-style solver uses finite-difference
+  gradients, a normalized relative active-set tolerance with per-constraint
+  floors, an active-residual cap of `min(active_tolerance, 1e-9)`, separate
+  fixed stationarity (`1e-9`), dual-feasibility (`1e-12`), and scale-aware
+  complementary-slackness (`1e-12`) tolerances over explicit variable bounds,
+  an objective improvement floor of `max(1e-12, precision * min_step)`, and
+  WR-only feasibility restoration. These numerical choices are validated on the
+  active workbook model and synthetic edge cases across the general
+  `active_tolerance` sweep in `[1e-12, 1e-6]`, with an explicit test at the
+  supported maximum endpoint `1e-3`; the code supports
+  `0 < active_tolerance <= 1e-3`. Gradient-step sensitivity, restoration across
+  nonlinear or discrete-switch boundary behavior beyond the tested cases, and
+  behavior at tighter tolerances or other recovered branches are not
+  characterized.
+  Exact Frontline GRG iteration replay is an accepted limitation, not part of
+  this task.
+- Scope: Document and test finite-difference gradient-step sensitivity,
+  objective/active/restoration/KKT tolerance interactions, explicit bounds and
+  complementary slackness, and restoration and non-KKT failure classifications
+  on additional committed-fixture or synthetic curved/discrete-branch cases.
+  Keep the solver test-only, retain the distinct failure statuses, and record
+  any accepted numerical limits in [`docs/DECISIONS.md`](docs/DECISIONS.md) and
+  [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md).
+- Condition: Use committed fixtures without changing canonical anchors,
+  acceptance criteria, or production behavior; extending to newly evidenced
+  workbook branches requires approved scope.
+- Acceptance and closure: Sensitive parameters and remaining limits are
+  documented with adversarial tests showing strict feasibility, certified KKT
+  only when justified, and distinct non-KKT failure outcomes; the result is
+  independently reviewed and accepted. Remove this item after that accepted
+  outcome.
+
 ### Prove general global optimality beyond the current certificate
 
 - Status: Pending separate research track; not part of the Part 52

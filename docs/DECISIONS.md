@@ -928,11 +928,13 @@ the extension's effect.
 
 **Consequence:** Full-universe reports must state the layer and dataset vintage,
 report 1,506 alongside the 1,453 sensitivity, and never present either as
-canonical acceptance. Full Solver replication remains a separate deferred
-milestone. A test-only deterministic reproduction of the recorded workbook
-optimum is complete; it does not prove global optimality or replay GRG's
-iteration path. See [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md) for the
-reproduction contract.
+canonical acceptance. A test-only deterministic reproduction of the recorded
+workbook optimum is complete and its GRG-style fidelity is validated within the
+documented tolerances; it does not prove global optimality or replay GRG's
+iteration path. Exact Frontline GRG iteration-by-iteration replay is not
+reproducible from the available workbook evidence and is an accepted limitation,
+not an actionable TODO task. See
+[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md) for the reproduction contract.
 
 ---
 
@@ -1060,6 +1062,96 @@ Solver target is evidenced, and the scenario blocks are cached scenario results
 rather than Solver optimization targets. Those are accepted limitations, not
 conditional TODO tasks. Expanded certification remains unfinished actionable
 work tracked in [`TODO.md`](../TODO.md).
+
+---
+
+## Part 52 GRG-Style Solver Fidelity
+
+**Decision:** The test-only deterministic GRG-style solver in
+`tests/support/ern/part52_workbook_grg_solver.py` reproduces the recovered
+active workbook optimum within WR `1e-6`, Borrow% `1e-6`, and monthly
+consumption `1e-3` from its default configuration and from materially different
+feasible starts (zero, moderate, and high Borrow% away from the recorded point),
+while returning a strictly feasible point. The requested high start
+`(WR=0.05, Borrow%=0.8)` is infeasible and is explicitly repaired to
+`(0.03, 0.8)` before iteration 0; the high feasible-start fixture uses
+`(0.03, 0.8)`. It preserves the recovered Solver settings as defaults but is not
+a replay of Frontline Systems internals.
+
+**Active-set, KKT, and termination contract:** Constraint activity is measured
+with a dimensionless relative normalized residual
+`|slack| / max(|limit|, |evaluated value|, floor)`, with per-constraint floors
+of `$1` for monetary limits and `1e-6` for dimensionless ratios. This remains
+well-defined for zero, near-zero, and badly scaled limits. `active_tolerance`
+is an implementation choice with supported range `0 < active_tolerance <= 1e-3`
+and is exercised through `1e-12`; it is not a recovered workbook setting.
+
+Strict feasibility separately requires all raw constraint slacks to be
+nonnegative. Approximate activity is not equality: KKT certification additionally
+requires active normalized residuals no larger than
+`min(active_tolerance, 1e-9)`, a nonnegative-multiplier stationarity check on
+nearly independent active gradients, explicit dual feasibility, and explicit
+complementary slackness over every inequality. Stationarity uses a fixed
+relative tolerance of `1e-9` independent of `active_tolerance`; dual feasibility
+uses `1e-12`; complementary slackness uses
+`max_i |mu_i * slack_i| / max(1, |mu_i| * constraint_scale_i) <= 1e-12`, with
+per-inequality raw products reported. The explicit inequalities are the four
+recovered workbook constraints (`min_net_worth`, `terminal_net_worth`, `max_ltv`,
+and `borrow_pct`, the Borrow% upper bound) plus the WR lower/upper bounds and
+Borrow% lower bound. Equality-correction proposals may include constraints
+within the documented near-boundary floor `max(active_tolerance, 1e-9)`, but
+such a constraint is not classified active in the trace or KKT certificate
+unless its normalized residual meets the active tolerance; proposals are
+accepted only when the full evaluator confirms strict feasibility and objective
+improvement.
+
+Objective improvement uses the separate tolerance
+`max(1e-12, precision * min_step)` so tighter convergence settings do not make
+every measurable improvement invisible. Candidate search combines the objective
+gradient, constraint-boundary tangent rays, and coordinate directions with
+finite-difference derivatives. Line search re-evaluates the full formula model
+and attempts conservative feasibility restoration by reducing WR for infeasible
+trials.
+
+Termination is reported through distinct statuses: only
+`kkt_certified` sets `converged=True`; `approximate_stationary`,
+`line_search_failed`, `restoration_failed`, `infeasible_trial`, `minimum_step`,
+`iteration_budget_exhausted`, `infeasible_start`, and `inconclusive` are
+non-KKT outcomes. A failed line search, failed restoration, insufficient step,
+or exhausted budget never implies optimality. The adversarial tests in
+`tests/integration/ern/test_part52_workbook_grg_replay.py` exercise false-KKT
+counterexamples, active-tolerance sensitivity (`1e-6`, `1e-10`, `1e-12`)
+including stationarity independence from `active_tolerance`, explicit
+complementarity and variable-bound multipliers, multiple and degenerate active
+gradients, curved-boundary restoration, failed restoration, failed line search,
+infeasible starts including high-start repair, and budget/minimum-step
+exhaustion. The scan-and-refine optimizer is algorithmically independent but
+shares `part52_workbook_formula`; it is not an independently implemented
+mathematical model and no golden-section oracle exists.
+
+**Boundaries:**
+- The recovered objective, decision variables, limits, and fixed input
+  constraints are verified from the recovered specification/fixtures; the
+  search domain `WR in [0, 0.06]`, normalized active-tolerance semantics, KKT
+  residual caps, explicit bound/complementarity tolerances, and
+  objective-improvement floor are implementation choices, not workbook-defined
+  settings.
+- The returned point is a strictly feasible approximation within documented
+  tolerances, distinct from the workbook's cached active point, which slightly
+  exceeds maximum LTV and falls short of terminal net worth.
+- Recovered convergence, automatic-scaling, and unbounded-iteration settings
+  are retained as configuration evidence; KKT certification and failure statuses,
+  the practical iteration safety budget, finite-difference scale/gradient noise,
+  restoration assumptions, and active/domain choices are implementation
+  decisions, not recovered Frontline semantics.
+- Finite-difference gradients and single-variable WR restoration are numerical
+  methods for this active workbook model; their tolerances are validated on that
+  model and synthetic KKT/line-search cases, not proved universal.
+- The solver does not prove global optimality, and tested starts do not
+  establish behavior outside the recovered active model and domain. Remaining
+  solver numerical validation is tracked in [`TODO.md`](../TODO.md).
+- Exact Frontline GRG iteration-by-iteration replay is not reproducible from
+  available evidence and remains an accepted limitation, not a TODO task.
 
 ---
 

@@ -263,14 +263,30 @@ Expected results and acceptance criteria:
   for WR and Borrow%, matches `125` draw months and `47` repayment months, and
   validates fixture provenance, feasibility/leverage boundary transitions, and
   coarse-grid dominance.
-- **GRG replay** (source: `tests/integration/ern/test_part52_workbook_grg_replay.py`):
+- **GRG-style reproduction** (source: `tests/integration/ern/test_part52_workbook_grg_replay.py`):
   The deterministic GRG-style solver reproduces the recorded workbook optimum
-  within WR `1e-06`, Borrow% `1e-06`, and monthly consumption `1e-03` when
-  started from a feasible point in the basin of attraction. Every iteration is
-  traced for comparison with the original Solver run. Exact Frontline Systems
-  GRG iteration-by-iteration replay is not possible from available evidence
-  (no iteration trail in the workbook, unknown starting point, proprietary
-  algorithm internals).
+  within WR `1e-06`, Borrow% `1e-06`, and monthly consumption `1e-03` from its
+  default configuration and from materially different feasible starts
+  (including zero, moderate, and high Borrow% away from the recorded point),
+  returning a strictly feasible point and tracing every iteration for
+  comparison with the original Solver run. The requested high start
+  `(WR=0.05, Borrow%=0.8)` is infeasible and is explicitly repaired to
+  `(0.03, 0.8)` before iteration 0; the high feasible-start case uses
+  `(0.03, 0.8)`. KKT certification is separate from approximate activity and
+  only `kkt_certified` sets `converged`; tests cover false-KKT improving
+  directions, `active_tolerance` values `1e-6`, `1e-10`, and `1e-12`, normalized
+  constraint scales, multiple/degenerate active gradients, curved-boundary
+  restoration, and distinct restoration, line-search, minimum-step, budget,
+  and infeasible-start failures. KKT certification additionally checks explicit
+  variable bounds and complementary slackness, and uses stationarity/dual/
+  complementarity tolerances independent of `active_tolerance` as specified in
+  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52-grg-style-solver-reproduction).
+  The scan-and-refine optimizer is algorithmically independent of the GRG
+  solver but shares `part52_workbook_formula`; it is not an independently
+  implemented mathematical model and no golden-section oracle exists. Exact
+  Frontline Systems GRG iteration-by-iteration replay is not reproducible from
+  available evidence (no iteration trail in the workbook, unknown starting
+  point, proprietary algorithm internals) and is an accepted limitation.
 - **Additional workbook evidence** (source:
   `tests/integration/ern/test_part52_workbook_evidence_reproduction.py`):
   The independent formula evaluator reproduces both recovered 361-row
@@ -319,7 +335,17 @@ What the procedure verifies:
 - The production Part 52 kernel reproduces the same cohort's recorded point,
   loan activity, and boundary behavior.
 - The GRG-style solver deterministically reproduces the recorded optimum with
-  full iteration tracing, using the recovered workbook Solver settings.
+  full iteration tracing from the default and materially different feasible
+  starts, diagnosing the infeasible requested high start before iteration 0,
+  retaining the recovered workbook Solver settings as configuration inputs and
+  separating approximate active-set normalization, strict feasibility,
+  explicit variable bounds and complementary slackness, independent KKT
+  certification, and non-KKT failure statuses as documented in
+  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52-grg-style-solver-reproduction).
+  Adversarial replay tests validate tolerance sensitivity, false-KKT rejection,
+  scale normalization, degenerate active gradients, restoration, and failure
+  classification; the numerical and global-optimality limits remain as stated
+  there and in [`TODO.md`](../TODO.md).
 
 What the procedure does not verify:
 

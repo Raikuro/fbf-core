@@ -625,7 +625,11 @@ Borrow%:
   neither is silently substituted for the other.
 
 This reproduces the recorded optimum; it does not replay GRG's iteration path or
-prove global optimality.
+prove global optimality. The scan-and-refine optimizer and GRG solver use
+different search algorithms but share `part52_workbook_formula`; the optimizer is
+not an independently implemented mathematical model, and no golden-section
+oracle exists. Agreement does not independently validate workbook formula
+transcription.
 
 A test-only formula evaluator in
 `tests/support/ern/part52_workbook_formula.py` evaluates the recovered workbook
@@ -739,7 +743,7 @@ general global optimality are unfinished work tracked in `TODO.md`; no
 additional Solver target is evidenced, and canonical acceptance does not
 require them.
 
-### Part 52 GRG Solver Replication
+### Part 52 GRG-Style Solver Reproduction
 
 A deterministic GRG-style solver with full iteration tracing is implemented in
 `tests/support/ern/part52_workbook_grg_solver.py`. It uses the Solver settings
@@ -757,10 +761,70 @@ recovered from the workbook's hidden defined names:
 | Max iterations | Unbounded (`solver_itr = 2147483647`) |
 | Unique constraints | 6 (8 stored, 2 duplicates) |
 
+Recovered `convergence`, automatic-scaling, and unbounded-iteration settings
+are retained as configuration evidence. This implementation's KKT and failure
+statuses, finite-difference scale, practical `max_iterations` safety budget,
+normalized active-tolerance/domain choices, and objective-improvement tolerance
+are deterministic implementation choices, not claims to replicate Frontline's
+convergence or scaling semantics.
+
 The solver reproduces the recorded workbook optimum within documented tolerances
-(WR `1e-06`, Borrow% `1e-06`, monthly consumption `1e-03`) when started from a
-feasible point in the basin of attraction, and traces every iteration for
+(WR `1e-06`, Borrow% `1e-06`, monthly consumption `1e-03`) from its default
+configuration and from materially different feasible starts (including zero,
+moderate, and high Borrow% away from the recorded point), returning a strictly
+feasible point. The requested high start `(WR=0.05, Borrow%=0.8)` is infeasible
+and is explicitly repaired to `(0.03, 0.8)` before iteration 0; the high
+feasible-start case uses `(0.03, 0.8)`. It traces every iteration for
 comparison with the original Solver run.
+
+Active-constraint classification uses the per-constraint normalized residual
+`|slack| / max(|limit|, |evaluated value|, floor)`, with floor `$1` for monetary
+constraints and `1e-6` for dimensionless ratios. This handles zero, near-zero,
+and badly scaled limits safely. The dimensionless implementation setting
+`active_tolerance` is supported for `0 < active_tolerance <= 1e-3` and exercised
+through `1e-12`; it is not recovered from the workbook.
+
+Strict feasibility requires all raw constraint slacks to be nonnegative and is
+checked separately from approximate activity. The KKT certificate covers every
+explicit inequality: the four recovered workbook constraints (`min_net_worth`,
+`terminal_net_worth`, `max_ltv`, and `borrow_pct`, which is the Borrow% upper
+bound) plus the WR lower/upper bounds and Borrow% lower bound. KKT certification
+requires strict feasibility, active normalized residuals no larger than
+`min(active_tolerance, 1e-9)`, nonnegative-multiplier stationarity on a
+numerically independent subset of active finite-difference gradients, and
+explicit dual feasibility and complementary slackness. Stationarity uses a
+fixed relative residual tolerance of `1e-9` independent of
+`active_tolerance`; dual feasibility uses `1e-12`; complementary slackness uses
+the scale-aware relative residual
+`max_i |mu_i * slack_i| / max(1, |mu_i| * constraint_scale_i) <= 1e-12` over
+all inequalities, with per-inequality raw products reported for diagnostics.
+Equality correction may propose a near-boundary equality using the floor
+`max(active_tolerance, 1e-9)`; the constraint is not classified active in the
+trace/certificate unless its residual meets `active_tolerance`, and a proposal
+is accepted only when the full evaluator confirms strict feasibility and
+objective improvement.
+
+The backtracking line search re-evaluates the full formula model, restores
+feasibility by conservatively reducing WR when a tangent step crosses a curved
+or discrete-switch boundary, and uses the separate objective-improvement
+tolerance `max(1e-12, precision * min_step)`. Termination statuses are distinct:
+only `kkt_certified` sets `converged=True`; `approximate_stationary`,
+`line_search_failed`, `restoration_failed`, `infeasible_trial`, `minimum_step`,
+`iteration_budget_exhausted`, `infeasible_start`, and `inconclusive` are
+non-KKT outcomes and never imply optimality. These numerical methods and
+statuses are implementation choices, not recovered Frontline internals.
+
+The integration tests exercise false-KKT counterexamples with feasible
+improving directions, active-tolerance sensitivity (`1e-6`, `1e-10`, `1e-12`)
+including stationarity independence from `active_tolerance`, explicit
+complementary slackness and variable-bound multipliers, multiple and degenerate
+active gradients, curved-boundary restoration, failed restoration, failed line
+search, minimum-step and iteration-budget exits, infeasible starts including
+repair of the requested high start, and requested-versus-repaired start
+coordinates. Finite-difference gradients, WR-only restoration, and the tested
+tolerances are validated for the active workbook model and synthetic edge
+cases, not proved universal; remaining numerical validation is tracked in
+[`TODO.md`](../TODO.md).
 
 Exact iteration-by-iteration replay of Frontline Systems' proprietary GRG
 implementation is **not possible** from available evidence:
@@ -774,9 +838,11 @@ implementation is **not possible** from available evidence:
    scaling) are proprietary and not publicly documented.
 
 The recovered specification records `solver_precision_interpretation` as
-`unknown` for this reason. The GRG-style solver is therefore a faithful
-reproduction of the Solver's *result* using the documented settings, not a
-claim of exact Frontline GRG iteration replay. Tests live in
+`unknown` for this reason. The GRG-style solver deterministically reproduces
+the recorded workbook optimum within documented tolerances from the default
+start and tested materially different feasible starts, using the recovered
+settings; this is result reproduction, not exact Frontline GRG iteration replay
+and not a proof of global optimality. Tests live in
 `tests/integration/ern/test_part52_workbook_grg_replay.py`.
 
 Exact Frontline GRG iteration-by-iteration replay is not reproducible from
@@ -835,12 +901,13 @@ expected values automatically when implementation or canonical inputs change.
 - **Part 52**: canonical acceptance is the A2/A3/A10 published-anchor
   feasibility surface; full-universe reporting is diagnostic-only.
 - **Part 52 Solver reproduction**: implemented as test-only deterministic
-  formula evaluator and scan-and-refine optimizer. It reproduces the recorded
-  workbook optimum but does not prove global optimality or replay GRG's
-  iteration path. The active `B25=3` certified bound and its documentation
-  closure are complete; expanded certification and general global optimality
-  remain unfinished work tracked in `TODO.md`. No additional Solver target is
-  evidenced, and exact Frontline GRG iteration replay is an accepted limitation.
+  formula evaluator, scan-and-refine optimizer, and GRG-style local solver. It
+  reproduces the recorded workbook optimum but does not prove global optimality
+  or replay GRG's iteration path. The active `B25=3` certified bound and its
+  documentation closure are complete; expanded certification and general global
+  optimality remain unfinished work tracked in `TODO.md`. No additional Solver
+  target is evidenced, and exact Frontline GRG iteration replay is an accepted
+  limitation.
 
 Frozen artifacts and their modification restrictions are listed in
 [`DATASETS.md`](../DATASETS.md).

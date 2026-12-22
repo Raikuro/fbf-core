@@ -17,8 +17,10 @@ The recovered Solver configuration (from the workbook's hidden defined names):
 * 6 unique constraints (8 stored, 2 duplicates)
 
 The GRG-style solver reproduces the recorded workbook optimum within documented
-tolerances when started from a feasible point in the basin of attraction, and
-traces every iteration for comparison with the original Solver run.
+tolerances from the default start and from materially different feasible starts,
+and traces every iteration for comparison with the original Solver run. The
+reproduced point is strictly feasible and distinct from the workbook's cached
+active point, which slightly exceeds LTV and falls short of terminal net worth.
 
 Exact iteration-by-iteration replay of Frontline Systems' proprietary GRG
 implementation is NOT possible from available evidence:
@@ -41,18 +43,40 @@ GRG replay.
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
+from functools import cache, lru_cache
 from pathlib import Path
+
+import pytest
 
 from tests.support.ern import part52_workbook_formula as formula, part52_workbook_grg_solver as grg
 
 _RECORDED_WR = Decimal("0.039083138465484564")
 _RECORDED_BORROW_PCT = Decimal("0.41077504950778576")
 _RECORDED_MONTHLY_CONSUMPTION = Decimal("3256.9282054570467")
+_RESEARCH_METADATA_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "fixtures"
+    / "ern"
+    / "part52_solver_grg_research_metadata.json"
+)
 
 _WR_TOLERANCE = Decimal("1e-6")
 _BORROW_TOLERANCE = Decimal("1e-6")
 _MONTHLY_CONSUMPTION_TOLERANCE = Decimal("1e-3")
+
+_PRE_FIX_DEFAULT_WR = Decimal("0.03908313217580254336640464268")
+_PRE_FIX_DEFAULT_BORROW_PCT = Decimal("0.4107747109225209877953190501")
+_PRE_FIX_DEFAULT_OBJECTIVE = Decimal("3256.927681316878613867053557")
+_PRE_FIX_TIGHT_WR = Decimal("0.03908018549576494866655003579")
+_PRE_FIX_TIGHT_BORROW_PCT = Decimal("0.4109245661400187730483215710")
+_PRE_FIX_TIGHT_OBJECTIVE = Decimal("3256.682124647079055545836316")
+_ACTIVE_TOLERANCES = (
+    Decimal("1e-6"),
+    Decimal("1e-10"),
+    Decimal("1e-12"),
+)
 
 _START_NEAR_RECORDED = grg.Part52GRGConfig(
     initial_withdrawal_rate=Decimal("0.03908"),
@@ -73,16 +97,34 @@ def _assert_decimal_close(
     tolerance: Decimal,
     label: str,
 ) -> None:
-    assert abs(actual - expected) <= tolerance, (
-        f"{label}: {actual} != {expected} (tolerance {tolerance})"
-    )
+    assert (
+        abs(actual - expected) <= tolerance
+    ), f"{label}: {actual} != {expected} (tolerance {tolerance})"
 
 
+@lru_cache(maxsize=1)
 def _solve_from_near_recorded() -> grg.Part52GRGResult:
     spec = formula.load_spec()
     rows = formula.load_input_rows()
     solver = grg.Part52GRGSolver(spec, rows, _START_NEAR_RECORDED)
     return solver.solve()
+
+
+@lru_cache(maxsize=1)
+def _solve_from_default() -> grg.Part52GRGResult:
+    return grg.Part52GRGSolver(
+        formula.load_spec(), formula.load_input_rows()
+    ).solve()
+
+
+@cache
+def _solve_with_active_tolerance(tolerance: Decimal) -> grg.Part52GRGResult:
+    if tolerance == grg.Part52GRGConfig().active_tolerance:
+        return _solve_from_default()
+    config = grg.Part52GRGConfig(active_tolerance=tolerance)
+    return grg.Part52GRGSolver(
+        formula.load_spec(), formula.load_input_rows(), config
+    ).solve()
 
 
 def test_grg_settings_match_recovered_workbook_configuration() -> None:
@@ -100,14 +142,129 @@ def test_grg_settings_match_recovered_workbook_configuration() -> None:
     assert decoded["precision"] == "1e-06"
     assert decoded["convergence"] == "0.0001"
     assert solver["objective_cell"] == "B12"
+    assert solver["objective_expression"] == "B5*B11/12"
     assert solver["decision_variables"] == ["B11", "B21"]
     assert solver["constraint_count"] == 8
     assert solver["unique_constraint_count"] == 6
+    assert solver["duplicate_constraint_indices"] == [4, 8]
 
-    # GRG solver config uses the documented settings.
+    # GRG solver config uses the documented settings and recovered limits.
     config = grg.Part52GRGConfig()
     assert config.convergence == Decimal("0.0001")
     assert config.precision == Decimal("1e-06")
+    limits = spec["limits"]
+    assert Decimal(limits["min_net_worth"]["value"]) == grg.MIN_NET_WORTH_LIMIT
+    assert Decimal(limits["terminal_net_worth"]["value"]) == grg.TERMINAL_NET_WORTH_LIMIT
+    assert Decimal(limits["max_ltv"]["value"]) == grg.MAX_LTV_LIMIT
+    assert Decimal(limits["borrow_pct_upper"]["value"]) == grg.BORROW_PCT_LIMIT
+
+    # The two remaining unique constraints are fixed input constraints, not
+    # decision-variable constraints: B7 <= 1 and B23 <= 0.
+    inputs = spec["workbook_inputs"]
+    assert Decimal(inputs["B7"]) <= Decimal("1")
+    assert Decimal(inputs["B23"]) <= Decimal("0")
+
+
+def test_grg_default_reproduces_recorded_optimum_within_tolerance() -> None:
+    """The default configured solver reproduces the recorded workbook optimum."""
+    result = _solve_from_default()
+
+    assert result.converged is True
+    assert result.termination_reason != "maximum iterations reached"
+    _assert_decimal_close(
+        result.withdrawal_rate,
+        _RECORDED_WR,
+        _WR_TOLERANCE,
+        "withdrawal rate",
+    )
+    _assert_decimal_close(
+        result.borrow_pct,
+        _RECORDED_BORROW_PCT,
+        _BORROW_TOLERANCE,
+        "borrow pct",
+    )
+    _assert_decimal_close(
+        result.monthly_consumption,
+        _RECORDED_MONTHLY_CONSUMPTION,
+        _MONTHLY_CONSUMPTION_TOLERANCE,
+        "monthly consumption",
+    )
+    assert result.min_net_worth >= grg.MIN_NET_WORTH_LIMIT
+    assert result.terminal_net_worth >= grg.TERMINAL_NET_WORTH_LIMIT
+    assert result.max_ltv <= grg.MAX_LTV_LIMIT
+    assert result.borrow_pct <= grg.BORROW_PCT_LIMIT
+
+
+@pytest.mark.parametrize(
+    ("label", "start_wr", "start_borrow"),
+    [
+        ("zero_borrowing", Decimal("0.02"), Decimal("0")),
+        ("moderate_borrowing", Decimal("0.02"), Decimal("0.25")),
+        ("away_high_borrowing", Decimal("0.03"), Decimal("0.8")),
+    ],
+)
+def test_grg_reproduces_optimum_from_materially_different_starts(
+    label: str,
+    start_wr: Decimal,
+    start_borrow: Decimal,
+) -> None:
+    """The corrected local search is not dependent on a near-optimum start."""
+    config = grg.Part52GRGConfig(
+        initial_withdrawal_rate=start_wr,
+        initial_borrow_pct=start_borrow,
+    )
+    result = grg.Part52GRGSolver(
+        formula.load_spec(), formula.load_input_rows(), config
+    ).solve()
+
+    assert result.converged is True, label
+    assert result.termination_reason != "maximum iterations reached", label
+    _assert_decimal_close(
+        result.withdrawal_rate,
+        _RECORDED_WR,
+        _WR_TOLERANCE,
+        f"{label} withdrawal rate",
+    )
+    _assert_decimal_close(
+        result.borrow_pct,
+        _RECORDED_BORROW_PCT,
+        _BORROW_TOLERANCE,
+        f"{label} borrow pct",
+    )
+    _assert_decimal_close(
+        result.monthly_consumption,
+        _RECORDED_MONTHLY_CONSUMPTION,
+        _MONTHLY_CONSUMPTION_TOLERANCE,
+        f"{label} monthly consumption",
+    )
+    assert result.min_net_worth >= grg.MIN_NET_WORTH_LIMIT, label
+    assert result.terminal_net_worth >= grg.TERMINAL_NET_WORTH_LIMIT, label
+    assert result.max_ltv <= grg.MAX_LTV_LIMIT, label
+    assert result.borrow_pct <= grg.BORROW_PCT_LIMIT, label
+
+
+def test_grg_infeasible_high_requested_start_is_repaired_explicitly() -> None:
+    """The requested high start is infeasible and must be repaired before iteration 0."""
+    requested_wr = Decimal("0.05")
+    requested_borrow = Decimal("0.8")
+    _, requested_constraints = grg.Part52GRGSolver(
+        formula.load_spec(), formula.load_input_rows()
+    )._evaluate(requested_wr, requested_borrow)
+    assert not requested_constraints.strictly_feasible()
+
+    result = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(
+            initial_withdrawal_rate=requested_wr,
+            initial_borrow_pct=requested_borrow,
+        ),
+    ).solve()
+
+    assert result.converged is True
+    assert result.iterations
+    assert result.iterations[0].withdrawal_rate == Decimal("0.03")
+    assert result.iterations[0].borrow_pct == requested_borrow
 
 
 def test_grg_reproduces_recorded_optimum_within_tolerance() -> None:
@@ -183,24 +340,24 @@ def test_grg_iteration_trace_records_all_fields() -> None:
 
 
 def test_grg_iteration_trace_shows_grg_behavior() -> None:
-    """The trace shows GRG behavior: increase WR, then move along active boundary."""
+    """The trace shows WR ascent followed by active-constraint boundary steps."""
     result = _solve_from_near_recorded()
 
-    # Early iterations increase WR (objective gradient direction) with BP fixed.
-    early = result.iterations[:5]
-    assert all(it.entering_variable == "withdrawal_rate" for it in early if it.step_size > 0)
-    wr_values = [it.withdrawal_rate for it in early if it.step_size > 0]
-    assert all(
-        wr_values[i] < wr_values[i + 1]
-        for i in range(len(wr_values) - 1)
-    ), "WR should increase during early GRG iterations"
-
-    # Later iterations move along the max_LTV boundary (borrow_pct entering).
-    late = [it for it in result.iterations if it.entering_variable == "borrow_pct"]
-    assert len(late) > 0, "GRG should switch to borrow_pct when max_LTV becomes active"
-
-    # Final iteration is marked converged.
     assert result.iterations[-1].converged is True
+    moving = [it for it in result.iterations if it.step_size > 0]
+    assert moving
+    assert moving[0].entering_variable == "withdrawal_rate"
+    assert any(it.entering_variable == "borrow_pct" for it in moving), (
+        "GRG should switch to borrow_pct when a constraint becomes active"
+    )
+
+    # Every accepted step improves or preserves the objective.
+    objectives = [it.objective for it in result.iterations]
+    assert all(
+        objectives[index] <= objectives[index + 1]
+        for index in range(len(objectives) - 1)
+    )
+    assert result.iterations[-1].active_constraints != ()
 
 
 def test_grg_no_exact_frontline_grg_replay_claim() -> None:
@@ -217,9 +374,14 @@ def test_grg_no_exact_frontline_grg_replay_claim() -> None:
     assert "GRG Nonlinear" in solver["decoded"]["engine"]["name"]
     assert solver["decoded"]["precision"] == "1e-06"
 
-    # The spec fixture explicitly records the missing evidence.
+    # The spec fixture explicitly records the missing evidence in non-goals;
+    # detailed GRG research metadata is preserved separately because it cannot
+    # be derived from the workbook.
     non_goals = spec.get("non_goals", [])
     assert "Exact Frontline Systems GRG iteration-by-iteration replay" in non_goals
+    assert "grg_replay" not in spec
+    metadata = json.loads(_RESEARCH_METADATA_PATH.read_text(encoding="utf-8"))
+    assert metadata["grg_replay"]["exact_frontline_replay"] is False
 
     # The GRG-style solver reproduces the recorded optimum but does not claim
     # to match Frontline's iteration-by-iteration execution path.
@@ -270,6 +432,663 @@ def test_grg_solver_has_no_production_part52_imports() -> None:
     assert "fbf" not in source
     assert "part52_numba_executor" not in source
     assert "evaluate_part52_feasibility" not in source
+
+
+def test_grg_rejects_false_kkt_point_with_feasible_improving_directions() -> None:
+    """The old KKT point was not optimal and its improving steps stay feasible."""
+    solver = grg.Part52GRGSolver(formula.load_spec(), formula.load_input_rows())
+    base_objective, constraints = solver._evaluate(
+        _PRE_FIX_DEFAULT_WR, _PRE_FIX_DEFAULT_BORROW_PCT
+    )
+    grad_f, grad_g = solver._gradient(
+        _PRE_FIX_DEFAULT_WR, _PRE_FIX_DEFAULT_BORROW_PCT
+    )
+
+    assert base_objective == _PRE_FIX_DEFAULT_OBJECTIVE
+    assert constraints.strictly_feasible()
+    assert all(
+        constraints.slack(name) > Decimal("0")
+        for name in grg._CONSTRAINT_NAMES
+    )
+    assert {
+        "terminal_net_worth",
+        "max_ltv",
+    } <= set(constraints.active(Decimal("1e-6")))
+    assert (
+        solver._certify_kkt(
+            constraints,
+            grad_f,
+            grad_g,
+            _PRE_FIX_DEFAULT_WR,
+            _PRE_FIX_DEFAULT_BORROW_PCT,
+        ).certified
+        is False
+    )
+
+    perturbations = (
+        (Decimal("5e-10"), Decimal("4.5825e-8")),
+        (Decimal("2.4e-9"), Decimal("2.1996e-7")),
+    )
+    for d_wr, d_bp in perturbations:
+        objective, moved_constraints = solver._evaluate(
+            _PRE_FIX_DEFAULT_WR + d_wr,
+            _PRE_FIX_DEFAULT_BORROW_PCT + d_bp,
+        )
+        assert moved_constraints.strictly_feasible()
+        assert all(
+            moved_constraints.slack(name) > Decimal("0")
+            for name in grg._CONSTRAINT_NAMES
+        )
+        assert objective > base_objective
+        _assert_decimal_close(
+            objective - base_objective,
+            Decimal("1000000") * d_wr / Decimal("12"),
+            Decimal("1e-24"),
+            "feasible improving objective difference",
+        )
+
+    result = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(
+            initial_withdrawal_rate=_PRE_FIX_DEFAULT_WR,
+            initial_borrow_pct=_PRE_FIX_DEFAULT_BORROW_PCT,
+        ),
+    ).solve()
+    assert result.termination_status == grg.TERMINATION_KKT_CERTIFIED
+    assert result.converged is True
+    assert result.withdrawal_rate != _PRE_FIX_DEFAULT_WR
+    assert result.monthly_consumption > _PRE_FIX_DEFAULT_OBJECTIVE
+    objective, final_constraints = solver._evaluate(
+        result.withdrawal_rate, result.borrow_pct
+    )
+    assert objective == result.monthly_consumption
+    assert final_constraints.strictly_feasible()
+    final_grad_f, final_grad_g = solver._gradient(
+        result.withdrawal_rate, result.borrow_pct
+    )
+    assert (
+        solver._certify_kkt(
+            final_constraints,
+            final_grad_f,
+            final_grad_g,
+            result.withdrawal_rate,
+            result.borrow_pct,
+        ).certified
+        is True
+    )
+
+
+def test_grg_active_tolerance_sensitivity_preserves_certification() -> None:
+    """Tight active tolerances remain strictly feasible and independently certified."""
+    results = {
+        tolerance: _solve_with_active_tolerance(tolerance)
+        for tolerance in _ACTIVE_TOLERANCES
+    }
+    best_objective = max(result.monthly_consumption for result in results.values())
+
+    for tolerance, result in results.items():
+        assert result.termination_status == grg.TERMINATION_KKT_CERTIFIED
+        assert result.converged is True
+        solver = grg.Part52GRGSolver(
+            formula.load_spec(),
+            formula.load_input_rows(),
+            grg.Part52GRGConfig(active_tolerance=tolerance),
+        )
+        objective, constraints = solver._evaluate(
+            result.withdrawal_rate, result.borrow_pct
+        )
+        assert objective == result.monthly_consumption
+        assert constraints.strictly_feasible()
+        grad_f, grad_g = solver._gradient(
+            result.withdrawal_rate, result.borrow_pct
+        )
+        check = solver._certify_kkt(
+            constraints,
+            grad_f,
+            grad_g,
+            result.withdrawal_rate,
+            result.borrow_pct,
+        )
+        assert check.certified is True, (tolerance, check)
+        active = set(constraints.active(tolerance))
+        assert {"terminal_net_worth", "max_ltv"} <= active
+        residual_cap = min(tolerance, Decimal("1e-9"))
+        for name in active:
+            assert abs(constraints.normalized_slack(name)) <= residual_cap
+        assert best_objective - result.monthly_consumption <= Decimal("1e-6")
+
+    reference = results[Decimal("1e-6")]
+    for tolerance in _ACTIVE_TOLERANCES[1:]:
+        result = results[tolerance]
+        _assert_decimal_close(
+            result.withdrawal_rate,
+            reference.withdrawal_rate,
+            Decimal("1e-12"),
+            f"withdrawal rate at active_tolerance={tolerance}",
+        )
+        _assert_decimal_close(
+            result.borrow_pct,
+            reference.borrow_pct,
+            Decimal("1e-10"),
+            f"borrow pct at active_tolerance={tolerance}",
+        )
+        _assert_decimal_close(
+            result.monthly_consumption,
+            reference.monthly_consumption,
+            Decimal("1e-9"),
+            f"monthly consumption at active_tolerance={tolerance}",
+        )
+
+    tight_solver = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(active_tolerance=Decimal("1e-10")),
+    )
+    tight_objective, tight_constraints = tight_solver._evaluate(
+        _PRE_FIX_TIGHT_WR, _PRE_FIX_TIGHT_BORROW_PCT
+    )
+    assert tight_objective == _PRE_FIX_TIGHT_OBJECTIVE
+    assert tight_constraints.strictly_feasible()
+    tight_grad_f, tight_grad_g = tight_solver._gradient(
+        _PRE_FIX_TIGHT_WR, _PRE_FIX_TIGHT_BORROW_PCT
+    )
+    tight_check = tight_solver._certify_kkt(
+        tight_constraints,
+        tight_grad_f,
+        tight_grad_g,
+        _PRE_FIX_TIGHT_WR,
+        _PRE_FIX_TIGHT_BORROW_PCT,
+    )
+    assert tight_check.certified is False
+    assert tight_check.active == ()
+
+
+def test_grg_constraint_normalization_handles_units_and_invalid_tolerances() -> None:
+    """Per-constraint normalization is safe for zero, tiny, and large scales."""
+    assert grg._constraint_scale(
+        Decimal("0"), Decimal("0"), Decimal("1")
+    ) == Decimal("1")
+    assert grg._constraint_scale(
+        Decimal("0"), Decimal("1e-12"), Decimal("1e-6")
+    ) == Decimal("1e-6")
+    assert grg._constraint_scale(
+        Decimal("1e12"), Decimal("2e12"), Decimal("1")
+    ) == Decimal("2e12")
+
+    constraints = grg._Constraints(
+        Decimal("1000.05"),
+        Decimal("250000"),
+        Decimal("0.5"),
+        Decimal("1"),
+    )
+    assert constraints.strictly_feasible()
+    assert constraints.normalized_slack("min_net_worth") == (
+        Decimal("0.05") / Decimal("1000.05")
+    )
+    assert constraints.normalized_slack("terminal_net_worth") == Decimal("0")
+    assert constraints.normalized_slack("max_ltv") == Decimal("0")
+    assert constraints.normalized_slack("borrow_pct") == Decimal("0")
+    assert constraints.active(Decimal("1e-6")) == (
+        "terminal_net_worth",
+        "max_ltv",
+        "borrow_pct",
+    )
+
+    invalid = (
+        Decimal("0"),
+        Decimal("-1e-6"),
+        Decimal("1e-2"),
+        Decimal("NaN"),
+        Decimal("Infinity"),
+        Decimal("-Infinity"),
+    )
+    for tolerance in invalid:
+        with pytest.raises(ValueError):
+            grg.Part52GRGConfig(active_tolerance=tolerance)
+
+
+def test_grg_first_order_kkt_check_handles_multiple_and_degenerate_gradients() -> None:
+    """KKT certification handles multiple, redundant, opposing, and dependent gradients."""
+    tolerance = Decimal("1e-15")
+    x_axis = (Decimal("1"), Decimal("0"))
+    y_axis = (Decimal("0"), Decimal("1"))
+    negative_x = (Decimal("-1"), Decimal("0"))
+
+    multiple = grg._first_order_kkt_check(
+        (Decimal("-2"), Decimal("-2")),
+        (("a", x_axis), ("b", y_axis), ("c", (Decimal("1"), Decimal("1")))),
+        tolerance,
+    )
+    assert multiple.certified is True
+
+    redundant = grg._first_order_kkt_check(
+        (Decimal("-3"), Decimal("0")),
+        (("a", x_axis), ("b", (Decimal("2"), Decimal("0")))),
+        tolerance,
+    )
+    assert redundant.certified is True
+
+    opposing = grg._first_order_kkt_check(
+        (Decimal("-1"), Decimal("0")),
+        (("a", x_axis), ("b", negative_x)),
+        tolerance,
+    )
+    assert opposing.certified is True
+    assert grg._first_order_kkt_check(
+        (Decimal("0"), Decimal("1")),
+        (("a", x_axis), ("b", negative_x)),
+        tolerance,
+    ).certified is False
+
+    assert grg._first_order_kkt_check(
+        (Decimal("0"), Decimal("-1")),
+        (
+            ("a", (Decimal("1"), Decimal("0"))),
+            ("b", (Decimal("1"), Decimal("1"))),
+        ),
+        tolerance,
+    ).certified is False
+
+    nearly_dependent = grg._first_order_kkt_check(
+        (Decimal("-1"), Decimal("-5e-14")),
+        (
+            ("a", x_axis),
+            ("b", (Decimal("1"), Decimal("1e-13"))),
+        ),
+        tolerance,
+    )
+    assert nearly_dependent.certified is False
+
+
+def test_grg_stationarity_tolerance_is_independent_of_active_tolerance() -> None:
+    """A loose active tolerance must not weaken the fixed stationarity check."""
+    grad_f = (Decimal("-1"), Decimal("-0.001"))
+    active_grads = (("a", (Decimal("1"), Decimal("0"))),)
+
+    assert grg._first_order_kkt_check(grad_f, active_grads).certified is False
+    assert (
+        grg._first_order_kkt_check(
+            (Decimal("-1"), Decimal("-1e-10")),
+            active_grads,
+        ).certified
+        is True
+    )
+    assert (
+        grg._first_order_kkt_check(
+            grad_f,
+            active_grads,
+            Decimal("1e-3"),
+        ).certified
+        is True
+    )
+
+    result = _solve_from_default()
+    solver = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(active_tolerance=Decimal("1e-3")),
+    )
+    constraints = solver._evaluate(
+        result.withdrawal_rate, result.borrow_pct
+    )[1]
+    grad_f, grad_g = solver._gradient(result.withdrawal_rate, result.borrow_pct)
+    check = solver._certify_kkt(
+        constraints,
+        grad_f,
+        grad_g,
+        result.withdrawal_rate,
+        result.borrow_pct,
+    )
+    assert check.certified is True
+    assert check.active_residual <= Decimal("1e-9")
+    assert check.stationarity_relative_residual is not None
+    assert check.stationarity_relative_residual <= Decimal("1e-9")
+
+
+def test_grg_complementary_slackness_is_explicitly_checked() -> None:
+    """Complementarity must reject a positive multiplier on an inactive bound."""
+    inequality = grg._KKTInequality(
+        "synthetic",
+        Decimal("1e-3"),
+        Decimal("1"),
+        (Decimal("1"), Decimal("0")),
+    )
+    residuals, raw, relative = grg._complementarity_residuals(
+        (inequality,),
+        (("synthetic", Decimal("1")),),
+    )
+
+    assert residuals == (("synthetic", Decimal("1e-3")),)
+    assert raw == Decimal("1e-3")
+    assert relative == Decimal("1e-3")
+    assert relative > grg._MAX_KKT_COMPLEMENTARITY_RESIDUAL
+
+
+def test_grg_bound_multiplier_is_required_at_a_synthetic_upper_bound() -> None:
+    """A synthetic optimum at WR_UPPER needs the upper-bound multiplier."""
+    solver = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(active_tolerance=Decimal("1e-9")),
+    )
+    constraints = grg._Constraints(
+        grg.MIN_NET_WORTH_LIMIT + Decimal("1000"),
+        grg.TERMINAL_NET_WORTH_LIMIT + Decimal("250000"),
+        grg.MAX_LTV_LIMIT - Decimal("0.5"),
+        Decimal("0.5"),
+    )
+    check = solver._certify_kkt(
+        constraints,
+        (Decimal("1"), Decimal("0")),
+        tuple((Decimal("0"), Decimal("0")) for _ in grg._CONSTRAINT_NAMES),
+        grg.WR_UPPER,
+        Decimal("0.5"),
+    )
+
+    assert check.certified is True
+    assert check.active == ("withdrawal_rate_upper",)
+    assert check.multipliers == (("withdrawal_rate_upper", Decimal("1")),)
+    assert check.complementarity_ok is True
+
+    near_boundary = solver._certify_kkt(
+        constraints,
+        (Decimal("1"), Decimal("0")),
+        tuple((Decimal("0"), Decimal("0")) for _ in grg._CONSTRAINT_NAMES),
+        grg.WR_UPPER - Decimal("3e-11"),
+        Decimal("0.5"),
+    )
+    assert near_boundary.active == ("withdrawal_rate_upper",)
+    assert near_boundary.stationarity_ok is True
+    assert near_boundary.active_residual_ok is True
+    assert near_boundary.complementarity_ok is False
+    assert near_boundary.certified is False
+
+
+def test_grg_zero_multiplier_bound_is_omitted_from_selected_multipliers() -> None:
+    """Zero-multiplier bounds are omitted from multipliers but covered by complementarity."""
+    solver = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(active_tolerance=Decimal("1e-9")),
+    )
+    constraints = grg._Constraints(
+        grg.MIN_NET_WORTH_LIMIT + Decimal("1000"),
+        grg.TERMINAL_NET_WORTH_LIMIT + Decimal("250000"),
+        grg.MAX_LTV_LIMIT - Decimal("0.5"),
+        Decimal("0.5"),
+    )
+    check = solver._certify_kkt(
+        constraints,
+        (Decimal("0"), Decimal("0")),
+        tuple((Decimal("0"), Decimal("0")) for _ in grg._CONSTRAINT_NAMES),
+        grg.WR_UPPER,
+        Decimal("0.5"),
+    )
+
+    assert check.certified is True
+    assert check.active == ("withdrawal_rate_upper",)
+    assert check.multipliers == ()
+    assert tuple(name for name, _ in check.complementarity_residuals) == (
+        "min_net_worth",
+        "terminal_net_worth",
+        "max_ltv",
+        "borrow_pct",
+        "withdrawal_rate_lower",
+        "withdrawal_rate_upper",
+        "borrow_pct_lower",
+    )
+    assert all(
+        residual == Decimal("0") for _, residual in check.complementarity_residuals
+    )
+
+
+def test_grg_failed_first_order_kkt_diagnostics_do_not_report_success() -> None:
+    """No valid nonnegative-multiplier candidate yields unavailable, failed diagnostics."""
+    solver = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(active_tolerance=Decimal("1e-9")),
+    )
+    constraints = grg._Constraints(
+        grg.MIN_NET_WORTH_LIMIT + Decimal("1000"),
+        grg.TERMINAL_NET_WORTH_LIMIT + Decimal("250000"),
+        grg.MAX_LTV_LIMIT - Decimal("0.5"),
+        Decimal("0.5"),
+    )
+    check = solver._certify_kkt(
+        constraints,
+        (Decimal("-1"), Decimal("0")),
+        tuple((Decimal("0"), Decimal("0")) for _ in grg._CONSTRAINT_NAMES),
+        grg.WR_UPPER,
+        Decimal("0.5"),
+    )
+
+    assert check.certified is False
+    assert check.active == ("withdrawal_rate_upper",)
+    assert "no nonnegative-multiplier" in check.reason
+    assert check.stationarity_ok is False
+    assert check.stationarity_residual is None
+    assert check.stationarity_scale is None
+    assert check.stationarity_relative_residual is None
+    assert check.dual_feasibility_ok is False
+    assert check.dual_feasibility_residual is None
+
+
+def test_grg_final_kkt_point_has_multiple_active_constraints() -> None:
+    """The certified optimum uses both terminal-net-worth and LTV boundaries."""
+    result = _solve_from_default()
+    solver = grg.Part52GRGSolver(formula.load_spec(), formula.load_input_rows())
+    objective, constraints = solver._evaluate(
+        result.withdrawal_rate, result.borrow_pct
+    )
+    grad_f, grad_g = solver._gradient(result.withdrawal_rate, result.borrow_pct)
+    check = solver._certify_kkt(
+        constraints,
+        grad_f,
+        grad_g,
+        result.withdrawal_rate,
+        result.borrow_pct,
+    )
+
+    assert objective == result.monthly_consumption
+    assert set(check.active) == {"terminal_net_worth", "max_ltv"}
+    assert check.certified is True
+    assert set(constraints.active(Decimal("1e-6"))) == {
+        "terminal_net_worth",
+        "max_ltv",
+    }
+    assert result.final_iteration is not None
+    assert result.final_iteration.converged is True
+    assert set(result.final_iteration.active_constraints) == {
+        "terminal_net_worth",
+        "max_ltv",
+    }
+
+
+def test_grg_feasibility_restoration_handles_curved_boundary() -> None:
+    """Restoration recovers strict feasibility after a curved-boundary trial."""
+    solver = grg.Part52GRGSolver(formula.load_spec(), formula.load_input_rows())
+    _, grad_g = solver._gradient(
+        _PRE_FIX_DEFAULT_WR, _PRE_FIX_DEFAULT_BORROW_PCT
+    )
+    ltv_gx, ltv_gy = grad_g[2]
+    d_wr = Decimal("1e-8")
+    d_bp = -(ltv_gx * d_wr) / ltv_gy
+    trial_wr = _PRE_FIX_DEFAULT_WR + d_wr
+    trial_bp = _PRE_FIX_DEFAULT_BORROW_PCT + d_bp
+    trial_objective, trial_constraints = solver._evaluate(trial_wr, trial_bp)
+
+    assert not trial_constraints.strictly_feasible()
+    assert trial_constraints.terminal_net_worth < Decimal("0")
+    restored = solver._restore_trial(
+        trial_wr,
+        trial_bp,
+        trial_objective,
+        trial_constraints,
+        grad_g,
+    )
+    assert restored is not None
+    restored_wr, restored_objective, restored_constraints = restored
+    expected_objective, expected_constraints = solver._evaluate(
+        restored_wr, trial_bp
+    )
+    assert restored_wr < trial_wr
+    assert restored_objective == expected_objective
+    assert restored_constraints.strictly_feasible()
+    assert (
+        restored_constraints.normalized_slacks()
+        == expected_constraints.normalized_slacks()
+    )
+    assert restored_objective < trial_objective
+
+
+def test_grg_failed_restoration_is_distinct_from_line_search_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Restoration failure has its own classification and never certifies KKT."""
+    solver = grg.Part52GRGSolver(formula.load_spec(), formula.load_input_rows())
+    objective, constraints = solver._evaluate(Decimal("0.02"), Decimal("2"))
+    _, grad_g = solver._gradient(Decimal("0.02"), Decimal("2"))
+    assert not constraints.strictly_feasible()
+    assert (
+        solver._restore_trial(
+            Decimal("0.02"), Decimal("2"), objective, constraints, grad_g
+        )
+        is None
+    )
+
+    search_solver = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(min_step=Decimal("0.001"), precision=Decimal("1e-12")),
+    )
+    monkeypatch.setattr(search_solver, "_restore_trial", lambda *args: None)
+    objective, constraints = search_solver._evaluate(
+        _PRE_FIX_DEFAULT_WR, _PRE_FIX_DEFAULT_BORROW_PCT
+    )
+    _, grad_g = search_solver._gradient(
+        _PRE_FIX_DEFAULT_WR, _PRE_FIX_DEFAULT_BORROW_PCT
+    )
+    outcome = search_solver._line_search(
+        _PRE_FIX_DEFAULT_WR,
+        _PRE_FIX_DEFAULT_BORROW_PCT,
+        (Decimal("1"), Decimal("1")),
+        objective,
+        constraints,
+        grad_g,
+    )
+    assert outcome.accepted is None
+    assert outcome.failure_kind == grg.TERMINATION_RESTORATION_FAILED
+    status, reason = search_solver._classify_search_failure([outcome.failure_kind])
+    assert status == grg.TERMINATION_RESTORATION_FAILED
+    assert "not certified" in reason
+
+
+def test_grg_line_search_failures_and_minimum_step_are_distinct() -> None:
+    """Failed line search, infeasible trials, and minimum step stay distinct."""
+    solver = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(min_step=Decimal("0.001"), precision=Decimal("1e-12")),
+    )
+
+    objective, constraints = solver._evaluate(
+        Decimal("0.01"), Decimal("0.25")
+    )
+    _, grad_g = solver._gradient(Decimal("0.01"), Decimal("0.25"))
+    no_improvement = solver._line_search(
+        Decimal("0.01"),
+        Decimal("0.25"),
+        (Decimal("-1"), Decimal("0")),
+        objective,
+        constraints,
+        grad_g,
+    )
+    assert no_improvement.accepted is None
+    assert no_improvement.failure_kind == grg.TERMINATION_LINE_SEARCH_FAILED
+
+    objective, constraints = solver._evaluate(
+        _PRE_FIX_DEFAULT_WR, _PRE_FIX_DEFAULT_BORROW_PCT
+    )
+    _, grad_g = solver._gradient(
+        _PRE_FIX_DEFAULT_WR, _PRE_FIX_DEFAULT_BORROW_PCT
+    )
+    infeasible = solver._line_search(
+        _PRE_FIX_DEFAULT_WR,
+        _PRE_FIX_DEFAULT_BORROW_PCT,
+        (Decimal("0"), Decimal("1")),
+        objective,
+        constraints,
+        grad_g,
+    )
+    assert infeasible.accepted is None
+    assert infeasible.failure_kind == grg.TERMINATION_INFEASIBLE_TRIAL
+
+    min_step_solver = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(
+            initial_withdrawal_rate=Decimal("0.02"),
+            initial_borrow_pct=Decimal("0.1"),
+            initial_step=Decimal("1e-15"),
+            precision=Decimal("1e-6"),
+            min_step=Decimal("1e-12"),
+        ),
+    )
+    min_step_result = min_step_solver.solve()
+    assert min_step_result.termination_status == grg.TERMINATION_MINIMUM_STEP
+    assert min_step_result.converged is False
+    assert "not certified" in min_step_result.termination_reason
+
+    statuses = {
+        kind: solver._classify_search_failure([kind])[0]
+        for kind in (
+            grg.TERMINATION_RESTORATION_FAILED,
+            grg.TERMINATION_INFEASIBLE_TRIAL,
+            grg.TERMINATION_MINIMUM_STEP,
+            grg.TERMINATION_LINE_SEARCH_FAILED,
+        )
+    }
+    assert len(set(statuses.values())) == 4
+    assert set(statuses.values()) == {
+        grg.TERMINATION_RESTORATION_FAILED,
+        grg.TERMINATION_INFEASIBLE_TRIAL,
+        grg.TERMINATION_MINIMUM_STEP,
+        grg.TERMINATION_LINE_SEARCH_FAILED,
+    }
+
+
+def test_grg_infeasible_start_and_iteration_budget_are_not_kkt() -> None:
+    """Infeasible starts and exhausted budgets are reported as non-KKT failures."""
+    infeasible = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(
+            initial_withdrawal_rate=Decimal("0.02"),
+            initial_borrow_pct=Decimal("2"),
+        ),
+    ).solve()
+    assert infeasible.termination_status == grg.TERMINATION_INFEASIBLE_START
+    assert infeasible.converged is False
+    assert infeasible.total_iterations == 0
+    assert infeasible.iterations == ()
+    assert "not certified" not in infeasible.termination_reason
+    assert infeasible.termination_reason.startswith(
+        "no strictly feasible starting point"
+    )
+
+    budget = grg.Part52GRGSolver(
+        formula.load_spec(),
+        formula.load_input_rows(),
+        grg.Part52GRGConfig(max_iterations=1),
+    ).solve()
+    assert budget.termination_status == grg.TERMINATION_ITERATION_BUDGET
+    assert budget.converged is False
+    assert budget.total_iterations == 2
+    assert budget.termination_reason == (
+        "maximum iteration budget exhausted without a KKT certificate"
+    )
 
 
 __all__ = [
