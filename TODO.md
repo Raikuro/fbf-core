@@ -25,6 +25,13 @@ Solver runs.
 
 ## Part 52
 
+**B4 — Part 52 workbook evidence recovery:** Completed. The independent review
+is recorded in
+[`docs/DECISIONS.md`](docs/DECISIONS.md#b4-independent-review-record); the
+completed item is removed from the pending work below. B4 approval does not
+approve Part 52 certification, GRG numerical limits, or general global
+optimality.
+
 Current canonical acceptance is the published-anchor A2/A3/A10 fixed-parameter
 feasibility surface. The deterministic formula/optimizer reproduction and the
 active-`B25=3` certified-optimization layer are complete test-only evidence and

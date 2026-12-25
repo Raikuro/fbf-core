@@ -32,10 +32,12 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import zipfile
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import cast
 from xml.etree import ElementTree
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -153,20 +155,19 @@ _CASE_STUDY_COLUMNS = (
     ),
 )
 _SCENARIO_FORMULA_REPRODUCED_ROWS = {
+    "10": "baseline_swr ((O40-B6)/SUM(O40:O399)*12)",
     "12": "monthly_consumption",
-    "13": "improvement (withdrawal_rate / cached baseline SWR - 1)",
+    "13": "improvement (withdrawal_rate / baseline SWR - 1)",
     "14": "final_portfolio",
     "15": "final_debt",
     "16": "final_net_worth",
     "17": "min_net_worth",
+    "18": "real_irr ((1+RATE(360,B12,-B5,B16,1,0.04))^12-1)",
     "26": "draw_months",
     "27": "repayment_months",
     "29": "actual_max_ltv",
 }
-_SCENARIO_CACHED_EVIDENCE_ONLY_ROWS = {
-    "10": "baseline_swr (underlying baseline-SWR formula not implemented; cached value preserved)",
-    "18": "real_irr (underlying RATE/IRR formula not implemented; cached value preserved)",
-}
+_SCENARIO_CACHED_EVIDENCE_ONLY_ROWS: dict[str, str] = {}
 _CASE_STUDY_TRAJECTORY_COLUMNS = ("t",) + tuple(item[1] for item in _CASE_STUDY_COLUMNS[1:])
 _SCENARIO_BLOCKS = (
     (
@@ -222,6 +223,86 @@ _SCENARIO_ROW_ROLES = {
     28: "input_max_loan_to_portfolio",
     29: "output_actual_max_ltv",
 }
+_STORE_RESULTS_TITLE_CELL = "U1"
+_STORE_RESULTS_SUMMARY_FIRST_ROW = 2
+_STORE_RESULTS_SUMMARY_LAST_ROW = 29
+_STORE_RESULTS_SCRATCH_FIRST_ROW = 30
+_STORE_RESULTS_SCRATCH_LAST_ROW = 38
+_STORE_RESULTS_ACTIVE_FIRST_ROW = 39
+_STORE_RESULTS_ACTIVE_LAST_ROW = 407
+_STORE_RESULTS_TRAJECTORY_FIRST_ROW = 40
+_STORE_RESULTS_TRAJECTORY_LAST_ROW = 400
+_STORE_RESULTS_CONFIGURATION_ROWS = (
+    "2",
+    "3",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "11",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "28",
+)
+_STORE_RESULTS_BLOCKS = (
+    (
+        "store_results_1929_batch",
+        "1929-08",
+        1929,
+        "batch_summary",
+        ("U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC"),
+    ),
+    (
+        "store_results_1965_batch",
+        "1965-10",
+        1965,
+        "batch_summary",
+        ("AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM"),
+    ),
+    (
+        "store_results_1965_loan_sensitivity",
+        "1965-10",
+        1965,
+        "loan_sensitivity_summary",
+        ("AT", "AU", "AV", "AW"),
+    ),
+    (
+        "store_results_1929_loan_sensitivity",
+        "1929-08",
+        1929,
+        "loan_sensitivity_summary",
+        ("AY", "AZ", "BA", "BB"),
+    ),
+)
+_STORE_RESULTS_FULLY_REPRODUCED_COLUMNS = ("U", "V")
+_STORE_RESULTS_CLASSIFICATION = {
+    "kind": "historical_cached_summary",
+    "authority": "non_authoritative",
+    "named": False,
+    "unnamed": True,
+    "solver_target": False,
+    "promotion_status": "not_a_solver_target",
+    "roles": [
+        "historical_cached_summary",
+        "unnamed",
+        "non_authoritative",
+        "not_a_solver_target",
+    ],
+    "note": (
+        "Unnamed historical cached Store Results snapshot columns; evidence only, "
+        "not named scenarios, Solver targets, or current-model acceptance targets."
+    ),
+}
+_FORMULA_REFERENCE_RE = re.compile(
+    r"(?:(?:'([^']+)'|([A-Za-z_][A-Za-z0-9_.]*))!)?"
+    r"(\$?[A-Z]{1,3}\$?[0-9]+)(?::(\$?[A-Z]{1,3}\$?[0-9]+))?"
+)
+
 _TRAJECTORY_COLUMNS = (
     "row",
     "t",
@@ -312,6 +393,7 @@ _WORKBOOK_INPUT_CELLS = (
     "AE33",
 )
 _ACTIVE_CELLS = (
+    "B10",
     "B11",
     "B12",
     "B21",
@@ -320,24 +402,29 @@ _ACTIVE_CELLS = (
     "B15",
     "B16",
     "B17",
+    "B18",
     "B26",
     "B27",
     "B29",
 )
 _SECONDARY_CELLS = (
+    "BH10",
     "BH11",
     "BH12",
     "BH14",
     "BH15",
     "BH16",
     "BH17",
+    "BH18",
     "BH21",
     "BH26",
     "BH27",
     "BH29",
 )
 _FORMULA_CELLS = (
+    "B10",
     "B12",
+    "B18",
     "B29",
     "S32",
     "S33",
@@ -944,13 +1031,432 @@ def _scenario_output_row_coverage(calc_cells: dict[str, _Cell]) -> dict[str, obj
         "blank_or_inapplicable_rows_by_scenario": blank_by_scenario,
         "note": (
             "All 19 recovered scenario summaries preserve cached workbook "
-            "values. Formula reproduction covers rows 12, 13, 14, 15, 16, "
-            "17, 26, 27, and 29 where the scenario contains a value. Baseline "
-            "SWR (row 10) and real IRR (row 18) are preserved as cached "
-            "evidence only because their underlying workbook calculations are "
-            "not implemented by the current evaluator. Row 27 is absent only "
-            "where the workbook scenario cell is blank."
+            "values. Formula reproduction covers rows 10, 12, 13, 14, 15, 16, "
+            "17, 18, 26, 27, and 29 where the scenario contains a value. "
+            "Rows 10 and 18 reproduce the workbook baseline-SWR and Excel "
+            "RATE formulas respectively. Row 27 is absent only where the "
+            "workbook scenario cell is blank."
         ),
+    }
+
+
+def _column_index(column: str) -> int:
+    index = 0
+    for character in column:
+        index = index * 26 + (ord(character) - ord("A") + 1)
+    return index
+
+
+def _parse_cell_reference(token: str) -> tuple[int, int] | None:
+    match = re.fullmatch(r"\$?([A-Z]{1,3})\$?([0-9]+)", token)
+    if match is None:
+        return None
+    return _column_index(match.group(1)), int(match.group(2))
+
+
+def _reference_sheet_and_cells(reference: str) -> tuple[str | None, str]:
+    if "!" in reference:
+        sheet, _, cells = reference.rpartition("!")
+        return sheet.strip("'"), cells
+    return None, reference
+
+
+def _reference_intersects_summary(
+    reference: str,
+    summary_columns: tuple[str, ...],
+    first_row: int,
+    last_row: int,
+) -> bool:
+    sheet, cells = _reference_sheet_and_cells(reference)
+    if sheet is not None and sheet != CALC_SHEET:
+        return False
+    endpoints = cells.split(":", 1)
+    parsed = [_parse_cell_reference(endpoint) for endpoint in endpoints]
+    if any(item is None for item in parsed):
+        return False
+    start = parsed[0]
+    end = parsed[-1]
+    if start is None or end is None:
+        return False
+    start_column, start_row = start
+    end_column, end_row = end
+    if max(start_row, end_row) < first_row or min(start_row, end_row) > last_row:
+        return False
+    summary_column_indices = {_column_index(column) for column in summary_columns}
+    column_first = min(start_column, end_column)
+    column_last = max(start_column, end_column)
+    return any(column_first <= index <= column_last for index in summary_column_indices)
+
+
+def _formula_references_to_summary(
+    calc_cells: dict[str, _Cell],
+    summary_columns: tuple[str, ...],
+) -> list[dict[str, object]]:
+    references: list[dict[str, object]] = []
+    for ref in sorted(calc_cells, key=_cell_ref_key):
+        cell = calc_cells[ref]
+        if cell.formula is None:
+            continue
+        for match in _FORMULA_REFERENCE_RE.finditer(cell.formula):
+            sheet = match.group(1) or match.group(2)
+            if sheet is not None and sheet != CALC_SHEET:
+                continue
+            start = match.group(3)
+            end = match.group(4)
+            token = start if end is None else f"{start}:{end}"
+            if _reference_intersects_summary(
+                token,
+                summary_columns,
+                _STORE_RESULTS_SUMMARY_FIRST_ROW,
+                _STORE_RESULTS_SUMMARY_LAST_ROW,
+            ):
+                references.append(
+                    {
+                        "cell": ref,
+                        "formula": cell.formula,
+                        "reference": token,
+                    }
+                )
+    return references
+
+
+def _chart_references(workbook: zipfile.ZipFile) -> list[dict[str, object]]:
+    charts: list[dict[str, object]] = []
+    for name in sorted(workbook.namelist()):
+        if not re.fullmatch(r"xl/charts/chart[0-9]+\.xml", name):
+            continue
+        root = ElementTree.fromstring(workbook.read(name))
+        references = sorted(
+            {
+                node.text
+                for node in root.iter()
+                if _local_name(node.tag) == "f" and node.text is not None
+            }
+        )
+        charts.append({"chart": name, "references": references})
+    return charts
+
+
+def _store_results_column_signature(
+    calc_cells: dict[str, _Cell],
+    column: str,
+) -> tuple[tuple[str, object, object], ...]:
+    signature: list[tuple[str, object, object]] = []
+    for row in range(
+        _STORE_RESULTS_SUMMARY_FIRST_ROW,
+        _STORE_RESULTS_SUMMARY_LAST_ROW + 1,
+    ):
+        ref = f"{column}{row}"
+        cell = calc_cells.get(ref)
+        if cell is None or cell.raw_value is None:
+            signature.append((str(row), None, None))
+        else:
+            cell_data = _cell_evidence(ref, cell)
+            signature.append(
+                (str(row), cell_data["cached_value"], cell_data["formula"])
+            )
+    return tuple(signature)
+
+
+def _store_results_column_evidence(
+    column: str,
+    calc_cells: dict[str, _Cell],
+) -> tuple[dict[str, object], list[dict[str, object]]]:
+    cells: dict[str, dict[str, object]] = {}
+    formula_cells: list[dict[str, object]] = []
+    for row in range(
+        _STORE_RESULTS_SUMMARY_FIRST_ROW,
+        _STORE_RESULTS_SUMMARY_LAST_ROW + 1,
+    ):
+        ref = f"{column}{row}"
+        cell = calc_cells.get(ref)
+        if cell is None:
+            continue
+        if cell.raw_value is not None:
+            cells[str(row)] = _cell_evidence(ref, cell)
+        if _is_formula_cell(cell):
+            formula_cells.append(
+                {
+                    "cell": ref,
+                    "formula": cell.formula,
+                    "formula_type": cell.formula_type,
+                }
+            )
+    configuration = {
+        row: (cells[row].get("cached_value") if row in cells else None)
+        for row in _STORE_RESULTS_CONFIGURATION_ROWS
+    }
+    reproduction_status = (
+        "fully_reproduced"
+        if column in _STORE_RESULTS_FULLY_REPRODUCED_COLUMNS
+        else "partially_reproduced"
+    )
+    return (
+        {
+            "column": column,
+            "cells": cells,
+            "configuration": configuration,
+            "classification": dict(_STORE_RESULTS_CLASSIFICATION),
+            "reproduction_status": reproduction_status,
+        },
+        formula_cells,
+    )
+
+
+def _defined_name_references_to_summary(
+    defined_names: dict[str, dict[str, object]],
+    summary_columns: tuple[str, ...],
+) -> list[dict[str, object]]:
+    references: list[dict[str, object]] = []
+    for name, evidence in sorted(defined_names.items()):
+        value = str(evidence.get("value", ""))
+        for match in _FORMULA_REFERENCE_RE.finditer(value):
+            sheet = match.group(1) or match.group(2)
+            if sheet is not None and sheet != CALC_SHEET:
+                continue
+            start = match.group(3)
+            end = match.group(4)
+            token = start if end is None else f"{start}:{end}"
+            if _reference_intersects_summary(
+                token,
+                summary_columns,
+                _STORE_RESULTS_SUMMARY_FIRST_ROW,
+                _STORE_RESULTS_SUMMARY_LAST_ROW,
+            ):
+                references.append(
+                    {
+                        "name": name,
+                        "value": value,
+                        "reference": token,
+                    }
+                )
+    return references
+
+
+def _historical_store_results_evidence(
+    calc_cells: dict[str, _Cell],
+    chart_references: list[dict[str, object]],
+    defined_names: dict[str, dict[str, object]],
+) -> dict[str, object]:
+    blocks: list[dict[str, object]] = []
+    all_columns: list[str] = []
+    summary_formula_cells: list[dict[str, object]] = []
+    for block_id, cohort, cohort_year, block_kind, store_columns in _STORE_RESULTS_BLOCKS:
+        column_entries: list[dict[str, object]] = []
+        for column in store_columns:
+            entry, column_formula_cells = _store_results_column_evidence(column, calc_cells)
+            column_entries.append(entry)
+            summary_formula_cells.extend(column_formula_cells)
+        all_columns.extend(store_columns)
+        blocks.append(
+            {
+                "id": block_id,
+                "sheet": CALC_SHEET,
+                "cohort": cohort,
+                "cohort_year": cohort_year,
+                "block_kind": block_kind,
+                "range": (
+                    f"{store_columns[0]}{_STORE_RESULTS_SUMMARY_FIRST_ROW}:"
+                    f"{store_columns[-1]}{_STORE_RESULTS_SUMMARY_LAST_ROW}"
+                ),
+                "columns": list(store_columns),
+                "column_count": len(store_columns),
+                "row_range": {
+                    "first_row": _STORE_RESULTS_SUMMARY_FIRST_ROW,
+                    "last_row": _STORE_RESULTS_SUMMARY_LAST_ROW,
+                    "row_count": (
+                        _STORE_RESULTS_SUMMARY_LAST_ROW
+                        - _STORE_RESULTS_SUMMARY_FIRST_ROW
+                        + 1
+                    ),
+                },
+                "formula_cells": column_formula_cells,
+                "columns_evidence": column_entries,
+                "note": (
+                    "Unnamed historical Store Results cached summary block; "
+                    "cached values only, with no column headers or summary-row "
+                    "formulas, and not a Solver target or current-model "
+                    "acceptance target."
+                ),
+            }
+        )
+
+    summary_columns = tuple(all_columns)
+    signatures = {
+        column: _store_results_column_signature(calc_cells, column)
+        for column in summary_columns
+    }
+    grouped_columns: dict[tuple[tuple[str, object, object], ...], list[str]] = {}
+    for column, signature in signatures.items():
+        grouped_columns.setdefault(signature, []).append(column)
+    duplicate_columns = [
+        column_group
+        for column_group in grouped_columns.values()
+        if len(column_group) > 1
+    ]
+
+    named_columns: list[str] = []
+    named_matches: list[dict[str, object]] = []
+    for block_id, _cohort, _year, _label_column, scenario_columns in _SCENARIO_BLOCKS:
+        for column in scenario_columns:
+            named_columns.append(column)
+            name_cell = _require_cell(calc_cells, f"{column}1")
+            named_signature = _store_results_column_signature(calc_cells, column)
+            for store_column, store_signature in signatures.items():
+                if store_signature == named_signature:
+                    named_matches.append(
+                        {
+                            "store_result_column": store_column,
+                            "named_scenario_block": block_id,
+                            "named_scenario": name_cell.string_value,
+                            "named_scenario_column": column,
+                        }
+                    )
+
+    row_labels = {
+        str(row): label
+        for row in range(
+            _STORE_RESULTS_SUMMARY_FIRST_ROW,
+            _STORE_RESULTS_SUMMARY_LAST_ROW + 1,
+        )
+        if (label := _optional_cell_text(calc_cells, f"A{row}"))
+    }
+    formula_references = _formula_references_to_summary(
+        calc_cells,
+        summary_columns,
+    )
+    defined_name_references = _defined_name_references_to_summary(
+        defined_names,
+        summary_columns,
+    )
+    chart_references_to_summary: list[dict[str, object]] = []
+    for chart in chart_references:
+        for reference in cast(list[str], chart["references"]):
+            if _reference_intersects_summary(
+                reference,
+                summary_columns,
+                _STORE_RESULTS_SUMMARY_FIRST_ROW,
+                _STORE_RESULTS_SUMMARY_LAST_ROW,
+            ):
+                chart_references_to_summary.append(
+                    {"chart": chart["chart"], "reference": reference}
+                )
+
+    active_formula_refs = sorted(
+        (
+            ref
+            for ref, cell in calc_cells.items()
+            if _STORE_RESULTS_ACTIVE_FIRST_ROW
+            <= _cell_row(ref)
+            <= _STORE_RESULTS_ACTIVE_LAST_ROW
+            and _is_formula_cell(cell)
+        ),
+        key=_cell_ref_key,
+    )
+    partially_reproduced = [
+        column
+        for column in summary_columns
+        if column not in _STORE_RESULTS_FULLY_REPRODUCED_COLUMNS
+    ]
+    return {
+        "schema_version": "1.0",
+        "sheet": CALC_SHEET,
+        "title_cell": _STORE_RESULTS_TITLE_CELL,
+        "title": _optional_cell_text(calc_cells, _STORE_RESULTS_TITLE_CELL),
+        "summary_rows": {
+            "first_row": _STORE_RESULTS_SUMMARY_FIRST_ROW,
+            "last_row": _STORE_RESULTS_SUMMARY_LAST_ROW,
+            "row_count": (
+                _STORE_RESULTS_SUMMARY_LAST_ROW
+                - _STORE_RESULTS_SUMMARY_FIRST_ROW
+                + 1
+            ),
+        },
+        "scratch_rows": {
+            "first_row": _STORE_RESULTS_SCRATCH_FIRST_ROW,
+            "last_row": _STORE_RESULTS_SCRATCH_LAST_ROW,
+            "note": (
+                "Loose scratch labels and values between Store Results and the "
+                "active model region; not part of Store Results."
+            ),
+        },
+        "active_region": {
+            "sheet": CALC_SHEET,
+            "first_row": _STORE_RESULTS_ACTIVE_FIRST_ROW,
+            "last_row": _STORE_RESULTS_ACTIVE_LAST_ROW,
+            "trajectory_first_row": _STORE_RESULTS_TRAJECTORY_FIRST_ROW,
+            "trajectory_last_row": _STORE_RESULTS_TRAJECTORY_LAST_ROW,
+            "formula_cell_count": len(active_formula_refs),
+            "formula_cell_ranges": _cell_ranges(active_formula_refs),
+            "note": (
+                "Active Calc headers, model trajectory, and auxiliary analysis "
+                "formulas begin on row 39 and occupy rows 39:407; trajectory "
+                "data occupy rows 40:400. Chart references target this active "
+                "region, not the Store Results summaries on rows 2:29."
+            ),
+        },
+        "row_roles": {
+            str(row): role
+            for row, role in sorted(_SCENARIO_ROW_ROLES.items())
+            if _STORE_RESULTS_SUMMARY_FIRST_ROW <= row <= _STORE_RESULTS_SUMMARY_LAST_ROW
+        },
+        "row_labels": row_labels,
+        "configuration_rows": list(_STORE_RESULTS_CONFIGURATION_ROWS),
+        "blocks": blocks,
+        "summary": {
+            "block_count": len(blocks),
+            "column_count": len(summary_columns),
+            "columns": list(summary_columns),
+            "distinct_column_count": len(grouped_columns),
+            "duplicate_columns": duplicate_columns,
+            "all_columns_distinct": not duplicate_columns,
+            "named_scenario_column_count": len(named_columns),
+            "named_scenario_columns": named_columns,
+            "named_scenario_matches": named_matches,
+            "exact_match_to_named_scenario_count": len(named_matches),
+            "unnamed": True,
+        },
+        "classification": dict(_STORE_RESULTS_CLASSIFICATION),
+        "reference_separation": {
+            "summary_columns": list(summary_columns),
+            "summary_rows_formula_cells": summary_formula_cells,
+            "summary_rows_formula_free": not summary_formula_cells,
+            "formula_references_to_summary_cells": formula_references,
+            "defined_name_references_to_summary_cells": defined_name_references,
+            "chart_references": chart_references,
+            "chart_references_to_summary_cells": chart_references_to_summary,
+            "no_formula_references_to_summary_cells": not formula_references,
+            "no_defined_name_references_to_summary_cells": not defined_name_references,
+            "no_chart_references_to_summary_cells": not chart_references_to_summary,
+            "note": (
+                "Store Results cells on rows 2:29 contain no formulas and are "
+                "not referenced by Calc formulas, defined names, or chart "
+                "series. The active model and charts use rows 39:407 "
+                "(trajectory 40:400)."
+            ),
+        },
+        "reproduction_status": {
+            "basis": (
+                "Observed under the current test-only workbook formula "
+                "evaluator at recorded inputs; not an acceptance target."
+            ),
+            "tolerances": {
+                "cash": "1e-6",
+                "rate": "1e-12",
+                "ltv": "1e-9",
+            },
+            "fully_reproduced_columns": list(
+                _STORE_RESULTS_FULLY_REPRODUCED_COLUMNS
+            ),
+            "partially_reproduced_columns": partially_reproduced,
+            "note": (
+                "U and V reproduce every available reproduced formula row "
+                "within tolerance. Every other Store Results column reproduces "
+                "some rows but diverges on others, so its cached historical "
+                "values remain evidence only and are not promoted to "
+                "current-model acceptance targets."
+            ),
+        },
     }
 
 
@@ -1010,6 +1516,7 @@ def _build_evidence(
     sheet_names: tuple[str, ...],
     case_study_1965_cells: dict[str, _Cell],
     case_study_1929_cells: dict[str, _Cell],
+    chart_references: list[dict[str, object]],
     fixture_1929_text: str,
     provenance_1929_text: str,
     case_study_1965_text: str,
@@ -1019,6 +1526,11 @@ def _build_evidence(
     constraints, unique_count = _constraints(calc_cells, defined_names)
     limits = _limits(calc_cells)
     defined = dict(sorted(defined_names.items()))
+    historical_cached_summaries = _historical_store_results_evidence(
+        calc_cells,
+        chart_references,
+        defined_names,
+    )
     scenario_blocks = [
         _scenario_block_evidence(
             block_id,
@@ -1166,6 +1678,7 @@ def _build_evidence(
         },
         "cohorts": cohorts,
         "case_study_sheets": case_study_sheets,
+        "historical_cached_summaries": historical_cached_summaries,
         "scenario_blocks": scenario_blocks,
         "solver_evidence": {
             "active_target": {
@@ -1191,9 +1704,10 @@ def _build_evidence(
             "additional_solver_target_note": (
                 "No additional Solver defined names, objective cells, "
                 "decision-variable bindings, or constraint definitions exist "
-                "for the 1929/1965 scenario blocks or loan alternatives. "
-                "Those blocks contain cached scenario results only; they do "
-                "not establish independent Solver optimization targets."
+                "for the 1929/1965 scenario blocks, loan alternatives, or "
+                "historical Store Results summary columns. Those blocks "
+                "contain cached scenario results only; they do not establish "
+                "independent Solver optimization targets."
             ),
         },
         "reproduction_evidence": {
@@ -1274,11 +1788,11 @@ def _build_evidence(
                     "All 19 recovered scenario summaries (8 1965 scenarios, 8 "
                     "1929 scenarios, and 3 1965 loan alternatives) preserve "
                     "their cached values. Formula evaluation reproduces rows "
-                    "12, 13, 14, 15, 16, 17, 26, 27, and 29 where present at "
-                    "recorded WR/Borrow% inputs using documented blank-cell "
-                    "defaults. Rows 10 (baseline SWR) and 18 (real IRR) are "
-                    "cached evidence only. This is formula reproduction, not "
-                    "Solver optimization reproduction."
+                    "10, 12, 13, 14, 15, 16, 17, 18, 26, 27, and 29 where "
+                    "present at recorded WR/Borrow% inputs using documented "
+                    "blank-cell defaults, including baseline SWR (row 10) and "
+                    "real IRR via Excel RATE (row 18). This is formula "
+                    "reproduction, not Solver optimization reproduction."
                 ),
             },
             "unsupported": [
@@ -1295,15 +1809,6 @@ def _build_evidence(
                     "reason": (
                         "The workbook has no iteration trail or starting "
                         "point; Frontline GRG internals are proprietary."
-                    ),
-                },
-                {
-                    "target": "real_irr_and_baseline_swr_formulas",
-                    "reason": (
-                        "The existing formula evaluator does not implement the "
-                        "workbook RATE/IRR or baseline-SWR formulas; cached "
-                        "row 10/18 values are preserved as evidence, not "
-                        "formula-reproduced."
                     ),
                 },
             ],
@@ -1697,6 +2202,7 @@ def _extract(workbook_path: Path) -> _Extraction:
         case_study_1929_cells = _collect_cells(
             workbook, paths[CASE_STUDY_1929_SHEET], shared_strings
         )
+        chart_references = _chart_references(workbook)
     trajectory = _trajectory_text(calc_cells, return_cells)
     trajectory_sha256 = _sha256_text(trajectory)
     spec = _build_spec(
@@ -1731,6 +2237,7 @@ def _extract(workbook_path: Path) -> _Extraction:
         tuple(paths),
         case_study_1965_cells,
         case_study_1929_cells,
+        chart_references,
         fixture_1929_text,
         provenance_1929_text,
         case_study_1965_text,

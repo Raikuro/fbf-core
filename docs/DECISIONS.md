@@ -1271,7 +1271,8 @@ recovered branch semantics.
   fixtures, acceptance criteria, or production behavior.
 - It does not replay Excel Solver/GRG iterations or prove global optimality.
 - No additional Solver target is evidenced by the recovered workbook. The 19
-  scenario summaries are cached scenario results, not independently configured
+  named scenario summaries and four unnamed historical Store Results summary
+  blocks (26 columns) are cached scenario results, not independently configured
   Solver runs; formula reproduction at recorded inputs is not Solver
   optimization reproduction.
 - Exact Frontline GRG iteration-by-iteration replay is not reproducible from
@@ -1329,6 +1330,22 @@ The manifest records the additional recovered workbook evidence:
   `PortfOnTrack`), plus the 1965 loan-alternative block `CC:CE` (`Loan through
   "Box Spread"`, `IB Margin Loan`, `HELOC`). These blocks contain cached values
   only; their scenario columns have no formulas.
+- Four unnamed historical Store Results summary blocks on `Calc` rows `2:29`:
+  `U:AC` (1929 batch), `AE:AM` (1965 batch), `AT:AW` (1965 loan sensitivity),
+  and `AY:BB` (1929 loan sensitivity), 26 columns total. Their classification is
+  `historical_cached_summary`, `unnamed`, `non_authoritative`, and
+  `not_a_solver_target`. The manifest records each column's cached values,
+  configuration inputs, and row semantics, together with block boundaries and
+  counts. Rows `2:29` contain no formulas or column headers; no Calc formula,
+  defined name, or chart series references those summary cells, and the charts
+  target the active region (`Calc!AB39`/`AB40:AB400`, loan charts `AW:BA`,
+  active rows `39:407`, trajectory rows `40:400`). All 26 columns are distinct
+  and none exactly matches
+  any of the 19 named scenarios. Under the current test-only evaluator only `U`
+  and `V` fully reproduce every available formula row; the other 24 columns
+  reproduce some rows but diverge on others. Historical Store Results remain
+  cached evidence only and are not promoted to named scenarios, Solver targets,
+  or current-model acceptance targets.
 - `1929 Case Study` and `1965 Case Study` sheets with 361-row base-case
   portfolio trajectories and loan balances for four rate assumptions: `0.5%`,
   `1.25%`, and `2.75%` over FFR and `1.5% Real` via the `M36=1` branch.
@@ -1355,13 +1372,15 @@ The independent formula evaluator in
 `tests/support/ern/part52_workbook_formula.py` reproduces the case-study
 trajectories for both cohorts and the supported formula rows of all 19 recovered
 scenario summaries at their recorded WR/Borrow% inputs, using documented
-blank-cell defaults. The supported formula rows are `12`, `13`, `14`, `15`,
-`16`, `17`, `26`, `27`, and `29` where present; row `27` is absent only where
-the workbook scenario cell is blank. Cached baseline SWR (`row 10`) and real IRR
-(`row 18`) values are preserved as evidence but are not formula-reproduced by
-the current evaluator. This is formula reproduction, not Solver optimization
-reproduction. The existing active-optimum formula and optimizer reproduction
-remains as documented in the other Part 52 decisions in this document.
+blank-cell defaults. The supported formula rows are `10`, `12`, `13`, `14`,
+`15`, `16`, `17`, `18`, `26`, `27`, and `29` where present; row `27` is absent
+only where the workbook scenario cell is blank. Baseline SWR (`Calc!B10`) is
+reproduced from the cumulative portfolio real-return series
+`(O40-B6)/SUM(O40:O399)*12`, and real IRR (`Calc!B18`) is reproduced with a
+Decimal Excel `RATE(360,B12,-B5,B16,1,0.04)` solver. This is formula
+reproduction, not Solver optimization reproduction. The existing active-optimum
+formula and optimizer reproduction remains as documented in the other Part 52
+decisions in this document.
 
 The canonical A1-A11 functional scenarios, A2/A3/A10 published-anchor
 acceptance, Part 19/20 anchors, CAPE artifacts, and production Part 52 behavior
@@ -1371,10 +1390,48 @@ are not canonical acceptance criteria.
 **Consequence:** Workbook evidence recovery is implemented and the earlier
 closure decision is superseded. Exact Frontline GRG iteration-by-iteration
 replay is not reproducible from available workbook evidence; no additional
-Solver target is evidenced, and the scenario blocks are cached scenario results
-rather than Solver optimization targets. Those are accepted limitations, not
-conditional TODO tasks. Expanded certification remains unfinished actionable
-work tracked in [`TODO.md`](../TODO.md).
+Solver target is evidenced, and both the named scenario blocks and unnamed
+historical Store Results summaries are cached scenario results rather than
+Solver optimization targets. Historical Store Results are preserved as
+non-authoritative cached evidence and are not promoted to current-model
+acceptance targets. Those are accepted limitations, not conditional TODO tasks.
+Expanded certification remains unfinished actionable work tracked in
+[`TODO.md`](../TODO.md).
+
+### B4 Independent Review Record
+
+- **Reviewer:** OpenCode independent-review session, separate from the
+  implementation session.
+- **Review date:** 2026-12-25.
+- **Reviewed baseline:** `acec413e4169d1dba75f952ae2f8f43c76011ae0`.
+- **Reviewed state:** 10-file uncommitted working-tree diff against that
+  baseline, limited to the B4 extractor, evidence/formula support, fixtures,
+  tests, and documentation.
+- **Scope:** Workbook evidence recovery only: raw-workbook verification of the
+  four historical Store Results blocks and their non-authoritative
+  classification, independent B10/B18 reproduction, documentation consistency,
+  and validation.
+- **Findings:** The reviewer independently verified the workbook hash and raw
+  Store Results extraction (9/9/4/4 columns across `U:AC`, `AE:AM`, `AT:AW`,
+  `AY:BB`; 26 distinct columns; no named-scenario matches; no summary formula
+  or formula/defined-name/chart references), B10/B18 mathematics and
+  tolerances, consistency of the manifests and documentation, and preservation
+  of canonical ERN constants, anchors, thresholds, tolerances, and acceptance
+  criteria. No blocking issue was found.
+- **Validation:** The reviewer independently reran the extractor
+  `--validate-only` checks (7 artifacts PASS), focused workbook-enabled tests
+  (71 passed), contract tests (22 passed), Ruff, and strict mypy; all passed.
+  The implementation-reported full-suite result (`3293 passed, 134 skipped`,
+  `13:04`) was not independently rerun end-to-end. Collection and skip
+  inventory were independently checked and were consistent with that report.
+- **Non-blocking limitation:** The Decimal Excel `RATE` helper brackets a
+  single sign-changing root and raises explicitly when no bracket exists; it
+  does not enumerate multiple roots or resolve roots within `1e-12` of `-1`.
+  This does not affect any workbook B18 case.
+- **Outcome:** APPROVED. B4 satisfies its acceptance criteria; only formal
+  recording and commit remained. Approval does not certify Part 52 beyond the
+  documented scope, validate GRG numerical limits, or establish general global
+  optimality.
 
 ---
 

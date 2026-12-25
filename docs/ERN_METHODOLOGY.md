@@ -799,17 +799,32 @@ cached values, labels, complete case-study formula provenance (1,444 formula
 cells per sheet: one normal formula and shared-formula master definitions with
 dependent-cell ranges), cohort ranges, and Solver configuration. The independent
 formula evaluator reproduces both 361-row case-study trajectories and the
-supported formula rows (`12`, `13`, `14`, `15`, `16`, `17`, `26`, `27`, and `29`
-where present) of all 19 recovered scenario summaries at their recorded
-WR/Borrow% inputs within documented tolerances; row `27` is absent only where
-the workbook scenario cell is blank. Scenario summary reproduction is formula
-reproduction, not Solver optimization reproduction. The workbook evidences one
-active Solver target only: no additional Solver defined names, objective cells,
-decision-variable bindings, constraints, or starting points exist for the
-cached scenario blocks. Cached baseline SWR (`row 10`) and real IRR (`row 18`)
-values are preserved as evidence but are not formula-reproduced by the current
-evaluator. Exact Frontline GRG iteration-by-iteration replay is not reproducible
-from available workbook evidence and is an accepted limitation.
+supported formula rows (`10`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `26`,
+`27`, and `29` where present) of all 19 recovered scenario summaries at their
+recorded WR/Borrow% inputs within documented tolerances; row `27` is absent only
+where the workbook scenario cell is blank. Baseline SWR (row `10`) reproduces
+`Calc!B10` from the cumulative portfolio real-return series, and real IRR (row
+`18`) reproduces `Calc!B18` with a Decimal Excel `RATE` solver. Scenario summary
+reproduction is formula reproduction, not Solver optimization reproduction.
+
+The manifest also records four unnamed historical Store Results summary blocks on
+`Calc` rows `2:29` (`U:AC`, `AE:AM`, `AT:AW`, `AY:BB`; 26 columns). They are
+classified `historical_cached_summary`, `unnamed`, `non_authoritative`, and
+`not_a_solver_target`; their cached values, configuration inputs, and row
+semantics are preserved with no summary-row formulas, no formula, defined-name,
+or chart references to summary cells, and distinctness/non-match checks against
+the 19 named scenarios. Only `U` and `V` fully reproduce all available formula rows
+under the current test-only evaluator; the other 24 columns reproduce some rows
+but diverge on others. Historical Store Results remain cached evidence only and
+are not promoted to named scenarios, Solver targets, or current-model acceptance
+targets.
+
+The workbook evidences one active Solver target only: no additional Solver
+defined names, objective cells, decision-variable bindings, constraints, or
+starting points exist for the cached scenario blocks, loan alternatives, or
+historical Store Results summaries. Exact Frontline GRG iteration-by-iteration
+replay is not reproducible from available workbook evidence and is an accepted
+limitation.
 
 The corrected optimizer scans Borrow% on a configurable grid, including both
 endpoints, groups consecutive growth-feasible samples into regions, refines
@@ -1039,7 +1054,8 @@ expected values automatically when implementation or canonical inputs change.
   or replay GRG's iteration path. The active `B25=3` certified bound and its
   documentation closure are complete; expanded certification and general global
   optimality remain unfinished work tracked in `TODO.md`. No additional Solver
-  target is evidenced, and exact Frontline GRG iteration replay is an accepted
+  target is evidenced, historical Store Results summaries are non-authoritative
+  cached evidence, and exact Frontline GRG iteration replay is an accepted
   limitation.
 
 Frozen artifacts and their modification restrictions are listed in

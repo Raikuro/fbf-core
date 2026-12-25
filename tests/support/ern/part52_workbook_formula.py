@@ -42,6 +42,8 @@ _ZERO = Decimal("0")
 _ONE = Decimal("1")
 _TWELVE = Decimal("12")
 _LTV_FLOOR = Decimal("1.01")
+_RATE_TOLERANCE = Decimal("1e-24")
+_RATE_MAX_BISECTIONS = 256
 _REQUIRED_ROW_COLUMNS = ("date", "cpi", "spx_tr", "bond_10y", "ffr", "spx")
 
 
@@ -249,6 +251,120 @@ def _future_value(
         present_value * growth
         + payment * payment_factor * (growth - _ONE) / rate
     )
+
+
+def excel_rate(
+    periods: int,
+    payment: Decimal,
+    present_value: Decimal,
+    future_value: Decimal,
+    *,
+    payment_at_start: bool,
+    guess: Decimal = Decimal("0.04"),
+) -> Decimal:
+    """Solve Excel ``RATE(periods, payment, present_value, future_value, type, guess)``.
+
+    The equation solved is the workbook-compatible future-value identity
+    ``FV(rate, periods, payment, present_value, type) - future_value = 0``.
+    A deterministic bisection is used from a bracket around the supplied guess,
+    falling back to expanding the upper bracket when necessary. Convergence is
+    reached when the bracket width is at most ``1e-24``.
+    """
+    if periods <= 0:
+        raise ValueError(f"Excel RATE periods must be positive, got {periods}")
+    if guess <= -_ONE:
+        raise ValueError(f"Excel RATE guess must be greater than -1, got {guess}")
+
+    def residual(rate: Decimal) -> Decimal:
+        return (
+            _future_value(
+                rate,
+                periods,
+                payment,
+                present_value,
+                payment_at_start=payment_at_start,
+            )
+            - future_value
+        )
+
+    zero_residual = residual(_ZERO)
+    if zero_residual == _ZERO:
+        return _ZERO
+
+    low = Decimal("-0.999999999999")
+    low_residual = residual(low)
+    high = max(guess, Decimal("0.1"))
+    high_residual = residual(high)
+    if high_residual == _ZERO:
+        return high
+    while (low_residual > _ZERO) == (high_residual > _ZERO):
+        high *= _TWELVE / Decimal("10")
+        high_residual = residual(high)
+        if high > Decimal("1e9"):
+            raise ValueError("Excel RATE could not bracket a sign-changing rate")
+
+    for _ in range(_RATE_MAX_BISECTIONS):
+        midpoint = (low + high) / Decimal("2")
+        if midpoint in (low, high):
+            break
+        midpoint_residual = residual(midpoint)
+        if midpoint_residual == _ZERO:
+            return midpoint
+        if (low_residual > _ZERO) == (midpoint_residual > _ZERO):
+            low = midpoint
+            low_residual = midpoint_residual
+        else:
+            high = midpoint
+            high_residual = midpoint_residual
+        if high - low <= _RATE_TOLERANCE:
+            break
+    return (low + high) / Decimal("2")
+
+
+def baseline_swr(
+    evaluation: Part52WorkbookEvaluation,
+    *,
+    fv_target: Decimal,
+) -> Decimal:
+    """Reproduce ``Calc!B10`` from the cumulative real-return series.
+
+    Workbook formula: ``(O40-B6)/SUM(O40:O399)*12``, where ``O400=1`` and
+    ``O[r]=O[r+1]*(1+N[r+1])`` for the portfolio real return ``N``.
+    """
+    real_returns: list[Decimal] = []
+    for month in evaluation.months[1:]:
+        if month.portfolio_real_return is None:
+            raise ValueError(f"Month t={month.t} has no portfolio real return")
+        real_returns.append(month.portfolio_real_return)
+    if not real_returns:
+        raise ValueError("Baseline SWR requires at least one return period")
+    cumulative_series: list[Decimal] = []
+    cumulative = _ONE
+    for real_return in reversed(real_returns):
+        cumulative *= _ONE + real_return
+        cumulative_series.append(cumulative)
+    denominator = sum(cumulative_series, _ZERO)
+    if denominator == _ZERO:
+        raise ValueError("Baseline SWR cumulative-return denominator is zero")
+    return (cumulative_series[-1] - fv_target) / denominator * _TWELVE
+
+
+def real_irr(
+    evaluation: Part52WorkbookEvaluation,
+    *,
+    guess: Decimal = Decimal("0.04"),
+) -> Decimal:
+    """Reproduce ``Calc!B18``: annualized Excel ``RATE`` on terminal net worth."""
+    starting_value = evaluation.months[0].portfolio
+    monthly_rate = excel_rate(
+        evaluation.withdrawal_months,
+        evaluation.monthly_consumption,
+        -starting_value,
+        evaluation.final_net_worth,
+        payment_at_start=True,
+        guess=guess,
+    )
+    return (_ONE + monthly_rate) ** _TWELVE - _ONE
 
 
 @dataclass(frozen=True)
@@ -658,8 +774,11 @@ __all__ = [
     "TRAJECTORY_PATH",
     "Part52WorkbookEvaluation",
     "Part52WorkbookMonth",
+    "baseline_swr",
     "evaluate_part52_workbook",
+    "excel_rate",
     "load_input_rows",
     "load_spec",
     "load_trajectory_rows",
+    "real_irr",
 ]

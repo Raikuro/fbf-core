@@ -98,21 +98,44 @@ def test_renamed_workbook_validates_by_content(tmp_path: Path) -> None:
     reproduction = cast(dict[str, object], evidence["reproduction_evidence"])
     coverage = cast(dict[str, object], reproduction["scenario_output_row_coverage"])
     assert set(cast(dict[str, object], coverage["formula_reproduced_rows"])) == {
+        "10",
         "12",
         "13",
         "14",
         "15",
         "16",
         "17",
+        "18",
         "26",
         "27",
         "29",
     }
-    assert set(cast(dict[str, object], coverage["cached_evidence_only_rows"])) == {
-        "10",
-        "18",
-    }
+    assert cast(dict[str, object], coverage["cached_evidence_only_rows"]) == {}
     assert coverage["recovered_scenario_count"] == 19
+    unsupported = {
+        str(item["target"])
+        for item in cast(list[dict[str, object]], reproduction["unsupported"])
+    }
+    assert unsupported == {
+        "scenario_solver_optimization",
+        "exact_frontline_grg_replay",
+    }
+    formulas = cast(dict[str, object], spec["formula_semantics"])
+    assert formulas["B10"] == "(O40-B6)/SUM(O40:O399)*12"
+    assert formulas["B18"] == "(1+RATE(360,B12,-B5,B16,1,0.04))^12-1"
+    historical = cast(dict[str, object], evidence["historical_cached_summaries"])
+    historical_summary = cast(dict[str, object], historical["summary"])
+    assert historical_summary["block_count"] == 4
+    assert historical_summary["column_count"] == 26
+    assert historical_summary["all_columns_distinct"] is True
+    assert historical_summary["named_scenario_matches"] == []
+    reference_separation = cast(
+        dict[str, object], historical["reference_separation"]
+    )
+    assert reference_separation["summary_rows_formula_free"] is True
+    assert reference_separation["no_formula_references_to_summary_cells"] is True
+    assert reference_separation["no_defined_name_references_to_summary_cells"] is True
+    assert reference_separation["no_chart_references_to_summary_cells"] is True
     solver_evidence = cast(dict[str, object], evidence["solver_evidence"])
     assert solver_evidence["additional_solver_targets"] == []
     assert part52._validate_existing(extraction) is True

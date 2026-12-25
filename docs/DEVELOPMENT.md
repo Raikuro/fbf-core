@@ -79,8 +79,8 @@ authorization.
 
 `tools/ern/extract_part52_solver_spec.py` extracts the recovered Solver
 configuration, active cached workbook trajectory, 1929 cohort input,
-case-study trajectories, cached scenario blocks, and workbook evidence
-manifest into test fixtures:
+case-study trajectories, cached scenario blocks, historical Store Results
+summaries, and workbook evidence manifest into test fixtures:
 
 ```bash
 .venv/bin/python tools/ern/extract_part52_solver_spec.py \
@@ -317,14 +317,22 @@ Expected results and acceptance criteria:
   The independent formula evaluator reproduces both recovered 361-row
   case-study trajectories (1929-08..1959-08 and 1965-10..1995-10) across the
   four rate assumptions within cash `1e-6` and LTV `1e-9` tolerances. It
-  reproduces the supported formula rows (`12`, `13`, `14`, `15`, `16`, `17`,
-  `26`, `27`, and `29` where present) of all 19 recovered scenario summaries
-  (8 1965, 8 1929, 3 loan alternatives) at their recorded WR/Borrow% inputs
-  within cash `1e-6` and LTV `1e-9` tolerances; row `27` is absent only where
-  the workbook scenario cell is blank. This is formula reproduction, not Solver
-  optimization reproduction; cached baseline SWR (`row 10`) and real IRR
-  (`row 18`) rows are preserved as evidence but not formula-reproduced. The
-  manifest records scenario label columns and complete case-study formula
+  reproduces the supported formula rows (`10`, `12`, `13`, `14`, `15`, `16`,
+  `17`, `18`, `26`, `27`, and `29` where present) of all 19 recovered scenario
+  summaries (8 1965, 8 1929, 3 loan alternatives) at their recorded WR/Borrow%
+  inputs within cash `1e-6`, rate `1e-12`, and LTV `1e-9` tolerances; row `27`
+  is absent only where the workbook scenario cell is blank. Baseline SWR (`row
+  10`) and real IRR (`row 18`) reproduce the workbook `Calc!B10` cumulative
+  real-return and `Calc!B18` Excel `RATE` formulas. This is formula
+  reproduction, not Solver optimization reproduction. The manifest also records
+  four unnamed historical Store Results summary blocks (`Calc` rows `2:29`,
+  26 columns) as `historical_cached_summary`, `unnamed`, `non_authoritative`,
+  and `not_a_solver_target`: cached values/configuration, no summary-row
+  formulas, no formula, defined-name, or chart references to summary cells,
+  distinctness and no exact matches to named scenarios. Only `U` and `V` fully reproduce all
+  available formula rows under the current evaluator; the other 24 columns
+  reproduce some rows but diverge on others and remain cached evidence only.
+  The manifest records scenario label columns and complete case-study formula
   provenance (1,444 formula cells per sheet through shared-formula masters and
   dependent ranges). Exact Frontline GRG iteration replay is not reproducible
   from available evidence, and no additional Solver target is evidenced by the
@@ -338,12 +346,15 @@ What the procedure verifies:
 - The independent formula evaluator reproduces the cached active workbook
   trajectory and active point without importing the production Part 52 kernel.
 - Recovered workbook evidence includes the 1929-08..1959-08 cohort, both
-  case-study sheets, all cached scenario blocks and loan alternatives, and one
-  active Solver target with no additional Solver target evidenced.
+  case-study sheets, all cached scenario blocks and loan alternatives, four
+  classification-checked historical Store Results blocks, and one active Solver
+  target with no additional Solver target evidenced.
 - Supported formula rows of cached scenario summaries reproduce at recorded
-  WR/Borrow% inputs; baseline SWR and real IRR remain cached evidence only;
-  scenario optimization and exact Frontline GRG iteration replay are not
-  claimed.
+  WR/Borrow% inputs, including baseline SWR (`Calc!B10`) and real IRR
+  (`Calc!B18`) via Decimal formula helpers; scenario optimization and exact
+  Frontline GRG iteration replay are not claimed. Historical Store Results are
+  validated as non-authoritative cached summaries, with only `U`/`V` fully
+  reproduced and the remaining columns partially reproduced as evidence only.
 - Recovered workbook-dependent D1 coverage checks `M34`/`M35`/`M36` model
   semantics (including `M36=1`), `B25` values `1` through `4` with
   OFFSET-selected draw/repay columns, nominal SPX drawdown and repayment,

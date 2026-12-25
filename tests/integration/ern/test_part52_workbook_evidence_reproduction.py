@@ -18,7 +18,10 @@ from typing import Any, cast
 
 import pytest
 
-from tests.support.ern import part52_workbook_evidence as evidence
+from tests.support.ern import (
+    part52_workbook_evidence as evidence,
+    part52_workbook_formula as formula,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _FIXTURE_DIR = _REPO_ROOT / "tests" / "fixtures" / "ern"
@@ -38,17 +41,42 @@ _CASE_STUDY_COLUMNS = (
 _CASH_TOLERANCE = Decimal("1e-6")
 _LTV_TOLERANCE = Decimal("1e-9")
 _EXPECTED_SCENARIO_FORMULA_ROWS = {
+    "10",
     "12",
     "13",
     "14",
     "15",
     "16",
     "17",
+    "18",
     "26",
     "27",
     "29",
 }
-_EXPECTED_SCENARIO_EVIDENCE_ONLY_ROWS = {"10", "18"}
+_EXPECTED_SCENARIO_EVIDENCE_ONLY_ROWS: set[str] = set()
+_EXPECTED_RATE_TOLERANCE = Decimal("1e-12")
+_EXPECTED_STORE_RESULT_BLOCKS = (
+    ("store_results_1929_batch", "1929-08", ("U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC")),
+    (
+        "store_results_1965_batch",
+        "1965-10",
+        ("AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM"),
+    ),
+    (
+        "store_results_1965_loan_sensitivity",
+        "1965-10",
+        ("AT", "AU", "AV", "AW"),
+    ),
+    (
+        "store_results_1929_loan_sensitivity",
+        "1929-08",
+        ("AY", "AZ", "BA", "BB"),
+    ),
+)
+_EXPECTED_STORE_RESULT_COLUMNS = tuple(
+    column for _block_id, _cohort, columns in _EXPECTED_STORE_RESULT_BLOCKS for column in columns
+)
+_EXPECTED_STORE_RESULT_FULLY_REPRODUCED = {"U", "V"}
 _EXPECTED_BLANK_ROW_27_SCENARIOS = {
     "calc_1965_scenarios/Base Case",
     "calc_1965_scenarios/Base case (50% LTV)",
@@ -176,8 +204,11 @@ def test_evidence_manifest_records_workbook_and_recovered_blocks() -> None:
     assert unsupported == {
         "scenario_solver_optimization",
         "exact_frontline_grg_replay",
-        "real_irr_and_baseline_swr_formulas",
     }
+    supported = cast(dict[str, Any], reproduction["supported"])
+    scenario_text = str(supported["scenario_summary_formula_evaluation"])
+    assert "baseline SWR (row 10)" in scenario_text
+    assert "Excel RATE (row 18)" in scenario_text
 
 
 def test_evidence_fixture_hashes_and_provenance_are_consistent() -> None:
@@ -301,12 +332,11 @@ def test_scenario_formula_rows_reproduce_with_explicit_coverage() -> None:
     for scenario in scenarios:
         label = f"{scenario.block_id}/{scenario.name}"
         evaluation = evidence.evaluate_scenario(scenario)
-        outputs = evidence.scenario_output_values(
-            evaluation,
-            baseline_swr=scenario.cached_decimal("10"),
-        )
+        outputs = evidence.scenario_output_values(evaluation)
         assert set(outputs) == _EXPECTED_SCENARIO_FORMULA_ROWS
+        assert "10" in outputs
         assert "13" in outputs
+        assert "18" in outputs
         expected_blank = (
             {"27"} if label in _EXPECTED_BLANK_ROW_27_SCENARIOS else set()
         )
@@ -319,7 +349,12 @@ def test_scenario_formula_rows_reproduce_with_explicit_coverage() -> None:
             assert scenario.cached_decimal(row) is not None
             assert row not in outputs
         for row in sorted(expected_present, key=int):
-            tolerance = _LTV_TOLERANCE if row == "29" else _CASH_TOLERANCE
+            if row in {"10", "18"}:
+                tolerance = _EXPECTED_RATE_TOLERANCE
+            elif row == "29":
+                tolerance = _LTV_TOLERANCE
+            else:
+                tolerance = _CASH_TOLERANCE
             _assert_decimal_close(
                 outputs[row],
                 scenario.cached_decimal(row),
@@ -372,6 +407,187 @@ def test_case_study_trajectories_reproduce_for_both_cohorts(
         _CASH_TOLERANCE,
         f"{cohort} base-case final debt",
     )
+
+
+def test_historical_store_results_blocks_are_classified_cached_evidence() -> None:
+    manifest = evidence.load_evidence()
+    historical = cast(dict[str, Any], manifest["historical_cached_summaries"])
+    assert historical["schema_version"] == "1.0"
+    assert historical["sheet"] == "Calc"
+    assert historical["title_cell"] == "U1"
+    assert historical["title"] == "Store Results"
+    assert historical["summary_rows"] == {
+        "first_row": 2,
+        "last_row": 29,
+        "row_count": 28,
+    }
+    assert historical["scratch_rows"]["first_row"] == 30
+    assert historical["scratch_rows"]["last_row"] == 38
+    active_region = cast(dict[str, Any], historical["active_region"])
+    assert active_region["first_row"] == 39
+    assert active_region["last_row"] == 407
+    assert active_region["trajectory_first_row"] == 40
+    assert active_region["trajectory_last_row"] == 400
+    assert active_region["formula_cell_count"] > 0
+    for expected_range in ("O40:O399", "U40:U400", "AB40:AB400"):
+        assert expected_range in active_region["formula_cell_ranges"]
+
+    blocks = cast(list[dict[str, Any]], historical["blocks"])
+    assert [
+        (block["id"], block["cohort"], tuple(block["columns"])) for block in blocks
+    ] == list(_EXPECTED_STORE_RESULT_BLOCKS)
+    for block in blocks:
+        assert block["sheet"] == "Calc"
+        assert block["column_count"] == len(block["columns"])
+        assert block["formula_cells"] == []
+        assert block["row_range"] == {"first_row": 2, "last_row": 29, "row_count": 28}
+        for column_entry in block["columns_evidence"]:
+            assert column_entry["classification"]["kind"] == "historical_cached_summary"
+            assert column_entry["classification"]["authority"] == "non_authoritative"
+            assert column_entry["classification"]["unnamed"] is True
+            assert column_entry["classification"]["solver_target"] is False
+            assert column_entry["classification"]["promotion_status"] == "not_a_solver_target"
+            assert set(column_entry["configuration"]) == set(
+                historical["configuration_rows"]
+            )
+
+    summary = cast(dict[str, Any], historical["summary"])
+    assert summary["block_count"] == 4
+    assert summary["column_count"] == 26
+    assert tuple(summary["columns"]) == _EXPECTED_STORE_RESULT_COLUMNS
+    assert summary["distinct_column_count"] == 26
+    assert summary["duplicate_columns"] == []
+    assert summary["all_columns_distinct"] is True
+    assert summary["named_scenario_column_count"] == 19
+    assert summary["named_scenario_matches"] == []
+    assert summary["exact_match_to_named_scenario_count"] == 0
+    assert summary["unnamed"] is True
+    classification = cast(dict[str, Any], historical["classification"])
+    assert classification["kind"] == "historical_cached_summary"
+    assert classification["authority"] == "non_authoritative"
+    assert classification["solver_target"] is False
+
+    reference_separation = cast(dict[str, Any], historical["reference_separation"])
+    assert reference_separation["summary_rows_formula_cells"] == []
+    assert reference_separation["summary_rows_formula_free"] is True
+    assert reference_separation["formula_references_to_summary_cells"] == []
+    assert reference_separation["no_formula_references_to_summary_cells"] is True
+    assert reference_separation["defined_name_references_to_summary_cells"] == []
+    assert reference_separation["no_defined_name_references_to_summary_cells"] is True
+    assert reference_separation["chart_references_to_summary_cells"] == []
+    assert reference_separation["no_chart_references_to_summary_cells"] is True
+    charts = cast(list[dict[str, Any]], reference_separation["chart_references"])
+    assert len(charts) == 7
+    chart1 = next(chart for chart in charts if chart["chart"] == "xl/charts/chart1.xml")
+    assert "Calc!$AB$39" in chart1["references"]
+    assert "Calc!$AB$40:$AB$400" in chart1["references"]
+
+    store_results = evidence.load_historical_store_results(manifest)
+    assert len(store_results) == 26
+    assert {item.column for item in store_results} == set(_EXPECTED_STORE_RESULT_COLUMNS)
+    for item in store_results:
+        assert item.classification["kind"] == "historical_cached_summary"
+        assert item.classification["solver_target"] is False
+        expected_month = "9" if item.cohort == "1929-08" else "11"
+        expected_year = "1929" if item.cohort == "1929-08" else "1965"
+        assert item.cells["2"]["cached_value"] == expected_month
+        assert item.cells["3"]["cached_value"] == expected_year
+        if item.block_id.endswith("loan_sensitivity"):
+            assert "22" not in item.cells
+            assert "24" not in item.cells
+            assert item.cells["25"]["cached_value"] == "3"
+            assert "27" not in item.cells
+        else:
+            assert "27" in item.cells
+
+
+def test_recorded_active_baseline_swr_and_real_irr_reproduce() -> None:
+    spec = formula.load_spec()
+    active = cast(dict[str, Any], spec["recorded_active"])
+    evaluation = formula.evaluate_part52_workbook(
+        spec,
+        formula.load_input_rows(),
+        withdrawal_rate=Decimal(active["B11"]),
+        borrow_pct=Decimal(active["B21"]),
+    )
+    outputs = evidence.scenario_output_values(evaluation, spec=spec)
+    _assert_decimal_close(
+        outputs["10"],
+        Decimal(active["B10"]),
+        _EXPECTED_RATE_TOLERANCE,
+        "recorded active baseline SWR",
+    )
+    _assert_decimal_close(
+        outputs["18"],
+        Decimal(active["B18"]),
+        _EXPECTED_RATE_TOLERANCE,
+        "recorded active real IRR",
+    )
+
+
+def test_excel_rate_helper_handles_zero_rate_and_expands_bracket() -> None:
+    assert (
+        formula.excel_rate(
+            1,
+            Decimal("0"),
+            Decimal("-100"),
+            Decimal("100"),
+            payment_at_start=False,
+        )
+        == Decimal("0")
+    )
+    rate = formula.excel_rate(
+        1,
+        Decimal("0"),
+        Decimal("-100"),
+        Decimal("200"),
+        payment_at_start=False,
+        guess=Decimal("0.01"),
+    )
+    _assert_decimal_close(rate, Decimal("1"), Decimal("1e-20"), "rate")
+
+
+def test_historical_store_results_reproduction_status_is_observed() -> None:
+    manifest = evidence.load_evidence()
+    historical = cast(dict[str, Any], manifest["historical_cached_summaries"])
+    reproduction_status = cast(dict[str, Any], historical["reproduction_status"])
+    assert reproduction_status["tolerances"] == {
+        "cash": "1e-6",
+        "rate": "1e-12",
+        "ltv": "1e-9",
+    }
+    fully_reproduced: set[str] = set()
+    partially_reproduced: list[str] = []
+    for item in evidence.load_historical_store_results(manifest):
+        evaluation = evidence.evaluate_historical_store_result(item)
+        outputs = evidence.scenario_output_values(evaluation)
+        assert set(outputs) == _EXPECTED_SCENARIO_FORMULA_ROWS
+        mismatches: list[str] = []
+        for row in evidence.SCENARIO_FORMULA_REPRODUCED_ROWS:
+            if row not in item.cells:
+                continue
+            if row in {"10", "18"}:
+                tolerance = _EXPECTED_RATE_TOLERANCE
+            elif row == "29":
+                tolerance = _LTV_TOLERANCE
+            else:
+                tolerance = _CASH_TOLERANCE
+            if abs(outputs[row] - item.cached_decimal(row)) > tolerance:
+                mismatches.append(row)
+        expected_status = (
+            "partially_reproduced" if mismatches else "fully_reproduced"
+        )
+        assert item.reproduction_status == expected_status
+        if expected_status == "fully_reproduced":
+            fully_reproduced.add(item.column)
+        else:
+            partially_reproduced.append(item.column)
+    assert fully_reproduced == _EXPECTED_STORE_RESULT_FULLY_REPRODUCED
+    assert tuple(reproduction_status["fully_reproduced_columns"]) == ("U", "V")
+    assert set(reproduction_status["partially_reproduced_columns"]) == set(
+        partially_reproduced
+    )
+    assert len(partially_reproduced) == 24
 
 
 def test_scenario_blocks_are_cached_evidence_not_solver_targets() -> None:
