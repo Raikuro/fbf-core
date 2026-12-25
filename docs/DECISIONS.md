@@ -323,8 +323,10 @@ the `0.05%` expense convention, and correction of the ATH basis. The fee
 forensic at commit `0442fd7` found zero anchor changes at `0.05%` and `0.10%`
 on the then-current 46 anchors, so the fee path is not a demonstrated
 anchor-level cause; the exact contribution of the other factors is not
-decomposed per anchor. The residual UNEXPLAINED anchors remain unattributed and
-are tracked separately in `TODO.md`. The Experiment E ordering ambiguity is a
+decomposed per anchor. The residual UNEXPLAINED anchors remain `UNATTRIBUTED`
+accepted unresolved limitations under the
+[residual-anchor closure decision](#part-1920-residual-anchor-attribution-closure).
+The Experiment E ordering ambiguity is a
 separate source/reference ambiguity and is also tracked separately.
 
 Primary sources establish the actual monthly ordering as withdrawal-first:
@@ -353,10 +355,46 @@ Part 20 author comment #15225 (2019-05-22).
 
 ---
 
-## Part 19/20 Residual Anchor Attribution Investigation (In Progress)
+## Part 19/20 Residual Anchor Attribution Closure
 
-**Status:** Investigation in progress. No final attribution decision has been
-made for the remaining residual anchors.
+**Decision:** The residual-anchor investigation is closed. All 20 residual
+anchors are classified `UNATTRIBUTED` and accepted as unresolved limitations.
+The six former full-attribution proposals (C02, C08, C11, C12, C15, C23) are
+downgraded; no complete causal attribution is established. The accepted closure
+is recorded in
+`tests/fixtures/ern/part1920_residual_closure_ledger.json`, generated and
+checked by `tools/ern/build_part1920_residual_closure_ledger.py` and verified by
+`tests/unit/research/test_part1920_residual_closure_ledger.py`. The completed
+work item was removed from `TODO.md`.
+
+**Why:** Numerical reproduction is necessary but not sufficient for attribution.
+The accepted independent review matched all 60 baseline/cutoff/recovered
+displayed, raw-value, and residual states at `1e-6`, but the matches require
+conventions the articles do not establish: canonical forward projection and
+prior-month CAPE for C11/C23, and additionally recovered CAPE membership for
+C02/C08/C12/C15. The author states that Part 19/20 glidepath simulations were
+run in Matlab and the code is not shared, leaving the publication-era
+implementation and cohort rows unavailable. Matching arithmetic therefore does
+not establish the author's CAPE-lag or projection methodology.
+
+**Consequence:** Canonical anchors, data, thresholds, classification rules, and
+production behaviour are unchanged. The corrected canonical baseline still
+classifies these anchors `UNEXPLAINED DIFFERENCE`; the accepted limitation is the
+research-attribution outcome, not a change to canonical acceptance. Do not
+promote the frozen controlled comparisons or diagnostics to causal attributions
+without new primary-source evidence. Variants A/B/C remain rejected, superseded,
+or withdrawn, and no further work on this item is intended.
+
+The first controlled comparison batch is retained as investigation evidence in
+`tests/fixtures/ern/part1920_residual_attribution_batch.json`, generated and
+checked by `tools/ern/build_part1920_residual_batch.py` and verified by
+`tests/unit/research/test_part1920_residual_batch.py`. Its initial proposal
+treated six residual anchors as fully explained, nine as partially explained,
+and five as having no meaningful source-supported change; closure downgraded the
+six proposals and accepted all 20 anchors as unresolved limitations. The
+corrected 46-anchor baseline and controlled comparison matrix are frozen in
+`tests/fixtures/ern/part1920_residual_attribution_matrix.json` and verified by
+`tests/unit/research/test_part1920_residual_attribution_matrix.py`.
 
 **Attribution standard:** The default conclusion for each residual anchor is
 `UNATTRIBUTED` until evidence establishes a specific causal relationship. A
@@ -384,30 +422,193 @@ transcription correction resolves `A04` to EXPLAINED DIFFERENCE and `A06`,
 raw `3.125%` (`13/416`), displayed `3.1`. C22 remains residual: published
 `1.7`, raw `1.923%` (`8/416`), displayed `1.9`.
 
-**Residual anchors (20) — corrected baseline state:**
+**Residual anchors (20) — corrected baseline state and accepted closure:**
 
-| ID | Experiment | Strategy | Metric | Horizon | Published | Baseline observed | Abs error (display units) | Relative error | Attribution |
-|----|-----------|----------|--------|---------|-----------|-------------------|--------------------------|----------------|-------------|
-| A03 | A | static_080 | p05 | 60Y | 3.47 | 3.50 | 0.03 | 0.9% | UNATTRIBUTED |
+| ID | Experiment | Strategy | Metric | Horizon | Published | Baseline observed | Abs error (display units) | Relative error | Final closure attribution |
+|----|-----------|----------|--------|---------|-----------|-------------------|--------------------------|----------------|---------------------------|
+| A03 | A | static_080 | p05 | 60Y | 3.47 | 3.50 | 0.03 | 0.9% | UNATTRIBUTED (partial cutoff) |
 | B03 | B | gp_060_100_0.004_active | failsafe | 30Y | 3.94 | 3.89 | 0.05 | 1.3% | UNATTRIBUTED |
-| C01 | C | static_075 | failure_rate | 60Y | 8.4 | 6.5 | 1.9 | 22.6% | UNATTRIBUTED |
-| C02 | C | static_075 | failure_rate | 60Y | 26.5 | 21.2 | 5.3 | 20.0% | UNATTRIBUTED |
-| C04 | C | static_080 | failure_rate | 60Y | 7.2 | 4.8 | 2.4 | 33.3% | UNATTRIBUTED |
-| C05 | C | static_080 | failure_rate | 60Y | 26.5 | 21.4 | 5.1 | 19.2% | UNATTRIBUTED |
-| C07 | C | static_100 | failure_rate | 60Y | 4.1 | 2.6 | 1.5 | 36.6% | UNATTRIBUTED |
-| C08 | C | static_100 | failure_rate | 60Y | 11.6 | 6.7 | 4.9 | 42.2% | UNATTRIBUTED |
-| C09 | C | static_100 | failure_rate | 60Y | 23.4 | 20.2 | 3.2 | 13.7% | UNATTRIBUTED |
-| C10 | C | static_100 | failure_rate | 60Y | 33.5 | 30.5 | 3.0 | 9.0% | UNATTRIBUTED |
-| C11 | C | gp_060_100_0.003_passive | failure_rate | 60Y | 1.0 | 0.7 | 0.3 | 30.0% | UNATTRIBUTED |
-| C12 | C | gp_060_100_0.003_passive | failure_rate | 60Y | 14.0 | 13.0 | 1.0 | 7.1% | UNATTRIBUTED |
-| C15 | C | gp_030_070_0.00111_passive | failure_rate | 60Y | 27.0 | 26.7 | 0.3 | 1.1% | UNATTRIBUTED |
-| C16 | C | gp_030_070_0.00111_passive | failure_rate | 60Y | 32.5 | 35.1 | 2.6 | 8.0% | UNATTRIBUTED |
+| C01 | C | static_075 | failure_rate | 60Y | 8.4 | 6.5 | 1.9 | 22.6% | UNATTRIBUTED (partial cutoff) |
+| C02 | C | static_075 | failure_rate | 60Y | 26.5 | 21.2 | 5.3 | 20.0% | UNATTRIBUTED (former combined proposal downgraded) |
+| C04 | C | static_080 | failure_rate | 60Y | 7.2 | 4.8 | 2.4 | 33.3% | UNATTRIBUTED (partial cutoff) |
+| C05 | C | static_080 | failure_rate | 60Y | 26.5 | 21.4 | 5.1 | 19.2% | UNATTRIBUTED (partial cutoff) |
+| C07 | C | static_100 | failure_rate | 60Y | 4.1 | 2.6 | 1.5 | 36.6% | UNATTRIBUTED (partial cutoff) |
+| C08 | C | static_100 | failure_rate | 60Y | 11.6 | 6.7 | 4.9 | 42.2% | UNATTRIBUTED (former combined proposal downgraded) |
+| C09 | C | static_100 | failure_rate | 60Y | 23.4 | 20.2 | 3.2 | 13.7% | UNATTRIBUTED (partial cutoff) |
+| C10 | C | static_100 | failure_rate | 60Y | 33.5 | 30.5 | 3.0 | 9.0% | UNATTRIBUTED (partial cutoff) |
+| C11 | C | gp_060_100_0.003_passive | failure_rate | 60Y | 1.0 | 0.7 | 0.3 | 30.0% | UNATTRIBUTED (former cutoff proposal downgraded) |
+| C12 | C | gp_060_100_0.003_passive | failure_rate | 60Y | 14.0 | 13.0 | 1.0 | 7.1% | UNATTRIBUTED (former combined proposal downgraded) |
+| C15 | C | gp_030_070_0.00111_passive | failure_rate | 60Y | 27.0 | 26.7 | 0.3 | 1.1% | UNATTRIBUTED (former combined proposal downgraded) |
+| C16 | C | gp_030_070_0.00111_passive | failure_rate | 60Y | 32.5 | 35.1 | 2.6 | 8.0% | UNATTRIBUTED (partial cutoff) |
 | C17 | C | static_075 | failure_rate | 30Y | 5.8 | 5.5 | 0.3 | 5.2% | UNATTRIBUTED |
 | C19 | C | static_080 | failure_rate | 30Y | 5.5 | 5.3 | 0.2 | 3.6% | UNATTRIBUTED |
 | C22 | C | static_100 | failure_rate | 30Y | 1.7 | 1.9 | 0.2 | 11.8% | UNATTRIBUTED |
-| C23 | C | static_100 | failure_rate | 30Y | 4.6 | 3.8 | 0.8 | 17.4% | UNATTRIBUTED |
-| C24 | C | static_100 | failure_rate | 30Y | 13.7 | 10.3 | 3.4 | 24.8% | UNATTRIBUTED |
+| C23 | C | static_100 | failure_rate | 30Y | 4.6 | 3.8 | 0.8 | 17.4% | UNATTRIBUTED (former cutoff proposal downgraded) |
+| C24 | C | static_100 | failure_rate | 30Y | 13.7 | 10.3 | 3.4 | 24.8% | UNATTRIBUTED (partial cutoff) |
 | D04 | D | gp_060_100_0.004_active | failsafe | 60Y | 3.34 | 3.38 | 0.04 | 1.2% | UNATTRIBUTED |
+
+The frozen fixture pins the canonical audit and selector fixtures, the durable
+market-first counterfactual artifact and raw cohort arrays, the generated
+runtime manifest hash, and canonical dataset file hashes. It records the
+dataset vintage and a comparison matrix covering return/CPI coverage and
+construction/vintage, projection construction, cohort population definitions,
+CAPE conditioning/threshold/vintage, withdrawal/return/rebalancing ordering,
+expense-ratio convention, ATH definition, aggregation conventions, and
+historical cutoff effects. Each factor is classified by status and prior
+evidence, with outstanding evidence and controlled comparisons identified.
+This ledger is a frozen baseline and investigation control, not a per-anchor
+attribution.
+
+**Controlled comparison batch 1 (research-only):** The batch tests the frozen
+46-anchor baseline against source-supported 2017 historical-cutoff variants,
+recovered 2017 CAPE vintages, diagnostic historical-population and aggregation
+rules, Part 3 projection construction, and canonical return/CPI coverage. The
+assessment treats a source-supported variant as a full explanation only on an
+exact `REPRODUCED` result; a supported reduction of at least one display unit
+without exact reproduction is only a partial explanation. An unsupported closer
+result never establishes attribution.
+
+| Variant | All 46 R/E/U/G | Changed | Residual 20 changed | Other 26 changed |
+|---|---|---|---|---|
+| `frozen_baseline` | 23/3/20/0 | 0 | 0 | 0 |
+| `cutoff_2017_07_canonical_cape` | 24/6/16/0 | 19 | 16 | 3 |
+| `cutoff_2017_07_cape_20170821` | 26/4/16/0 | 21 | 16 | 5 |
+| `cutoff_2017_07_cape_20171013` | 26/4/16/0 | 21 | 16 | 5 |
+| `cutoff_2016_09_canonical_cape` | 18/4/24/0 | 23 | 16 | 7 |
+| `projection_part3_2016_at_2026_cutoff` | 23/3/20/0 | 6 | 6 | 0 |
+| `projection_part3_2016_at_2017_cutoff` | 23/3/20/0 | 15 | 12 | 3 |
+| `population_historical_complete` | 15/3/28/0 | 26 | 18 | 8 |
+| `population_cape_observable_1881_plus` | 23/3/20/0 | 0 | 0 | 0 |
+| `aggregation_percentile_linear_inc` | 23/3/20/0 | 1 | 1 | 0 |
+| `aggregation_percentile_nearest_rank` | 23/3/20/0 | 0 | 0 | 0 |
+| `aggregation_display_half_up` | 23/3/20/0 | 0 | 0 | 0 |
+| `aggregation_drop_missing_outcomes` | 23/3/20/0 | 0 | 0 | 0 |
+| `aggregation_reverse_cohort_order` | 23/3/20/0 | 0 | 0 | 0 |
+
+The 2017-07 cutoff with recovered 2017 CAPE reproduces the displays for C02,
+C08, C12, and C15, and C11 and C23 match under the canonical 2017-07 cutoff.
+The batch initially treated these as `DATA_VINTAGE_DIFFERENCE` for C11/C23 and
+`EXPLAINED_COMBINED_EFFECT` for C02/C08/C12/C15, but accepted closure downgraded
+all six to `UNATTRIBUTED` because exact reproduction depends on unestablished
+projection and CAPE-lag conventions. Nine anchors show a source-supported
+partial residual reduction (A03, C01, C04, C05, C07, C09, C10, C16, C24) but
+remain `UNATTRIBUTED`. B03, C17, C19, C22, and D04 have no meaningful
+source-supported change and remain `UNATTRIBUTED`. The projection variant at the
+2017 cutoff reproduces D04 only under an unsupported construction and worsens
+other anchors, so it is not an attribution. No alternate return/CPI vintage
+artifact exists beyond the canonical coverage; the historical-complete
+population is diagnostic and degrades the baseline, and the 1881+ CAPE-observable
+population and identity aggregation controls change no displayed baseline value.
+
+**Evidence validation batch (research-only):** The evidence ledger is frozen in
+`tests/fixtures/ern/part1920_residual_validation_batch.json`, generated and
+checked by `tools/ern/build_part1920_residual_validation_batch.py` and verified by
+`tests/unit/research/test_part1920_residual_validation_batch.py`. It confirms
+the primary-source statements: Part 19 (published 2017-09-13) states monthly
+data from January 1871 to July 2017 and retirement dates from January 1871 to
+December 2015 with extrapolation beyond July 2017; Part 20 (published
+2017-09-20) states HIGH `CAPE > 20` and LOW `CAPE <= 20`. The article prose does
+not explicitly state a one-month CAPE lag; prior-month selection is the project
+workbook convention. Raw Wayback snapshots and extraction were independently
+verified: `2017-08-21` was archived before publication, `2017-10-13` after
+publication, and four additional archived snapshots were checked; all six have
+the same 415-cohort HIGH set despite historical CAPE revisions. Neither
+bracketing snapshot is proven identical to the author's file.
+
+The documented prior-month convention gives 1,739 executable cohorts, canonical
+416 HIGH / 1,323 non-HIGH with zero missing prior-month CAPE, and recovered 415
+HIGH / 1,204 observable CAPE<=20 / 120 missing prior-month CAPE (1871-02 through
+1881-01), or 1,324 non-HIGH if missing cohorts are included. Canonical versus
+recovered membership has 406 shared cohorts, 10 canonical-only removals, 9
+vintage-only additions, and 19 symmetric differences; exact IDs are pinned in
+the validation fixture. Same-month CAPE selection yields 417 canonical and 416
+recovered, explaining the earlier 417-versus-416 reporting ambiguity as a
+convention sensitivity rather than the batch convention.
+
+Cohort-level validation preserves the six initial proposals only as downgraded
+historical evidence: C11 and C23 as historical `DATA_VINTAGE_DIFFERENCE`
+proposals and C02, C08, C12, and C15 as historical `EXPLAINED_COMBINED_EFFECT`
+proposals. Each is explicitly marked `DOWNGRADED_TO_UNATTRIBUTED`, records its
+current disposition as `UNATTRIBUTED` with `ACCEPTED_UNRESOLVED_LIMITATION`,
+and states that historical numerical support is not a current full attribution.
+The generic variants worsen `A07` and `D03`; the recovered-vintage variant also
+worsens `C14` and `C25`. Nine partial anchors (A03, C01, C04, C05, C07, C09,
+C10, C16, C24) remain `UNATTRIBUTED`, and five non-responsive anchors (B03,
+C17, C19, C22, D04) remain `UNATTRIBUTED`; the latter show zero cutoff effect
+or fail to reach display tolerance, with denominator/population, threshold,
+worst-outcome, display-rounding, and untestable source limits recorded in the
+fixture. Aggregate comparison controls are unchanged and no canonical anchor,
+threshold, dataset, or production behaviour was modified.
+
+**Accepted closure record (research-only):** The closure ledger and regressions
+are frozen in
+`tests/fixtures/ern/part1920_residual_closure_ledger.json`, generated and
+checked by `tools/ern/build_part1920_residual_closure_ledger.py` and verified by
+`tests/unit/research/test_part1920_residual_closure_ledger.py`. It records all
+20 residual anchors as `UNATTRIBUTED` accepted unresolved limitations and
+downgrades the six former full-attribution proposals. The accepted
+primary-source and diagnostic evidence is:
+
+- Part 1 states 1,739 start dates between February 1, 1871 and December 1,
+  2016, an internally inconsistent endpoint; Part 8 and Part 19 say 1,700+
+  retirement cohorts from 1871–2015. The workbook/FBF window starts at
+  `1871-02`, reconciling to 1,739 executable cohorts, whereas January 1871
+  through December 2015 contains 1,740 calendar months. Article prose does not
+  state an exact HIGH-CAPE count or explain the January 1871 exclusion.
+- Part 1 uses S&P 500 and 10-year Treasury total returns with monthly CPI through
+  September 2016; Part 19 states monthly data through July 2017 and
+  extrapolations beyond. Neither publication identifies a return/CPI source-file
+  vintage.
+- Part 19 explicitly defines failsafe as the minimum historical SWR and describes
+  percentiles by empirical failure frequency. It does not specify the
+  finite-sample order-statistic index, interpolation, or tie rule; Part 20's
+  midpoint guidance is table-reporting guidance, not a quantile algorithm. The
+  articles do not specify display rounding tie-breaking; baseline half-up
+  rounding changes no anchor and linear percentile interpolation changes only
+  A03 without resolving its residual.
+- Part 19 states only conservative return forecasts beyond July 2017; numerical
+  forward assumptions are unpublished for Part 19/20. Part 1's earlier 6.6%
+  equity and 0%/then 2.6% bond projection is tied to September 2016 and cannot
+  be assumed as Part 19/20 methodology.
+- Article CAPE conditioning uses CAPE > 20 as HIGH and does not establish a
+  prior-month or same-month lag; prior-month CAPE is the project convention.
+  The Part 19 author comment dated 2024-10-13 states: “The Glidepath simulations
+  in Part 19 and 20 were done with Matlab. I will not share the code at this
+  point.” The publication-era simulation/table code and cohort rows are
+  unavailable.
+- Independent standalone recomputation matched all 60 baseline/cutoff/recovered
+  displayed, raw-value, and residual states at `1e-6`, establishing arithmetic
+  reproducibility only. Same-month CAPE selection yields 417 canonical / 416
+  recovered HIGH cohorts versus 416 / 415 under the documented prior-month
+  convention. Under the cutoff/recovered diagnostic context, same-month displays
+  include A03 `3.47`, C02 `26.2`, C08 `11.5`, C11 `0.7`, C12 `13.9`, and C15
+  `27.4`. These are diagnostics, not author-used replacement anchors or proof
+  of the author's lag convention.
+
+C11 and C23 reproduce their published displays under the 2017-07 cutoff with
+canonical forward projection and prior-month CAPE, with recovered CAPE changing
+no failed-cohort membership. The Part 3 2016 projection at the 2017 cutoff
+restores the baseline displays C11 `0.7` and C23 `3.8`; same-month CAPE also
+gives C11 `0.7`. The cutoff/coverage mechanism remains distinct from CAPE
+revision and is not established as causal. C02, C08, C12, and C15 reproduce
+their displays only with the cutoff, recovered CAPE membership/denominator, and
+the same unstated projection and prior-month lag; same-month CAPE gives `26.2`,
+`11.5`, `13.9`, and `27.4`, and the Part 3 projection gives `23.1`, `7.5`,
+`13.7`, and `27.2`. All six proposals are therefore downgraded to
+`UNATTRIBUTED`.
+
+The nine partial anchors (A03, C01, C04, C05, C07, C09, C10, C16, C24) and five
+non-responsive anchors (B03, C17, C19, C22, D04) remain accepted unresolved
+limitations under `UNATTRIBUTED`, justified by the unavailable Matlab code and
+cohort rows, unavailable publication-era return/CPI vintages, unpublished
+forward projection, unproven exact author CAPE file and lag, and absence of a
+source-supported complete explanation. The accepted closure changed no canonical
+anchor, data, threshold, classification rule, or production behaviour; the
+accepted limitation is recorded in the closure ledger and this decision, and the
+completed item was removed from `TODO.md`. Historical investigation fixtures
+retain their original proposals only as explicitly downgraded historical evidence
+of the review path, record the accepted `UNATTRIBUTED` unresolved-limitation
+disposition, and are not current full-attribution claims.
 
 **Known methodological differences (not per-anchor causal explanations):**
 The residual drift coincides with demonstrated data and methodology changes,
@@ -499,9 +700,9 @@ historical cutoff. With canonical CAPE held fixed at the article's
 the 25 Experiment C anchors, the historical cutoff with the current projection
 changes classifications from `8/0/17` to `10/2/13`
 (REPRODUCED/EXPLAINED/UNEXPLAINED); with recovered 2017 CAPE the cutoff gives
-`12/0/13`. This identifies historical data coverage as a principal contributor
-to the current Experiment C drift, while leaving 13 Experiment C anchors and
-the A/B/D residuals unresolved. Selected remaining differences at the cutoff
+`12/0/13`. This identifies historical data coverage as a diagnostic factor in
+the current Experiment C drift, while leaving 13 Experiment C anchors and the
+A/B/D residuals unresolved. Selected remaining differences at the cutoff
 with recovered CAPE include C01 `8.92%` vs `8.4`, C04 `8.19%` vs `7.2`, C07
 `4.82%` vs `4.1`, C16 `33.73%` vs `32.5`, and C24 `13.01%` vs `13.7`. The
 cutoff experiment is a diagnostic and is not applied to the canonical 2026
@@ -525,24 +726,18 @@ The vintage experiment excludes recovered CAPE alone as the cause of the gap;
 the historical cutoff brings the estimate close once corrected anchors are used.
 No primary-source basis exists for changing the stated `CAPE > 20` threshold.
 
-**Investigation plan (remaining):**
-1. Test return/CPI construction, population definitions, and remaining
-   withdrawal/rebalancing or aggregation conventions against the published
-   methodology while holding the corrected anchors and CAPE fixed.
-2. Investigate why the historical cutoff plus recovered 2017 CAPE leaves
-   `13` Experiment C anchors and the A/B/D residuals unexplained; test
-   projection and data-vintage factors without adopting unstated assumptions.
-3. Attribute each remaining residual anchor using the required categories:
-   `DATA_VINTAGE_DIFFERENCE`, `METHODOLOGY_DIFFERENCE`,
-   `IMPLEMENTATION_DEFECT`, `EXPLAINED_COMBINED_EFFECT`, `UNATTRIBUTED`.
-4. Keep acceptance rules, production recurrence, and canonical classification
-   unchanged unless evidence supports a correction; do not alter anchors except
-   to correct proven primary-source transcription errors.
+**Closure:** The 20 residual anchors remain `UNATTRIBUTED` accepted unresolved
+limitations because the available primary materials do not establish the
+author's projection, CAPE-lag, return/CPI vintage, population, or aggregation
+implementation. The investigation is complete; no further attribution work is
+intended without new primary-source evidence. Acceptance rules, production
+recurrence, and canonical classification remain unchanged, and anchors were
+altered only for proven primary-source transcription corrections.
 
-**Consequence:** The 20 residual anchors remain classified as `UNEXPLAINED
-DIFFERENCE` under the corrected canonical acceptance values until investigation
-produces evidence supporting an attribution. The recovered CAPE fixture is
-research-only and does not replace canonical CAPE.
+**Consequence:** The corrected canonical acceptance still classifies these
+anchors `UNEXPLAINED DIFFERENCE`; the closure ledger's `UNATTRIBUTED` outcome is
+the accepted research-attribution limitation, not a canonical reclassification.
+The recovered CAPE fixture is research-only and does not replace canonical CAPE.
 
 ---
 

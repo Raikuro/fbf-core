@@ -15,54 +15,13 @@ non-goals and accepted limitations belong in `docs/DECISIONS.md`,
 
 The agreed sequence for pending technical work is:
 
-1. Complete the Part 19/20 investigations, together with the Part 49.1 recheck
-   when its trigger occurs.
-2. Execute the expanded Part 52 certification work.
+1. Execute the expanded Part 52 certification work and validate the GRG-style
+   solver numerical limits.
 
 General global-optimality research is a separate track outside that milestone
 sequence. The recovered workbook evidences no additional Solver target; its 19
 scenario summaries are cached scenario results, not independently configured
 Solver runs.
-
-## Part 19/20 investigations
-
-### Attribute residual historical Part 19/20 anchors
-
-- Status: Pending. First pending Part 19/20 investigation.
-- Source: Historical audit at commit `0442fd7`;
-  [`docs/DECISIONS.md`](docs/DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
-- Current limitation: The historical audit defines a 46-anchor Experiments A–D
-  population (a subset of the current 87-anchor fixture: 69 A–D plus 18
-  Experiment E). Primary-source reconciliation corrected ten published anchor
-  transcriptions (A04/A06/A07 and C01/C02/C03/C04/C05/C11/C18); the corrected
-  baseline records `23` REPRODUCED, `3` EXPLAINED, and `20` UNEXPLAINED anchors.
-  The A/B/C attribution hypotheses are resolved: A is rejected, B is superseded,
-  and C remains withdrawn and was not independently validated. The completed
-  P1–P6 research-attribution phase partially explained C16 and left other
-  anchors unresolved. The market-first V1 evidence and datasets remain in
-  committed history, and the durable counterfactual artifact retains per-anchor
-  results and raw per-cohort outcomes with pinned hashes; its current summary
-  is baseline `23/3/20` versus market-first `12/11/23`. Recovered 2017
-  publication-time Shiller CAPE vintages select 415 HIGH-CAPE cohorts versus
-  416 canonical and shift Experiment C failure rates by at most `0.28` pp. The
-  article's `2017-07-01` historical cutoff with recovered 2017 CAPE changes
-  Experiment C from `8/0/17` to `12/0/13`
-  (REPRODUCED/EXPLAINED/UNEXPLAINED), moving corrected C02 from `21.15%` to
-  `26.51%` (published `26.5%`), but 13 Experiment C anchors and the A/B/D
-  residual anchors remain unresolved. The residual anchors remain individually
-  unattributed, and no canonical classification or acceptance rule has changed
-  beyond correcting the published table transcriptions.
-- Scope: Investigate root causes of the residual differences between current
-  implementation and published ERN Part 19/20 anchors. Test known methodological
-  factors (cohort population, return/CPI coverage, CAPE conditioning/vintage,
-  withdrawal-return-rebalance ordering, expense convention, ATH definition)
-  through controlled comparisons. Fix genuine implementation defects. Document
-  per-anchor attribution using categories: DATA_VINTAGE_DIFFERENCE,
-  METHODOLOGY_DIFFERENCE, IMPLEMENTATION_DEFECT, EXPLAINED_COMBINED_EFFECT,
-  UNATTRIBUTED. Do not reopen Variants A/B/C absent new primary-source evidence.
-- Acceptance and closure: Residual anchors are individually attributed with
-  documented evidence, or a decision records accepted unresolved limitations with
-  justification. Remove this item only after the accepted outcome is recorded.
 
 ## Part 52
 
@@ -73,7 +32,7 @@ do not satisfy the remaining work below.
 
 ### Expand Part 52 certification and resolve active limitations
 
-- Status: Pending. Follows Part 19/20 and is the next Part 52 milestone.
+- Status: Pending. Next Part 52 milestone.
 - Source: [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-certified-optimization);
   [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement).
 - Current limitation: The certified optimization layer applies only to the

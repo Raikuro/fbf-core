@@ -487,9 +487,92 @@ evidence only and changes no production or canonical acceptance.
 Variant A is rejected, Variant B is superseded by the real-ATH clarification,
 and Variant C (A+B) remains withdrawn and was not independently executed. None
 is an attribution for current canonical baseline drift. Residual UNEXPLAINED
-anchors remain unattributed and require independent hypotheses; see
-[`DECISIONS.md`](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses)
-and [`TODO.md`](../TODO.md).
+anchors remain `UNATTRIBUTED` accepted unresolved limitations under the
+[closure decision](DECISIONS.md#part-1920-residual-anchor-attribution-closure),
+not pending work items; see also
+[`DECISIONS.md`](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
+
+The corrected 46-anchor baseline is frozen at `23 REPRODUCED / 3 EXPLAINED /
+20 UNEXPLAINED / 0 CAPABILITY GAP` in
+[`tests/fixtures/ern/part1920_residual_attribution_matrix.json`](../tests/fixtures/ern/part1920_residual_attribution_matrix.json),
+with reproducibility checks in
+[`test_part1920_residual_attribution_matrix.py`](../tests/unit/research/test_part1920_residual_attribution_matrix.py).
+The fixture pins source provenance and dataset vintage and records a controlled
+comparison matrix that distinguishes prior evidence from outstanding
+return/CPI, projection, population, CAPE, ordering, fee, ATH, aggregation, and
+historical-cutoff factors. This freezes the baseline and investigation controls
+without changing production or acceptance rules.
+
+The first controlled comparison batch is frozen in
+[`tests/fixtures/ern/part1920_residual_attribution_batch.json`](../tests/fixtures/ern/part1920_residual_attribution_batch.json)
+and reproduced by
+[`test_part1920_residual_batch.py`](../tests/unit/research/test_part1920_residual_batch.py).
+The source-supported 2017-07 cutoff changes the all-46 baseline from
+`23/3/20/0` to `24/6/16/0` with canonical CAPE and to `26/4/16/0` with recovered
+2017 CAPE (`2017-08-21` and `2017-10-13` give the same results). The batch
+initially proposed `DATA_VINTAGE_DIFFERENCE` for C11 and C23 and
+`EXPLAINED_COMBINED_EFFECT` for C02, C08, C12, and C15; accepted closure
+downgraded all six to `UNATTRIBUTED` because exact reproduction requires
+unestablished projection and CAPE-lag conventions. Nine anchors have only a
+source-supported partial reduction (A03, C01, C04, C05, C07, C09, C10, C16,
+C24), and five (B03, C17, C19, C22, D04) have no meaningful supported change.
+Those fourteen also remain `UNATTRIBUTED`. The 2016 cutoff, Part 3 projection,
+historical-complete population, and aggregation alternatives are diagnostic:
+the historical-complete population degrades the baseline to `15/3/28/0`, the
+other diagnostic counts remain `23/3/20/0`, and no alternate return/CPI vintage
+artifact exists. Unsupported closer results do not establish attribution.
+
+The evidence-validation ledger and regressions are frozen in
+[`tests/fixtures/ern/part1920_residual_validation_batch.json`](../tests/fixtures/ern/part1920_residual_validation_batch.json)
+and
+[`test_part1920_residual_validation_batch.py`](../tests/unit/research/test_part1920_residual_validation_batch.py).
+They confirm the July 2017 cutoff, CAPE > 20 threshold, absent explicit
+article CAPE-lag statement, raw Wayback provenance, and the prior-month cohort
+counts: 1,739 executable cohorts, canonical 416 HIGH / 1,323 non-HIGH, recovered
+415 HIGH / 1,204 observable non-HIGH / 120 missing prior-month CAPE (1871-02
+through 1881-01), and 10 canonical-only versus 9 vintage-only memberships (19
+symmetric differences). Same-month CAPE selection yields 417 canonical and 416
+recovered, which is the source of the earlier 417-versus-416 ambiguity; the
+documented prior-month convention remains canonical. Cohort decompositions
+confirm the partial effects but leave nine anchors and five non-responsive
+anchors `UNATTRIBUTED`; all aggregate controls remain unchanged.
+
+The accepted closure-evidence ledger and regressions are frozen in
+[`tests/fixtures/ern/part1920_residual_closure_ledger.json`](../tests/fixtures/ern/part1920_residual_closure_ledger.json)
+and
+[`test_part1920_residual_closure_ledger.py`](../tests/unit/research/test_part1920_residual_closure_ledger.py).
+The primary-source review records that Part 1's 1,739-date statement has an
+inconsistent December 2016 endpoint, while its workbook window and Part 19's
+January 1871–December 2015 wording reconcile to 1,739 executable cohorts from
+February 1871; January 1871–December 2015 would contain 1,740 calendar months.
+Part 19 defines failsafe as the minimum historical safe withdrawal rate and
+describes percentiles by empirical failure frequency, but the articles do not
+specify the finite-sample order-statistic, interpolation, tie, or display
+rounding rule. Part 19 states only that conservative return forecasts are used
+beyond July 2017; Part 19/20 do not publish numerical forward assumptions, so
+Part 1's 2016-era projection cannot be assumed as Part 19/20 methodology. The
+Part 19 author comment dated 2024-10-13 states that the glidepath simulations
+were done in Matlab and the code will not be shared; publication-era cohort rows
+and table-generation code remain unavailable.
+
+All 20 residual anchors are accepted `UNATTRIBUTED` unresolved limitations. The
+six former full-attribution proposals are downgraded: C11 and C23 reproduce
+their displays under the 2017-07 cutoff, canonical projection, and prior-month
+CAPE, but Part 3 2016 projection restores baseline values (`0.7` and `3.8`) and
+same-month CAPE gives C11 `0.7`; C02, C08, C12, and C15 require cutoff plus
+recovered CAPE membership/denominator and the same unstated projection and lag,
+with same-month displays `26.2`, `11.5`, `13.9`, and `27.4`. Independent
+recomputation matched all 60 baseline/cutoff/recovered states at `1e-6`, and
+prior-month versus same-month selection gives HIGH counts `416/415` versus
+`417/416`; arithmetic agreement does not establish the author's conventions.
+The nine partial and five non-responsive anchors are likewise accepted
+unresolved limitations under `UNATTRIBUTED`. The accepted decision is recorded
+in `DECISIONS.md`, the TODO item was removed after validation, and no canonical
+anchors, data, thresholds, or production behaviour changed. The historical
+cutoff/coverage diagnostic remains distinct from CAPE revision/vintage even
+though neither establishes causal attribution. Same-month displays are
+diagnostic only, not replacement anchors.
+
 ### Part 20 — More Thoughts on Equity Glidepaths
 
 The historical Experiments A–D anchors in
@@ -890,10 +973,16 @@ expected values automatically when implementation or canonical inputs change.
   CAPE and `26.51%` with recovered 2017 CAPE; across the 25 Experiment C
   anchors the cutoff changes classifications from `8/0/17` to `10/2/13`
   (REPRODUCED/EXPLAINED/UNEXPLAINED), or `12/0/13` with recovered CAPE. The
-  corrected 46-anchor historical baseline is `23/3/20`; the remaining 20
-  residual anchors remain open in `TODO.md`; see
-  [`docs/DECISIONS.md`](DECISIONS.md#part-1920-residual-anchor-attribution-investigation-in-progress).
-  The recovered fixture is research-only and does not replace canonical CAPE.
+  corrected 46-anchor historical baseline is `23/3/20`. Accepted closure
+  classifies all 20 residual anchors as `UNATTRIBUTED` accepted unresolved
+  limitations, downgrading the six former full-attribution proposals (C02, C08,
+  C11, C12, C15, C23): exact matches require unestablished forward projection
+  and CAPE-lag conventions, the author's Matlab code is not shared, and
+  same-month CAPE diagnostics give HIGH counts `417/416` and displayed results
+  `A03=3.47`, `C02=26.2`, `C08=11.5`, `C11=0.7`, `C12=13.9`, `C15=27.4`; see
+  [`docs/DECISIONS.md`](DECISIONS.md#part-1920-residual-anchor-attribution-closure)
+  and the closure ledger. The recovered fixture is research-only and does not
+  replace canonical CAPE.
 - **Part 42**: retired; structural/oracle coverage only.
 - **Part 49.1**: analytical reconstruction, not canonical market-data
   validation; recheck only after an approved canonical data regeneration that

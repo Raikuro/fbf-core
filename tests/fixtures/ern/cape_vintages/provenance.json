@@ -7,6 +7,31 @@
     "part_20_published": "2017-09-20",
     "part_20_data_cutoff": "2017-07"
   },
+  "primary_source_audit": {
+    "part_19_url": "https://earlyretirementnow.com/2017/09/13/the-ultimate-guide-to-safe-withdrawal-rates-part-19-equity-glidepaths/",
+    "part_19_published": "2017-09-13",
+    "part_19_data_statement": "Monthly data from January 1871 to July 2017.",
+    "part_19_retirement_window_statement": "Retirement dates from January 1871 to December 2015, with extrapolations beyond July 2017 using conservative return forecasts for bonds and stocks.",
+    "part_19_cape_rule_statement": "The left panel shows all possible retirement dates; the right table restricts to months with Shiller CAPE above 20.",
+    "part_20_url": "https://earlyretirementnow.com/2017/09/20/the-ultimate-guide-to-safe-withdrawal-rates-part-20-more-thoughts-on-equity-glidepaths/",
+    "part_20_published": "2017-09-20",
+    "part_20_cape_rule_statement": "High-CAPE cases use CAPE above 20; low-CAPE cases use CAPE at or below 20.",
+    "part_19_author_code_statement_date": "2024-10-13",
+    "part_19_author_code_statement": "The Glidepath simulations in Part 19 and 20 were done with Matlab. I will not share the code at this point.",
+    "part_19_author_code_statement_context": "Author reply to a reader asking whether the analysis was performed programmatically.",
+    "cape_lag_explicit_in_article_prose": false,
+    "cape_lag_project_convention": "Prior-month Shiller CAPE for each cohort start in the workbook convention used by the research harness; the article describes CAPE at the start of retirement but does not spell out a one-month lag.",
+    "cape_lag_evidence_limit": "Article prose does not establish prior-month versus same-month CAPE conditioning. Prior-month CAPE is a project-workbook convention; exact cutoff/recovered display reproduction is conditional on this convention and unstated Part 19/20 forward-projection parameters.",
+    "cape_definition": "Direct Shiller monthly CAPE column from ie_data.xls; no additional FBF smoothing or inflation adjustment.",
+    "cape_calculation_statement": "Shiller's ie_data.xls monthly CAPE series is the upstream calculation; FBF consumes the CAPE column directly and does not recompute, smooth, or inflation-adjust it.",
+    "threshold": "HIGH if CAPE > 20; LOW if CAPE <= 20.",
+    "cohort_window_project_convention": [
+      "1871-02-01",
+      "2015-12-01"
+    ],
+    "cohort_window_article_prose": "January 1871 through December 2015 (roughly 1,700+ retirement months).",
+    "cutoff_implication": "The article states a July 2017 historical-data cutoff and extrapolation beyond it. Snapshots captured before and after publication are used as a contemporaneous vintage bracket; the exact file held by the author is not proven."
+  },
   "canonical_dataset": {
     "path": "data/inputs/ern/cape_shiller.csv",
     "note": "Current canonical CAPE series carried by the ERN workbook; not replaced by these fixtures."
@@ -104,15 +129,84 @@
       "high_cape_set_equal_to": "part1920_20170821"
     }
   ],
+  "independent_audit": {
+    "audit_date": "2026-12-24",
+    "wayback_cdx_http_status": 200,
+    "raw_xls_sha256_verified_for_snapshots": [
+      "part1920_20170821",
+      "part1920_20171013"
+    ],
+    "raw_xls_sha256_verified_for_cross_checks": [
+      "2016-12-02",
+      "2017-07-13",
+      "2017-12-08",
+      "2022-03-07"
+    ],
+    "xlrd_extraction_matches_committed_csv": [
+      "part1920_20170821",
+      "part1920_20171013"
+    ],
+    "cross_check_xlrd_high_set_verified": {
+      "high_cape_cohort_count": 415,
+      "all_sets_equal_to_part1920_20170821": true,
+      "verified_snapshots": [
+        "2016-12-02",
+        "2017-07-13",
+        "2017-08-21",
+        "2017-10-13",
+        "2017-12-08",
+        "2022-03-07"
+      ]
+    },
+    "snapshot_availability": {
+      "part1920_20170821": "Archived before both Part 19 and Part 20 publication; contains post-cutoff monthly observations through August 2017.",
+      "part1920_20171013": "Archived after both publications; post-publication bracketing sensitivity only; contains observations through October 2017.",
+      "cross_check_2016_12_02": "Archived before publication.",
+      "cross_check_2017_07_13": "Archived before publication and matches the stated July 2017 cutoff.",
+      "cross_check_2017_12_08": "Archived after publication.",
+      "cross_check_2022_03_07": "Archived long after publication."
+    },
+    "conclusion": "Raw files and extraction were independently verified for all archived snapshots. All six produce the same 415-cohort HIGH set, although historical CAPE revisions exist and neither bracketing file is proven identical to the author's file."
+  },
   "high_cape_comparison": {
-    "rule": "CAPE > 20 (HIGH); prior-month CAPE at cohort start, first cohort uses same-month CAPE.",
+    "rule": "CAPE > 20 (HIGH); prior-month CAPE at cohort start; first cohort uses same-month CAPE when prior month is unavailable.",
     "cohort_start": "1871-02-01",
     "cohort_end": "2015-12-01",
+    "cohort_window_count": 1739,
+    "canonical_cape_observable_count": 1739,
     "canonical_high_cohort_count": 416,
+    "canonical_nonhigh_count": 1323,
+    "recovered_cape_observable_count": 1619,
     "recovered_high_cohort_count": 415,
+    "recovered_nonhigh_observable_cape_le_20_count": 1204,
+    "recovered_missing_prior_cape_count": 120,
+    "recovered_missing_prior_cape_range": [
+      "1871-02-01",
+      "1881-01-01"
+    ],
+    "recovered_nonhigh_including_missing_count": 1324,
     "symmetric_difference_count": 19,
     "current_only_count": 10,
     "vintage_only_count": 9,
+    "same_month_ambiguity": {
+      "canonical_high_count": 417,
+      "recovered_high_count": 416,
+      "canonical_vs_recovered_symmetric_difference": 19,
+      "canonical_prior_vs_same_month_symmetric_difference": 39,
+      "recovered_prior_vs_same_month_symmetric_difference": 35,
+      "note": "The 417-versus-416 ambiguity is a same-month CAPE convention sensitivity; the documented prior-month convention gives canonical 416 and recovered 415."
+    },
+    "same_month_diagnostic_results": {
+      "context": "Diagnostic same-month CAPE selection under the 2017-07 cutoff/recovered-CAPE sensitivity contexts; these are not proposed replacement anchors or proof of the author's lag or projection convention.",
+      "displayed_results": {
+        "A03": "3.47",
+        "C02": "26.2",
+        "C08": "11.5",
+        "C11": "0.7",
+        "C12": "13.9",
+        "C15": "27.4"
+      }
+    },
     "current_only": [
       {"cohort": "1928-04-01", "prior_month": "1928-03-01", "current_cape": "20.9051", "vintage_cape": "19.9434"},
       {"cohort": "1937-08-01", "prior_month": "1937-07-01", "current_cape": "20.1297", "vintage_cape": "19.6467"},
