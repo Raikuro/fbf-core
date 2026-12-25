@@ -623,19 +623,63 @@ values from Tables 01 and 05:
 | Bull→Bear | static 80% | `withdrawal_source_stock` | `115.1%` |
 | Bull→Bear | static 80% | `withdrawal_source_bond` | `-15.1%` |
 
-Withdrawal-source shares are cumulative stock/bond funding percentages, not
-allocation weights; negative shares are valid and must not be clipped. Portfolio
-and total-withdrawal values use `$1` quantum; shares use `0.1` percentage-point
-quantum. No relative tolerance is introduced.
+Withdrawal-source shares are cumulative net pre-withdrawal minus post-withdrawal
+stock/bond funding percentages, including rebalancing trades. They are not
+allocation weights and not gross-withdrawal sale shares; negative shares are
+valid and must not be clipped. Portfolio and total-withdrawal values use `$1`
+quantum; shares use `0.1` percentage-point quantum. No relative tolerance is
+introduced.
+
+Primary-source evidence for this interpretation is recorded in
+[`tests/fixtures/ern/part20_experiment_e_primary_source.json`](../tests/fixtures/ern/part20_experiment_e_primary_source.json):
+Table 01/05 image URLs and SHA256 hashes, captions, exact cells for all 18
+anchors, source subtotals, supporting quotes, and the Table 01 Year 1
+reconciliation row. The article's table headers label the values `Withdrawals at
+the beginning of the Year — Stocks / Bonds`, and the source states that
+rebalancing occurs with withdrawals so that the post-withdrawal portfolio
+displays the target weights. Table 01 Year 1 confirms that the negative stock
+withdrawal (`-67,013`) results from buying stocks to reach the `72%` target
+while withdrawing `$35,700`. With a post-withdrawal target, net cumulative
+stock/bond funding is invariant to gross sale ordering.
+
+Competing interpretations fail all eight share anchors: allocation-weight
+candidates (initial/final/average target, average actual, dollar-weighted
+actual) and gross-sale orderings (`pro-rata`, stock-first, bond-first). The
+bull→bear static `115.1%` / `-15.1%` shares are outside the allocation-weight
+range. The independent test-only annual recurrence matches all 18 anchors at
+display precision; maximum raw absolute residuals are `$0.4227` for USD anchors
+and `0.0364 pp` for share anchors, within the declared half-quanta (`$0.50` and
+`0.05 pp`).
+
+The on-demand formula workbook documented in
+[`EXPERIMENT_E_WORKBOOK.md`](EXPERIMENT_E_WORKBOOK.md) independently reproduces
+all 18 anchors from the primary-source/article inputs and live Excel formulas.
+Its 18 anchors classify `REPRODUCED`; maximum raw absolute residuals are
+`$0.4227` and `0.0364 pp`, with zero quantized residual. The workbook shares the
+article-derived return/assumption source with Python, so it is an independent
+calculation-engine check rather than independent evidence of the published
+tables. It is generated transiently on demand under the ignored
+`build/ern/part20_experiment_e/` default location; it is not a repository
+deliverable, is not committed or published, and is not required for normal
+project operation. Original workbooks remain unmodified and contain no
+Experiment E data. Independent review on 2026-12-23 inspected the live
+formulas, fresh headless recalculation, independent Decimal recurrence,
+provenance hashes, mutation and input-sensitivity behavior, candidate failures,
+and ordering invariance, and accepted the evidence. The original Experiment E
+task is complete; no Experiment E review item remains in
+[`TODO.md`](../TODO.md).
 
 The canonical audit executes the four Experiment E cases and accepts all 18
-Table 01/05 anchors as `REPRODUCED` at display precision. A review-only
-comparison path remains available as a diagnostic but is not used for canonical
-classification. Experiment E supports only the four prescribed cases and does
-not expose arbitrary synthetic sequences through canonical dataset or CLI
-configuration. See
+Table 01/05 anchors as `REPRODUCED` at display precision. No anchor value or
+classification changed in this reconciliation. A review-only comparison path
+remains available as a diagnostic but is not used for canonical classification.
+Experiment E supports only the four prescribed cases and does not expose
+arbitrary synthetic sequences through canonical dataset or CLI configuration.
+See
 [`DECISIONS.md`](DECISIONS.md#experiment-e-presets-remain-research-adapter-only)
-for the settled product-scope exclusion.
+for the settled product-scope exclusion and
+[`DECISIONS.md`](DECISIONS.md#experiment-e-withdrawal-source-anchors-are-net-asset-funding-shares)
+for the withdrawal-source decision.
 
 ### Part 42 — One More Year Syndrome
 

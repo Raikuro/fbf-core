@@ -92,6 +92,7 @@ Full setup, extraction, regeneration, and validation workflows are in
 | [`docs/PROFILING.md`](./docs/PROFILING.md) | Profiling and timing instrumentation |
 | [`DATASETS.md`](./DATASETS.md) | Dataset inventory, source policy, provenance, and frozen artifacts |
 | [`docs/ERN_METHODOLOGY.md`](./docs/ERN_METHODOLOGY.md) | ERN methodology, published anchors, and acceptance categories |
+| [`docs/EXPERIMENT_E_WORKBOOK.md`](./docs/EXPERIMENT_E_WORKBOOK.md) | On-demand Experiment E Excel verification workbook, formulas, provenance, and validation |
 | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development, extraction, regeneration, and validation workflows |
 | [`TODO.md`](./TODO.md) | Unfinished intended work, including deferred and conditional items |
 | [`AGENTS.md`](./AGENTS.md) | Contributor and coding-agent constraints |

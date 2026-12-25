@@ -132,6 +132,31 @@ matrix from `workbook_returns.csv` in `tests/fixtures/ern/`:
 .venv/bin/python tools/ern/workbook_oracle.py --validate
 ```
 
+### Experiment E on-demand verification workbook
+
+`tools/ern/build_part20_experiment_e_workbook.py` generates the transient
+formula-driven Experiment E verification workbook and provenance manifest under
+the ignored default location `build/ern/part20_experiment_e/`. It uses openpyxl
+(development dependency) and headless LibreOffice for recalculation. The
+workbook is not a repository deliverable and is not required for normal project
+operation; explicit `--output`/`--workbook` and `--manifest` paths remain
+supported. Do not modify the original SWR Toolbox or Timing workbooks:
+
+```bash
+.venv/bin/python tools/ern/build_part20_experiment_e_workbook.py
+.venv/bin/python tools/ern/validate_part20_experiment_e_workbook.py
+```
+
+The workbook test suite generates its own temporary workbook and manifest under
+`tmp_path_factory` instead of reading a repository artifact:
+
+```bash
+.venv/bin/pytest -p no:cacheprovider tests/unit/scripts/test_part20_experiment_e_workbook.py
+```
+
+See [`EXPERIMENT_E_WORKBOOK.md`](EXPERIMENT_E_WORKBOOK.md) for workbook
+structure, shared-source provenance, and validation scope.
+
 ### Retired validation artifacts
 
 The published-ERN p49 oracle and the production-derived Part 2 regression

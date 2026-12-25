@@ -277,6 +277,122 @@ convention. No monthly-path model or additional fee variant is added.
 
 ---
 
+## Experiment E Withdrawal-Source Anchors Are Net Asset-Funding Shares
+
+**Decision:** The 18 Experiment E published anchors remain classified
+`REPRODUCED` under the existing net withdrawal-source interpretation. The eight
+published withdrawal-source percentages are cumulative net pre-withdrawal minus
+post-withdrawal stock/bond funding shares, including rebalancing trades. They
+are not portfolio allocation weights and not gross-withdrawal sale shares.
+Because the article rebalances to the target at the same time as the withdrawal,
+the post-withdrawal holdings are fixed by the target; the net stock/bond funding
+split is therefore invariant to the order in which gross sales and purchases
+are executed.
+
+**Article source:** ERN Part 20, “The Ultimate Guide to Safe Withdrawal Rates –
+Part 20: More Thoughts on Equity Glidepaths” (published 2017-09-20), Tables 01
+and 05. The table columns explicitly read `Withdrawals at the beginning of the
+Year — Stocks / Bonds` and `Total (%)`. The article states that “the rebalancing
+to the target weights occurs every year at the same time as the withdrawals. In
+other words, post-withdrawal the portfolio displays exactly the target weights.”
+It also describes glidepath withdrawals as more than 60% from bonds, fixed-weight
+withdrawals as more than 85% from equities, and “two years of negative
+withdrawals.”
+
+**Project source:** `tests/fixtures/ern/part20_experiment_e_primary_source.json`
+records the primary-source table URLs, image SHA256 hashes and captions, exact
+source cells for all 18 anchors, source subtotals, supporting quotes, and a
+Table 01 Year 1 reconciliation row. The evidence is exercised by
+`tests/unit/research/test_part20_experiment_e.py` and summarized in
+`docs/ERN_METHODOLOGY.md`.
+
+**Workbook check:** Direct inspection of the authorized
+`SWR_Toolbox_v2.0.xlsx` (SHA-256
+`d393e898a918e179d381768b187c8d5b54f58050500190b9e69403321acdf2c6`) and
+`Timing-Leverage-Calc.xlsx` (SHA-256
+`e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38`) found no
+Experiment E or Table 01/05 labels, cells, or anchor values in either workbook.
+The SWR workbook's `Case Study` sheet contains a distinct 600-month monthly
+glidepath (60→80% equity over 120 months, `0.05%` fee), not the article's
+10-year annual no-fee Table 01/05 case. The primary-source fixture and its
+conclusions therefore cannot be independently validated from workbook cells;
+the original workbooks do not conflict with them and provide no alternate
+Experiment E anchor values.
+
+**Why:** Primary-source evidence directly supports this interpretation:
+
+- Table 01 Year 1 glidepath starts at `$472,850` stocks / `$312,660` bonds
+  (`$785,510` total), withdraws `$35,700`, and rebalances to `72%` stocks. The
+  resulting `$539,863` stocks / `$209,947` bonds imply net stock funding of
+  `-$67,013.20` (displayed `-67,013`) and bond funding of `$102,713.20`
+  (displayed `102,713`). This reconciles the negative withdrawal column and
+  demonstrates that equity purchases for rebalancing are included.
+- The four source subtotals (`152217 + 231023`, `327640 + 55600`,
+  `215825 + 167415`, `440970 - 57730`) all equal the published total
+  withdrawals of `$383,240` and quantize to the published shares at `0.1 pp`.
+- Allocation-weight candidates (`initial target`, `final target`, average
+  target, average actual, and dollar-weighted actual equity weights) fail all
+  eight share anchors. The bull→bear static shares `115.1%` and `-15.1%` are
+  outside the allocation-weight range `[0%, 100%]`.
+- Gross-sale orderings (`pro-rata` stock funding `77.5–81.0%` across the four
+  cases, stock-first `100%`, bond-first `0%`) fail all eight share anchors. With
+  the post-withdrawal target, all orderings produce the same net funding
+  attribution.
+- The independent test-only annual recurrence (independent of the production
+  adapter) matches all 18 anchors at declared display precision: maximum raw
+  absolute residual is `$0.4227` for USD anchors and `0.0364 pp` for share
+  anchors, within the respective half-quanta of `$0.50` and `0.05 pp`.
+
+**Consequence:** No canonical anchor value, classification, production behavior,
+acceptance threshold, or tolerance changes. This decision resolves the former
+Experiment E ordering ambiguity; no ordering ambiguity remains. Independent
+review on 2026-12-23 accepted the primary-source evidence, interpretation
+comparison, residual bounds, formula workbook, and no-change classification
+conclusion. The completed Experiment E item was removed from `TODO.md`; no
+Experiment E review remains pending.
+
+---
+
+## Experiment E Excel Verification Is an On-Demand Shared-Source Calculation Cross-Check
+
+**Decision:** Generate the formula-driven Experiment E verification workbook
+and provenance manifest on demand with
+`tools/ern/build_part20_experiment_e_workbook.py`, and validate them with
+`tools/ern/validate_part20_experiment_e_workbook.py`. The builder and validator
+default to the ignored transient location
+`build/ern/part20_experiment_e/`; explicit output paths remain supported. The
+workbook and manifest are not repository deliverables, are not committed or
+published, and are not required for normal project operation. The workbook
+adapts the SWR Toolbox conceptual foundation (annual withdrawal-before-return
+recurrence and asset-level rebalancing) without modifying or embedding the
+original workbooks. Published anchors appear only on `Source`; all simulation,
+withdrawal, comparison-calculation, and alternative-candidate outputs are live
+formulas and cannot depend on published anchor values except for matching.
+
+**Why:** A second calculation engine makes the Experiment E arithmetic and
+withdrawal-ordering interpretation auditable directly in spreadsheet formulas,
+and mutation tests demonstrate that calculated outputs do not use published
+anchors as inputs. The workbook shares article-derived return assumptions and
+anchors with Python, so it is a calculation-engine cross-check, not independent
+evidence of the article tables. The article remains the published-value
+authority.
+
+**Consequence:** Generate the transient workbook with the development tool
+when verification is needed or its structure or inputs change; tests generate
+their own temporary workbook and manifest with `tmp_path_factory`. Keep
+original workbooks untouched. Validation requires headless LibreOffice
+recalculation and checks all 18 anchors, reconciliations, alternatives, input
+sensitivity, and ordering invariance. Independent review on 2026-12-23
+inspected the generated formulas and fresh recalculated values, independently
+recomputed the recurrence, verified provenance and mutation/sensitivity
+behavior, and accepted the workbook as the shared-source calculation-engine
+cross-check. The original Experiment E task is complete and was removed from
+`TODO.md`; the workbook does not introduce a nonzero-fee Experiment E variant
+and changes no canonical anchor, classification, acceptance threshold, or
+tolerance.
+
+---
+
 ## Part 19/20 Difference-Attribution Variants Are Internal Audit Hypotheses
 
 **Decision:** ERN's published Part 19 and Part 20 glidepath configurations are
@@ -326,8 +442,10 @@ anchor-level cause; the exact contribution of the other factors is not
 decomposed per anchor. The residual UNEXPLAINED anchors remain `UNATTRIBUTED`
 accepted unresolved limitations under the
 [residual-anchor closure decision](#part-1920-residual-anchor-attribution-closure).
-The Experiment E ordering ambiguity is a
-separate source/reference ambiguity and is also tracked separately.
+The former Experiment E ordering question is resolved by
+[`Experiment E Withdrawal-Source Anchors Are Net Asset-Funding Shares`](#experiment-e-withdrawal-source-anchors-are-net-asset-funding-shares):
+the published percentages are cumulative net asset-funding shares, not
+allocation weights or gross-sale ordering shares.
 
 Primary sources establish the actual monthly ordering as withdrawal-first:
 

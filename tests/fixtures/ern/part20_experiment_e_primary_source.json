@@ -1,0 +1,399 @@
+{
+  "schema_version": 1,
+  "source": {
+    "title": "The Ultimate Guide to Safe Withdrawal Rates – Part 20: More Thoughts on Equity Glidepaths",
+    "publisher": "Early Retirement Now",
+    "published_date": "2017-09-20",
+    "url": "https://earlyretirementnow.com/2017/09/20/the-ultimate-guide-to-safe-withdrawal-rates-part-20-more-thoughts-on-equity-glidepaths/",
+    "retrieved_date": "2026-12-23",
+    "tables": {
+      "Table 01": {
+        "attachment_title": "SWR-Part20-Table01",
+        "image_url": "https://earlyretirementnow.com/wp-content/uploads/2017/09/swr-part20-table011.png",
+        "image_sha256": "6fb38cb3e9a58c95f253ea1c4aa4ca74bea1b807b66d7ad2fa8070689cfb1d82",
+        "image_dimensions": [787, 666],
+        "caption": "Glidepath portfolio (top panel, 70% equities to 90% equities) vs. constant 80% equity share portfolio (bottom panel, constant 20% bond share). Equity bear market during the first two years, then a bull market for 8 years.",
+        "panels": {
+          "glidepath": "top panel",
+          "static_080": "bottom panel"
+        }
+      },
+      "Table 05": {
+        "attachment_title": "SWR-Part20-Table05",
+        "image_url": "https://earlyretirementnow.com/wp-content/uploads/2017/09/swr-part20-table05.png",
+        "image_sha256": "da59acf0a0184651193dcf6aeb7148d515c334ad0aef8805c13295b67d0a31b6",
+        "image_dimensions": [850, 666],
+        "caption": "Glidepath portfolio (top panel, 70% equities to 90% equities) vs. constant 80% equity share portfolio (bottom panel, constant 20% bond share). 8 more years of bull market, then a bear market in years 9-10. (=same returns as in the table above but in reverse order!)",
+        "panels": {
+          "glidepath": "top panel",
+          "static_080": "bottom panel"
+        }
+      }
+    },
+    "quotes": [
+      {
+        "id": "case_assumptions",
+        "text": "A 10-year horizon, withdrawals are made annually at the beginning of the year. The initial portfolio value is $1,000,000, the initial withdrawal is $35,000, which is then increased by 2% every year to keep up with inflation.",
+        "supports": "annual beginning-of-year withdrawals and escalation"
+      },
+      {
+        "id": "rebalance_at_withdrawal",
+        "text": "The rebalancing to the target weights occurs every year at the same time as the withdrawals. In other words, post-withdrawal the portfolio displays exactly the target weights.",
+        "supports": "post-withdrawal target weights, which makes net asset funding unique"
+      },
+      {
+        "id": "glidepath_withdrawal_sources",
+        "text": "With the glidepath, you actually withdraw much more from bonds, especially during the first few years. Over 60% of your total withdrawals during the first 10 years come from bonds. On the other hand, with the fixed equity weight more than 85% of your withdrawals come from equities. That’s even higher than the target equity share!",
+        "supports": "published percentages are cumulative withdrawals from stocks/bonds, not allocation weights"
+      },
+      {
+        "id": "negative_withdrawals",
+        "text": "The benefit of the glidepath comes from the fact that we not only plow money into equities on the way down (two years of negative withdrawals!). But during the bull market, we withdraw only about $25k p.a. from equities and the rest from bonds!",
+        "supports": "table withdrawal columns include net rebalancing purchases, so negative source amounts are expected"
+      },
+      {
+        "id": "fixed_rebalancing_withdrawals",
+        "text": "Compare that to the withdrawals with the fixed equity shares: You withdraw about $17k from the equity portfolio at the bottom of the stock market (ouch!) and then during the bull market, you withdraw more than the necessary consumption level from the equity portfolio to replenish the bond portfolio every year.",
+        "supports": "fixed-weight table withdrawal sources include rebalancing into bonds"
+      },
+      {
+        "id": "reverse_returns",
+        "text": "All assumptions are the same as before. I only reverse order of returns.",
+        "supports": "Table 05 uses the reversed annual return order"
+      }
+    ]
+  },
+  "source_reconciliation_row": {
+    "table": "Table 01",
+    "panel": "glidepath",
+    "row": "Year 1",
+    "pre_withdrawal_stocks": "472850",
+    "pre_withdrawal_bonds": "312660",
+    "pre_withdrawal_total": "785510",
+    "withdrawal_total": "35700",
+    "target_equity": "0.72",
+    "published_post_withdrawal_stocks": "539863",
+    "published_post_withdrawal_bonds": "209947",
+    "published_post_withdrawal_total": "749810",
+    "published_withdrawal_stocks": "-67013",
+    "published_withdrawal_bonds": "102713"
+  },
+  "cases": [
+    {
+      "scenario": "bear_bull",
+      "strategy": "gp_070_090_annual",
+      "table": "Table 01",
+      "panel": "glidepath",
+      "withdrawal_source_stock_amount": "152217",
+      "withdrawal_source_bond_amount": "231023",
+      "total_withdrawals_amount": "383240",
+      "published_stock_percent": "39.7",
+      "published_bond_percent": "60.3"
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "static_080",
+      "table": "Table 01",
+      "panel": "static_080",
+      "withdrawal_source_stock_amount": "327640",
+      "withdrawal_source_bond_amount": "55600",
+      "total_withdrawals_amount": "383240",
+      "published_stock_percent": "85.5",
+      "published_bond_percent": "14.5"
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "gp_070_090_annual",
+      "table": "Table 05",
+      "panel": "glidepath",
+      "withdrawal_source_stock_amount": "215825",
+      "withdrawal_source_bond_amount": "167415",
+      "total_withdrawals_amount": "383240",
+      "published_stock_percent": "56.3",
+      "published_bond_percent": "43.7"
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "static_080",
+      "table": "Table 05",
+      "panel": "static_080",
+      "withdrawal_source_stock_amount": "440970",
+      "withdrawal_source_bond_amount": "-57730",
+      "total_withdrawals_amount": "383240",
+      "published_stock_percent": "115.1",
+      "published_bond_percent": "-15.1"
+    }
+  ],
+  "anchors": [
+    {
+      "scenario": "bear_bull",
+      "strategy": "gp_070_090_annual",
+      "metric": "portfolio_y2",
+      "published": "733314",
+      "unit": "usd",
+      "source": {
+        "table": "Table 01",
+        "panel": "glidepath",
+        "row": "Year 2",
+        "column": "Portfolio at the beginning of the Year — Total",
+        "printed": "$733,314",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "static_080",
+      "metric": "portfolio_y2",
+      "published": "691746",
+      "unit": "usd",
+      "source": {
+        "table": "Table 01",
+        "panel": "static_080",
+        "row": "Year 2",
+        "column": "Portfolio at the beginning of the Year — Total",
+        "printed": "$691,746",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "gp_070_090_annual",
+      "metric": "portfolio_y10",
+      "published": "1074558",
+      "unit": "usd",
+      "source": {
+        "table": "Table 01",
+        "panel": "glidepath",
+        "row": "Year 10",
+        "column": "Portfolio at the beginning of the Year — Total",
+        "printed": "$1,074,558",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "static_080",
+      "metric": "portfolio_y10",
+      "published": "995378",
+      "unit": "usd",
+      "source": {
+        "table": "Table 01",
+        "panel": "static_080",
+        "row": "Year 10",
+        "column": "Portfolio at the beginning of the Year — Total",
+        "printed": "$995,378",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "gp_070_090_annual",
+      "metric": "portfolio_y10",
+      "published": "1089990",
+      "unit": "usd",
+      "source": {
+        "table": "Table 05",
+        "panel": "glidepath",
+        "row": "Year 10",
+        "column": "Portfolio at the beginning of the Year — Total",
+        "printed": "$1,089,990",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "static_080",
+      "metric": "portfolio_y10",
+      "published": "1162099",
+      "unit": "usd",
+      "source": {
+        "table": "Table 05",
+        "panel": "static_080",
+        "row": "Year 10",
+        "column": "Portfolio at the beginning of the Year — Total",
+        "printed": "$1,162,099",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "gp_070_090_annual",
+      "metric": "total_withdrawals",
+      "published": "383240",
+      "unit": "usd",
+      "source": {
+        "table": "Table 01",
+        "panel": "glidepath",
+        "row": "Total",
+        "column": "Withdrawals at the beginning of the Year — Total",
+        "printed": "$383,240",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "static_080",
+      "metric": "total_withdrawals",
+      "published": "383240",
+      "unit": "usd",
+      "source": {
+        "table": "Table 01",
+        "panel": "static_080",
+        "row": "Total",
+        "column": "Withdrawals at the beginning of the Year — Total",
+        "printed": "$383,240",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "gp_070_090_annual",
+      "metric": "total_withdrawals",
+      "published": "383240",
+      "unit": "usd",
+      "source": {
+        "table": "Table 05",
+        "panel": "glidepath",
+        "row": "Total",
+        "column": "Withdrawals at the beginning of the Year — Total",
+        "printed": "$383,240",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "static_080",
+      "metric": "total_withdrawals",
+      "published": "383240",
+      "unit": "usd",
+      "source": {
+        "table": "Table 05",
+        "panel": "static_080",
+        "row": "Total",
+        "column": "Withdrawals at the beginning of the Year — Total",
+        "printed": "$383,240",
+        "display_precision": "$1"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "gp_070_090_annual",
+      "metric": "withdrawal_source_stock",
+      "published": "39.7",
+      "unit": "percent_1dp",
+      "source": {
+        "table": "Table 01",
+        "panel": "glidepath",
+        "row": "Total (%)",
+        "column": "Withdrawals at the beginning of the Year — Stocks",
+        "printed": "39.7%",
+        "display_precision": "0.1 percentage point"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "gp_070_090_annual",
+      "metric": "withdrawal_source_bond",
+      "published": "60.3",
+      "unit": "percent_1dp",
+      "source": {
+        "table": "Table 01",
+        "panel": "glidepath",
+        "row": "Total (%)",
+        "column": "Withdrawals at the beginning of the Year — Bonds",
+        "printed": "60.3%",
+        "display_precision": "0.1 percentage point"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "static_080",
+      "metric": "withdrawal_source_stock",
+      "published": "85.5",
+      "unit": "percent_1dp",
+      "source": {
+        "table": "Table 01",
+        "panel": "static_080",
+        "row": "Total (%)",
+        "column": "Withdrawals at the beginning of the Year — Stocks",
+        "printed": "85.5%",
+        "display_precision": "0.1 percentage point"
+      }
+    },
+    {
+      "scenario": "bear_bull",
+      "strategy": "static_080",
+      "metric": "withdrawal_source_bond",
+      "published": "14.5",
+      "unit": "percent_1dp",
+      "source": {
+        "table": "Table 01",
+        "panel": "static_080",
+        "row": "Total (%)",
+        "column": "Withdrawals at the beginning of the Year — Bonds",
+        "printed": "14.5%",
+        "display_precision": "0.1 percentage point"
+      }
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "gp_070_090_annual",
+      "metric": "withdrawal_source_stock",
+      "published": "56.3",
+      "unit": "percent_1dp",
+      "source": {
+        "table": "Table 05",
+        "panel": "glidepath",
+        "row": "Total (%)",
+        "column": "Withdrawals at the beginning of the Year — Stocks",
+        "printed": "56.3%",
+        "display_precision": "0.1 percentage point"
+      }
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "gp_070_090_annual",
+      "metric": "withdrawal_source_bond",
+      "published": "43.7",
+      "unit": "percent_1dp",
+      "source": {
+        "table": "Table 05",
+        "panel": "glidepath",
+        "row": "Total (%)",
+        "column": "Withdrawals at the beginning of the Year — Bonds",
+        "printed": "43.7%",
+        "display_precision": "0.1 percentage point"
+      }
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "static_080",
+      "metric": "withdrawal_source_stock",
+      "published": "115.1",
+      "unit": "percent_1dp",
+      "source": {
+        "table": "Table 05",
+        "panel": "static_080",
+        "row": "Total (%)",
+        "column": "Withdrawals at the beginning of the Year — Stocks",
+        "printed": "115.1%",
+        "display_precision": "0.1 percentage point"
+      }
+    },
+    {
+      "scenario": "bull_bear",
+      "strategy": "static_080",
+      "metric": "withdrawal_source_bond",
+      "published": "-15.1",
+      "unit": "percent_1dp",
+      "source": {
+        "table": "Table 05",
+        "panel": "static_080",
+        "row": "Total (%)",
+        "column": "Withdrawals at the beginning of the Year — Bonds",
+        "printed": "-15.1%",
+        "display_precision": "0.1 percentage point"
+      }
+    }
+  ]
+}

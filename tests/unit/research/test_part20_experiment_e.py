@@ -8,9 +8,11 @@ Experiment E calculation path.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal
+from typing import Any, cast
 
 import pytest
 
@@ -21,6 +23,7 @@ from fbf.core.research.part20_aggregation import (
     classify_displayed_value,
     unit_quantum,
 )
+from fbf.core.research.part20_audit_spec import load_part20_audit_spec
 from fbf.core.research.part20_experiment_e import (
     BEAR_BULL_ANNUAL_BONDS,
     BEAR_BULL_ANNUAL_EQUITY,
@@ -33,6 +36,7 @@ from fbf.core.research.part20_experiment_e import (
     build_experiment_e_trajectories,
     execute_experiment_e,
 )
+from tests.support.ern.constants import FIXTURE_DATA_DIR
 
 # Expected annual returns from Article Table 01
 EXPECTED_BEAR_BULL_EQUITY = (
@@ -712,11 +716,28 @@ class _IndependentAnnualRecurrenceResult:
     bond_funded: Decimal
     stock_share_percent: Decimal
     bond_share_percent: Decimal
+    initial_target_equity: Decimal
+    final_target_equity: Decimal
+    average_target_equity: Decimal
+    average_actual_equity: Decimal
+    dollar_weighted_actual_equity: Decimal
+    gross_prorata_stock_funded: Decimal
+    gross_stock_first_stock_funded: Decimal
+    gross_bond_first_stock_funded: Decimal
 
     @property
     def reconciliation_difference(self) -> Decimal:
         """Stock plus bond funding minus total withdrawals."""
         return self.stock_funded + self.bond_funded - self.total_withdrawals
+
+    def gross_stock_share_percent(self, ordering: str) -> Decimal:
+        """Stock share under a gross-withdrawal ordering interpretation."""
+        funded = {
+            "pro_rata": self.gross_prorata_stock_funded,
+            "stock_first": self.gross_stock_first_stock_funded,
+            "bond_first": self.gross_bond_first_stock_funded,
+        }[ordering]
+        return funded / self.total_withdrawals * Decimal("100")
 
 
 def _independent_annual_recurrence(
@@ -758,6 +779,13 @@ def _independent_annual_recurrence(
     total_withdrawals = Decimal("0")
     stock_funded = Decimal("0")
     bond_funded = Decimal("0")
+    gross_prorata_stock_funded = Decimal("0")
+    gross_stock_first_stock_funded = Decimal("0")
+    gross_bond_first_stock_funded = Decimal("0")
+    actual_weights_sum = Decimal("0")
+    total_pre_stock = Decimal("0")
+    total_pre = Decimal("0")
+    target_equities: list[Decimal] = []
     year2_portfolio = Decimal("0")
 
     for year in range(10):
@@ -767,6 +795,7 @@ def _independent_annual_recurrence(
             target_equity = _INDEPENDENT_GLIDEPATH_START + _INDEPENDENT_GLIDEPATH_SLOPE * Decimal(
                 year
             )
+        target_equities.append(target_equity)
         withdrawal = _INDEPENDENT_INITIAL_WITHDRAWAL * _INDEPENDENT_WITHDRAWAL_ESCALATION**year
 
         pre_stock = stock
@@ -779,6 +808,13 @@ def _independent_annual_recurrence(
         stock_funded += pre_stock - post_stock
         bond_funded += pre_bond - post_bond
         total_withdrawals += withdrawal
+
+        actual_weights_sum += pre_stock / pre_total
+        total_pre_stock += pre_stock
+        total_pre += pre_total
+        gross_prorata_stock_funded += pre_stock / pre_total * withdrawal
+        gross_stock_first_stock_funded += min(pre_stock, withdrawal)
+        gross_bond_first_stock_funded += withdrawal - min(pre_bond, withdrawal)
 
         stock = post_stock * (Decimal("1") + equity_returns[year])
         bond = post_bond * (Decimal("1") + bond_returns[year])
@@ -798,6 +834,14 @@ def _independent_annual_recurrence(
         bond_funded=bond_funded,
         stock_share_percent=stock_share_percent,
         bond_share_percent=bond_share_percent,
+        initial_target_equity=target_equities[0],
+        final_target_equity=target_equities[-1],
+        average_target_equity=sum(target_equities, Decimal("0")) / Decimal(len(target_equities)),
+        average_actual_equity=actual_weights_sum / Decimal(len(target_equities)),
+        dollar_weighted_actual_equity=total_pre_stock / total_pre,
+        gross_prorata_stock_funded=gross_prorata_stock_funded,
+        gross_stock_first_stock_funded=gross_stock_first_stock_funded,
+        gross_bond_first_stock_funded=gross_bond_first_stock_funded,
     )
 
 
@@ -1161,26 +1205,13 @@ class TestWithdrawalSourceReconstruction:
         assert classification.kind == "REPRODUCED"
 
 
-class TestExperimentEDeterministicOrdering:
-    """Tests for the deterministic allocation-anchor ordering hypothesis.
+class TestExperimentEDeterministicExecution:
+    """Regression tests for deterministic Experiment E execution.
 
-    The hypothesis: Experiment E allocation anchors (trajectory order, case
-    iteration order, portfolio values, allocation targets) are ordered
-    deterministically across repeated executions. This is a source/reference
-    ambiguity separate from the Experiments A–D V1 isolation; it is not part
-    of the A/B/C closure (docs/DECISIONS.md).
-
-    The implementation guarantees determinism because:
-    - ``build_experiment_e_trajectories()`` returns trajectories in a fixed,
-      hardcoded order (BB-static, BB-glidepath, BR-static, BR-glidepath).
-    - ``execute_experiment_e()`` builds an ordered dict from trajectories in
-      insertion order (Python 3.7+ dicts preserve insertion order).
-    - The deterministic execution kernel produces identical results for
-      identical inputs.
-
-    No implementation change is required: the current implementation already
-    guarantees the required ordering. These tests demonstrate the guarantee
-    and verify the hypothesis against observed behavior.
+    Determinism is an implementation property. These tests verify stable
+    trajectory/case ordering and repeated-execution equality; they do not
+    establish what the published allocation anchors mean. Primary-source and
+    interpretation tests cover that question separately.
     """
 
     def test_trajectory_ordering_is_deterministic(self) -> None:
@@ -1284,3 +1315,370 @@ class TestExperimentEDeterministicOrdering:
         result = execute_experiment_e()
         anchors = [(c.sequence, c.strategy) for c in result.cases]
         assert len(anchors) == len(set(anchors)) == 4
+
+
+_PRIMARY_SOURCE_PATH = FIXTURE_DATA_DIR / "part20_experiment_e_primary_source.json"
+_CANONICAL_PART20_ANCHOR_PATH = FIXTURE_DATA_DIR.parent / "ern_part20_e2e_audit.yaml"
+_RESEARCH_STRATEGY = {
+    "gp_070_090_annual": "glidepath_070_090",
+    "static_080": "static_080",
+}
+
+
+def _primary_source_evidence() -> dict[str, Any]:
+    return cast(
+        dict[str, Any],
+        json.loads(_PRIMARY_SOURCE_PATH.read_text(encoding="utf-8")),
+    )
+
+
+def _source_anchor_key(anchor: dict[str, Any]) -> tuple[str, str, str]:
+    return (
+        cast(str, anchor["scenario"]),
+        cast(str, anchor["strategy"]),
+        cast(str, anchor["metric"]),
+    )
+
+
+def _source_result_for_anchor(
+    anchor: dict[str, Any],
+    results: dict[ExperimentECase, _IndependentAnnualRecurrenceResult],
+) -> _IndependentAnnualRecurrenceResult:
+    strategy = cast(str, anchor["strategy"])
+    return results[
+        ExperimentECase(
+            sequence=cast(str, anchor["scenario"]),
+            strategy=_RESEARCH_STRATEGY[strategy],
+        )
+    ]
+
+
+def _independently_observed_anchor_value(
+    anchor: dict[str, Any],
+    result: _IndependentAnnualRecurrenceResult,
+) -> Decimal:
+    metric = cast(str, anchor["metric"])
+    if metric == "portfolio_y2":
+        return result.year2_portfolio
+    if metric == "portfolio_y10":
+        return result.year10_portfolio
+    if metric == "total_withdrawals":
+        return result.total_withdrawals
+    if metric == "withdrawal_source_stock":
+        return result.stock_share_percent
+    if metric == "withdrawal_source_bond":
+        return result.bond_share_percent
+    raise AssertionError(f"unexpected Experiment E metric {metric!r}")
+
+
+def _quantize_share(value: Decimal) -> Decimal:
+    return value.quantize(_INDEPENDENT_PERCENT_QUANTUM, rounding=ROUND_HALF_EVEN)
+
+
+class TestExperimentEPrimarySourceEvidence:
+    """Primary-source inventory and the interpretation it directly supports."""
+
+    def test_primary_source_article_and_table_metadata_recorded(self) -> None:
+        source = cast(dict[str, Any], _primary_source_evidence()["source"])
+        assert source["publisher"] == "Early Retirement Now"
+        assert source["published_date"] == "2017-09-20"
+        assert source["url"] == (
+            "https://earlyretirementnow.com/2017/09/20/"
+            "the-ultimate-guide-to-safe-withdrawal-rates-part-20-"
+            "more-thoughts-on-equity-glidepaths/"
+        )
+        tables = cast(dict[str, dict[str, Any]], source["tables"])
+        assert set(tables) == {"Table 01", "Table 05"}
+        for table_name, filename, sha256, dimensions in (
+            (
+                "Table 01",
+                "swr-part20-table011.png",
+                "6fb38cb3e9a58c95f253ea1c4aa4ca74bea1b807b66d7ad2fa8070689cfb1d82",
+                [787, 666],
+            ),
+            (
+                "Table 05",
+                "swr-part20-table05.png",
+                "da59acf0a0184651193dcf6aeb7148d515c334ad0aef8805c13295b67d0a31b6",
+                [850, 666],
+            ),
+        ):
+            table = tables[table_name]
+            assert str(table["image_url"]).endswith(filename)
+            assert table["image_sha256"] == sha256
+            assert table["image_dimensions"] == dimensions
+            assert "Glidepath portfolio (top panel" in str(table["caption"])
+            assert "constant 20% bond share" in str(table["caption"])
+            assert cast(dict[str, str], table["panels"]) == {
+                "glidepath": "top panel",
+                "static_080": "bottom panel",
+            }
+        assert "same returns as in the table above but in reverse order" in str(
+            tables["Table 05"]["caption"]
+        )
+
+        quotes = {
+            cast(str, quote["id"]): cast(str, quote["text"])
+            for quote in cast(list[dict[str, Any]], source["quotes"])
+        }
+        assert (
+            "post-withdrawal the portfolio displays exactly the target weights"
+            in quotes["rebalance_at_withdrawal"]
+        )
+        assert (
+            "Over 60% of your total withdrawals during the first 10 years come from bonds"
+            in quotes["glidepath_withdrawal_sources"]
+        )
+        assert (
+            "more than 85% of your withdrawals come from equities"
+            in quotes["glidepath_withdrawal_sources"]
+        )
+        assert "two years of negative withdrawals" in quotes["negative_withdrawals"]
+        assert "increased by 2% every year" in quotes["case_assumptions"]
+
+    def test_inventory_matches_all_18_canonical_anchors(self) -> None:
+        anchors = cast(list[dict[str, Any]], _primary_source_evidence()["anchors"])
+        assert len(anchors) == 18
+        keys = [_source_anchor_key(anchor) for anchor in anchors]
+        assert len(keys) == len(set(keys)) == 18
+
+        spec = load_part20_audit_spec(_CANONICAL_PART20_ANCHOR_PATH)
+        canonical = {
+            (anchor.scenario, anchor.strategy, anchor.metric): anchor
+            for anchor in spec.anchors_for("E")
+        }
+        assert set(keys) == set(canonical)
+
+        for anchor in anchors:
+            key = _source_anchor_key(anchor)
+            metric = key[2]
+            canonical_anchor = canonical[key]
+            assert canonical_anchor.published == Decimal(cast(str, anchor["published"]))
+            assert canonical_anchor.unit == anchor["unit"]
+            source = cast(dict[str, str], anchor["source"])
+            expected_table = "Table 01" if key[0] == "bear_bull" else "Table 05"
+            expected_panel = (
+                "glidepath" if key[1] == "gp_070_090_annual" else "static_080"
+            )
+            if metric in {"portfolio_y2", "portfolio_y10"}:
+                expected_row = "Year 2" if metric == "portfolio_y2" else "Year 10"
+                expected_column = "Portfolio at the beginning of the Year — Total"
+                expected_precision = "$1"
+            elif metric == "total_withdrawals":
+                expected_row = "Total"
+                expected_column = "Withdrawals at the beginning of the Year — Total"
+                expected_precision = "$1"
+            elif metric in {"withdrawal_source_stock", "withdrawal_source_bond"}:
+                expected_row = "Total (%)"
+                expected_column = (
+                    "Withdrawals at the beginning of the Year — Stocks"
+                    if metric == "withdrawal_source_stock"
+                    else "Withdrawals at the beginning of the Year — Bonds"
+                )
+                expected_precision = "0.1 percentage point"
+            else:
+                raise AssertionError(f"unexpected Experiment E metric {metric!r}")
+            assert source["table"] == expected_table
+            assert source["panel"] == expected_panel
+            assert source["row"] == expected_row
+            assert source["column"] == expected_column
+            assert source["display_precision"] == expected_precision
+            printed = source["printed"].replace("$", "").replace(",", "").rstrip("%")
+            assert Decimal(printed) == Decimal(cast(str, anchor["published"]))
+
+    def test_primary_source_subtotals_imply_published_shares_and_reconcile(self) -> None:
+        artifact = _primary_source_evidence()
+        cases = cast(list[dict[str, Any]], artifact["cases"])
+        assert len(cases) == 4
+        anchors_by_key = {
+            _source_anchor_key(anchor): anchor
+            for anchor in cast(list[dict[str, Any]], artifact["anchors"])
+        }
+        for case in cases:
+            stock = Decimal(cast(str, case["withdrawal_source_stock_amount"]))
+            bond = Decimal(cast(str, case["withdrawal_source_bond_amount"]))
+            total = Decimal(cast(str, case["total_withdrawals_amount"]))
+            assert total == Decimal("383240")
+            assert stock + bond == total
+
+            stock_percent = _quantize_share(stock / total * Decimal("100"))
+            bond_percent = _quantize_share(bond / total * Decimal("100"))
+            assert stock_percent == Decimal(cast(str, case["published_stock_percent"]))
+            assert bond_percent == Decimal(cast(str, case["published_bond_percent"]))
+            assert stock_percent + bond_percent == Decimal("100.0")
+
+            scenario = cast(str, case["scenario"])
+            strategy = cast(str, case["strategy"])
+            stock_anchor = anchors_by_key[
+                (scenario, strategy, "withdrawal_source_stock")
+            ]
+            bond_anchor = anchors_by_key[
+                (scenario, strategy, "withdrawal_source_bond")
+            ]
+            assert Decimal(cast(str, stock_anchor["published"])) == stock_percent
+            assert Decimal(cast(str, bond_anchor["published"])) == bond_percent
+
+    def test_primary_source_year1_negative_withdrawals_include_rebalancing(self) -> None:
+        row = cast(dict[str, str], _primary_source_evidence()["source_reconciliation_row"])
+        pre_stocks = Decimal(row["pre_withdrawal_stocks"])
+        pre_bonds = Decimal(row["pre_withdrawal_bonds"])
+        pre_total = Decimal(row["pre_withdrawal_total"])
+        withdrawal = Decimal(row["withdrawal_total"])
+        target_equity = Decimal(row["target_equity"])
+        assert pre_stocks + pre_bonds == pre_total
+
+        post_total = pre_total - withdrawal
+        post_stocks = post_total * target_equity
+        post_bonds = post_total * (Decimal("1") - target_equity)
+        dollar_quantum = _INDEPENDENT_DOLLAR_QUANTUM
+
+        assert post_total == Decimal(row["published_post_withdrawal_total"])
+        assert post_stocks.quantize(dollar_quantum, rounding=ROUND_HALF_EVEN) == Decimal(
+            row["published_post_withdrawal_stocks"]
+        )
+        assert post_bonds.quantize(dollar_quantum, rounding=ROUND_HALF_EVEN) == Decimal(
+            row["published_post_withdrawal_bonds"]
+        )
+        net_stock = pre_stocks - post_stocks
+        net_bond = pre_bonds - post_bonds
+        assert net_stock < 0
+        assert net_stock.quantize(dollar_quantum, rounding=ROUND_HALF_EVEN) == Decimal(
+            row["published_withdrawal_stocks"]
+        )
+        assert net_bond.quantize(dollar_quantum, rounding=ROUND_HALF_EVEN) == Decimal(
+            row["published_withdrawal_bonds"]
+        )
+
+
+class TestExperimentEInterpretationCandidates:
+    """Empirical comparison of competing interpretations for all 18 anchors."""
+
+    def test_independent_recurrence_matches_all_18_inventory_anchors(
+        self,
+        independent_annual_recurrences: dict[
+            ExperimentECase, _IndependentAnnualRecurrenceResult
+        ],
+    ) -> None:
+        anchors = cast(list[dict[str, Any]], _primary_source_evidence()["anchors"])
+        for anchor in anchors:
+            result = _source_result_for_anchor(anchor, independent_annual_recurrences)
+            raw = _independently_observed_anchor_value(anchor, result)
+            published = Decimal(cast(str, anchor["published"]))
+            unit = cast(str, anchor["unit"])
+            quantum = (
+                _INDEPENDENT_DOLLAR_QUANTUM
+                if unit == "usd"
+                else _INDEPENDENT_PERCENT_QUANTUM
+            )
+            displayed = raw.quantize(quantum, rounding=ROUND_HALF_EVEN)
+            assert displayed == published
+            assert abs(raw - published) <= quantum / Decimal("2")
+
+    def test_allocation_weight_candidates_fail_all_eight_share_anchors(
+        self,
+        independent_annual_recurrences: dict[
+            ExperimentECase, _IndependentAnnualRecurrenceResult
+        ],
+    ) -> None:
+        anchors = cast(list[dict[str, Any]], _primary_source_evidence()["anchors"])
+        share_anchors = [
+            anchor
+            for anchor in anchors
+            if anchor["metric"] in {"withdrawal_source_stock", "withdrawal_source_bond"}
+        ]
+        assert len(share_anchors) == 8
+        for anchor in share_anchors:
+            result = _source_result_for_anchor(anchor, independent_annual_recurrences)
+            published = Decimal(cast(str, anchor["published"]))
+            is_stock = anchor["metric"] == "withdrawal_source_stock"
+            weight_candidates = (
+                result.initial_target_equity,
+                result.final_target_equity,
+                result.average_target_equity,
+                result.average_actual_equity,
+                result.dollar_weighted_actual_equity,
+            )
+            for equity_weight in weight_candidates:
+                candidate = equity_weight * Decimal("100")
+                if not is_stock:
+                    candidate = Decimal("100") - candidate
+                assert _quantize_share(candidate) != published
+                assert abs(candidate - published) > Decimal("0.05")
+
+    def test_bull_bear_static_shares_cannot_be_allocation_weights(self) -> None:
+        anchors = cast(list[dict[str, Any]], _primary_source_evidence()["anchors"])
+        published = {
+            cast(str, anchor["metric"]): Decimal(cast(str, anchor["published"]))
+            for anchor in anchors
+            if anchor["scenario"] == "bull_bear"
+            and anchor["strategy"] == "static_080"
+        }
+        assert published["withdrawal_source_stock"] > Decimal("100")
+        assert published["withdrawal_source_bond"] < Decimal("0")
+
+    def test_gross_withdrawal_orderings_fail_all_eight_share_anchors(
+        self,
+        independent_annual_recurrences: dict[
+            ExperimentECase, _IndependentAnnualRecurrenceResult
+        ],
+    ) -> None:
+        anchors = cast(list[dict[str, Any]], _primary_source_evidence()["anchors"])
+        share_anchors = [
+            anchor
+            for anchor in anchors
+            if anchor["metric"] in {"withdrawal_source_stock", "withdrawal_source_bond"}
+        ]
+        for anchor in share_anchors:
+            result = _source_result_for_anchor(anchor, independent_annual_recurrences)
+            published = Decimal(cast(str, anchor["published"]))
+            is_stock = anchor["metric"] == "withdrawal_source_stock"
+            for ordering in ("pro_rata", "stock_first", "bond_first"):
+                stock_percent = result.gross_stock_share_percent(ordering)
+                candidate = (
+                    stock_percent if is_stock else Decimal("100") - stock_percent
+                )
+                assert _quantize_share(candidate) != published
+                assert abs(candidate - published) > Decimal("0.05")
+
+    def test_post_withdrawal_target_makes_net_asset_funding_order_invariant(self) -> None:
+        row = cast(dict[str, str], _primary_source_evidence()["source_reconciliation_row"])
+        pre_stocks = Decimal(row["pre_withdrawal_stocks"])
+        pre_bonds = Decimal(row["pre_withdrawal_bonds"])
+        pre_total = pre_stocks + pre_bonds
+        withdrawal = Decimal(row["withdrawal_total"])
+        target_equity = Decimal(row["target_equity"])
+        expected_post_stocks = (pre_total - withdrawal) * target_equity
+        expected_post_bonds = (pre_total - withdrawal) * (
+            Decimal("1") - target_equity
+        )
+        expected_net_stocks = pre_stocks - expected_post_stocks
+        expected_net_bonds = pre_bonds - expected_post_bonds
+
+        orderings = {
+            "stock_first": (
+                pre_stocks - min(pre_stocks, withdrawal),
+                pre_bonds - (withdrawal - min(pre_stocks, withdrawal)),
+            ),
+            "bond_first": (
+                pre_stocks - (withdrawal - min(pre_bonds, withdrawal)),
+                pre_bonds - min(pre_bonds, withdrawal),
+            ),
+            "pro_rata": (
+                pre_stocks - pre_stocks / pre_total * withdrawal,
+                pre_bonds - pre_bonds / pre_total * withdrawal,
+            ),
+            "rebalance_then_pro_rata": (
+                pre_total * target_equity - withdrawal * target_equity,
+                pre_total * (Decimal("1") - target_equity)
+                - withdrawal * (Decimal("1") - target_equity),
+            ),
+        }
+        for ordering, (pre_balance_stocks, pre_balance_bonds) in orderings.items():
+            remaining_total = pre_balance_stocks + pre_balance_bonds
+            assert remaining_total == pre_total - withdrawal, ordering
+            post_stocks = remaining_total * target_equity
+            post_bonds = remaining_total * (Decimal("1") - target_equity)
+            assert post_stocks == expected_post_stocks, ordering
+            assert post_bonds == expected_post_bonds, ordering
+            assert pre_stocks - post_stocks == expected_net_stocks, ordering
+            assert pre_bonds - post_bonds == expected_net_bonds, ordering
