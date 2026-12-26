@@ -15,8 +15,7 @@ non-goals and accepted limitations belong in `docs/DECISIONS.md`,
 
 The agreed sequence for pending technical work is:
 
-1. Execute the expanded Part 52 certification work and validate the GRG-style
-   solver numerical limits.
+1. Validate the GRG-style solver numerical limits.
 
 General global-optimality research is a separate track outside that milestone
 sequence. The recovered workbook evidences no additional Solver target; its 19
@@ -32,34 +31,50 @@ completed item is removed from the pending work below. B4 approval does not
 approve Part 52 certification, GRG numerical limits, or general global
 optimality.
 
+**B5 — Part 52 expanded certification and AF35 correction:** Completed.
+Independent review records for the AF35 correction and 1929-08 containment
+evidence are recorded in
+[`docs/DECISIONS.md`](docs/DECISIONS.md#af35-correction-independent-review-record)
+and
+[`docs/DECISIONS.md`](docs/DECISIONS.md#1929-08-containment-independent-review-record);
+the completed expanded-certification item is removed from pending work below.
+Residual AF35 edge-case coverage/follow-ups remain tracked below. B5 approval
+does not approve GRG-style solver numerical limits or general global
+optimality.
+
 Current canonical acceptance is the published-anchor A2/A3/A10 fixed-parameter
 feasibility surface. The deterministic formula/optimizer reproduction and the
-active-`B25=3` certified-optimization layer are complete test-only evidence and
-do not satisfy the remaining work below.
+`B25=1..4`/`M36=0..1` certified-optimization layer are complete test-only
+evidence for the approved scope and do not satisfy the remaining work below.
 
-### Expand Part 52 certification and resolve active limitations
+### Characterize AF35 residual edge behavior and precision-2 discovery variability
 
-- Status: Pending. Next Part 52 milestone.
-- Source: [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-certified-optimization);
-  [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement).
-- Current limitation: The certified optimization layer applies only to the
-  active `B25=3` model and its configured WR/Borrow domain and tolerance. It
-  rejects non-active `B25` branches, depends on an exact-root limitation for
-  `M36=1` at extreme `M34` values, and leaves maximum-LTV constraints unresolved
-  when the denominator interval contains zero. Its result is conditional on the
-  interval guarantee and scalar verification.
-- Scope: Resolve or explicitly bound the documented interval and coverage
-  limitations for an expanded certification scope, including non-active `B25`
-  branches, broader domains and tighter tolerances, the `M36`/`M34` root
-  limitation, zero-containing LTV denominator intervals, and any already
-  evidenced scenarios or cohorts approved within the expanded scope.
-- Condition: Approve the expanded scope and acceptance criteria before
-  implementation.
-- Acceptance and closure: Each approved branch, domain, and scenario has a sound
-  containment/branching treatment, deterministic status and budget behavior,
-  adversarial validation, and documented scope limits; it is independently
-  reviewed and accepted without claiming general global optimality. Remove this
-  item when the approved expanded scope is complete and accepted.
+- Status: Pending independent follow-up; out of scope for AF35 closure.
+- Source: [`docs/DECISIONS.md`](docs/DECISIONS.md#af35-correction-independent-review-record).
+- Current limitation: The accepted AF35 closure leaves four non-blocking
+  edge/coverage items: (1) an exact AF35 `-1` can be conservatively rejected when
+  the outward-rounded product interval lower endpoint falls below `-1`, with
+  validation and branch both failing closed via
+  `UnsupportedIntervalInputError`; (2) `lru_cache` numeric-equality keys can
+  bypass reduced input-digit resource checks for equivalent Decimal
+  representations such as `0.015` and `0.0150`, affecting resource reporting but
+  not containment; (3) optimizer certification status can vary at Decimal
+  precision 2 because scalar candidate discovery uses the formula evaluator,
+  also for `B25=3`, separately from interval-evaluator containment; (4) direct
+  tests are missing for negative AF35 weights, evaluator-level exact `-1` or
+  below-`-1` rates, nonzero-width AF35 intervals through the evaluator, and the
+  reduced-digit cache resource edge.
+- Scope: Add focused characterization tests for the uncovered AF35 edges,
+  distinguish accepted conservative rejection/resource-reporting behavior from
+  any separately approved correctness change, and document precision-2 scalar
+  discovery variability without conflating it with interval containment.
+- Condition: Do not change AF35 interval semantics or accepted B5 behavior
+  without separate approved scope; correctness-critical changes require
+  independent review.
+- Acceptance and closure: Each residual edge has dedicated coverage or an
+  explicitly recorded accepted limitation, the precision-2 optimizer distinction
+  is documented, and the outcome is independently reviewed and accepted. Remove
+  this item after that accepted outcome.
 
 ### Validate GRG-style solver numerical limits
 
@@ -106,9 +121,9 @@ do not satisfy the remaining work below.
 - Source: [`docs/DECISIONS.md`](docs/DECISIONS.md#part-52-certified-optimization);
    [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement).
 - Current limitation: The existing certificate is conditional epsilon-optimality
-  for the active `B25=3` model, configured domain, and tolerance. Finite grids,
-  local refinement, and the current interval certificate do not prove general
-  global optimality beyond that scope.
+  for the recovered `B25=1..4`/`M36=0..1` models, configured domain, and
+  tolerance. Finite grids, local refinement, and the current interval certificate
+  do not prove general global optimality beyond that scope.
 - Scope: Define the mathematical model and scope, then produce either a formal
   global-optimality argument or a verified globally valid exhaustive method with
   explicit assumptions. Numerical sampling alone is insufficient. Research may

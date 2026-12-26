@@ -38,7 +38,7 @@ def test_active_high_borrow_nonmonotonic_growth_box_is_not_pruned() -> None:
         borrow_pct_upper=D("1.0"),
         tolerance=D("0.00001"),
         max_nodes=1,
-        max_interval_evaluations=1,
+        max_interval_evaluations=2,
         max_scalar_evaluations=100,
     )
     result = certified.certify_part52_workbook(
@@ -52,12 +52,15 @@ def test_active_high_borrow_nonmonotonic_growth_box_is_not_pruned() -> None:
     assert result.incumbent is not None
     assert result.incumbent.withdrawal_rate == D("0.0463")
     assert result.incumbent.borrow_pct == D("0.975")
-    assert result.incumbent.min_net_worth >= D("1000")
-    assert result.incumbent.terminal_net_worth >= D("250000")
-    assert result.incumbent.max_ltv <= D("1.01")
+    assert result.incumbent.min_net_worth.lower >= D("1000")
+    assert result.incumbent.terminal_net_worth.lower >= D("250000")
+    assert result.incumbent.max_ltv is not None
+    assert result.incumbent.max_ltv.upper <= D("1.01")
     assert result.infeasible_pruned_boxes == 0
     assert result.failed_evaluations == 0
+    assert result.containment_failures == 0
     assert result.unresolved_boxes == 1
+    assert result.interval_evaluations == 2
     assert result.global_lower_bound == D("0.0463")
     assert result.global_upper_bound == D("0.0464")
     assert result.optimality_gap == D("0.0001")

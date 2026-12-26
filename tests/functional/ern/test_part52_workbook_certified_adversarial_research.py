@@ -48,10 +48,11 @@ def _assert_certificate_properties(
             borrow_pct=incumbent.borrow_pct,
         )
         assert evaluation.strictly_feasible
-        assert incumbent.min_net_worth == evaluation.min_net_worth
-        assert incumbent.terminal_net_worth == evaluation.final_net_worth
-        assert incumbent.max_ltv == evaluation.max_ltv
-        assert incumbent.monthly_consumption == evaluation.monthly_consumption
+        assert incumbent.min_net_worth.contains(evaluation.min_net_worth)
+        assert incumbent.terminal_net_worth.contains(evaluation.final_net_worth)
+        assert incumbent.max_ltv is not None
+        assert incumbent.max_ltv.contains(evaluation.max_ltv)
+        assert incumbent.monthly_consumption.contains(evaluation.monthly_consumption)
         assert result.global_lower_bound == incumbent.withdrawal_rate
         assert result.global_upper_bound >= result.global_lower_bound
         assert result.optimality_gap is not None
@@ -72,7 +73,11 @@ def _assert_certificate_properties(
         assert result.incumbent is not None
         assert result.optimality_gap is not None
         assert result.optimality_gap > tolerance
-        assert result.unresolved_boxes > 0 or result.failed_evaluations > 0
+        assert (
+            result.unresolved_boxes > 0
+            or result.failed_evaluations > 0
+            or result.inconclusive_verifications > 0
+        )
 
 
 def test_default_budget_certificate_bounds_known_strictly_feasible_point() -> None:

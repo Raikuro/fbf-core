@@ -2,17 +2,29 @@
 
 from __future__ import annotations
 
-from decimal import ROUND_DOWN, ROUND_UP, Decimal, localcontext
+from decimal import (
+    ROUND_CEILING,
+    ROUND_DOWN,
+    ROUND_FLOOR,
+    ROUND_HALF_UP,
+    ROUND_UP,
+    Decimal,
+    localcontext,
+)
 from fractions import Fraction
 
 import pytest
 
 from tests.support.ern import part52_workbook_interval as interval_arithmetic
 from tests.support.ern.part52_workbook_interval import (
-    ROOT_MAX_ITERATIONS,
-    ROOT_TOLERANCE,
+    ROOT_MAX_PRECISION_DIGITS,
+    ROOT_PRECISION_DIGITS,
     DecimalInterval,
+    IntervalContainmentError,
     IntervalDivisionByZeroError,
+    IntervalPrecisionExhaustionError,
+    IntervalRootError,
+    UnsupportedIntervalInputError,
     monthly_rate_interval,
     twelfth_root_interval,
 )
@@ -304,47 +316,199 @@ def test_twelfth_root_non_degenerate_interval_exact_containment() -> None:
         assert root.lower <= root.upper
 
 
-def test_twelfth_root_domain_limit() -> None:
-    supported_limit = Fraction(*ROOT_TOLERANCE.as_integer_ratio()) * (
-        2 ** (ROOT_MAX_ITERATIONS - 1)
-    )
-    assert Fraction(10) ** 50 < supported_limit < Fraction(10) ** 54
-
-    supported_growth = Decimal("1e50")
-    root = twelfth_root_interval(DecimalInterval.point(supported_growth))
-    target = _ratio(supported_growth)
-    assert _ratio(root.lower) ** 12 <= target
-    assert _ratio(root.upper) ** 12 >= target
-
-    with pytest.raises(RuntimeError, match="failed to converge"):
-        twelfth_root_interval(DecimalInterval.point(Decimal("1e54")))
+def _assert_twelfth_root_sound(root: DecimalInterval, target: Fraction) -> None:
+    assert root.lower <= root.upper
+    assert root.lower.is_finite()
+    assert root.upper.is_finite()
+    assert _ratio(root.lower) ** 12 <= target <= _ratio(root.upper) ** 12
 
 
-def test_twelfth_root_domain_boundary_is_inclusive(
+def test_twelfth_root_extreme_finite_magnitudes_are_scaled_and_contained() -> None:
+    for growth_text in ("1e-1000", "1e-50", "1e-20", "1e50", "1e53", "1e1000"):
+        growth = Decimal(growth_text)
+        root = twelfth_root_interval(DecimalInterval.point(growth))
+        _assert_twelfth_root_sound(root, _ratio(growth))
+
+        lower = _ratio(root.lower)
+        upper = _ratio(root.upper)
+        assert upper > lower
+        assert (upper - lower) / upper <= Fraction(
+            1,
+            10 ** (ROOT_PRECISION_DIGITS - 1),
+        )
+
+
+def test_twelfth_root_scaling_boundaries_are_contained() -> None:
+    for growth_text in (
+        "1e-37",
+        "1e-36",
+        "1e-35",
+        "1e-13",
+        "1e-12",
+        "1e-11",
+        "9.999999999999999999999999999e-12",
+        "1e11",
+        "9.999999999999999999999999999e11",
+        "1e12",
+        "1e13",
+        "1e49",
+        "1e50",
+        "1e51",
+        "1e52",
+        "1e53",
+        "1e54",
+        "1e999",
+        "1e1000",
+        "1e1001",
+    ):
+        growth = Decimal(growth_text)
+        root = twelfth_root_interval(DecimalInterval.point(growth))
+        _assert_twelfth_root_sound(root, _ratio(growth))
+
+
+def test_twelfth_root_endpoints_are_exact_scaled_decimal_conversions() -> None:
+    for growth_text in ("0.5", "1e-1000", "1e50", "1e53", "1e1000"):
+        growth = Decimal(growth_text)
+        root = twelfth_root_interval(DecimalInterval.point(growth))
+        scale_exponent = (
+            growth.adjusted() // 12 - (ROOT_PRECISION_DIGITS - 1)
+        )
+
+        assert root.lower.as_tuple().exponent == scale_exponent
+        assert root.upper.as_tuple().exponent == scale_exponent
+        assert len(root.lower.as_tuple().digits) == ROOT_PRECISION_DIGITS
+        assert ROOT_PRECISION_DIGITS <= len(root.upper.as_tuple().digits) <= (
+            ROOT_PRECISION_DIGITS + 1
+        )
+
+
+def test_twelfth_root_matches_independent_high_precision_reference() -> None:
+    with localcontext() as context:
+        context.prec = 120
+        twelfth_power = Decimal(1) / Decimal(12)
+        for growth_text in ("0.5", "2", "1e-1000", "1e50", "1e53", "1e1000"):
+            growth = Decimal(growth_text)
+            root = twelfth_root_interval(DecimalInterval.point(growth))
+            reference = _ratio(growth ** twelfth_power)
+            tolerance = abs(reference) * Fraction(1, 10**90)
+
+            assert _ratio(root.lower) <= reference + tolerance
+            assert reference - tolerance <= _ratio(root.upper)
+
+
+def test_twelfth_root_precision_budget_exhaustion_is_distinct(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(interval_arithmetic, "ROOT_MAX_ITERATIONS", 2)
-    monkeypatch.setattr(interval_arithmetic, "ROOT_TOLERANCE", Decimal("1"))
+    twelfth_root_interval.cache_clear()
     monkeypatch.setattr(
         interval_arithmetic,
-        "_ROOT_TOLERANCE_FRACTION",
-        Fraction(1, 1),
+        "ROOT_PRECISION_DIGITS",
+        ROOT_MAX_PRECISION_DIGITS + 1,
     )
-    twelfth_root_interval.cache_clear()
     try:
-        boundary = Decimal("2")
-        root = twelfth_root_interval(DecimalInterval.point(boundary))
-        target = _ratio(boundary)
-        assert _ratio(root.lower) ** 12 <= target <= _ratio(root.upper) ** 12
-
-        with pytest.raises(RuntimeError, match="failed to converge"):
-            twelfth_root_interval(
-                DecimalInterval.point(
-                    Decimal("2.0000000000000000000000000001")
-                )
-            )
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="exceeds resource limit",
+        ) as exc_info:
+            twelfth_root_interval(DecimalInterval.point(Decimal("2")))
     finally:
         twelfth_root_interval.cache_clear()
+
+    assert isinstance(exc_info.value, IntervalRootError)
+    assert not isinstance(exc_info.value, IntervalContainmentError)
+
+
+def test_root_input_digit_budget_exhaustion_is_distinct(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    twelfth_root_interval.cache_clear()
+    monthly_rate_interval.cache_clear()
+    monkeypatch.setattr(interval_arithmetic, "ROOT_MAX_INPUT_DIGITS", 3)
+    try:
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="exceeding the resource limit",
+        ):
+            twelfth_root_interval(DecimalInterval.point(Decimal("1234")))
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="exceeding the resource limit",
+        ):
+            monthly_rate_interval(Decimal("0.1234"))
+    finally:
+        twelfth_root_interval.cache_clear()
+        monthly_rate_interval.cache_clear()
+
+
+def test_twelfth_root_unsupported_inputs_are_not_root_resource_errors() -> None:
+    for bad_value in (Decimal("0"), Decimal("-0.1")):
+        with pytest.raises(
+            UnsupportedIntervalInputError,
+            match="strictly positive",
+        ) as exc_info:
+            twelfth_root_interval(DecimalInterval.point(bad_value))
+        assert isinstance(exc_info.value, ValueError)
+        assert not isinstance(exc_info.value, IntervalRootError)
+
+    with pytest.raises(
+        UnsupportedIntervalInputError,
+        match="finite",
+    ):
+        twelfth_root_interval(DecimalInterval.point(Decimal("Infinity")))
+    with pytest.raises(
+        UnsupportedIntervalInputError,
+        match="at least -1",
+    ):
+        monthly_rate_interval(Decimal("-1.0001"))
+
+
+def test_twelfth_root_containment_failure_is_distinct(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    twelfth_root_interval.cache_clear()
+    monkeypatch.setattr(
+        interval_arithmetic,
+        "_scaled_integer_decimal",
+        lambda _integer, exponent: Decimal((0, (0,), exponent)),
+    )
+    try:
+        with pytest.raises(
+            IntervalContainmentError,
+            match="strictly positive",
+        ) as exc_info:
+            twelfth_root_interval(DecimalInterval.point(Decimal("2")))
+    finally:
+        twelfth_root_interval.cache_clear()
+
+    assert isinstance(exc_info.value, IntervalRootError)
+    assert not isinstance(exc_info.value, IntervalPrecisionExhaustionError)
+
+
+def test_twelfth_root_is_independent_of_process_decimal_context() -> None:
+    inputs = ("1e-1000", "0.5", "1e50", "1e53", "1e1000")
+    baseline = {
+        growth_text: twelfth_root_interval(
+            DecimalInterval.point(Decimal(growth_text))
+        )
+        for growth_text in inputs
+    }
+    baseline_rate = monthly_rate_interval(Decimal("1e53"))
+
+    for precision, rounding in ((5, ROUND_UP), (7, ROUND_DOWN), (12, ROUND_UP)):
+        with localcontext() as context:
+            context.prec = precision
+            context.rounding = rounding
+            twelfth_root_interval.cache_clear()
+            monthly_rate_interval.cache_clear()
+            for growth_text in inputs:
+                assert (
+                    twelfth_root_interval(DecimalInterval.point(Decimal(growth_text)))
+                    == baseline[growth_text]
+                )
+            assert monthly_rate_interval(Decimal("1e53")) == baseline_rate
+
+    twelfth_root_interval.cache_clear()
+    monthly_rate_interval.cache_clear()
 
 
 def test_twelfth_root_and_monthly_rate_enclosures() -> None:
@@ -360,15 +524,20 @@ def test_twelfth_root_and_monthly_rate_enclosures() -> None:
 
     for annual_rate in (
         Decimal("-0.999999999999999999999999999999"),
+        Decimal("-0.9999999999999999999999999999"),
         Decimal("-0.999"),
         Decimal("-0.5"),
         Decimal("-1"),
         Decimal("0"),
+        Decimal("1e-1000"),
         Decimal("0.01"),
         Decimal("0.015"),
         Decimal("0.05"),
         Decimal("1"),
         Decimal("1e10"),
+        Decimal("1e50"),
+        Decimal("1e53"),
+        Decimal("1e1000"),
     ):
         rate = monthly_rate_interval(annual_rate)
         target = Fraction(1) + _ratio(annual_rate)
@@ -400,3 +569,152 @@ def test_operations_enclose_sampled_values() -> None:
             assert division.contains(a / b)
             assert minimum.contains(min(a, b))
             assert maximum.contains(max(a, b))
+
+
+def test_twelfth_root_perfect_twelfth_power_boundaries() -> None:
+    for growth_text, expected_root in (
+        ("1e-24", Decimal("0.01")),
+        ("1e12", Decimal("10")),
+        ("4096", Decimal("2")),
+        ("4095.999999999999999999999999999", Decimal("2")),
+        ("4096.000000000000000000000000001", Decimal("2")),
+    ):
+        growth = Decimal(growth_text)
+        root = twelfth_root_interval(DecimalInterval.point(growth))
+        _assert_twelfth_root_sound(root, _ratio(growth))
+        assert root.lower <= expected_root <= root.upper
+
+    below = twelfth_root_interval(
+        DecimalInterval.point(Decimal("4095.999999999999999999999999999"))
+    )
+    above = twelfth_root_interval(
+        DecimalInterval.point(Decimal("4096.000000000000000000000000001"))
+    )
+    exact = twelfth_root_interval(DecimalInterval.point(Decimal("4096")))
+
+    assert below.lower < Decimal("2")
+    assert above.upper > Decimal("2")
+    assert exact.lower == Decimal("2")
+    assert exact.upper > Decimal("2")
+
+
+def test_twelfth_root_extreme_non_degenerate_intervals() -> None:
+    for lower_text, upper_text in (
+        ("1e50", "1e53"),
+        ("1e-1000", "1e1000"),
+        ("9.999999999999999999999999999e11", "1.000000000000000000000000001e12"),
+    ):
+        growth = DecimalInterval(Decimal(lower_text), Decimal(upper_text))
+        root = twelfth_root_interval(growth)
+        assert root.lower.is_finite()
+        assert root.upper.is_finite()
+        assert _ratio(root.lower) ** 12 <= _ratio(growth.lower)
+        assert _ratio(root.upper) ** 12 >= _ratio(growth.upper)
+
+
+def test_monthly_rate_boundaries_near_negative_one() -> None:
+    for annual_rate in (
+        Decimal("-0." + "9" * 27),
+        Decimal("-0." + "9" * 29),
+        Decimal("-0." + "9" * 50),
+        Decimal("-0." + "9" * 500),
+    ):
+        rate = monthly_rate_interval(annual_rate)
+        target_growth = Fraction(1) + _ratio(annual_rate)
+        lower_growth = _ratio(rate.lower) + 1
+        upper_growth = _ratio(rate.upper) + 1
+
+        assert rate.lower <= rate.upper
+        assert rate.lower.is_finite()
+        assert rate.upper.is_finite()
+        assert lower_growth**12 <= target_growth <= upper_growth**12
+
+
+def test_monthly_rate_interval_encloses_weighted_annual_interval() -> None:
+    annual_rate = (
+        DecimalInterval.point(Decimal("0.333333"))
+        * DecimalInterval.point(Decimal("0.05"))
+        + DecimalInterval.point(Decimal("0.666667"))
+        * DecimalInterval.point(Decimal("0.01"))
+    )
+    exact_annual = (
+        _ratio(Decimal("0.333333")) * _ratio(Decimal("0.05"))
+        + _ratio(Decimal("0.666667")) * _ratio(Decimal("0.01"))
+    )
+
+    assert _ratio(annual_rate.lower) <= exact_annual <= _ratio(annual_rate.upper)
+
+    monthly = monthly_rate_interval(annual_rate)
+    lower_growth = _ratio(monthly.lower) + 1
+    upper_growth = _ratio(monthly.upper) + 1
+    assert lower_growth**12 <= 1 + exact_annual <= upper_growth**12
+
+    with localcontext() as context:
+        context.prec = 160
+        annual_decimal = Decimal(exact_annual.numerator) / Decimal(exact_annual.denominator)
+        reference = (
+            (Decimal(1) + annual_decimal) ** (Decimal(1) / Decimal(12)) - Decimal(1)
+        )
+    assert monthly.lower <= reference <= monthly.upper
+
+
+def test_weighted_af35_interval_rounds_outward_when_products_are_inexact() -> None:
+    b7 = Decimal("0.333333333333333333333333333333")
+    ae31 = Decimal("0.050000000000000000000000000001")
+    b8 = Decimal("0.666666666666666666666666666667")
+    ae32 = Decimal("0.010000000000000000000000000003")
+    annual_rate = (
+        DecimalInterval.point(b7) * DecimalInterval.point(ae31)
+        + DecimalInterval.point(b8) * DecimalInterval.point(ae32)
+    )
+    exact_annual = _ratio(b7) * _ratio(ae31) + _ratio(b8) * _ratio(ae32)
+
+    assert _ratio(annual_rate.lower) < exact_annual < _ratio(annual_rate.upper)
+
+    monthly = monthly_rate_interval(annual_rate)
+    lower_growth = _ratio(monthly.lower) + 1
+    upper_growth = _ratio(monthly.upper) + 1
+    assert lower_growth**12 <= 1 + exact_annual <= upper_growth**12
+
+
+def test_monthly_rate_interval_transforms_non_degenerate_interval() -> None:
+    annual_rate = DecimalInterval(
+        Decimal("0.02333333333333333333333333331"),
+        Decimal("0.02333333333333333333333333339"),
+    )
+    baseline = monthly_rate_interval(annual_rate)
+    assert baseline.lower < baseline.upper
+
+    for precision, rounding in (
+        (2, ROUND_DOWN),
+        (2, ROUND_UP),
+        (5, ROUND_FLOOR),
+        (9, ROUND_HALF_UP),
+        (120, ROUND_CEILING),
+    ):
+        with localcontext() as context:
+            context.prec = precision
+            context.rounding = rounding
+            twelfth_root_interval.cache_clear()
+            monthly_rate_interval.cache_clear()
+            result = monthly_rate_interval(annual_rate)
+
+        assert result == baseline
+        assert (_ratio(result.lower) + 1) ** 12 <= 1 + _ratio(annual_rate.lower)
+        assert (_ratio(result.upper) + 1) ** 12 >= 1 + _ratio(annual_rate.upper)
+
+    twelfth_root_interval.cache_clear()
+    monthly_rate_interval.cache_clear()
+
+
+def test_monthly_rate_interval_handles_negative_one_interval_boundary() -> None:
+    assert monthly_rate_interval(
+        DecimalInterval(Decimal("-1"), Decimal("-1"))
+    ) == DecimalInterval.point(Decimal("-1"))
+
+    boundary = monthly_rate_interval(DecimalInterval(Decimal("-1"), Decimal("0.05")))
+    assert boundary.lower == Decimal("-1")
+    assert (_ratio(boundary.upper) + 1) ** 12 >= _ratio(Decimal("1.05"))
+
+    with pytest.raises(UnsupportedIntervalInputError, match="at least -1"):
+        monthly_rate_interval(DecimalInterval(Decimal("-1.0001"), Decimal("0.05")))

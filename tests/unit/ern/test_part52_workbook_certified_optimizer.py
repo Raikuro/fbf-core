@@ -33,6 +33,9 @@ class _IntervalPayload:
     terminal_net_worth: DecimalInterval
     max_ltv: DecimalInterval | None
     unresolved_reasons: tuple[str, ...] = ()
+    monthly_consumption: DecimalInterval = DecimalInterval.point(Decimal("0"))
+    max_ltv_lower_bound: Decimal | None = None
+    max_ltv_upper_bound: Decimal | None = None
 
 
 def _point(value: str) -> DecimalInterval:
@@ -92,6 +95,7 @@ def _gapped_interval(wr: DecimalInterval, bp: DecimalInterval) -> _IntervalPaylo
         min_net_worth=DecimalInterval(min_lower, min_upper),
         terminal_net_worth=_point("250000"),
         max_ltv=bp,
+        monthly_consumption=wr * DecimalInterval.point(D("100")),
     )
 
 
@@ -100,6 +104,7 @@ def _safe_interval(wr: DecimalInterval, bp: DecimalInterval) -> _IntervalPayload
         min_net_worth=DecimalInterval(D("2000"), D("3000")),
         terminal_net_worth=DecimalInterval(D("260000"), D("270000")),
         max_ltv=DecimalInterval(D("0.1"), D("0.2")),
+        monthly_consumption=wr * DecimalInterval.point(D("100")),
     )
 
 
@@ -139,14 +144,17 @@ def test_synthetic_known_optimum_closes_certified_gap() -> None:
 
     incumbent = result.incumbent
     observed = _gapped_scalar(incumbent.withdrawal_rate, incumbent.borrow_pct)
-    assert incumbent.monthly_consumption == observed.monthly_consumption
-    assert incumbent.min_net_worth == observed.min_net_worth
-    assert incumbent.terminal_net_worth == observed.final_net_worth
-    assert incumbent.max_ltv == observed.max_ltv
-    assert incumbent.min_net_worth >= D("1000")
-    assert incumbent.terminal_net_worth >= D("250000")
-    assert incumbent.max_ltv <= D("0.5")
+    assert incumbent.monthly_consumption.contains(observed.monthly_consumption)
+    assert incumbent.min_net_worth.contains(observed.min_net_worth)
+    assert incumbent.terminal_net_worth.contains(observed.final_net_worth)
+    assert incumbent.max_ltv is not None
+    assert incumbent.max_ltv.contains(observed.max_ltv)
+    assert incumbent.min_net_worth.lower >= D("1000")
+    assert incumbent.terminal_net_worth.lower >= D("250000")
+    assert incumbent.max_ltv.upper <= D("0.5")
     assert incumbent.borrow_pct <= D("1")
+    assert result.interval_evaluations >= 2
+    assert result.containment_failures == 0
 
 
 def test_initial_candidate_is_not_trusted_without_scalar_verification() -> None:
@@ -230,7 +238,7 @@ def test_infeasible_box_pruning_uses_strict_sound_bounds(constraint: str) -> Non
     assert result.processed_boxes == 1
     assert result.interval_evaluations == 1
     assert result.unresolved_boxes == 0
-    assert result.status is certified.CertifiedResultStatus.CERTIFIED_UPPER_ONLY
+    assert result.status is certified.CertifiedResultStatus.CERTIFIED_INFEASIBLE
 
 
 def test_equality_at_feasibility_boundaries_is_preserved() -> None:
@@ -240,7 +248,7 @@ def test_equality_at_feasibility_boundaries_is_preserved() -> None:
         borrow_pct_upper=D("0.6"),
         tolerance=D("0.0001"),
         max_nodes=1,
-        max_interval_evaluations=1,
+        max_interval_evaluations=2,
     )
 
     def scalar(wr: Decimal, bp: Decimal) -> _ScalarPayload:
@@ -257,6 +265,7 @@ def test_equality_at_feasibility_boundaries_is_preserved() -> None:
             min_net_worth=DecimalInterval(D("1000"), D("1001")),
             terminal_net_worth=DecimalInterval(D("250000"), D("250001")),
             max_ltv=DecimalInterval(D("0.4"), D("0.5")),
+            monthly_consumption=_point("10"),
         )
 
     result = certified.certify_part52_workbook(
@@ -269,11 +278,14 @@ def test_equality_at_feasibility_boundaries_is_preserved() -> None:
     )
 
     assert result.incumbent is not None
-    assert result.incumbent.min_net_worth == D("1000")
-    assert result.incumbent.terminal_net_worth == D("250000")
-    assert result.incumbent.max_ltv == D("0.5")
+    assert result.incumbent.min_net_worth.lower == D("1000")
+    assert result.incumbent.terminal_net_worth.lower == D("250000")
+    assert result.incumbent.max_ltv is not None
+    assert result.incumbent.max_ltv.upper == D("0.5")
+    assert result.containment_failures == 0
     assert result.infeasible_pruned_boxes == 0
     assert result.unresolved_boxes == 2
+    assert result.interval_evaluations == 2
     assert result.status is certified.CertifiedResultStatus.UNRESOLVED
 
 
@@ -281,7 +293,7 @@ def test_inconclusive_ltv_box_is_subdivided_not_pruned() -> None:
     config = certified.Part52CertifiedOptimizerConfig(
         tolerance=D("0.0001"),
         max_nodes=1,
-        max_interval_evaluations=1,
+        max_interval_evaluations=2,
     )
 
     def scalar(wr: Decimal, bp: Decimal) -> _ScalarPayload:
@@ -294,6 +306,13 @@ def test_inconclusive_ltv_box_is_subdivided_not_pruned() -> None:
         )
 
     def interval(wr: DecimalInterval, bp: DecimalInterval) -> _IntervalPayload:
+        if wr.lower == wr.upper and bp.lower == bp.upper:
+            return _IntervalPayload(
+                min_net_worth=DecimalInterval(D("2000"), D("3000")),
+                terminal_net_worth=DecimalInterval(D("260000"), D("270000")),
+                max_ltv=_point("0.2"),
+                monthly_consumption=wr * DecimalInterval.point(D("100")),
+            )
         return _IntervalPayload(
             min_net_worth=DecimalInterval(D("2000"), D("3000")),
             terminal_net_worth=DecimalInterval(D("260000"), D("270000")),
@@ -315,7 +334,7 @@ def test_inconclusive_ltv_box_is_subdivided_not_pruned() -> None:
     assert result.infeasible_pruned_boxes == 0
     assert result.failed_evaluations == 0
     assert result.processed_boxes == 1
-    assert result.interval_evaluations == 1
+    assert result.interval_evaluations == 2
     assert result.unresolved_boxes == 2
     assert result.global_upper_bound == D("0.06")
     assert result.optimality_gap == D("0.04")
@@ -332,7 +351,7 @@ def test_interval_evaluation_failures_are_retained_with_upper_bound(
     config = certified.Part52CertifiedOptimizerConfig(
         tolerance=D("0.0001"),
         max_nodes=1,
-        max_interval_evaluations=1,
+        max_interval_evaluations=2,
     )
 
     def scalar(wr: Decimal, bp: Decimal) -> _ScalarPayload:
@@ -345,6 +364,8 @@ def test_interval_evaluation_failures_are_retained_with_upper_bound(
         )
 
     def interval(wr: DecimalInterval, bp: DecimalInterval) -> Any:
+        if wr.lower == wr.upper and bp.lower == bp.upper:
+            return _safe_interval(wr, bp)
         if failure_mode == "runtime":
             raise RuntimeError("simulated interval failure")
         if failure_mode == "missing_metric":
@@ -365,14 +386,16 @@ def test_interval_evaluation_failures_are_retained_with_upper_bound(
     )
 
     assert result.failed_evaluations == 1
+    assert result.containment_failures == 1
+    assert result.inconclusive_verifications == 0
     assert result.pruned_boxes == 0
     assert result.infeasible_pruned_boxes == 0
     assert result.processed_boxes == 1
-    assert result.interval_evaluations == 1
+    assert result.interval_evaluations == 2
     assert result.unresolved_boxes == 1
     assert result.global_upper_bound == D("0.06")
     assert result.optimality_gap == D("0.04")
-    assert result.status is certified.CertifiedResultStatus.UNRESOLVED
+    assert result.status is certified.CertifiedResultStatus.CONTAINMENT_FAILURE
     assert result.unresolved_details
     assert result.incumbent is not None
 
@@ -397,6 +420,7 @@ def test_interval_evaluation_value_error_is_unsupported_and_retained() -> None:
 
     assert result.status is certified.CertifiedResultStatus.UNSUPPORTED
     assert result.failed_evaluations == 1
+    assert result.containment_failures == 0
     assert result.unresolved_boxes == 1
     assert result.global_upper_bound == D("0.06")
     assert "unsupported input" in result.termination_reason
@@ -422,6 +446,7 @@ def test_interval_evaluation_unsupported_branch_is_unsupported_and_retained() ->
 
     assert result.status is certified.CertifiedResultStatus.UNSUPPORTED
     assert result.failed_evaluations == 1
+    assert result.containment_failures == 0
     assert result.unresolved_boxes == 1
     assert result.global_upper_bound == D("0.06")
     assert "B25=4 unsupported" in result.termination_reason
@@ -440,7 +465,7 @@ def test_unsupported_specification_is_rejected_before_evaluation() -> None:
         raise AssertionError("scalar evaluator must not be called")
 
     result = certified.certify_part52_workbook(
-        _spec(b25="2"),
+        _spec(b25="5"),
         (),
         config,
         initial_candidates=((D("0.01"), D("0.1")),),
@@ -455,16 +480,25 @@ def test_unsupported_specification_is_rejected_before_evaluation() -> None:
     assert result.incumbent is None
     assert result.global_upper_bound == D("0.06")
     assert result.unresolved_boxes == 1
-    assert "B25=2" in result.termination_reason
+    assert "B25=5" in result.termination_reason
 
 
 @pytest.mark.parametrize(
-    ("max_nodes", "max_interval_evaluations"),
-    ((1, 100), (100, 1)),
+    (
+        "max_nodes",
+        "max_interval_evaluations",
+        "expected_processed_boxes",
+        "expected_unresolved_boxes",
+        "expected_interval_evaluations",
+    ),
+    ((1, 100, 1, 2, 2), (100, 1, 0, 1, 1)),
 )
 def test_budget_exhaustion_retains_unresolved_upper_bound(
     max_nodes: int,
     max_interval_evaluations: int,
+    expected_processed_boxes: int,
+    expected_unresolved_boxes: int,
+    expected_interval_evaluations: int,
 ) -> None:
     config = certified.Part52CertifiedOptimizerConfig(
         tolerance=D("0.0001"),
@@ -491,9 +525,9 @@ def test_budget_exhaustion_retains_unresolved_upper_bound(
     )
 
     assert result.status is certified.CertifiedResultStatus.UNRESOLVED
-    assert result.processed_boxes == 1
-    assert result.interval_evaluations == 1
-    assert result.unresolved_boxes == 2
+    assert result.processed_boxes == expected_processed_boxes
+    assert result.interval_evaluations == expected_interval_evaluations
+    assert result.unresolved_boxes == expected_unresolved_boxes
     assert result.global_upper_bound == D("0.06")
     assert result.optimality_gap == D("0.04")
     assert "budget exhausted" in result.termination_reason
@@ -613,6 +647,7 @@ def test_narrow_feasible_region_missed_by_grid_is_retained_by_branch_and_bound()
             min_net_worth=DecimalInterval(min_lower, min_upper),
             terminal_net_worth=DecimalInterval(terminal_lower, terminal_upper),
             max_ltv=bp,
+            monthly_consumption=wr * DecimalInterval.point(D("100")),
         )
 
     config = certified.Part52CertifiedOptimizerConfig(
@@ -646,6 +681,389 @@ def test_narrow_feasible_region_missed_by_grid_is_retained_by_branch_and_bound()
     assert result.global_upper_bound - result.incumbent.withdrawal_rate <= config.tolerance
     assert result.optimality_gap is not None
     assert result.optimality_gap <= config.tolerance
-    assert result.incumbent.min_net_worth >= D("1000")
-    assert result.incumbent.terminal_net_worth >= D("250000")
-    assert result.incumbent.max_ltv <= D("0.5")
+    assert result.incumbent.min_net_worth.lower >= D("1000")
+    assert result.incumbent.terminal_net_worth.lower >= D("250000")
+    assert result.incumbent.max_ltv is not None
+    assert result.incumbent.max_ltv.upper <= D("0.5")
+
+
+
+@pytest.mark.parametrize("b25", ("1", "2", "3", "4"))
+def test_recovered_branches_are_accepted_and_reported(b25: str) -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    result = certified.certify_part52_workbook(
+        _spec(b25=b25),
+        (),
+        config,
+        initial_candidates=((D("0.01"), D("0.1")),),
+        interval_evaluator_callback=_safe_interval,
+        scalar_evaluator_callback=_infeasible_scalar,
+    )
+
+    assert result.status is certified.CertifiedResultStatus.CERTIFIED_UPPER_ONLY
+    assert result.active_branch == f"B25={b25}"
+    assert result.processed_boxes == 1
+    assert result.failed_evaluations == 0
+    assert result.active_branch in result.assumptions[1]
+
+
+def test_one_sided_ltv_lower_bound_prunes_without_finite_interval() -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    def interval(wr: DecimalInterval, bp: DecimalInterval) -> _IntervalPayload:
+        return _IntervalPayload(
+            min_net_worth=_point("2000"),
+            terminal_net_worth=_point("260000"),
+            max_ltv=None,
+            unresolved_reasons=("maximum LTV denominator interval contains zero",),
+            max_ltv_lower_bound=D("0.5000001"),
+        )
+
+    result = certified.certify_part52_workbook(
+        _spec(max_ltv="0.5"),
+        (),
+        config,
+        initial_candidates=((D("0.01"), D("0.1")),),
+        interval_evaluator_callback=interval,
+        scalar_evaluator_callback=_infeasible_scalar,
+    )
+
+    assert result.status is certified.CertifiedResultStatus.CERTIFIED_INFEASIBLE
+    assert result.infeasible_pruned_boxes == 1
+    assert result.unresolved_boxes == 0
+    assert result.failed_evaluations == 0
+
+
+@pytest.mark.parametrize("lower", ("0.5", "0.49"))
+def test_one_sided_ltv_lower_bound_at_or_below_limit_does_not_prune(lower: str) -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    def interval(wr: DecimalInterval, bp: DecimalInterval) -> _IntervalPayload:
+        return _IntervalPayload(
+            min_net_worth=_point("2000"),
+            terminal_net_worth=_point("260000"),
+            max_ltv=None,
+            unresolved_reasons=("maximum LTV denominator interval contains zero",),
+            max_ltv_lower_bound=D(lower),
+        )
+
+    result = certified.certify_part52_workbook(
+        _spec(max_ltv="0.5"),
+        (),
+        config,
+        initial_candidates=((D("0.01"), D("0.1")),),
+        interval_evaluator_callback=interval,
+        scalar_evaluator_callback=_infeasible_scalar,
+    )
+
+    assert result.infeasible_pruned_boxes == 0
+    assert result.unresolved_boxes >= 1
+    assert result.status is certified.CertifiedResultStatus.CERTIFIED_UPPER_ONLY
+
+
+@pytest.mark.parametrize(
+    ("upper", "expected_feasible"),
+    (("0.5", True), ("0.5000001", False)),
+)
+def test_point_verification_uses_finite_one_sided_ltv_upper_bound(
+    upper: str,
+    expected_feasible: bool,
+) -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        tolerance=D("0.001"),
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    def scalar(wr: Decimal, bp: Decimal) -> _ScalarPayload:
+        return _scalar_payload(D("2000"), D("260000"), D("0.2"), bp, D("1"))
+
+    def interval(wr: DecimalInterval, bp: DecimalInterval) -> _IntervalPayload:
+        return _IntervalPayload(
+            min_net_worth=DecimalInterval(D("2000"), D("3000")),
+            terminal_net_worth=DecimalInterval(D("260000"), D("270000")),
+            max_ltv=None,
+            unresolved_reasons=("maximum LTV denominator interval contains zero",),
+            max_ltv_upper_bound=D(upper),
+        )
+
+    result = certified.certify_part52_workbook(
+        _spec(max_ltv="0.5"),
+        (),
+        config,
+        initial_candidates=((D("0.06"), D("0.25")),),
+        interval_evaluator_callback=interval,
+        scalar_evaluator_callback=scalar,
+    )
+
+    if expected_feasible:
+        assert result.incumbent is not None
+        assert result.incumbent.withdrawal_rate == D("0.06")
+        assert result.incumbent.max_ltv is None
+        assert result.status is certified.CertifiedResultStatus.CERTIFIED_GAP
+    else:
+        assert result.incumbent is None
+        assert result.status is certified.CertifiedResultStatus.CERTIFIED_UPPER_ONLY
+
+
+def test_reversed_one_sided_ltv_bounds_are_containment_failure() -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    def scalar(wr: Decimal, bp: Decimal) -> _ScalarPayload:
+        return _scalar_payload(D("2000"), D("260000"), D("0.2"), bp, D("1"))
+
+    def interval(wr: DecimalInterval, bp: DecimalInterval) -> _IntervalPayload:
+        return _IntervalPayload(
+            min_net_worth=_point("2000"),
+            terminal_net_worth=_point("260000"),
+            max_ltv=None,
+            max_ltv_lower_bound=D("0.6"),
+            max_ltv_upper_bound=D("0.5"),
+        )
+
+    result = certified.certify_part52_workbook(
+        _spec(),
+        (),
+        config,
+        initial_candidates=((D("0.01"), D("0.25")),),
+        interval_evaluator_callback=interval,
+        scalar_evaluator_callback=scalar,
+    )
+
+    assert result.status is certified.CertifiedResultStatus.CONTAINMENT_FAILURE
+    assert result.incumbent is None
+    assert result.containment_failures >= 1
+
+
+def _always_feasible_scalar(wr: Decimal, bp: Decimal) -> _ScalarPayload:
+    return _scalar_payload(
+        D("2000"),
+        D("260000"),
+        D("0.2"),
+        bp,
+        wr * D("100"),
+    )
+
+
+def test_default_configuration_contract_preserves_existing_defaults() -> None:
+    config = certified.DEFAULT_CONFIG
+    default_wr_lower = certified.DEFAULT_WITHDRAWAL_RATE_LOWER
+    default_wr_upper = certified.DEFAULT_WITHDRAWAL_RATE_UPPER
+    expanded_wr_upper = certified.EXPANDED_WITHDRAWAL_RATE_UPPER
+    default_borrow_lower = certified.DEFAULT_BORROW_PCT_LOWER
+    default_borrow_upper = certified.DEFAULT_BORROW_PCT_UPPER
+    default_tolerance = certified.DEFAULT_TOLERANCE
+    tight_tolerance = certified.TIGHT_TOLERANCE
+    assert certified.Part52CertifiedOptimizerConfig() == config
+    assert default_wr_lower == D("0")
+    assert default_wr_upper == D("0.06")
+    assert expanded_wr_upper == D("0.10")
+    assert default_borrow_lower == D("0")
+    assert default_borrow_upper == D("1")
+    assert default_tolerance == D("1e-3")
+    assert tight_tolerance == D("1e-4")
+    assert config.withdrawal_rate_lower == D("0")
+    assert config.withdrawal_rate_upper == D("0.06")
+    assert config.borrow_pct_lower == D("0")
+    assert config.borrow_pct_upper == D("1")
+    assert config.tolerance == D("1e-3")
+    assert config.max_nodes == 256
+    assert config.max_interval_evaluations == 256
+    assert config.max_scalar_evaluations == 1024
+    assert config.initial_withdrawal_rate_steps == 8
+    assert config.initial_borrow_pct_steps == 8
+
+
+def test_alternative_budgets_domains_and_tolerances_require_explicit_configuration() -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        withdrawal_rate_upper=certified.EXPANDED_WITHDRAWAL_RATE_UPPER,
+        borrow_pct_lower=D("0.1"),
+        borrow_pct_upper=D("0.9"),
+        tolerance=certified.TIGHT_TOLERANCE,
+        max_nodes=17,
+        max_interval_evaluations=19,
+        max_scalar_evaluations=23,
+        initial_withdrawal_rate_steps=3,
+        initial_borrow_pct_steps=5,
+    )
+
+    assert config.withdrawal_rate_upper == D("0.10")
+    assert config.borrow_pct_lower == D("0.1")
+    assert config.borrow_pct_upper == D("0.9")
+    assert config.tolerance == D("1e-4")
+    assert config.max_nodes == 17
+    assert config.max_interval_evaluations == 19
+    assert config.max_scalar_evaluations == 23
+    assert config.initial_withdrawal_rate_steps == 3
+    assert config.initial_borrow_pct_steps == 5
+    default_config = certified.DEFAULT_CONFIG
+    assert default_config == certified.Part52CertifiedOptimizerConfig()
+    assert default_config.withdrawal_rate_upper == D("0.06")
+    assert certified.DEFAULT_CONFIG.tolerance == D("1e-3")
+    assert certified.DEFAULT_CONFIG.max_nodes == 256
+    assert certified.DEFAULT_CONFIG.max_interval_evaluations == 256
+    assert certified.DEFAULT_CONFIG.max_scalar_evaluations == 1024
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    (
+        {"withdrawal_rate_upper": D("0.1001")},
+        {"withdrawal_rate_lower": D("-0.001")},
+        {"borrow_pct_upper": D("1.001")},
+        {"borrow_pct_lower": D("-0.001")},
+    ),
+)
+def test_configuration_rejects_domains_outside_approved_bounds(
+    kwargs: dict[str, Any],
+) -> None:
+    with pytest.raises(ValueError):
+        certified.Part52CertifiedOptimizerConfig(**kwargs)
+
+
+def test_expanded_wr_domain_is_explicit_and_reported_in_assumptions() -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        withdrawal_rate_upper=certified.EXPANDED_WITHDRAWAL_RATE_UPPER,
+        tolerance=D("0.001"),
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    result = certified.certify_part52_workbook(
+        _spec(),
+        (),
+        config,
+        initial_candidates=((D("0.09"), D("0.25")),),
+        interval_evaluator_callback=_safe_interval,
+        scalar_evaluator_callback=_always_feasible_scalar,
+    )
+
+    assert result.incumbent is not None
+    assert result.incumbent.withdrawal_rate == D("0.09")
+    assert result.global_upper_bound == D("0.10")
+    assert result.status is certified.CertifiedResultStatus.UNRESOLVED
+    assert "WR in [0, 0.10]" in result.assumptions[0]
+    assert "Borrow% in [0, 1]" in result.assumptions[0]
+    assert "0.06" not in result.assumptions[0]
+    assert "not a workbook or historical canonical limit" in result.assumptions[0]
+
+
+def test_default_wr_domain_is_reported_and_rejects_out_of_domain_candidates() -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        tolerance=D("0.001"),
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    result = certified.certify_part52_workbook(
+        _spec(),
+        (),
+        config,
+        initial_candidates=((D("0.09"), D("0.25")),),
+        interval_evaluator_callback=_safe_interval,
+        scalar_evaluator_callback=_always_feasible_scalar,
+    )
+
+    assert result.incumbent is None
+    assert result.global_upper_bound == D("0.06")
+    assert result.status is certified.CertifiedResultStatus.CERTIFIED_UPPER_ONLY
+    assert "WR in [0, 0.06]" in result.assumptions[0]
+    assert "0.10" not in result.assumptions[0]
+
+
+def test_borrow_domain_boundaries_zero_and_one_are_optimized() -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        tolerance=D("0.001"),
+        max_nodes=1,
+        max_interval_evaluations=2,
+    )
+
+    result = certified.certify_part52_workbook(
+        _spec(),
+        (),
+        config,
+        initial_candidates=((D("0.01"), D("0")), (D("0.02"), D("1"))),
+        interval_evaluator_callback=_safe_interval,
+        scalar_evaluator_callback=_always_feasible_scalar,
+    )
+
+    assert result.incumbent is not None
+    assert result.incumbent.withdrawal_rate == D("0.02")
+    assert result.incumbent.borrow_pct == D("1")
+    assert result.incumbent.borrow_pct <= D("1")
+    assert result.status is certified.CertifiedResultStatus.UNRESOLVED
+    assert result.global_upper_bound == D("0.06")
+    assert "Borrow% in [0, 1]" in result.assumptions[0]
+
+
+def test_explicit_borrow_subdomain_is_reported_in_assumptions() -> None:
+    config = certified.Part52CertifiedOptimizerConfig(
+        borrow_pct_lower=D("0.2"),
+        borrow_pct_upper=D("0.8"),
+        tolerance=D("0.001"),
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    result = certified.certify_part52_workbook(
+        _spec(),
+        (),
+        config,
+        initial_candidates=((D("0.01"), D("0.5")),),
+        interval_evaluator_callback=_safe_interval,
+        scalar_evaluator_callback=_always_feasible_scalar,
+    )
+
+    assert result.incumbent is not None
+    assert result.incumbent.borrow_pct == D("0.5")
+    assert "Borrow% in [0.2, 0.8]" in result.assumptions[0]
+
+
+def test_default_and_tight_tolerances_control_gap_certification() -> None:
+    default_tolerance_config = certified.Part52CertifiedOptimizerConfig(
+        withdrawal_rate_upper=D("0.041"),
+        tolerance=certified.DEFAULT_TOLERANCE,
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+    tight_tolerance_config = certified.Part52CertifiedOptimizerConfig(
+        withdrawal_rate_upper=D("0.041"),
+        tolerance=certified.TIGHT_TOLERANCE,
+        max_nodes=1,
+        max_interval_evaluations=1,
+    )
+
+    def run(
+        config: certified.Part52CertifiedOptimizerConfig,
+    ) -> certified.CertifiedBranchAndBoundResult:
+        return certified.certify_part52_workbook(
+            _spec(),
+            (),
+            config,
+            initial_candidates=((D("0.04"), D("0.25")),),
+            interval_evaluator_callback=_safe_interval,
+            scalar_evaluator_callback=_always_feasible_scalar,
+        )
+
+    default_result = run(default_tolerance_config)
+    tight_result = run(tight_tolerance_config)
+
+    assert default_result.tolerance == D("1e-3")
+    assert default_result.optimality_gap == D("0.001")
+    assert default_result.status is certified.CertifiedResultStatus.CERTIFIED_GAP
+    assert tight_result.tolerance == D("1e-4")
+    assert tight_result.optimality_gap == D("0.001")
+    assert tight_result.status is certified.CertifiedResultStatus.UNRESOLVED

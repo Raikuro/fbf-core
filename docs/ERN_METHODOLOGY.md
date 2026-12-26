@@ -845,20 +845,44 @@ assumes no additional transition inside a locally observed bracket; WR
 refinement assumes no isolated feasible pocket inside the final bracket. These
 are bounded diagnostics, not global proofs.
 
-Phase D2 adds a separate test-only deterministic branch-and-bound optimizer in
+Phase D2/B5 adds separate test-only interval evaluation and a deterministic
+branch-and-bound optimizer in
+`tests/support/ern/part52_workbook_interval_evaluator.py` and
 `tests/support/ern/part52_workbook_certified_optimizer.py`, with objective,
 decision variables, domain, and constraints as specified in
-[`DECISIONS.md`](DECISIONS.md#part-52-certified-optimization). It supplies
-interval-arithmetic containment, deterministic box processing, strict pruning,
-and sound upper-bound accounting. Statuses `CERTIFIED_GAP`, `UNRESOLVED`,
-`CERTIFIED_UPPER_ONLY`, and `UNSUPPORTED` mean exactly what
-`DECISIONS.md` states; they are scoped to the active `B25=3` model and
-configured domain/tolerance and are conditional on interval and scalar
-verification.
+[`DECISIONS.md`](DECISIONS.md#part-52-certified-optimization). It supports all
+recovered `B25=1, 2, 3, 4` branches and both `M36=0, 1` debt-rate modes. The
+primary certified-validation cohort is the workbook-effective
+`1965-10..1995-10`; the recovered `1929-08..1959-08` cohort remains
+containment/branching evidence and is not a primary certified-optimization
+cohort. The layer supplies outward-rounded interval containment, conservative
+hulling across uncertain draw/repayment/solvency branches, exact-real
+monthly-rate and twelfth-root enclosures, division-free LTV one-sided bounds,
+deterministic box processing, strict pruning, and sound upper-bound accounting.
+The weighted annual rate is enclosed by interval arithmetic before
+monthly-rate conversion, so validation and branch evaluation share a sound
+construction path.
 
-Under default active validation, D2.2 returned `CERTIFIED_GAP` with lower bound
-`0.0384375`, upper bound `0.039375`, gap `0.0009375`; a `1e-4` budget-exhausted
-run returned `UNRESOLVED` with gap `0.0001171875`. These are implementation
+The default configuration uses WR `[0, 0.06]`, Borrow% `[0, 1]`, tolerance
+`1e-3`, budgets `256` nodes / `256` interval evaluations / `1024` scalar
+evaluations, and `8` initial steps on each axis (a 9 x 9 grid of points). An
+expanded WR upper bound `0.10` and tighter tolerance `1e-4` are approved only by
+explicit configuration and do not change defaults. The configured domain is an
+explicit implementation assumption, not a workbook or historical canonical
+limit. Point verification uses degenerate point-interval evaluation and
+consumes the interval-evaluation budget; scalar evaluation is candidate
+discovery only. Inconclusive verification, root resource/precision exhaustion,
+and containment failures are distinct non-certifying outcomes and are never
+converted into infeasibility proofs. Statuses `CERTIFIED_GAP`, `UNRESOLVED`,
+`CERTIFIED_UPPER_ONLY`, `CERTIFIED_INFEASIBLE`, `CONTAINMENT_FAILURE`, and
+`UNSUPPORTED` follow the deterministic precedence and scope stated in
+`DECISIONS.md`; `CERTIFIED_GAP` requires a verified incumbent,
+`failed_evaluations == 0`, and gap within tolerance.
+
+Under current default active validation, D2.2 returned `CERTIFIED_GAP` with
+lower bound `0.0384375`, upper bound `0.039375`, gap `0.0009375`; a default-
+budget `1e-4` run returned `CERTIFIED_GAP` with lower bound `0.0390234375`,
+upper bound `0.039111328125`, gap `0.000087890625`. These are implementation
 validation records, not general global-optimality claims. The scan-and-refine
 production-kernel comparison uses the same bounded search structure over WR
 `[0, 0.06]`/`Borrow% [0, 1]`; its coarse-grid regression asserts non-decrease
@@ -880,10 +904,13 @@ Full-universe results are diagnostics, not canonical acceptance:
 
 There is no article- or workbook-defined complete Part 52 universe. Full-universe
 reports must state layer and vintage, report 1,506 alongside 1,453 sensitivity,
-and never present either as canonical acceptance. Expanded certification and
-general global optimality are unfinished work tracked in `TODO.md`; no
-additional Solver target is evidenced, and canonical acceptance does not
-require them.
+and never present either as canonical acceptance. The approved expanded
+certification scope (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance,
+one-sided LTV handling, point-interval verification, and the primary `1965-10`
+validation cohort) is documented above and in `DECISIONS.md`. General global
+optimality and GRG-style solver numerical limits remain separate unfinished work
+tracked in `TODO.md`; no additional Solver target is evidenced, and canonical
+acceptance does not require it.
 
 ### Part 52 GRG-Style Solver Reproduction
 
@@ -989,9 +1016,10 @@ and not a proof of global optimality. Tests live in
 
 Exact Frontline GRG iteration-by-iteration replay is not reproducible from
 available workbook evidence and is an accepted limitation, not an actionable
-TODO task. Expanded certification and general global optimality remain
-unfinished work tracked in `TODO.md`; canonical acceptance does not require
-them.
+TODO task. The approved expanded certification scope is complete and documented
+in `DECISIONS.md`; general global optimality and GRG-style solver numerical
+limits remain unfinished work tracked in `TODO.md`. Canonical acceptance does
+not require them.
 
 ---
 
@@ -1051,12 +1079,14 @@ expected values automatically when implementation or canonical inputs change.
 - **Part 52 Solver reproduction**: implemented as test-only deterministic
   formula evaluator, scan-and-refine optimizer, and GRG-style local solver. It
   reproduces the recorded workbook optimum but does not prove global optimality
-  or replay GRG's iteration path. The active `B25=3` certified bound and its
-  documentation closure are complete; expanded certification and general global
-  optimality remain unfinished work tracked in `TODO.md`. No additional Solver
-  target is evidenced, historical Store Results summaries are non-authoritative
-  cached evidence, and exact Frontline GRG iteration replay is an accepted
-  limitation.
+  or replay GRG's iteration path. The approved certified-optimization expansion
+  (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance, and one-sided
+  LTV/verification semantics) and AF35 correction review are complete and
+  documented in `DECISIONS.md`; general global optimality and GRG-style solver
+  numerical limits remain unfinished work tracked in `TODO.md`. No additional
+  Solver target is evidenced, historical Store Results summaries are
+  non-authoritative cached evidence, and exact Frontline GRG iteration replay
+  is an accepted limitation.
 
 Frozen artifacts and their modification restrictions are listed in
 [`DATASETS.md`](../DATASETS.md).

@@ -229,7 +229,7 @@ Two distinct procedures validate the Part 52 Solver reproduction:
 Neither procedure changes production behaviour, canonical ERN anchors, fixture
 classifications, or acceptance criteria. Neither proves global optimality or
 replays Excel Solver/GRG iterations. Fixture-based and manual validation for
-the Phase D2 certified optimizer is documented separately below.
+the Phase D2/B5 certified optimizer is documented separately below.
 
 ### Fixture-based reproduction
 
@@ -394,11 +394,11 @@ What the procedure does not verify:
 - It does not prove global optimality, certified scan resolution, exact GRG
   iteration replay, or general behavior outside the recovered workbook model
   (`B25` values `1` through `4`, `M34`/`M35`/`M36`, nominal/SPX-TR/real/portfolio
-  branches, and alternate solvency). No additional workbook target is
-  evidenced. D2 provides only the active-scope certified bound and validation
-  documented below; general global optimality, guarantees outside that scope,
-  and exact Frontline GRG iteration replay (an accepted limitation) remain
-  outside this procedure.
+  branches, and alternate solvency). No additional workbook target is evidenced.
+  D2/B5 provides certified bounds and validation for the documented
+  `B25=1..4`/`M36=0..1`, configured-domain scope; general global optimality,
+  guarantees outside that scope, and exact Frontline GRG iteration replay (an
+  accepted limitation) remain outside this procedure.
 - The production-kernel comparison uses a bounded scan-and-refine search over
   WR `[0, 0.06]` (120 intervals) and Borrow% `[0, 1]` (40 intervals), plus a
   coarse-grid dominance check. It preserves represented disconnected Borrow%
@@ -412,22 +412,23 @@ What the procedure does not verify:
 ### Certified optimization validation
 
 Prerequisites: the Python environment from [section 1](#1-environment) with the
-declared development dependencies installed. The deterministic D2.1, D2.2, and
-D2.3 tests use committed fixtures and require no workbook or `data_dir`. Run
+declared development dependencies installed. The deterministic D2.1/D2.2/D2.3
+and B5 tests use committed fixtures and require no workbook or `data_dir`. Run
 them from the repository root:
 
 ```bash
-# D2.1 interval arithmetic and active-model interval evaluator
+# D2.1/B5 interval arithmetic and recovered-branch interval evaluator
 .venv/bin/pytest -p no:cacheprovider -q \
   tests/unit/ern/test_part52_workbook_interval_arithmetic.py \
+  tests/unit/ern/test_part52_workbook_interval_evaluator.py \
   tests/integration/ern/test_part52_workbook_interval_evaluator.py
 
-# D2.2 certified branch-and-bound optimizer
+# D2.2/B5 certified branch-and-bound optimizer
 .venv/bin/pytest -p no:cacheprovider -q \
   tests/unit/ern/test_part52_workbook_certified_optimizer.py \
   tests/integration/ern/test_part52_workbook_certified_optimizer.py
 
-# D2.3 deterministic adversarial and regression validation
+# D2.3/B5 deterministic adversarial and regression validation
 .venv/bin/pytest -p no:cacheprovider -q \
   tests/unit/ern/test_part52_workbook_certified_adversarial.py \
   tests/integration/ern/test_part52_workbook_certified_adversarial.py
@@ -435,6 +436,17 @@ them from the repository root:
 # Contract boundary checks
 .venv/bin/pytest -p no:cacheprovider -q tests/contract/
 ```
+
+The deterministic validation covers `B25=1..4` branches, `M36=0,1` modes,
+default WR `[0, 0.06]`/Borrow% `[0, 1]` with tolerance `1e-3` and budgets
+`256/256/1024`, explicitly selected expanded WR `[0, 0.10]` and tight `1e-4`
+tolerance, initial `8/8` steps (9 x 9 grid), configured-domain metadata,
+point-interval verification consuming the interval budget, one-sided LTV
+handling, failure/status precedence, and deterministic budget accounting. The
+primary certified-validation cohort is `1965-10`; the recovered `1929-08` cohort
+remains containment/branching evidence only. AF35 regression coverage includes
+the interval-weighted annual rate, context independence, negative-one boundary,
+and shared validation/branch construction.
 
 The two expensive manual validation runs in
 `tests/functional/ern/test_part52_workbook_certified_adversarial_research.py`
@@ -450,11 +462,13 @@ RUN_ERN_E2E=1 .venv/bin/pytest -p no:cacheprovider -q \
 
 The manual command is excluded from routine validation; do not set
 `RUN_ERN_E2E=1` for routine changes. These tests provide adversarial regression
-evidence and certificate-bound coverage for the configured domain and active
-model; they do not prove global optimality or change canonical anchors,
-production behavior, or the D2 optimizer. The focused deterministic commands
+evidence and certificate-bound coverage for the configured domain and recovered
+models; they do not prove global optimality or change canonical anchors,
+production behavior, or the D2/B5 optimizer. The focused deterministic commands
 and research-module collection are verified without running the manual workload
-with `RUN_ERN_E2E=1`.
+with `RUN_ERN_E2E=1`. General global optimality and GRG-style solver numerical
+limits remain outside this validation as documented in `TODO.md` and
+`DECISIONS.md`.
 
 ### Workbook-dependent extraction validation
 

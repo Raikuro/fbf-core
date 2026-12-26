@@ -18,23 +18,43 @@ soundness. Values are not converted through binary floating point.
 
 Twelfth-root enclosures
 -----------------------
-Monthly rates are ``(1 + annual_rate) ** (1/12) - 1``. The root is isolated
-with exact rational bisection on the decimal growth factor, then converted to
-Decimal outward at the interval precision. The resulting interval contains the
-exact real twelfth root of the specified Decimal growth factor. The API
-guarantees only this exact-real enclosure; it does not guarantee containment of
-the precision-28 Decimal point evaluator's rounded monthly-rate result over the
-full accepted input domain.
+Monthly rates are ``(1 + annual_rate) ** (1/12) - 1``. For a positive finite
+Decimal value ``v = c * 10**e`` with integer coefficient ``c`` and integer
+exponent ``e``, the exact twelfth root is bounded by decimal-scaled integers.
+Let ``a`` be the nearest grid integer below the root and let
+``scale_exp = floor(log10(root)) - (ROOT_PRECISION_DIGITS - 1)``. The exact
+integer search maintains the invariant
 
-``ROOT_TOLERANCE`` is an absolute width on the exact rational bisection
-bracket, not a relative tolerance and not guaranteed padding around the scalar
-point result. The supported domain is bounded by ``ROOT_MAX_ITERATIONS``: a
-positive growth factor can be enclosed only when
-``max(1, target) <= ROOT_TOLERANCE * 2 ** (ROOT_MAX_ITERATIONS - 1)``. Larger
-growth factors raise ``RuntimeError`` instead of returning an enclosure.
-:func:`monthly_rate_interval` additionally supports the exact boundary
-``annual_rate == -1`` by returning ``[-1, -1]``; growth factors below zero are
-rejected.
+    a**12 * multiplier <= rhs < (a + 1)**12 * multiplier,
+
+where ``multiplier`` and ``rhs`` are non-negative integers derived from
+``c * 10**e * 10**(-12 * scale_exp)`` without constructing a power of ten
+larger than the scaled significand. The endpoints
+``a * 10**scale_exp`` and ``(a + 1) * 10**scale_exp`` are converted to
+Decimal exactly by coefficient/exponent tuple construction, so the conversion
+cannot round either endpoint across the exact real root. The resulting interval
+has precision-controlled relative width at the configured significant-digit
+scale for all supported finite magnitudes, not a fixed absolute-width or
+fixed-iteration domain.
+
+The API guarantees only this exact-real enclosure; it does not guarantee
+containment of the precision-28 Decimal point evaluator's rounded monthly-rate
+result over the full accepted input domain. :func:`monthly_rate_interval`
+additionally supports the exact boundary ``annual_rate == -1`` by returning
+``[-1, -1]``; annual rates below ``-1`` are unsupported.
+
+Failure distinction
+-------------------
+* :class:`UnsupportedIntervalInputError` (a ``ValueError``) marks mathematical
+  inputs outside the real domain, such as non-positive root values or annual
+  rates below ``-1``.
+* :class:`IntervalPrecisionExhaustionError` marks configured resource or
+  precision limits that prevent constructing a certified finite enclosure,
+  including the explicit input-digit and precision budgets checked here.
+* :class:`IntervalContainmentError` marks a failure of an exact containment
+  invariant (for example a corrupted scaled-integer bracket or conversion that
+  does not equal the required scaled endpoint). It is never silently relaxed
+  into an enclosure.
 
 Division by an interval containing zero is not assigned a finite result.
 Instead, the operation raises :class:`IntervalDivisionByZeroError`. Callers
@@ -47,19 +67,28 @@ Precision limitation
 The interval endpoints are finite Decimal approximations. Outward rounding
 guarantees containment of the exact real-arithmetic result at the modeled
 decimal inputs, not that the interval endpoints are exact real numbers or
-that the interval width is infinitesimal.
+that the interval width is infinitesimal. Inputs whose coefficient has more
+than ``ROOT_MAX_INPUT_DIGITS`` digits are rejected as a resource limit rather
+than materialized without bound.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_CEILING, ROUND_FLOOR, Context, Decimal
+from decimal import (
+    ROUND_CEILING,
+    ROUND_FLOOR,
+    Context,
+    Decimal,
+    DecimalException,
+)
 from fractions import Fraction
 from functools import lru_cache
 
 INTERVAL_PRECISION = 28
-ROOT_TOLERANCE = Decimal("1e-24")
-ROOT_MAX_ITERATIONS = 256
+ROOT_PRECISION_DIGITS = INTERVAL_PRECISION
+ROOT_MAX_PRECISION_DIGITS = 512
+ROOT_MAX_INPUT_DIGITS = 10_000
 
 _FLOOR_CONTEXT = Context(prec=INTERVAL_PRECISION, rounding=ROUND_FLOOR)
 _CEIL_CONTEXT = Context(prec=INTERVAL_PRECISION, rounding=ROUND_CEILING)
@@ -68,7 +97,23 @@ _ZERO = Decimal("0")
 _ONE = Decimal("1")
 _NEG_ONE = Decimal("-1")
 _TWELVE = Decimal("12")
-_ROOT_TOLERANCE_FRACTION = Fraction(*ROOT_TOLERANCE.as_integer_ratio())
+_TWELVE_INT = 12
+
+
+class UnsupportedIntervalInputError(ValueError):
+    """Raised when a mathematical input is outside the supported real domain."""
+
+
+class IntervalRootError(RuntimeError):
+    """Base error for interval root-enclosure failures."""
+
+
+class IntervalPrecisionExhaustionError(IntervalRootError):
+    """Raised when resource or precision limits prevent a certified enclosure."""
+
+
+class IntervalContainmentError(IntervalRootError):
+    """Raised when an exact containment invariant is violated."""
 
 
 class IntervalDivisionByZeroError(ZeroDivisionError):
@@ -77,7 +122,9 @@ class IntervalDivisionByZeroError(ZeroDivisionError):
 
 def _finite_decimal(value: Decimal, name: str) -> Decimal:
     if not value.is_finite():
-        raise ValueError(f"{name} must be a finite Decimal, got {value!r}")
+        raise UnsupportedIntervalInputError(
+            f"{name} must be a finite Decimal, got {value!r}"
+        )
     return value
 
 
@@ -142,40 +189,156 @@ def _same_sign_power(interval: DecimalInterval, exponent: int) -> DecimalInterva
     )
 
 
-def _twelfth_root_bounds(value: Decimal) -> tuple[Decimal, Decimal]:
-    """Enclose ``value ** (1/12)`` using exact rational bisection.
+def _check_decimal_resource(value: Decimal, name: str) -> int:
+    digits = value.as_tuple().digits
+    if len(digits) > ROOT_MAX_INPUT_DIGITS:
+        raise IntervalPrecisionExhaustionError(
+            f"{name} coefficient has {len(digits)} digits, exceeding the resource limit "
+            f"of {ROOT_MAX_INPUT_DIGITS}"
+        )
+    return len(digits)
 
-    The returned Decimal endpoints are outward conversions of an exact rational
-    bracket whose endpoints satisfy ``lower ** 12 <= target <= upper ** 12``.
-    The bracket is refined until its absolute width is at most
-    :data:`ROOT_TOLERANCE`, within :data:`ROOT_MAX_ITERATIONS` bisections.
-    Inputs whose initial bracket cannot be reduced within that limit raise
-    :class:`RuntimeError`.
+
+def _decimal_coefficient(value: Decimal) -> tuple[int, int, int]:
+    sign, digits, exponent = value.as_tuple()
+    if sign != 0 or not isinstance(exponent, int):
+        raise IntervalContainmentError(
+            f"positive finite Decimal has invalid tuple sign/exponent: {value!r}"
+        )
+    coefficient = 0
+    for digit in digits:
+        coefficient = coefficient * 10 + digit
+    return coefficient, exponent, len(digits)
+
+
+def _scaled_power_le(base: int, multiplier: int, rhs: int) -> bool:
+    power = int(pow(base, _TWELVE_INT))
+    return power * multiplier <= rhs
+
+
+def _scaled_integer_decimal(integer: int, exponent: int) -> Decimal:
+    if integer < 0:
+        raise IntervalContainmentError(
+            f"scaled root integer must be non-negative, got {integer}"
+        )
+    digits = tuple(int(character) for character in str(integer))
+    try:
+        return Decimal((0, digits, exponent))
+    except (DecimalException, ValueError, OverflowError, MemoryError) as exc:
+        raise IntervalPrecisionExhaustionError(
+            f"could not represent scaled root integer {integer} with exponent {exponent}"
+        ) from exc
+
+
+def _normalized_scaled_integer(integer: int, exponent: int) -> tuple[int, int]:
+    if integer <= 0:
+        raise IntervalContainmentError(
+            f"scaled endpoint integer must be positive, got {integer}"
+        )
+    while integer % 10 == 0:
+        integer //= 10
+        exponent += 1
+    return integer, exponent
+
+
+def _normalized_decimal_components(value: Decimal) -> tuple[int, int]:
+    sign, digits, exponent = value.as_tuple()
+    if sign != 0 or not isinstance(exponent, int):
+        raise IntervalContainmentError(
+            f"root endpoint must be a positive finite Decimal, got {value!r}"
+        )
+    coefficient = 0
+    for digit in digits:
+        coefficient = coefficient * 10 + digit
+    if coefficient <= 0:
+        raise IntervalContainmentError(
+            f"root endpoint must be strictly positive, got {value!r}"
+        )
+    return _normalized_scaled_integer(coefficient, exponent)
+
+
+def _twelfth_root_bounds(value: Decimal) -> tuple[Decimal, Decimal]:
+    """Enclose ``value ** (1/12)`` with scaled exact integer bounds.
+
+    The integer invariant is ``lo**12 * multiplier <= rhs < hi**12 *
+    multiplier`` for a ``lo``/``hi`` pair that differs by one. The search is
+    independent of the input magnitude; its iteration count depends only on
+    the configured endpoint precision.
     """
     _finite_decimal(value, "twelfth-root value")
-    target = _fraction_from_decimal(value)
-    if target <= 0:
-        raise ValueError("twelfth-root value must be positive")
-    if target == 1:
+    if value <= _ZERO:
+        raise UnsupportedIntervalInputError("twelfth-root value must be positive")
+    if value == _ONE:
         return _ONE, _ONE
 
-    lower = Fraction(0)
-    upper = max(Fraction(1), target)
-    for _ in range(ROOT_MAX_ITERATIONS):
-        if upper - lower <= _ROOT_TOLERANCE_FRACTION:
-            break
-        midpoint = (lower + upper) / 2
-        if midpoint**12 <= target:
-            lower = midpoint
-        else:
-            upper = midpoint
-    else:
-        raise RuntimeError("twelfth-root bisection failed to converge")
+    precision_digits = ROOT_PRECISION_DIGITS
+    if not isinstance(precision_digits, int) or precision_digits <= 0:
+        raise IntervalPrecisionExhaustionError(
+            f"root precision digits must be a positive integer, got {precision_digits!r}"
+        )
+    if precision_digits > ROOT_MAX_PRECISION_DIGITS:
+        raise IntervalPrecisionExhaustionError(
+            f"root precision {precision_digits} exceeds resource limit "
+            f"{ROOT_MAX_PRECISION_DIGITS}"
+        )
 
-    return (
-        _fraction_to_decimal(lower, lower=True),
-        _fraction_to_decimal(upper, lower=False),
-    )
+    digit_count = _check_decimal_resource(value, "twelfth-root value")
+    coefficient, exponent, _ = _decimal_coefficient(value)
+    adjusted = digit_count - 1 + exponent
+    root_exponent = adjusted // _TWELVE_INT
+    scale_exponent = root_exponent - (precision_digits - 1)
+    delta = exponent - _TWELVE_INT * scale_exponent
+    if delta >= 0:
+        multiplier = 1
+        rhs = coefficient * (10**delta)
+    else:
+        multiplier = 10 ** (-delta)
+        rhs = coefficient
+
+    low = 10 ** (precision_digits - 1)
+    high = 10**precision_digits
+    if not _scaled_power_le(low, multiplier, rhs):
+        raise IntervalContainmentError(
+            "initial lower scaled root bound does not satisfy the exact power invariant"
+        )
+    if _scaled_power_le(high, multiplier, rhs):
+        raise IntervalContainmentError(
+            "initial upper scaled root bound does not satisfy the exact power invariant"
+        )
+    while high - low > 1:
+        midpoint = (low + high) // 2
+        if _scaled_power_le(midpoint, multiplier, rhs):
+            low = midpoint
+        else:
+            high = midpoint
+
+    if not _scaled_power_le(low, multiplier, rhs):
+        raise IntervalContainmentError(
+            "lower scaled root bound does not satisfy the exact power invariant"
+        )
+    if _scaled_power_le(high, multiplier, rhs):
+        raise IntervalContainmentError(
+            "upper scaled root bound does not satisfy the exact power invariant"
+        )
+
+    lower = _scaled_integer_decimal(low, scale_exponent)
+    upper = _scaled_integer_decimal(high, scale_exponent)
+    if not lower.is_finite() or not upper.is_finite() or lower > upper:
+        raise IntervalContainmentError(
+            f"scaled root conversion produced invalid endpoints: [{lower}, {upper}]"
+        )
+    try:
+        lower_components = _normalized_decimal_components(lower)
+        upper_components = _normalized_decimal_components(upper)
+    except IntervalContainmentError:
+        raise
+    expected_lower = _normalized_scaled_integer(low, scale_exponent)
+    expected_upper = _normalized_scaled_integer(high, scale_exponent)
+    if lower_components != expected_lower or upper_components != expected_upper:
+        raise IntervalContainmentError(
+            "scaled root Decimal conversion does not match the exact integer bounds"
+        )
+    return lower, upper
 
 
 @lru_cache(maxsize=256)
@@ -186,29 +349,87 @@ def twelfth_root_interval(value: DecimalInterval) -> DecimalInterval:
     guarantee containment of a separately rounded Decimal point result.
     """
     if value.lower <= _ZERO:
-        raise ValueError("twelfth-root interval must be strictly positive")
-    lower, _ = _twelfth_root_bounds(value.lower)
-    _, upper = _twelfth_root_bounds(value.upper)
+        raise UnsupportedIntervalInputError(
+            "twelfth-root interval must be strictly positive"
+        )
+    if value.lower == value.upper:
+        lower, upper = _twelfth_root_bounds(value.lower)
+    else:
+        lower, _ = _twelfth_root_bounds(value.lower)
+        _, upper = _twelfth_root_bounds(value.upper)
+    if lower > upper:
+        raise IntervalContainmentError(
+            f"twelfth-root enclosure is reversed: [{lower}, {upper}]"
+        )
     return DecimalInterval(lower, upper)
 
 
-@lru_cache(maxsize=256)
-def monthly_rate_interval(annual_rate: Decimal) -> DecimalInterval:
-    """Enclose ``(1 + annual_rate) ** (1/12) - 1`` for a Decimal annual rate.
+def _monthly_rate_interval_from_growth(growth: DecimalInterval) -> DecimalInterval:
+    if growth.lower <= _ZERO:
+        raise IntervalPrecisionExhaustionError(
+            "annual growth interval has no positive lower bound after precision rounding"
+        )
+    root = twelfth_root_interval(growth)
+    try:
+        return root - DecimalInterval.point(_ONE)
+    except DecimalException as exc:
+        raise IntervalPrecisionExhaustionError(
+            "monthly-rate endpoint conversion exceeded Decimal precision or range"
+        ) from exc
 
-    The guarantee is containment of the exact real monthly rate for
-    ``annual_rate >= -1``. The boundary ``annual_rate == -1`` returns the exact
-    degenerate interval ``[-1, -1]``. Containment of the precision-28 scalar
-    evaluator's rounded value is not guaranteed over the full domain.
-    """
+
+def _monthly_rate_interval_for_decimal(annual_rate: Decimal) -> DecimalInterval:
     _finite_decimal(annual_rate, "annual_rate")
+    _check_decimal_resource(annual_rate, "annual_rate")
+    if annual_rate < _NEG_ONE:
+        raise UnsupportedIntervalInputError("annual_rate must be at least -1")
     if annual_rate == _NEG_ONE:
         return DecimalInterval.point(_NEG_ONE)
     growth = DecimalInterval.point(_ONE) + DecimalInterval.point(annual_rate)
-    if growth.lower <= _ZERO:
-        raise ValueError("annual_rate must be at least -1")
-    root = twelfth_root_interval(growth)
-    return root - DecimalInterval.point(_ONE)
+    return _monthly_rate_interval_from_growth(growth)
+
+
+def _monthly_rate_interval_for_interval(
+    annual_rate: DecimalInterval,
+) -> DecimalInterval:
+    _finite_decimal(annual_rate.lower, "annual_rate lower endpoint")
+    _finite_decimal(annual_rate.upper, "annual_rate upper endpoint")
+    _check_decimal_resource(annual_rate.lower, "annual_rate lower endpoint")
+    _check_decimal_resource(annual_rate.upper, "annual_rate upper endpoint")
+    if annual_rate.lower < _NEG_ONE:
+        raise UnsupportedIntervalInputError("annual_rate must be at least -1")
+    if annual_rate.lower == _NEG_ONE:
+        if annual_rate.upper == _NEG_ONE:
+            return DecimalInterval.point(_NEG_ONE)
+        upper_rate = _monthly_rate_interval_for_decimal(annual_rate.upper)
+        if upper_rate.upper < _NEG_ONE:
+            raise IntervalContainmentError(
+                f"monthly-rate upper endpoint {upper_rate.upper} is below -1"
+            )
+        return DecimalInterval(_NEG_ONE, upper_rate.upper)
+    growth = DecimalInterval.point(_ONE) + annual_rate
+    return _monthly_rate_interval_from_growth(growth)
+
+
+@lru_cache(maxsize=256)
+def monthly_rate_interval(
+    annual_rate: Decimal | DecimalInterval,
+) -> DecimalInterval:
+    """Enclose ``(1 + annual_rate) ** (1/12) - 1`` for an annual rate.
+
+    A ``Decimal`` argument is treated as an exact annual rate; a
+    :class:`DecimalInterval` argument supplies an annual-rate enclosure whose
+    lower endpoint must be at least ``-1``. The monthly-rate map is increasing
+    on ``annual_rate >= -1``, so the interval argument is transformed through
+    the outward-rounded growth interval without collapsing it to a rounded
+    scalar. The boundary ``annual_rate == -1`` returns the exact degenerate
+    interval ``[-1, -1]``; an interval starting at ``-1`` preserves that exact
+    lower endpoint. Containment of the precision-28 scalar evaluator's rounded
+    value is not guaranteed over the full domain.
+    """
+    if isinstance(annual_rate, DecimalInterval):
+        return _monthly_rate_interval_for_interval(annual_rate)
+    return _monthly_rate_interval_for_decimal(annual_rate)
 
 
 @dataclass(frozen=True, slots=True)
@@ -339,9 +560,15 @@ class DecimalInterval:
 
 __all__ = [
     "INTERVAL_PRECISION",
-    "ROOT_TOLERANCE",
+    "ROOT_MAX_INPUT_DIGITS",
+    "ROOT_MAX_PRECISION_DIGITS",
+    "ROOT_PRECISION_DIGITS",
     "DecimalInterval",
+    "IntervalContainmentError",
     "IntervalDivisionByZeroError",
+    "IntervalPrecisionExhaustionError",
+    "IntervalRootError",
+    "UnsupportedIntervalInputError",
     "monthly_rate_interval",
     "twelfth_root_interval",
 ]

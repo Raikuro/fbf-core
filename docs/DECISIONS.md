@@ -1395,8 +1395,9 @@ historical Store Results summaries are cached scenario results rather than
 Solver optimization targets. Historical Store Results are preserved as
 non-authoritative cached evidence and are not promoted to current-model
 acceptance targets. Those are accepted limitations, not conditional TODO tasks.
-Expanded certification remains unfinished actionable work tracked in
-[`TODO.md`](../TODO.md).
+The approved expanded certification scope and AF35 correction are complete and
+documented above; general global optimality and GRG-style solver numerical
+limits remain separate unfinished work tracked in [`TODO.md`](../TODO.md).
 
 ### B4 Independent Review Record
 
@@ -1527,8 +1528,12 @@ mathematical model and no golden-section oracle exists.
 
 ## Part 52 Certified Optimization
 
-**Decision:** The certified optimization layer is separate test-only support for
-the recovered active `B25=3` workbook model. It does not alter production Part
+**Decision:** The certified optimization layer is separate test-only support
+for all recovered `B25=1`, `B25=2`, `B25=3`, and `B25=4` workbook branches and
+both `M36=0` and `M36=1` debt-rate modes. Primary certified-validation evidence
+uses the workbook's effective `1965-10..1995-10` cohort; the recovered
+`1929-08..1959-08` cohort remains containment/branching evidence and is not a
+primary certified-optimization cohort. The layer does not alter production Part
 52 execution, the workbook-reproduction scan-and-refine optimizer, canonical
 fixtures, published anchors, classifications, or acceptance criteria.
 
@@ -1538,56 +1543,192 @@ variables withdrawal rate and Borrow% (`Calc!B21`). Feasibility requires the
 recovered workbook limits: `min_net_worth >= limit` (`S32 >= 1000` for the
 active specification), `terminal_net_worth >= limit` (`S33 >= 250000`),
 `max_ltv <= limit` (`B29 <= 0.50`), and `borrow_pct <= limit` (`B21 <= 1`).
-The domain `WR in [0, 0.06]` and `Borrow% in [0, 1]` is an explicit
-implementation assumption, not a workbook constraint.
+The default configured domain is `WR in [0, 0.06]` and `Borrow% in [0, 1]`,
+with default tolerance `1e-3`. An expanded `WR in [0, 0.10]` upper bound and
+tighter `1e-4` tolerance are approved only when explicitly configured. The
+configured domain is an explicit implementation assumption, not a workbook or
+historical canonical limit.
 
-D2 supplies outward-rounded Decimal interval arithmetic, rigorous monthly-rate
-and exact-real twelfth-root enclosures, and an interval evaluator for the active
-`B25=3` model with conservative hulls across uncertain draw, repayment, and
-solvency branches. Non-active `B25=1`, `B25=2`, and `B25=4` branches are
-rejected rather than approximated. Maximum LTV remains unresolved when a
-denominator interval contains zero and debt is nonzero.
+The interval evaluator supports all recovered branches and debt-rate modes:
+`B25=1` uses SPX drawdown, `B25=2` uses total-return SPX drawdown, `B25=3`
+uses real SPX drawdown, and `B25=4` uses the solvency future-value comparison.
+`M36=1` uses the exact-real twelfth-root enclosure for the debt real rate.
+Outward-rounded Decimal intervals provide conservative hulls across uncertain
+draw, repayment, and solvency branches; the weighted annual rate is enclosed
+by interval arithmetic before monthly-rate conversion, with exact-real
+monthly-rate and root guarantees. `B25=4` uses the division-free future-value
+polynomial identity across zero or negative rate intervals.
 
-A deterministic branch-and-bound search obtains scalar-verified incumbents from
-a default 9 x 9 initial grid or caller-supplied points. Boxes are processed
-best-first by WR upper bound, then Borrow% upper bound and insertion order. A
-box is pruned as infeasible only when an interval enclosure proves a constraint
-fails for every point, with equality retained; non-improving pruning requires a
-box's WR upper bound to be no greater than a verified incumbent. Uncertain,
-unresolved, or failed boxes remain in upper-bound accounting. Boxes split by
-exact-rational midpoint along the wider normalized dimension.
+LTV is evaluated with the workbook formula `debt / portfolio` for strictly
+positive portfolio and exact fallback `1.01` for non-positive portfolio. A
+strictly positive portfolio interval supports sound division; an entirely
+non-positive portfolio interval gives `[1.01, 1.01]`; a zero-crossing portfolio
+with zero debt gives `[0, 1.01]`. Otherwise no finite enclosure is fabricated:
+`max_ltv` remains unavailable, while independently justified one-sided
+`max_ltv_lower_bound` and `max_ltv_upper_bound` values support division-free
+feasibility or infeasibility reasoning. Unavailable finite bounds are never
+replaced with arbitrary finite values. Root-domain, precision/resource
+exhaustion, and containment invariant failures propagate as distinct
+exceptions and are never converted into finite enclosures or infeasibility
+proofs.
+
+A deterministic branch-and-bound search obtains incumbents from an initial
+scalar grid configured by `initial_withdrawal_rate_steps=8` and
+`initial_borrow_pct_steps=8` (a 9 x 9 grid of points) or caller-supplied
+points. Scalar evaluation is candidate discovery only. A candidate becomes an
+incumbent only after degenerate point-interval verification conservatively
+proves every feasibility constraint; point verification consumes the
+interval-evaluation budget separately from the scalar-evaluation budget.
+Inconclusive point verification rejects the candidate without being classified
+as a containment failure. Boxes are processed best-first by WR upper bound,
+then Borrow% upper bound and insertion order. A box is pruned as infeasible
+only when an interval enclosure proves a constraint fails for every point, with
+equality retained, including division-free one-sided LTV lower-bound prunes.
+Non-improving pruning requires a box's WR upper bound to be no greater than a
+verified incumbent. Uncertain, unresolved, or failed boxes remain in
+upper-bound accounting. Boxes split by exact-rational midpoint along the wider
+normalized dimension.
+
+**Default budgets and configuration contract:** `max_nodes=256`,
+`max_interval_evaluations=256`, and `max_scalar_evaluations=1024` are separate
+deterministic budgets. Defaults remain unchanged when expanded WR, alternative
+Borrow% subdomains, tighter tolerance, or alternative budgets/grid steps are
+explicitly configured. Certificate metadata reports the configured active
+branch, specification identity, configured domain assumptions, and limitations.
+There is no wall-clock budget.
 
 **Status semantics and assumptions:**
 
-- `CERTIFIED_GAP` — a verified incumbent exists and `global_upper_bound -
+- `CERTIFIED_GAP` — a point-interval-verified incumbent exists,
+  `failed_evaluations == 0`, and `global_upper_bound -
   incumbent.withdrawal_rate <= tolerance`. Certified epsilon-optimality only for
-  the configured domain, active `B25=3` model, and tolerance, conditional on
-  outward-rounded interval enclosures and valid scalar verification.
+  the configured domain, active recovered model, and tolerance, conditional on
+  outward-rounded interval enclosures and conservative point verification.
 - `UNRESOLVED` — a verified incumbent exists, but the tolerance gap was not
-  closed within deterministic budgets or boxes remain open. Sound bounds are
-  retained, but epsilon-optimality is not certified.
+  closed within deterministic budgets, an evaluation failed, or unresolved
+  boxes remain. Sound bounds are retained, but epsilon-optimality is not
+  certified.
 - `CERTIFIED_UPPER_ONLY` — no verified incumbent; only a sound upper bound is
   reported. No feasible point, lower bound, or gap is claimed.
-- `UNSUPPORTED` — specification/model validation failed or an unsupported branch
-  was requested. No certificate or infeasibility proof is reported.
+- `CERTIFIED_INFEASIBLE` — no verified incumbent, complete box coverage by
+  sound infeasibility proofs, no unresolved remainder, and no failed
+  evaluations. It is not a general infeasibility claim outside the configured
+  domain and model.
+- `CONTAINMENT_FAILURE` — an interval enclosure, malformed interval result, or
+  numerical evaluation contract was violated. Sound upper-bound information may
+  be retained, but the result is non-certifying.
+- `UNSUPPORTED` — specification/model validation failed or an unsupported
+  branch/model was requested. No certificate or infeasibility proof is
+  reported.
 
-The initial scalar grid and box probes are heuristic incumbent discovery;
-certificate soundness comes from interval enclosures and complete upper-bound
-accounting. Deterministic budgets have no wall-clock timeout. The certificate
-depends on the supported interval-evaluator domain, including the documented
-`M36=1` exact-root limitation for extreme `M34` values.
+Status precedence is deterministic: `UNSUPPORTED` takes precedence over
+`CONTAINMENT_FAILURE`; either takes precedence over certified/unresolved
+outcomes. Root resource/precision exhaustion and inconclusive point
+verification remain distinct non-certifying evaluation outcomes and are never
+treated as infeasibility proofs.
 
-**Scope limits:** This certificate applies only to the active `B25=3` model and
-configured domain/tolerance. It does not certify non-active branches, behavior
-outside the configured domain, production behavior, public API behavior, exact
-GRG iteration replay, or general global optimality. Exact Frontline GRG
-iteration-by-iteration replay is an accepted limitation, not an actionable TODO
-task. Broader certification and general-optimality proof are unfinished work
-tracked in `TODO.md`; they are not accepted current limitations of the project.
+**Scope limits:** This certificate applies only to configured domains within
+the approved WR/Borrow bounds, the recovered `B25=1..4`/`M36=0..1` models, and
+the reported tolerance. The primary cohort evidence is `1965-10`; `1929-08` is
+containment/branching evidence only. It does not certify behavior outside the
+configured domain, production behavior, public API behavior, canonical
+acceptance, exact GRG iteration replay, or general global optimality. Exact
+Frontline GRG iteration-by-iteration replay is an accepted limitation. General
+global-optimality proof and GRG-style solver numerical validation remain
+separate unfinished work tracked in `TODO.md`; they are not accepted current
+limitations of the project.
 
-**Consequence:** Consumers must read statuses literally: `UNRESOLVED` or
-`CERTIFIED_UPPER_ONLY` are not certified optimality, and `UNSUPPORTED` is not
+**Consequence:** Consumers must read statuses literally:
+`UNRESOLVED`, `CERTIFIED_UPPER_ONLY`, `CONTAINMENT_FAILURE`, and `UNSUPPORTED`
+are not certified optimality, and `UNSUPPORTED`/`CONTAINMENT_FAILURE` are not
 infeasibility. The certified layer remains test-only research support.
+
+### AF35 Correction Independent Review Record
+
+- **Reviewer:** OpenCode independent-review subagent session, separate from the
+  implementation session.
+- **Review date:** 2026-12-26.
+- **Reviewed baseline:** `fe0f32d4bb174551f4713af73aa4e561f03b7eb0` with the
+  uncommitted B5/AF35 working-tree changes in the interval arithmetic/evaluator
+  support and their focused tests.
+- **Initial finding:** Independent review identified and directly reproduced a
+  HIGH-severity AF35 defect in the expanded interval evaluator: weighted annual
+  real-rate components were multiplied and added with scalar ambient-context
+  `Decimal` arithmetic before monthly-rate interval conversion, allowing
+  containment failure and solvency-branch drift under reduced Decimal
+  precision. AF36 and M35 were checked and had no equivalent scalar-before-
+  interval inconsistency.
+- **Correction reviewed:** AF35 annual-rate computation now uses exact point
+  intervals with outward-rounded interval multiplication/addition, and both
+  validation and `B25=4` branch paths call the same shared AF35 helper before
+  monthly-rate interval conversion. Regression coverage includes exact rational
+  enclosure, inexact outward rounding, nondegenerate interval context
+  independence, negative-one boundary handling, the reviewer counterexample,
+  branch-trace equality, high-precision reference containment, and shared
+  construction spy checks.
+- **Findings:** Independent review returned PASS. Reviewer established sound
+  AF35 interval construction from exact inputs, identical validation/branch
+  construction, ambient-context independence, no AF36/M35 defect, and no
+  containment failure in independent probes: 2,000 randomized AF35 cases, 500
+  randomized root checks, 11 Decimal contexts with caches cleared, negative
+  weights, inexact products, exact `-1`, boundary and extreme rates.
+  Validation/branch consumed the same construction calls.
+- **Validation:** Reviewer independently ran the focused interval/arithmetic/
+  evaluator tests (103 passed) and Ruff plus strict mypy on the five relevant
+  files; all passed. The reviewer's temporary probe lived outside the repository
+  and did not modify worktree files.
+- **Non-blocking caveats:** The following are accepted as future work and were
+  not expanded into the AF35 closure: (1) an exact AF35 `-1` can be
+  conservatively rejected when the outward-rounded product interval lower
+  endpoint falls below `-1`, with validation and branch both failing closed via
+  `UnsupportedIntervalInputError`; (2) `lru_cache` numeric-equality keys can
+  bypass reduced input-digit resource checks for equivalent Decimal
+  representations such as `0.015` and `0.0150`, affecting resource reporting but
+  not containment; (3) optimizer certification status can vary at Decimal
+  precision 2 because scalar candidate discovery uses the formula evaluator,
+  also for `B25=3`, separately from interval-evaluator containment; (4) direct
+  tests are still missing for negative AF35 weights, evaluator-level exact `-1`
+  or below-`-1` rates, nonzero-width AF35 intervals through the evaluator, and
+  the reduced-digit cache resource edge.
+- **Outcome:** PASS; the user accepted the independent review and authorized
+  closing the AF35 containment defect. Approval is scoped to the reviewed
+  AF35/B5 evidence and does not certify general global optimality, GRG-style
+  solver numerical limits, or behavior outside the documented scope.
+
+### 1929-08 Containment Independent Review Record
+
+- **Reviewer:** OpenCode independent-review subagent session, separate from the
+  implementation session.
+- **Review date:** 2026-12-26.
+- **Reviewed baseline:** `fe0f32d4bb174551f4713af73aa4e561f03b7eb0` with the
+  uncommitted B5/AF35 working-tree changes, including the focused 1929-08
+  containment and branch-search tests.
+- **Scope:** Independent verification of the recovered 1929-08 cohort's use as
+  containment/branching evidence in the interval evaluator and certified
+  optimizer; primary certification remains the `1965-10` cohort.
+- **Findings:** Independent review returned PASS. The reviewer verified the
+  fixture SHA-256
+  `31b79bb8f5d796888986e5f58c1ba36afde33c3b5586ec52d7b9e3f3fe4729a3`
+  against its provenance and evidence manifest and confirmed 361 contiguous
+  monthly observations from `1929-08-01` through `1959-08-01`. The reviewer
+  independently verified interval containment across the relevant metrics,
+  exercised actual repayment-branch uncertainty with conservative branch
+  enclosure, and checked all eight `B25`/`M36` combinations through the
+  optimizer's normal evaluation paths. Verified incumbents contained observed
+  metrics, with zero containment failures and `UNRESOLVED` outcomes under
+  `max_nodes=1`; the reviewer explicitly distinguished those outcomes from
+  certification. The 1929 box and metrics were distinct from the 1965 cohort.
+- **Validation:** Reviewer independently ran the focused 1929-08 tests
+  (`9 passed`) and reviewed implementation and documentation consistency; the
+  review was read-only and did not modify repository files.
+- **Limitations:** The 1929-08 evidence is containment/branching evidence only,
+  not primary certification, `CERTIFIED_GAP`, or global-optimality evidence.
+  Direct interval sampling covers the default `B25=3`/`M36=0` branch; the other
+  seven combinations are exercised through optimizer paths. The shared
+  specification metadata retains 1965 identity but is not used to select the
+  1929 calculations.
+- **Outcome:** PASS; the user accepted the independent review and resolved the
+  closure-audit finding that had identified the missing repository audit trail.
 
 ---
 
