@@ -353,8 +353,12 @@ def _extract_metrics(result: Any) -> tuple[int, int, Decimal, Decimal | None]:
             else:
                 # No debt: net worth = portfolio value
                 portfolio_value = sum(
-                    h.units * last.market_snapshot.index_levels.get(h.asset_class, Decimal("0"))
-                    for h in last.portfolio.holdings
+                    (
+                        h.units
+                        * last.market_snapshot.index_levels.get(h.asset_class, Decimal("0"))
+                        for h in last.portfolio.holdings
+                    ),
+                    Decimal("0"),
                 )
                 terminal_nws.append(portfolio_value)
 

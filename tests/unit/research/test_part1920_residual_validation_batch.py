@@ -21,6 +21,7 @@ LEDGER_PATH = (
 REPO_ROOT = FIXTURE_DATA_DIR.parents[2]
 DECISIONS_PATH = REPO_ROOT / "docs" / "DECISIONS.md"
 TODO_PATH = REPO_ROOT / "TODO.md"
+IMPROVEMENTS_DIR = REPO_ROOT / "improvements"
 CANONICAL_ONLY = [
     "1928-04-01",
     "1937-08-01",
@@ -581,14 +582,18 @@ def test_accepted_closure_state_matches_ledger_docs_and_todo() -> None:
         VALIDATION_PATH
     )
 
-    decisions = DECISIONS_PATH.read_text(encoding="utf-8")
+    # Prose may wrap anywhere, so compare it with whitespace normalized.
+    decisions = " ".join(DECISIONS_PATH.read_text(encoding="utf-8").split())
     assert "downgraded historical evidence" in decisions
     assert (
         "historical numerical support is not a current full attribution"
         in decisions
     )
     assert "not current full-attribution claims" in decisions
-    assert (
-        "Attribute residual historical Part 19/20 anchors"
-        not in TODO_PATH.read_text(encoding="utf-8")
-    )
+    open_work = [TODO_PATH, *sorted(IMPROVEMENTS_DIR.glob("*.md"))]
+    assert len(open_work) > 1
+    for path in open_work:
+        assert (
+            "Attribute residual historical Part 19/20 anchors"
+            not in path.read_text(encoding="utf-8")
+        ), path
