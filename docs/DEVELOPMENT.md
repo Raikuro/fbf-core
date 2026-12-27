@@ -208,8 +208,10 @@ Only after explicit authorization:
 2. Build the runtime effective manifest to a temporary path and review it.
 3. Replace only approved artifacts. Do not delete legacy/research artifacts.
 4. Re-derive structural populations and review published-anchor differences.
-   If canonical inputs relevant to Part 49.1 changed, schedule and record the
-   Part 49.1 analytical recheck required by [`TODO.md`](../TODO.md).
+   Part 49.1 uses hardcoded analytical inputs with no canonical dataset
+   dependency, so the current design requires no canonical-regeneration
+   recheck; a future change to its inputs or approved scope may justify
+   reassessment.
 5. Run focused unit, integration, contract, and functional tests.
 6. Request authorization for final canonical E2E/research validation.
 7. Record any acceptance exception rather than silently re-baselining anchors.
@@ -406,7 +408,7 @@ What the procedure does not verify:
   coarse-grid check asserts non-decrease only at its sampled Borrow% points.
   These are bounded diagnostics, not general monotonicity or global-optimality
   proofs. See
-   [`ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement`](ERN_METHODOLOGY.md#part-52-timing-leverage-in-retirement)
+   [`ERN_METHODOLOGY.md#part-52--timing-leverage-in-retirement`](ERN_METHODOLOGY.md#part-52--timing-leverage-in-retirement)
   for the effective cohort, search assumptions, and non-monotonicity evidence.
 
 ### Certified optimization validation
@@ -444,9 +446,12 @@ tolerance, initial `8/8` steps (9 x 9 grid), configured-domain metadata,
 point-interval verification consuming the interval budget, one-sided LTV
 handling, failure/status precedence, and deterministic budget accounting. The
 primary certified-validation cohort is `1965-10`; the recovered `1929-08` cohort
-remains containment/branching evidence only. AF35 regression coverage includes
-the interval-weighted annual rate, context independence, negative-one boundary,
-and shared validation/branch construction.
+remains containment/branching evidence only. AF35 helper coverage includes the
+interval-weighted annual rate, context independence, negative-one boundary
+handling, and shared validation/branch construction; evaluator-level edge
+coverage and residual characterization remain tracked in
+[`TODO.md`](../TODO.md) and
+[`DECISIONS.md`](DECISIONS.md#af35-interval-construction-and-accepted-limitations).
 
 The two expensive manual validation runs in
 `tests/functional/ern/test_part52_workbook_certified_adversarial_research.py`

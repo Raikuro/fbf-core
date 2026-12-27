@@ -345,11 +345,7 @@ Experiment E anchor values.
 
 **Consequence:** No canonical anchor value, classification, production behavior,
 acceptance threshold, or tolerance changes. This decision resolves the former
-Experiment E ordering ambiguity; no ordering ambiguity remains. Independent
-review on 2026-12-23 accepted the primary-source evidence, interpretation
-comparison, residual bounds, formula workbook, and no-change classification
-conclusion. The completed Experiment E item was removed from `TODO.md`; no
-Experiment E review remains pending.
+Experiment E ordering ambiguity; no ordering ambiguity remains.
 
 ---
 
@@ -382,13 +378,10 @@ when verification is needed or its structure or inputs change; tests generate
 their own temporary workbook and manifest with `tmp_path_factory`. Keep
 original workbooks untouched. Validation requires headless LibreOffice
 recalculation and checks all 18 anchors, reconciliations, alternatives, input
-sensitivity, and ordering invariance. Independent review on 2026-12-23
-inspected the generated formulas and fresh recalculated values, independently
-recomputed the recurrence, verified provenance and mutation/sensitivity
-behavior, and accepted the workbook as the shared-source calculation-engine
-cross-check. The original Experiment E task is complete and was removed from
-`TODO.md`; the workbook does not introduce a nonzero-fee Experiment E variant
-and changes no canonical anchor, classification, acceptance threshold, or
+sensitivity, and ordering invariance. The workbook is accepted as a
+shared-source calculation-engine cross-check, not independent evidence of the
+article tables. It does not introduce a nonzero-fee Experiment E variant and
+changes no canonical anchor, classification, acceptance threshold, or
 tolerance.
 
 ---
@@ -482,12 +475,11 @@ downgraded; no complete causal attribution is established. The accepted closure
 is recorded in
 `tests/fixtures/ern/part1920_residual_closure_ledger.json`, generated and
 checked by `tools/ern/build_part1920_residual_closure_ledger.py` and verified by
-`tests/unit/research/test_part1920_residual_closure_ledger.py`. The completed
-work item was removed from `TODO.md`.
+`tests/unit/research/test_part1920_residual_closure_ledger.py`.
 
 **Why:** Numerical reproduction is necessary but not sufficient for attribution.
-The accepted independent review matched all 60 baseline/cutoff/recovered
-displayed, raw-value, and residual states at `1e-6`, but the matches require
+Independent recomputation matches all 60 baseline/cutoff/recovered displayed,
+raw-value, and residual states at `1e-6`, but the matches require
 conventions the articles do not establish: canonical forward projection and
 prior-month CAPE for C11/C23, and additionally recovered CAPE membership for
 C02/C08/C12/C15. The author states that Part 19/20 glidepath simulations were
@@ -720,13 +712,12 @@ non-responsive anchors (B03, C17, C19, C22, D04) remain accepted unresolved
 limitations under `UNATTRIBUTED`, justified by the unavailable Matlab code and
 cohort rows, unavailable publication-era return/CPI vintages, unpublished
 forward projection, unproven exact author CAPE file and lag, and absence of a
-source-supported complete explanation. The accepted closure changed no canonical
+source-supported complete explanation. The accepted closure changes no canonical
 anchor, data, threshold, classification rule, or production behaviour; the
-accepted limitation is recorded in the closure ledger and this decision, and the
-completed item was removed from `TODO.md`. Historical investigation fixtures
-retain their original proposals only as explicitly downgraded historical evidence
-of the review path, record the accepted `UNATTRIBUTED` unresolved-limitation
-disposition, and are not current full-attribution claims.
+accepted limitation is recorded in the closure ledger and this decision.
+Historical investigation fixtures retain their original proposals only as
+explicitly downgraded evidence, record the accepted `UNATTRIBUTED`
+unresolved-limitation disposition, and are not current full-attribution claims.
 
 **Known methodological differences (not per-anchor causal explanations):**
 The residual drift coincides with demonstrated data and methodology changes,
@@ -1141,20 +1132,17 @@ market-data validation or a dataset certification target.
 **Why:** It reproduces a small set of annual spending cells from historical
 inputs rather than validating the full market path or current canonical data.
 
-**Consequence:** Part 49.1 remains a documented analytical reference. It must
-be rechecked only as part of an approved canonical data regeneration that
-changes relevant inputs; this conditional obligation is tracked in
-`TODO.md`. Do not promote chart or visual estimates to exact oracles, and do
-not use Part 49.1 as production acceptance.
-
-**Recheck record (closure mode):** No canonical data regeneration has occurred
-that changes inputs relevant to Part 49.1. Part 49.1 is a pure analytical
-calculation (`fbf.core.research.part49_preliminary`) whose inputs are hardcoded
+**Consequence:** Part 49.1 remains a documented analytical reference. Its
+current implementation (`fbf.core.research.part49_preliminary`) uses hardcoded
 analytical parameters (initial capital, final portfolio target, final loan
-target, real interest rate, horizon years) and which imports no canonical
-dataset module. All 18 published Table 01 cells continue to reproduce within
-the table's `0.01` percentage-point display precision against the current
-canonical data baseline. No relevant canonical inputs changed.
+target, real interest rate, horizon years) and imports no canonical dataset
+module, so the current analytical design has no canonical dataset dependency
+and requires no canonical-regeneration recheck. A future change to its inputs
+or approved scope may justify reassessment. All 18 published Table 01 cells
+reproduce within the table's `0.01` percentage-point display precision under
+the current analytical implementation and its tests. Do not promote chart or
+visual estimates to exact oracles, and do not use Part 49.1 as production
+acceptance.
 
 ---
 
@@ -1241,12 +1229,14 @@ the extension's effect.
 
 **Consequence:** Full-universe reports must state the layer and dataset vintage,
 report 1,506 alongside the 1,453 sensitivity, and never present either as
-canonical acceptance. A test-only deterministic reproduction of the recorded
-workbook optimum is complete and its GRG-style fidelity is validated within the
-documented tolerances; it does not prove global optimality or replay GRG's
-iteration path. Exact Frontline GRG iteration-by-iteration replay is not
-reproducible from the available workbook evidence and is an accepted limitation,
-not an actionable TODO task. See
+canonical acceptance. Test-only deterministic reproduction reproduces the
+recorded workbook optimum within the documented tolerances; it does not prove
+global optimality or replay GRG's iteration path. GRG-style solver numerical
+limits are characterized for the active workbook model and tested edge cases,
+with remaining validation documented in [`TODO.md`](../TODO.md) and
+[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md). Exact Frontline GRG
+iteration-by-iteration replay is not reproducible from the available workbook
+evidence and is an accepted limitation, not an actionable TODO task. See
 [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md) for the reproduction contract.
 
 ---
@@ -1277,14 +1267,16 @@ recovered branch semantics.
   optimization reproduction.
 - Exact Frontline GRG iteration-by-iteration replay is not reproducible from
   available workbook evidence and is an accepted limitation.
-- Broader branch/domain certification is unfinished work in `TODO.md`.
+- Expanded branch/domain certification is documented under
+  [Part 52 Certified Optimization](#part-52-certified-optimization); its
+  guarantees remain conditional and bounded as stated there.
 - A public or research-facing API and integration into production Part 52
   execution require separate scope and design decisions; they are outside
   `TODO.md` absent an approved consumer requirement.
 - Current canonical acceptance remains the A2/A3/A10 fixed-parameter feasibility
   surface in [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md).
 
-**Why:** The completed formula evaluator and scan-and-refine optimizer justify
+**Why:** The formula evaluator and scan-and-refine optimizer justify
 deterministic reproduction procedures while keeping the evaluator independent of
 production. They do not provide evidence for additional workbook Solver targets:
 the recovered specification records one active result and one secondary summary.
@@ -1377,10 +1369,13 @@ blank-cell defaults. The supported formula rows are `10`, `12`, `13`, `14`,
 only where the workbook scenario cell is blank. Baseline SWR (`Calc!B10`) is
 reproduced from the cumulative portfolio real-return series
 `(O40-B6)/SUM(O40:O399)*12`, and real IRR (`Calc!B18`) is reproduced with a
-Decimal Excel `RATE(360,B12,-B5,B16,1,0.04)` solver. This is formula
-reproduction, not Solver optimization reproduction. The existing active-optimum
-formula and optimizer reproduction remains as documented in the other Part 52
-decisions in this document.
+Decimal Excel `RATE(360,B12,-B5,B16,1,0.04)` solver. The Decimal `RATE` helper
+brackets a single sign-changing root and raises explicitly when no bracket
+exists; it does not enumerate multiple roots or resolve roots within `1e-12` of
+`-1`. This does not affect any workbook B18 case. This is formula reproduction,
+not Solver optimization reproduction. The active-optimum formula and optimizer
+reproduction remain as documented in the other Part 52 decisions in this
+document.
 
 The canonical A1-A11 functional scenarios, A2/A3/A10 published-anchor
 acceptance, Part 19/20 anchors, CAPE artifacts, and production Part 52 behavior
@@ -1395,44 +1390,11 @@ historical Store Results summaries are cached scenario results rather than
 Solver optimization targets. Historical Store Results are preserved as
 non-authoritative cached evidence and are not promoted to current-model
 acceptance targets. Those are accepted limitations, not conditional TODO tasks.
-The approved expanded certification scope and AF35 correction are complete and
-documented above; general global optimality and GRG-style solver numerical
-limits remain separate unfinished work tracked in [`TODO.md`](../TODO.md).
-
-### B4 Independent Review Record
-
-- **Reviewer:** OpenCode independent-review session, separate from the
-  implementation session.
-- **Review date:** 2026-12-25.
-- **Reviewed baseline:** `acec413e4169d1dba75f952ae2f8f43c76011ae0`.
-- **Reviewed state:** 10-file uncommitted working-tree diff against that
-  baseline, limited to the B4 extractor, evidence/formula support, fixtures,
-  tests, and documentation.
-- **Scope:** Workbook evidence recovery only: raw-workbook verification of the
-  four historical Store Results blocks and their non-authoritative
-  classification, independent B10/B18 reproduction, documentation consistency,
-  and validation.
-- **Findings:** The reviewer independently verified the workbook hash and raw
-  Store Results extraction (9/9/4/4 columns across `U:AC`, `AE:AM`, `AT:AW`,
-  `AY:BB`; 26 distinct columns; no named-scenario matches; no summary formula
-  or formula/defined-name/chart references), B10/B18 mathematics and
-  tolerances, consistency of the manifests and documentation, and preservation
-  of canonical ERN constants, anchors, thresholds, tolerances, and acceptance
-  criteria. No blocking issue was found.
-- **Validation:** The reviewer independently reran the extractor
-  `--validate-only` checks (7 artifacts PASS), focused workbook-enabled tests
-  (71 passed), contract tests (22 passed), Ruff, and strict mypy; all passed.
-  The implementation-reported full-suite result (`3293 passed, 134 skipped`,
-  `13:04`) was not independently rerun end-to-end. Collection and skip
-  inventory were independently checked and were consistent with that report.
-- **Non-blocking limitation:** The Decimal Excel `RATE` helper brackets a
-  single sign-changing root and raises explicitly when no bracket exists; it
-  does not enumerate multiple roots or resolve roots within `1e-12` of `-1`.
-  This does not affect any workbook B18 case.
-- **Outcome:** APPROVED. B4 satisfies its acceptance criteria; only formal
-  recording and commit remained. Approval does not certify Part 52 beyond the
-  documented scope, validate GRG numerical limits, or establish general global
-  optimality.
+The approved expanded certification scope and AF35 interval construction are
+documented in
+[Part 52 Certified Optimization](#part-52-certified-optimization); general
+global optimality and GRG-style solver numerical limits remain separate
+unfinished work tracked in [`TODO.md`](../TODO.md).
 
 ---
 
@@ -1537,6 +1499,17 @@ primary certified-optimization cohort. The layer does not alter production Part
 52 execution, the workbook-reproduction scan-and-refine optimizer, canonical
 fixtures, published anchors, classifications, or acceptance criteria.
 
+The `1929-08..1959-08` cohort fixture is verified against its provenance and
+evidence manifest as 361 contiguous monthly observations from `1929-08-01`
+through `1959-08-01`. Interval containment checks cover repayment-branch
+uncertainty with conservative branch enclosure and exercise all eight
+`B25`/`M36` combinations through the optimizer's normal evaluation paths;
+direct interval sampling covers the default `B25=3`/`M36=0` branch. Verified
+incumbents contain observed metrics; with `max_nodes=1` these remain
+`UNRESOLVED` rather than certified optimization. The 1929 cohort and its
+box/metrics are distinct from the `1965-10` cohort; shared specification
+metadata retains 1965 identity but is not used to select the 1929 calculations.
+
 The certified objective is to maximize withdrawal rate (`Calc!B11`, equivalent
 to the active workbook's monthly-consumption objective `Calc!B12`) over decision
 variables withdrawal rate and Borrow% (`Calc!B21`). Feasibility requires the
@@ -1558,6 +1531,34 @@ draw, repayment, and solvency branches; the weighted annual rate is enclosed
 by interval arithmetic before monthly-rate conversion, with exact-real
 monthly-rate and root guarantees. `B25=4` uses the division-free future-value
 polynomial identity across zero or negative rate intervals.
+
+### AF35 Interval Construction and Accepted Limitations
+
+AF35 annual-rate computation uses exact point intervals with outward-rounded
+interval multiplication and addition; both validation and `B25=4` branch paths
+call the same shared AF35 helper before monthly-rate interval conversion. This
+construction is independent of ambient Decimal context, and AF36 and M35 have
+no equivalent scalar-before-interval inconsistency.
+
+Accepted conservative behavior and known limitations remain:
+
+- An exact AF35 `-1` can be conservatively rejected when the outward-rounded
+  product interval lower endpoint falls below `-1`, with validation and branch
+  both failing closed via `UnsupportedIntervalInputError`. This is accepted
+  conservative behavior, not a containment defect.
+- `lru_cache` numeric-equality keys can bypass reduced input-digit resource
+  checks for equivalent Decimal representations such as `0.015` and `0.0150`.
+  This affects resource reporting, not interval containment.
+- Optimizer certification status can vary at Decimal precision 2 because
+  scalar candidate discovery uses the formula evaluator, also for `B25=3`.
+  This is separate from interval-evaluator containment and does not demonstrate
+  a containment defect.
+
+Committed characterization coverage is incomplete for negative AF35 weights,
+evaluator-level exact and below-`-1` rates, nonzero-width AF35 intervals through
+the evaluator, and the reduced-digit cache resource-reporting edge. Residual
+characterization and the precision-2 scalar-discovery distinction remain
+tracked in [`TODO.md`](../TODO.md).
 
 LTV is evaluated with the workbook formula `debt / portfolio` for strictly
 positive portfolio and exact fallback `1.01` for non-positive portfolio. A
@@ -1642,93 +1643,6 @@ limitations of the project.
 `UNRESOLVED`, `CERTIFIED_UPPER_ONLY`, `CONTAINMENT_FAILURE`, and `UNSUPPORTED`
 are not certified optimality, and `UNSUPPORTED`/`CONTAINMENT_FAILURE` are not
 infeasibility. The certified layer remains test-only research support.
-
-### AF35 Correction Independent Review Record
-
-- **Reviewer:** OpenCode independent-review subagent session, separate from the
-  implementation session.
-- **Review date:** 2026-12-26.
-- **Reviewed baseline:** `fe0f32d4bb174551f4713af73aa4e561f03b7eb0` with the
-  uncommitted B5/AF35 working-tree changes in the interval arithmetic/evaluator
-  support and their focused tests.
-- **Initial finding:** Independent review identified and directly reproduced a
-  HIGH-severity AF35 defect in the expanded interval evaluator: weighted annual
-  real-rate components were multiplied and added with scalar ambient-context
-  `Decimal` arithmetic before monthly-rate interval conversion, allowing
-  containment failure and solvency-branch drift under reduced Decimal
-  precision. AF36 and M35 were checked and had no equivalent scalar-before-
-  interval inconsistency.
-- **Correction reviewed:** AF35 annual-rate computation now uses exact point
-  intervals with outward-rounded interval multiplication/addition, and both
-  validation and `B25=4` branch paths call the same shared AF35 helper before
-  monthly-rate interval conversion. Regression coverage includes exact rational
-  enclosure, inexact outward rounding, nondegenerate interval context
-  independence, negative-one boundary handling, the reviewer counterexample,
-  branch-trace equality, high-precision reference containment, and shared
-  construction spy checks.
-- **Findings:** Independent review returned PASS. Reviewer established sound
-  AF35 interval construction from exact inputs, identical validation/branch
-  construction, ambient-context independence, no AF36/M35 defect, and no
-  containment failure in independent probes: 2,000 randomized AF35 cases, 500
-  randomized root checks, 11 Decimal contexts with caches cleared, negative
-  weights, inexact products, exact `-1`, boundary and extreme rates.
-  Validation/branch consumed the same construction calls.
-- **Validation:** Reviewer independently ran the focused interval/arithmetic/
-  evaluator tests (103 passed) and Ruff plus strict mypy on the five relevant
-  files; all passed. The reviewer's temporary probe lived outside the repository
-  and did not modify worktree files.
-- **Non-blocking caveats:** The following are accepted as future work and were
-  not expanded into the AF35 closure: (1) an exact AF35 `-1` can be
-  conservatively rejected when the outward-rounded product interval lower
-  endpoint falls below `-1`, with validation and branch both failing closed via
-  `UnsupportedIntervalInputError`; (2) `lru_cache` numeric-equality keys can
-  bypass reduced input-digit resource checks for equivalent Decimal
-  representations such as `0.015` and `0.0150`, affecting resource reporting but
-  not containment; (3) optimizer certification status can vary at Decimal
-  precision 2 because scalar candidate discovery uses the formula evaluator,
-  also for `B25=3`, separately from interval-evaluator containment; (4) direct
-  tests are still missing for negative AF35 weights, evaluator-level exact `-1`
-  or below-`-1` rates, nonzero-width AF35 intervals through the evaluator, and
-  the reduced-digit cache resource edge.
-- **Outcome:** PASS; the user accepted the independent review and authorized
-  closing the AF35 containment defect. Approval is scoped to the reviewed
-  AF35/B5 evidence and does not certify general global optimality, GRG-style
-  solver numerical limits, or behavior outside the documented scope.
-
-### 1929-08 Containment Independent Review Record
-
-- **Reviewer:** OpenCode independent-review subagent session, separate from the
-  implementation session.
-- **Review date:** 2026-12-26.
-- **Reviewed baseline:** `fe0f32d4bb174551f4713af73aa4e561f03b7eb0` with the
-  uncommitted B5/AF35 working-tree changes, including the focused 1929-08
-  containment and branch-search tests.
-- **Scope:** Independent verification of the recovered 1929-08 cohort's use as
-  containment/branching evidence in the interval evaluator and certified
-  optimizer; primary certification remains the `1965-10` cohort.
-- **Findings:** Independent review returned PASS. The reviewer verified the
-  fixture SHA-256
-  `31b79bb8f5d796888986e5f58c1ba36afde33c3b5586ec52d7b9e3f3fe4729a3`
-  against its provenance and evidence manifest and confirmed 361 contiguous
-  monthly observations from `1929-08-01` through `1959-08-01`. The reviewer
-  independently verified interval containment across the relevant metrics,
-  exercised actual repayment-branch uncertainty with conservative branch
-  enclosure, and checked all eight `B25`/`M36` combinations through the
-  optimizer's normal evaluation paths. Verified incumbents contained observed
-  metrics, with zero containment failures and `UNRESOLVED` outcomes under
-  `max_nodes=1`; the reviewer explicitly distinguished those outcomes from
-  certification. The 1929 box and metrics were distinct from the 1965 cohort.
-- **Validation:** Reviewer independently ran the focused 1929-08 tests
-  (`9 passed`) and reviewed implementation and documentation consistency; the
-  review was read-only and did not modify repository files.
-- **Limitations:** The 1929-08 evidence is containment/branching evidence only,
-  not primary certification, `CERTIFIED_GAP`, or global-optimality evidence.
-  Direct interval sampling covers the default `B25=3`/`M36=0` branch; the other
-  seven combinations are exercised through optimizer paths. The shared
-  specification metadata retains 1965 identity but is not used to select the
-  1929 calculations.
-- **Outcome:** PASS; the user accepted the independent review and resolved the
-  closure-audit finding that had identified the missing repository audit trail.
 
 ---
 

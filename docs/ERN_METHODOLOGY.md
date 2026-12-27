@@ -567,8 +567,8 @@ prior-month versus same-month selection gives HIGH counts `416/415` versus
 `417/416`; arithmetic agreement does not establish the author's conventions.
 The nine partial and five non-responsive anchors are likewise accepted
 unresolved limitations under `UNATTRIBUTED`. The accepted decision is recorded
-in `DECISIONS.md`, the TODO item was removed after validation, and no canonical
-anchors, data, thresholds, or production behaviour changed. The historical
+in `DECISIONS.md`, and no canonical anchors, data, thresholds, or production
+behaviour changed. The historical
 cutoff/coverage diagnostic remains distinct from CAPE revision/vintage even
 though neither establishes causal attribution. Same-month displays are
 diagnostic only, not replacement anchors.
@@ -662,12 +662,11 @@ tables. It is generated transiently on demand under the ignored
 `build/ern/part20_experiment_e/` default location; it is not a repository
 deliverable, is not committed or published, and is not required for normal
 project operation. Original workbooks remain unmodified and contain no
-Experiment E data. Independent review on 2026-12-23 inspected the live
-formulas, fresh headless recalculation, independent Decimal recurrence,
-provenance hashes, mutation and input-sensitivity behavior, candidate failures,
-and ordering invariance, and accepted the evidence. The original Experiment E
-task is complete; no Experiment E review item remains in
-[`TODO.md`](../TODO.md).
+Experiment E data. The verification contract covers live formulas, fresh
+headless recalculation, independent Decimal recurrence, provenance hashes,
+mutation and input-sensitivity behavior, candidate failures, and ordering
+invariance; it establishes calculation-engine consistency, not independent
+evidence of the published tables.
 
 The canonical audit executes the four Experiment E cases and accepts all 18
 Table 01/05 anchors as `REPRODUCED` at display precision. No anchor value or
@@ -705,8 +704,10 @@ payment period and is rejected before planning or execution.
 Part 49.1 (Experiment A) reconstructs the published Table 01 analytically. The
 18 annual spending cells are reproduced within the table's `0.01` percentage
 point display precision. This is an analytical reproduction, not canonical
-market-data validation, and must be rechecked after canonical data
-regeneration.
+market-data validation. Its current hardcoded analytical inputs have no
+canonical dataset dependency, so canonical data regeneration does not require a
+recheck. A future change to its inputs or approved scope may justify
+reassessment.
 
 Parts 49 B-F retain their pinned anchors and tolerances. Published chart values
 are diagnostic evidence; do not promote visual estimates to exact oracles.
@@ -1016,10 +1017,10 @@ and not a proof of global optimality. Tests live in
 
 Exact Frontline GRG iteration-by-iteration replay is not reproducible from
 available workbook evidence and is an accepted limitation, not an actionable
-TODO task. The approved expanded certification scope is complete and documented
-in `DECISIONS.md`; general global optimality and GRG-style solver numerical
-limits remain unfinished work tracked in `TODO.md`. Canonical acceptance does
-not require them.
+TODO task. The approved expanded certification scope and AF35 interval
+construction are documented in `DECISIONS.md`; general global optimality and
+GRG-style solver numerical limits remain unfinished work tracked in `TODO.md`.
+Canonical acceptance does not require them.
 
 ---
 
@@ -1072,8 +1073,9 @@ expected values automatically when implementation or canonical inputs change.
   replace canonical CAPE.
 - **Part 42**: retired; structural/oracle coverage only.
 - **Part 49.1**: analytical reconstruction, not canonical market-data
-  validation; recheck only after an approved canonical data regeneration that
-  changes relevant inputs.
+  validation; its hardcoded analytical inputs import no canonical dataset
+  module and require no canonical-regeneration recheck under the current
+  design.
 - **Part 52**: canonical acceptance is the A2/A3/A10 published-anchor
   feasibility surface; full-universe reporting is diagnostic-only.
 - **Part 52 Solver reproduction**: implemented as test-only deterministic
@@ -1081,9 +1083,10 @@ expected values automatically when implementation or canonical inputs change.
   reproduces the recorded workbook optimum but does not prove global optimality
   or replay GRG's iteration path. The approved certified-optimization expansion
   (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance, and one-sided
-  LTV/verification semantics) and AF35 correction review are complete and
-  documented in `DECISIONS.md`; general global optimality and GRG-style solver
-  numerical limits remain unfinished work tracked in `TODO.md`. No additional
+  LTV/verification semantics) and AF35 interval construction and accepted
+  limitations are documented in `DECISIONS.md`; general global optimality and
+  GRG-style solver numerical limits remain unfinished work tracked in
+  `TODO.md`. No additional
   Solver target is evidenced, historical Store Results summaries are
   non-authoritative cached evidence, and exact Frontline GRG iteration replay
   is an accepted limitation.

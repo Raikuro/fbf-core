@@ -15,9 +15,9 @@ Experiment E anchors with Excel formulas and reproduces all 18 at their
 declared display precision. It changes no canonical anchor value,
 classification, acceptance threshold, or tolerance.
 
-The workbook is calculation evidence for the Experiment E review, which was
-independently reviewed and accepted on 2026-12-23. The original Experiment E
-task is complete; no Experiment E review item remains in [`TODO.md`](../TODO.md).
+The workbook is accepted as a shared-source calculation-engine cross-check for
+Experiment E, not as independent evidence of the published article tables. Its
+validation contract and scope limits are documented below.
 
 ---
 
@@ -147,12 +147,11 @@ The validation and test suite check:
 
 ---
 
-## Independent Review and Acceptance
+## Verification Contract
 
-Independent review on 2026-12-23 inspected the workbook formulas directly,
-recalculated a fresh copy in headless LibreOffice, and recomputed all four
-cases from the article-derived inputs with a separate Decimal recurrence. The
-review verified:
+Verification inspects the live workbook formulas directly, recalculates a fresh
+copy in headless LibreOffice, and recomputes all four cases from the
+article-derived inputs with a separate Decimal recurrence. It establishes:
 
 - All 18 anchors reproduce within declared display precision; independent raw
   residuals are at most `$0.42268844` and `0.03639418 pp`, with zero quantized
@@ -171,8 +170,9 @@ review verified:
   hashes match the recorded provenance. Neither original workbook contains
   Experiment E data.
 
-The review recorded **COMPLETE** for the original Experiment E task. Targeted
-workbook, Experiment E research, and contract tests passed.
+The workbook shares the article-derived return and assumption source with
+Python, so this contract checks calculation-engine consistency rather than
+providing independent proof of the published tables.
 
 ---
 
@@ -188,6 +188,6 @@ workbook, Experiment E research, and contract tests passed.
   Nonzero-fee historical methodology is outside this workbook's scope.
 - The ordering selector changes gross-sale mechanics; net funding attribution
   remains invariant after rebalancing to target.
-- The article tables remain the published-reference authority. The independent
-  review accepted the shared-source calculation-engine cross-check on
-  2026-12-23; no Experiment E review item remains in [`TODO.md`](../TODO.md).
+- The article tables remain the published-reference authority; the workbook is
+  a shared-source calculation-engine cross-check, not independent evidence of
+  those tables.
