@@ -1559,9 +1559,9 @@ Accepted conservative behavior and known limitations remain:
 
 Characterization coverage includes negative AF35 weights, evaluator-level
 exact and below-`-1` rates, nonzero-width AF35 intervals through the evaluator,
-and pre-cache resource-limit validation for numerically equivalent
-representations. The precision-2 scalar-discovery distinction remains tracked
-in [`TODO.md`](../TODO.md).
+pre-cache resource-limit validation for numerically equivalent
+representations, and precision-2 scalar candidate-discovery variability for
+`B25=3`, characterized separately from interval-based point verification.
 
 LTV is evaluated with the workbook formula `debt / portfolio` for strictly
 positive portfolio and exact fallback `1.01` for non-positive portfolio. A

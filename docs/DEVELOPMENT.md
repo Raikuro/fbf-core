@@ -446,11 +446,14 @@ tolerance, initial `8/8` steps (9 x 9 grid), configured-domain metadata,
 point-interval verification consuming the interval budget, one-sided LTV
 handling, failure/status precedence, and deterministic budget accounting. The
 primary certified-validation cohort is `1965-10`; the recovered `1929-08` cohort
-remains containment/branching evidence only. AF35 helper coverage includes the
-interval-weighted annual rate, context independence, negative-one boundary
-handling, and shared validation/branch construction; evaluator-level edge
-coverage and residual characterization remain tracked in
-[`TODO.md`](../TODO.md) and
+remains containment/branching evidence only. AF35 coverage includes the
+interval-weighted annual rate, context independence, negative-one and
+below-negative-one boundaries, nonzero-width intervals through the evaluator,
+shared validation/branch construction, pre-cache resource-limit validation for
+numerically equivalent representations, and precision-2 scalar
+candidate-discovery variability for `B25=3`. The accepted contract and
+limitations, including the distinction from interval-based point verification,
+are documented in
 [`DECISIONS.md`](DECISIONS.md#af35-interval-construction-and-accepted-limitations).
 
 The two expensive manual validation runs in

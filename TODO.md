@@ -14,46 +14,6 @@ completion: record the decision and rationale in
 non-goals and accepted limitations belong in `docs/DECISIONS.md`,
 `docs/DESIGN.md`, or `DATASETS.md`, not here.
 
-## AF35 residual characterization
-
-- Status: Pending follow-up; the accepted AF35 correction is not reopened.
-- Source:
-  [`docs/DECISIONS.md`](docs/DECISIONS.md#af35-interval-construction-and-accepted-limitations).
-- Accepted behavior and known limitations:
-  - Exact AF35 `-1` can be conservatively rejected when the outward-rounded
-    product interval lower endpoint falls below `-1`, with validation and the
-    `B25=4` branch both failing closed via `UnsupportedIntervalInputError`.
-    This is accepted conservative behavior, not a containment defect, and must
-    not be weakened merely to accept inputs that are currently rejected safely.
-  - Optimizer certification status can vary at Decimal precision 2 because
-    scalar candidate discovery uses the formula evaluator, including for
-    `B25=3`. This is separate from interval-evaluator containment and does not
-    demonstrate a containment defect.
-- Remaining deliverables:
-  - Add committed characterization tests for negative AF35 weights,
-    evaluator-level exact `-1` and below-`-1` rates, nonzero-width AF35
-    intervals through the evaluator, and pre-cache resource-limit validation
-    for numerically equivalent representations.
-  - Characterize precision-2 scalar candidate-discovery variability, including
-    its effect on optimizer certification status for `B25=3`, separately from
-    interval-based containment verification. Scalar candidate discovery uses
-    the formula evaluator; interval-based point verification is a separate
-    containment mechanism. The observed status variability does not establish
-    an interval-containment defect, and characterization is for accurate
-    documentation rather than changing accepted behavior to force identical
-    statuses across Decimal contexts.
-  - Confirm the characterization results remain consistent with the documented
-    accepted limitations and precision-2 scalar-discovery distinction; update
-    documentation only if results justify a change.
-- Condition: Do not change AF35 interval semantics or accepted B5 behavior
-  without separately approved scope; correctness-critical changes require
-  independent review.
-- Acceptance and closure: Each listed edge has committed coverage or an
-  explicitly recorded accepted limitation, the outcome remains consistent with
-  the documented distinctions, and it is independently reviewed and accepted.
-  Do not imply that these cases demonstrate a containment defect. Remove this
-  item after that accepted outcome.
-
 ## GRG-style solver numerical limits
 
 - Status: Partially completed. Independent of the certified-optimization
