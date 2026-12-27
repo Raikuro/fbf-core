@@ -909,7 +909,8 @@ and never present either as canonical acceptance. The approved expanded
 certification scope (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance,
 one-sided LTV handling, point-interval verification, and the primary `1965-10`
 validation cohort) is documented above and in `DECISIONS.md`. General global
-optimality remains separate unfinished work tracked in `TODO.md`; no additional
+optimality remains separate unfinished work tracked in
+[improvement 001](../improvements/001-general-global-optimality.md); no additional
 Solver target is evidenced, and canonical acceptance does not require it.
 
 ### Part 52 GRG-Style Solver Reproduction
@@ -1054,7 +1055,8 @@ Exact Frontline GRG iteration-by-iteration replay is not reproducible from
 available workbook evidence and is an accepted limitation, not an actionable
 TODO task. The approved expanded certification scope and AF35 interval
 construction are documented in `DECISIONS.md`; general global optimality
-remains unfinished work tracked in `TODO.md`. Canonical acceptance does not
+remains unfinished work tracked in
+[improvement 001](../improvements/001-general-global-optimality.md). Canonical acceptance does not
 require it.
 
 ---
@@ -1120,7 +1122,8 @@ expected values automatically when implementation or canonical inputs change.
   (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance, and one-sided
   LTV/verification semantics) and AF35 interval construction and accepted
   limitations are documented in `DECISIONS.md`; general global optimality
-  remains unfinished work tracked in `TODO.md`. No additional
+  remains unfinished work tracked in
+[improvement 001](../improvements/001-general-global-optimality.md). No additional
   Solver target is evidenced, historical Store Results summaries are
   non-authoritative cached evidence, and exact Frontline GRG iteration replay
   is an accepted limitation.

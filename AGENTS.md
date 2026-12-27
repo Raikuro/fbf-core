@@ -56,14 +56,20 @@ library, and ERN oracle. See [`README.md`](README.md) for project overview and
 
 ## Quality Gate
 
-Run from a clean checkout before committing:
+Run from the task's worktree before handing over a branch:
 
 ```bash
-ruff check .
-mypy --strict .
-pytest -p no:cacheprovider
-pytest tests/contract/
+tools/check.sh                      # lint, types, then every test file (-j 2)
+tools/check.sh tests/contract       # lint and types with selected tests
+tools/run-tests.sh -j 4 tests/unit  # tests only
 ```
+
+`tools/check.sh` runs `ruff check .`, `mypy --strict .`, and
+`tools/run-tests.sh`, and stops at the first failure. The test runner writes one
+log per file to `build/test-logs/` and retries failures once. Both scripts test
+this checkout's `src/`, even though the shared `.venv` has an editable install
+of the primary checkout. A bare `pytest` in a worktree would test the primary
+checkout instead.
 
 The full suite skips heavyweight E2E by default. Routine validation must not
 set `RUN_ERN_E2E`.
@@ -77,23 +83,41 @@ changes. Commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functiona
 
 ---
 
-## Commit Governance
+## How Work Is Done
 
-A phase is complete only after its final commit exists. Implementation and
-validation do not imply permission to commit.
+Follow [`docs/WORKFLOW.md`](docs/WORKFLOW.md) for roles, permitted models, the
+work cycle, integration, releases, and communication. Formats are in
+[`docs/TEMPLATES.md`](docs/TEMPLATES.md). Read [`HANDOFF.md`](HANDOFF.md) before
+starting.
 
-Required workflow:
+### Worktrees and commits
 
-1. Implement the approved scope.
-2. Run all required validation.
-3. Review the final diff and confirm only approved scope is included.
-4. Stop and request explicit user authorization.
-5. After authorization, create **exactly one** commit for the phase.
-6. Verify the commit hash and clean working tree.
+* One worktree and branch per task: `tools/create-worktree.sh <task>`. `main` is
+  only for integration and stays clean.
+* Workers commit small steps on their own branch. Only the coordinator merges
+  to `main` and pushes, once the owner has approved the task and the gate shows
+  no new failures.
+* Never amend, rebase, force-push, or otherwise rewrite shared history without
+  the owner's explicit authorization. The same applies to tags and releases.
+* Never use `git stash`.
+* At most two or three agents build or test at once across all FBF
+  repositories. Run the full suite alone.
 
-Never commit, amend, rebase, force-push, or rewrite history without explicit
-authorization. Do not call generic instructions such as "finish" or "continue"
-commit authorization.
+### Language
+
+Repository content is in English, including file and folder names, comments, and
+commits. Talk to the owner in Spanish. Files are UTF-8.
+
+### Prohibited
+
+* Showing or copying secrets, or committing private data (`private_data/`,
+  `.env_agents`).
+* Killing processes or deleting files that are not yours.
+* Weakening or deleting tests to make them pass.
+
+### If the owner says STOP (or PARA)
+
+Stop. Record the state in `HANDOFF.md` and do nothing else first.
 
 ---
 
@@ -137,16 +161,20 @@ and corresponding consumer dependency-pin updates.
 | Dataset distribution, sources, provenance, and frozen artifacts | `DATASETS.md` |
 | Development, extraction, regeneration, and validation workflows | `docs/DEVELOPMENT.md` |
 | Profiling and timing instrumentation | `docs/PROFILING.md` |
-| Unfinished intended technical work, including deferred and conditional items | `TODO.md` |
+| Open work: ideas, tasks, and known defects | `improvements/` |
+| Plan by version | `docs/ROADMAP.md` |
+| Current state and next step | `HANDOFF.md` |
+| Way of working and templates | `docs/WORKFLOW.md`, `docs/TEMPLATES.md` |
 | Project overview and documentation index | `README.md` |
 
-Documentation must describe the current state of the project. Do not add or
+Except for `HANDOFF.md`, `docs/ROADMAP.md`, and `improvements/`, documentation
+must describe the current state of the project. Do not add or
 retain historical audit documents, completed roadmaps, progress snapshots,
 implementation reports, session notes, investigation diaries, or duplicate
 copies of existing knowledge. Durable decisions, accepted limitations, and
 cancelled scope belong in `docs/DECISIONS.md`; design rationale and permanent
 design-level non-goals belong in `docs/DESIGN.md`; unfinished intended work,
-including deferred and conditional obligations, belongs in `TODO.md`. Link to
+including deferred and conditional obligations, belongs in `improvements/`. Link to
 the authoritative source instead.
 
 ---
@@ -180,17 +208,22 @@ approved architectural need must justify them.
 Validate changes against the resulting repository state. Run the relevant tests
 and quality gates before committing.
 
-### Technical TODOs
+### Open work
 
-`TODO.md` is the canonical register of unfinished technical work that is still
-intended, including deferred work and conditional maintenance obligations. Add
-an item only when it is verified, genuinely unfinished, durable beyond the
-current session, and specific enough for another contributor to act on. Record
-the source, current limitation, condition or trigger, and acceptance criteria.
+`improvements/` is the only register of open work. Record the owner's ideas
+immediately. Record a defect only when it is verified and specific enough for
+another contributor to act on, with its source, current limitation, trigger, and
+acceptance criteria.
 
-Do not add session notes, troubleshooting history, environment incidents,
-completed work, speculative improvements, permanent non-goals, accepted
-limitations, or competing TODO lists. Remove an item only when its deliverables
-and acceptance criteria are met and reviewed or accepted. Cancellation is not
-completion: record it in `docs/DECISIONS.md`, then remove the item. Keep
-`TODO.md` empty when no unfinished intended technical work exists.
+Do not record session notes, environment incidents, permanent non-goals, or
+accepted limitations as cards. Mark a card `done` only when its acceptance
+criteria are met and reviewed. If work is cancelled, record why in
+`docs/DECISIONS.md` and mark the card `discarded`.
+
+---
+
+## Past Failures
+
+| What happened | Rule |
+|---|---|
+| A shared editable install makes a bare `pytest` in a worktree import the primary checkout | Run tests through `tools/run-tests.sh` |

@@ -24,3 +24,7 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 .venv/
+
+# Private data and credentials (never commit)
+private_data/
+.env_agents

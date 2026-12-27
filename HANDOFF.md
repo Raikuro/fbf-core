@@ -1,0 +1,24 @@
+# Handoff
+
+Where things stand, newest entry first. The coordinator updates this file at the
+end of each block and always before stopping. The entry format is in
+[`docs/TEMPLATES.md`](docs/TEMPLATES.md).
+
+## 2026-12-27: workflow adopted, gate passing on `main`
+
+- **Done:** the shared agent workflow (D037), the Part 19/20 closure test
+  ([improvement 002](improvements/002-residual-closure-test-wording.md)), and the
+  Part 52 stage 0 research records in `research/part52_global_optimality/`. No
+  product code changed. The full gate passes.
+- **In progress:** nothing.
+- **Waiting for the owner:** whether to approve
+  [improvement 001](improvements/001-general-global-optimality.md).
+- **Environment notes:**
+  - Git still lists the worktree `fbf-core_wt_orquestacion-agnostica`, but its
+    directory no longer exists. The local branch `orquestacion-agnostica` has no
+    commits of its own.
+  - Two old `git stash` entries exist. Do not drop them without the owner.
+  - The `.venv` uses Python 3.14, while CI uses 3.13.
+  - The full suite takes about 4 minutes with `tools/run-tests.sh -j 6` and more
+    than 9 minutes serially.
+- **Next step:** the owner chooses the next improvement.

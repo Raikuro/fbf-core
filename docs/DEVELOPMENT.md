@@ -392,7 +392,7 @@ What the procedure verifies:
   scale normalization, degenerate active gradients, restoration, and failure
   classification; the numerical characterization limits remain as stated in
   [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md), and the separate global-optimality
-  obligation remains tracked in [`TODO.md`](../TODO.md).
+  obligation remains tracked in [improvement 001](../improvements/001-general-global-optimality.md).
 
 What the procedure does not verify:
 
@@ -484,7 +484,8 @@ models; they do not prove global optimality or change canonical anchors,
 production behavior, or the D2/B5 optimizer. The focused deterministic commands
 and research-module collection are verified without running the manual workload
 with `RUN_ERN_E2E=1`. General global optimality remains outside this validation
-as documented in `TODO.md` and `DECISIONS.md`; GRG-style numerical
+as documented in
+[improvement 001](../improvements/001-general-global-optimality.md) and `DECISIONS.md`; GRG-style numerical
 characterization remains bounded to the active workbook model and tested edge
 cases as documented in `ERN_METHODOLOGY.md` and `DECISIONS.md`.
 

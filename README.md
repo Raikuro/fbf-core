@@ -94,16 +94,21 @@ Full setup, extraction, regeneration, and validation workflows are in
 | [`docs/ERN_METHODOLOGY.md`](./docs/ERN_METHODOLOGY.md) | ERN methodology, published anchors, and acceptance categories |
 | [`docs/EXPERIMENT_E_WORKBOOK.md`](./docs/EXPERIMENT_E_WORKBOOK.md) | On-demand Experiment E Excel verification workbook, formulas, provenance, and validation |
 | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development, extraction, regeneration, and validation workflows |
-| [`TODO.md`](./TODO.md) | Unfinished intended work, including deferred and conditional items |
+| [`HANDOFF.md`](./HANDOFF.md) | Current state and next step |
+| [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Plan by version |
+| [`improvements/`](./improvements/README.md) | Open work: ideas, tasks, and known defects |
+| [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) | How the owner and agents work together |
+| [`docs/TEMPLATES.md`](./docs/TEMPLATES.md) | Formats for assignments, reports, decisions, and cards |
 | [`AGENTS.md`](./AGENTS.md) | Contributor and coding-agent constraints |
 
-Documentation describes the current state of the project. Historical audits,
+Apart from the handoff, roadmap, and improvement cards, documentation describes
+the current state of the project. Historical audits,
 completed roadmaps, progress snapshots, and implementation reports are not
 retained. Durable decisions, accepted limitations, and cancelled scope live in
 [`docs/DECISIONS.md`](./docs/DECISIONS.md); design rationale and permanent
 design-level non-goals live in [`docs/DESIGN.md`](./docs/DESIGN.md); unfinished
 intended work, including deferred and conditional obligations, lives in
-[`TODO.md`](./TODO.md).
+[`improvements/`](./improvements/README.md).
 
 Datasets are external to the wheel. Point `--data-dir` (CLI) or the `data_dir`
 Core API parameter at a directory containing the canonical CSV sources. The ERN

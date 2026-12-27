@@ -6,7 +6,55 @@ made, and the consequence a future maintainer must respect. Historical context
 is retained only where needed to explain a durable decision or limitation;
 completed phase logs, test-validation reports, and implementation narratives
 are not maintained here. Unfinished intended actionable work belongs in
-`TODO.md`; accepted limitations and scope exclusions belong in this document.
+`improvements/`; accepted limitations and scope exclusions belong in this document.
+
+---
+
+## Decision Index
+
+Cite decisions by number. New decisions are appended with the heading
+`## Dnnn. <Title>` and a row here. Earlier headings keep their original text so
+existing links still work.
+
+| No. | Decision |
+|---|---|
+| D001 | [Semantic Equivalence for Soft-Delete Restoration](#semantic-equivalence-for-soft-delete-restoration) |
+| D002 | [Optional Maximum Drawdown](#optional-maximum-drawdown) |
+| D003 | [Explicit Metric Direction in Strategy Ranking](#explicit-metric-direction-in-strategy-ranking) |
+| D004 | [Arrays-Only Configuration Model](#arrays-only-configuration-model) |
+| D005 | [Multi-Horizon Execution](#multi-horizon-execution) |
+| D006 | [Policy Instance Sharing](#policy-instance-sharing) |
+| D007 | [Frozen Layers](#frozen-layers) |
+| D008 | [ERN Oracle as Canonical Ground Truth](#ern-oracle-as-canonical-ground-truth) |
+| D009 | [Evaluation Dimensions vs Simulation Dimensions](#evaluation-dimensions-vs-simulation-dimensions) |
+| D010 | [Explicit Configuration Mode for Constrained Parameter Tuples](#explicit-configuration-mode-for-constrained-parameter-tuples) |
+| D011 | [Binary CAPE Classification for Part 20](#binary-cape-classification-for-part-20) |
+| D012 | [Experiment E Presets Remain Research-Adapter Only](#experiment-e-presets-remain-research-adapter-only) |
+| D013 | [Experiment E Case Study Uses the Fee-Free Table Convention](#experiment-e-case-study-uses-the-fee-free-table-convention) |
+| D014 | [Experiment E Withdrawal-Source Anchors Are Net Asset-Funding Shares](#experiment-e-withdrawal-source-anchors-are-net-asset-funding-shares) |
+| D015 | [Experiment E Excel Verification Is an On-Demand Shared-Source Calculation Cross-Check](#experiment-e-excel-verification-is-an-on-demand-shared-source-calculation-cross-check) |
+| D016 | [Part 19/20 Difference-Attribution Variants Are Internal Audit Hypotheses](#part-1920-difference-attribution-variants-are-internal-audit-hypotheses) |
+| D017 | [Part 19/20 Residual Anchor Attribution Closure](#part-1920-residual-anchor-attribution-closure) |
+| D018 | [Part 3 Historical Provenance Limitations](#part-3-historical-provenance-limitations) |
+| D019 | [Historical FFR Provenance Limitation](#historical-ffr-provenance-limitation) |
+| D020 | [Part 42 Accumulation Temporal Semantics](#part-42-accumulation-temporal-semantics) |
+| D021 | [Part 42 Published-Table Audit Retirement](#part-42-published-table-audit-retirement) |
+| D022 | [Part 49 Debt Temporal Semantics](#part-49-debt-temporal-semantics) |
+| D023 | [Part 49 LTV Enforcement](#part-49-ltv-enforcement) |
+| D024 | [Part 49.1 Analytical Reproduction Is Not Canonical Validation](#part-491-analytical-reproduction-is-not-canonical-validation) |
+| D025 | [Part 52: Index-Level Drawdown and Repayment Triggers](#part-52-index-level-drawdown-and-repayment-triggers) |
+| D026 | [Part 52: Loan Repayment as Explicit Pipeline Step](#part-52-loan-repayment-as-explicit-pipeline-step) |
+| D027 | [Part 52: Periodic LTV Evaluation](#part-52-periodic-ltv-evaluation) |
+| D028 | [Part 52: Borrow% Budget Base](#part-52-borrow-budget-base) |
+| D029 | [Part 52: Full-Universe Eligibility Is Diagnostic-Only](#part-52-full-universe-eligibility-is-diagnostic-only) |
+| D030 | [Part 52 Solver Reproduction Scope and Boundaries](#part-52-solver-reproduction-scope-and-boundaries) |
+| D031 | [Part 52 Workbook Evidence Recovery](#part-52-workbook-evidence-recovery) |
+| D032 | [Part 52 GRG-Style Solver Fidelity](#part-52-grg-style-solver-fidelity) |
+| D033 | [Part 52 Certified Optimization](#part-52-certified-optimization) |
+| D034 | [Simulation Contract Ownership](#simulation-contract-ownership) |
+| D035 | [Legacy Debt Fixture Retirement](#legacy-debt-fixture-retirement) |
+| D036 | [Execution Engine: Numba-only](#execution-engine-numba-only) |
+| D037 | [D037. Adopt the Shared Agent Workflow](#d037-adopt-the-shared-agent-workflow) |
 
 ---
 
@@ -240,7 +288,7 @@ the public prescribed-dataset APIs.
 **Consequence:** Experiment E is exercised by the research adapter and audit
 matrix only. A consumer-facing preset workflow or synthetic-sequence generator
 requires a separately approved product scope and design decision; it is not
-tracked as unfinished work in `TODO.md`.
+tracked as unfinished work in `improvements/`.
 
 ---
 
@@ -1271,7 +1319,7 @@ recovered branch semantics.
   guarantees remain conditional and bounded as stated there.
 - A public or research-facing API and integration into production Part 52
   execution require separate scope and design decisions; they are outside
-  `TODO.md` absent an approved consumer requirement.
+  `improvements/` absent an approved consumer requirement.
 - Current canonical acceptance remains the A2/A3/A10 fixed-parameter feasibility
   surface in [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md).
 
@@ -1393,7 +1441,7 @@ The approved expanded certification scope and AF35 interval construction are
 documented in
 [Part 52 Certified Optimization](#part-52-certified-optimization); general
 global optimality remains separate unfinished work tracked in
-[`TODO.md`](../TODO.md).
+[improvement 001](../improvements/001-general-global-optimality.md).
 
 ---
 
@@ -1683,7 +1731,8 @@ containment/branching evidence only. It does not certify behavior outside the
 configured domain, production behavior, public API behavior, canonical
 acceptance, exact GRG iteration replay, or general global optimality. Exact
 Frontline GRG iteration-by-iteration replay is an accepted limitation. General
-global-optimality proof remains separate unfinished work tracked in `TODO.md`;
+global-optimality proof remains separate unfinished work tracked in
+[improvement 001](../improvements/001-general-global-optimality.md);
 it is not an accepted current limitation of the project.
 
 **Consequence:** Consumers must read statuses literally:
@@ -1750,3 +1799,32 @@ for the complete plan. Unsupported configurations raise
 `UnsupportedConfigurationError`; missing Numba raises an installation-guidance
 `ModuleNotFoundError`. This breaking API change requires a Core minor version
 increment.
+
+---
+
+## D037. Adopt the Shared Agent Workflow
+
+**Context:** The FBF repositories had different, partly conflicting rules for
+commits, open work, and project state. The owner chose one way of working for
+all of them.
+
+**Decision:** Follow [`docs/WORKFLOW.md`](WORKFLOW.md). Work happens in one
+worktree and branch per task, with small commits, and the coordinator integrates.
+Decisions are numbered, open work lives in `improvements/`, and the current state
+lives in `HANDOFF.md`. Agent roles and models are defined in `.claude/agents/`.
+
+This replaces:
+
+- one commit per phase, with authorization for each commit;
+- `TODO.md` as the register of open work;
+- the ban on progress records, only for `HANDOFF.md`, `docs/ROADMAP.md`, and
+  `improvements/`.
+
+**Alternatives rejected:** Linking to one copy outside the repositories. Each
+repository is cloned on its own, so its rules must travel with it.
+
+**Consequences and limits:** `docs/WORKFLOW.md` and `docs/TEMPLATES.md` are
+identical in the three repositories and must change together. Rewriting history,
+tagging, and publishing still need the owner's explicit authorization.
+
+**Tests:** None. This decision changes process, not product behaviour.
