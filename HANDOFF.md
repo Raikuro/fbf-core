@@ -11,6 +11,7 @@ end of each block and always before stopping. The entry format is in
   Part 52 stage 0 research records in `research/part52_global_optimality/`. No
   product code changed. LibreOffice is no longer needed (D038). The full gate
   passes.
+- **CI:** runs only for releases (D039). The version is `0.1.0.dev0`.
 - **In progress:** nothing.
 - **Waiting for the owner:** whether to approve
   [improvement 001](improvements/001-general-global-optimality.md).

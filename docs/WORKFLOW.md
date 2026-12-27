@@ -120,6 +120,9 @@ the cause by elimination, and give the owner a concrete test guide.
 | Minor or major release | The full suite on `main`, with no other agent working |
 
 - Compare with external references where they exist.
+- Run tests locally with `tools/check.sh`. GitHub Actions runs only for releases:
+  on a version tag, or when started by hand. Do not wait for it or read its logs
+  during normal work.
 - Tests must not depend on private data or on one developer's machine.
 - Never delete or weaken a test to make it pass. If a test no longer makes
   sense, change it deliberately and explain why in a decision.
@@ -175,14 +178,20 @@ consumers, and test each consumer against the integrated Core.
 | Patch | Fixes and small improvements |
 | Beta | A delivery for real-world checks before something large |
 
-- The version lives only in `pyproject.toml`. Each version has a row in
+- The version is set in `pyproject.toml` and repeated in the package's
+  `__version__`; change both together.
+- Between releases the version is a development version, `X.Y.Z.dev0`. This is
+  Python's equivalent of `X.Y.Z-SNAPSHOT`, which packaging tools reject. Remove
+  `.dev0` only in the release commit, then move to the next development version.
+- Each version has a row in
   `docs/ROADMAP.md` and a git tag.
 - Close any beta series before starting the large version it protects.
 
 Before publishing, which always needs the owner's authorization:
 
 1. No agent is working, and everything is merged and committed.
-2. The tests required for the release type pass, and the result is recorded.
+2. The tests required for the release type pass locally, and the result is
+   recorded. Where the repository has a CI workflow, it also passes.
 3. Artifacts are built with a reproducible command and have SHA-256 checksums.
 4. The built artifact itself is installed and smoke-tested.
 5. The tag, roadmap row, and announcement are done.
