@@ -44,9 +44,11 @@ GRG replay.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from decimal import Decimal
 from functools import cache, lru_cache
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -89,6 +91,30 @@ _START_NEAR_RECORDED = grg.Part52GRGConfig(
     initial_step=Decimal("0.001"),
     line_search_backtracks=60,
 )
+
+
+def _relative_error(actual: Decimal, reference: Decimal) -> Decimal:
+    return abs(actual - reference) / max(abs(reference), Decimal("1"))
+
+
+def _constraint_gradient_max_relative_error(
+    actual: tuple[tuple[Decimal, Decimal], ...],
+    reference: tuple[tuple[Decimal, Decimal], ...],
+) -> Decimal:
+    return max(
+        _relative_error(actual_component, reference_component)
+        for actual_pair, reference_pair in zip(actual, reference, strict=True)
+        for actual_component, reference_component in zip(
+            actual_pair, reference_pair, strict=True
+        )
+    )
+
+
+def _branch_spec(*, b25: str, m36: str) -> dict[str, Any]:
+    spec = formula.load_spec()
+    spec["workbook_inputs"]["B25"] = b25
+    spec["workbook_inputs"]["M36"] = m36
+    return spec
 
 
 def _assert_decimal_close(
@@ -1089,6 +1115,446 @@ def test_grg_infeasible_start_and_iteration_budget_are_not_kkt() -> None:
     assert budget.termination_reason == (
         "maximum iteration budget exhausted without a KKT certificate"
     )
+
+
+def test_grg_gradient_step_sensitivity_records_objective_and_constraint_estimates() -> None:
+    """Finite-difference estimates are characterized without universal step claims."""
+    spec = formula.load_spec()
+    rows = formula.load_input_rows()
+    base = _solve_from_default()
+    withdrawal_rate = base.withdrawal_rate
+    borrow_pct = base.borrow_pct
+    exact_df_dwr = Decimal(spec["workbook_inputs"]["B5"]) / Decimal("12")
+    steps = tuple(
+        Decimal(value)
+        for value in (
+            "1e-2",
+            "1e-3",
+            "1e-4",
+            "1e-5",
+            "1e-6",
+            "1e-7",
+            "1e-8",
+            "1e-9",
+            "1e-10",
+            "1e-12",
+            "1e-16",
+            "1e-18",
+        )
+    )
+    gradients = {
+        step: grg.Part52GRGSolver(
+            spec,
+            rows,
+            grg.Part52GRGConfig(gradient_step=step),
+        )._gradient(withdrawal_rate, borrow_pct)
+        for step in steps
+    }
+
+    objective_errors: dict[Decimal, Decimal] = {}
+    for step in steps:
+        grad_f, _ = gradients[step]
+        assert grad_f[1] == Decimal(0)
+        objective_errors[step] = _relative_error(grad_f[0], exact_df_dwr)
+        assert objective_errors[step] <= Decimal("1e-11")
+    assert objective_errors[Decimal("1e-18")] > objective_errors[Decimal("1e-6")]
+    assert objective_errors[Decimal("1e-16")] > objective_errors[Decimal("1e-6")]
+
+    reference_constraints = gradients[Decimal("1e-6")][1]
+    for step in tuple(
+        Decimal(value)
+        for value in ("1e-6", "1e-7", "1e-8", "1e-9", "1e-10", "1e-12")
+    ):
+        assert (
+            _constraint_gradient_max_relative_error(
+                gradients[step][1], reference_constraints
+            )
+            <= Decimal("1e-8")
+        )
+
+    for step in tuple(
+        Decimal(value) for value in ("1e-5", "1e-4", "1e-3", "1e-2")
+    ):
+        assert (
+            _constraint_gradient_max_relative_error(
+                gradients[step][1], reference_constraints
+            )
+            > Decimal("1e-8")
+        )
+
+    large_step_constraints = gradients[Decimal("1e-2")][1]
+    assert _relative_error(large_step_constraints[0][0], reference_constraints[0][0]) > Decimal(
+        "1"
+    )
+    assert _relative_error(large_step_constraints[2][0], reference_constraints[2][0]) > Decimal(
+        "1"
+    )
+
+
+def test_grg_precision_and_min_step_interactions_are_explicit_and_non_kkt_safe() -> None:
+    """Precision/min_step roles and resulting solver statuses are explicit."""
+    spec = formula.load_spec()
+    rows = formula.load_input_rows()
+    floor_cases = (
+        (Decimal("1e-6"), Decimal("1e-12"), Decimal("1e-12")),
+        (Decimal("1e-6"), Decimal("1e-3"), Decimal("1e-9")),
+        (Decimal("1e-9"), Decimal("1e-12"), Decimal("1e-12")),
+        (Decimal("1e-12"), Decimal("1e-12"), Decimal("1e-12")),
+        (Decimal("1e-2"), Decimal("1e-2"), Decimal("0.0001")),
+        (Decimal("1e-3"), Decimal("1e-6"), Decimal("1e-9")),
+    )
+    for precision, min_step, expected_floor in floor_cases:
+        solver = grg.Part52GRGSolver(
+            spec,
+            rows,
+            grg.Part52GRGConfig(precision=precision, min_step=min_step),
+        )
+        assert solver._objective_improvement_tolerance() == expected_floor
+
+    zero_constraint_gradients = ((Decimal("0"), Decimal("0")),) * 4
+    broad_direction_solver = grg.Part52GRGSolver(
+        spec,
+        rows,
+        grg.Part52GRGConfig(precision=Decimal("0.5")),
+    )
+    assert broad_direction_solver._candidate_directions(
+        (Decimal("1"), Decimal("0")), zero_constraint_gradients
+    ) == ((Decimal("1"), Decimal("0")),)
+    exact_floor_solver = grg.Part52GRGSolver(
+        spec,
+        rows,
+        grg.Part52GRGConfig(precision=Decimal("1")),
+    )
+    assert (
+        exact_floor_solver._candidate_directions(
+            (Decimal("1"), Decimal("0")), zero_constraint_gradients
+        )
+        == ()
+    )
+
+    line_search_wr = Decimal("0.03908")
+    line_search_bp = Decimal("0.41077")
+    for precision, min_step in (
+        (Decimal("1e-6"), Decimal("1e-12")),
+        (Decimal("1e-9"), Decimal("1e-6")),
+    ):
+        solver = grg.Part52GRGSolver(
+            spec,
+            rows,
+            grg.Part52GRGConfig(
+                precision=precision,
+                min_step=min_step,
+                initial_step=Decimal("1e-6"),
+            ),
+        )
+        objective, constraints = solver._evaluate(line_search_wr, line_search_bp)
+        _, grad_g = solver._gradient(line_search_wr, line_search_bp)
+        outcome = solver._line_search(
+            line_search_wr,
+            line_search_bp,
+            (Decimal("1"), Decimal("0")),
+            objective,
+            constraints,
+            grad_g,
+        )
+        assert outcome.accepted is None
+        assert outcome.failure_kind == grg.TERMINATION_MINIMUM_STEP
+
+    control_solver = grg.Part52GRGSolver(
+        spec,
+        rows,
+        grg.Part52GRGConfig(
+            precision=Decimal("1e-9"),
+            min_step=Decimal("1e-12"),
+            initial_step=Decimal("1e-6"),
+        ),
+    )
+    control_objective, control_constraints = control_solver._evaluate(
+        line_search_wr, line_search_bp
+    )
+    _, control_grad_g = control_solver._gradient(line_search_wr, line_search_bp)
+    control_outcome = control_solver._line_search(
+        line_search_wr,
+        line_search_bp,
+        (Decimal("1"), Decimal("0")),
+        control_objective,
+        control_constraints,
+        control_grad_g,
+    )
+    assert control_outcome.failure_kind is None
+    assert control_outcome.accepted is not None
+    accepted_objective, accepted_constraints = control_solver._evaluate(
+        control_outcome.accepted.withdrawal_rate,
+        control_outcome.accepted.borrow_pct,
+    )
+    assert (
+        accepted_objective
+        > control_objective + control_solver._objective_improvement_tolerance()
+    )
+    assert accepted_constraints.strictly_feasible()
+
+    baseline = _solve_from_near_recorded()
+    assert baseline.termination_status == grg.TERMINATION_KKT_CERTIFIED
+    assert baseline.converged is True
+    assert baseline.final_iteration is not None
+    assert baseline.final_iteration.converged is True
+
+    near_configs = (
+        (Decimal("1e-12"), Decimal("1e-15"), grg.TERMINATION_KKT_CERTIFIED, 9),
+        (Decimal("1e-2"), Decimal("1e-12"), grg.TERMINATION_MINIMUM_STEP, 1),
+        (Decimal("1e-6"), Decimal("1e-3"), grg.TERMINATION_MINIMUM_STEP, 1),
+        (Decimal("1e-3"), Decimal("1e-2"), grg.TERMINATION_MINIMUM_STEP, 1),
+    )
+    for precision, min_step, expected_status, expected_iterations in near_configs:
+        solver = grg.Part52GRGSolver(
+            spec,
+            rows,
+            replace(
+                _START_NEAR_RECORDED,
+                precision=precision,
+                min_step=min_step,
+            ),
+        )
+        result = solver.solve()
+        assert result.termination_status == expected_status
+        assert result.total_iterations == expected_iterations
+        assert result.converged is (expected_status == grg.TERMINATION_KKT_CERTIFIED)
+        assert result.final_iteration is not None
+        assert result.final_iteration.converged is (
+            expected_status == grg.TERMINATION_KKT_CERTIFIED
+        )
+        if expected_status != grg.TERMINATION_KKT_CERTIFIED:
+            assert result.termination_reason.endswith("KKT not certified")
+            assert result.final_iteration.step_size == Decimal("0")
+        fresh_objective, fresh_constraints = solver._evaluate(
+            result.withdrawal_rate, result.borrow_pct
+        )
+        assert fresh_objective == result.monthly_consumption
+        assert fresh_constraints.strictly_feasible()
+
+
+def test_grg_restoration_rechecks_exact_feasibility_and_improves_objective() -> None:
+    """Restoration rechecks exact feasibility after corrections before acceptance."""
+    spec = formula.load_spec()
+    rows = formula.load_input_rows()
+    start_wr = Decimal("0.03908")
+    start_bp = Decimal("0.41077")
+    step = Decimal("1e-5")
+    solver = grg.Part52GRGSolver(
+        spec,
+        rows,
+        grg.Part52GRGConfig(
+            precision=Decimal("1e-6"),
+            min_step=Decimal("1e-12"),
+            initial_step=step,
+        ),
+    )
+    start_objective, start_constraints = solver._evaluate(start_wr, start_bp)
+    assert start_constraints.strictly_feasible()
+    _, grad_g = solver._gradient(start_wr, start_bp)
+
+    trial_wr = start_wr + step
+    trial_objective, trial_constraints = solver._evaluate(trial_wr, start_bp)
+    assert not trial_constraints.strictly_feasible()
+
+    first_step_reductions: list[Decimal] = []
+    for index, slack in (
+        (0, trial_constraints.min_net_worth),
+        (1, trial_constraints.terminal_net_worth),
+        (2, trial_constraints.max_ltv),
+        (3, trial_constraints.borrow_pct),
+    ):
+        if slack < Decimal("0"):
+            slope = grad_g[index][0]
+            assert slope < Decimal("0")
+            first_step_reductions.append((-slack) / (-slope))
+    first_corrected_wr = trial_wr - max(first_step_reductions)
+    _, first_corrected_constraints = solver._evaluate(first_corrected_wr, start_bp)
+    assert not first_corrected_constraints.strictly_feasible()
+
+    outcome = solver._line_search(
+        start_wr,
+        start_bp,
+        (Decimal("1"), Decimal("0")),
+        start_objective,
+        start_constraints,
+        grad_g,
+    )
+    assert outcome.failure_kind is None
+    assert outcome.accepted is not None
+    restored = outcome.accepted
+    assert start_wr < restored.withdrawal_rate < first_corrected_wr < trial_wr
+    assert restored.borrow_pct == start_bp
+
+    fresh_objective, fresh_constraints = solver._evaluate(
+        restored.withdrawal_rate, restored.borrow_pct
+    )
+    assert fresh_constraints.strictly_feasible()
+    assert fresh_objective > start_objective + solver._objective_improvement_tolerance()
+    assert fresh_objective < trial_objective
+
+
+def test_grg_restoration_crosses_discrete_branch_and_recomputes_flags() -> None:
+    """WR restoration crossing a solvency predicate uses freshly evaluated flags."""
+    spec = _branch_spec(b25="4", m36="1")
+    rows = formula.load_input_rows()
+    start_wr = Decimal("0.03")
+    start_bp = Decimal("0.8")
+    step = Decimal("5e-3")
+    solver = grg.Part52GRGSolver(
+        spec,
+        rows,
+        grg.Part52GRGConfig(initial_step=step),
+    )
+    start_objective, start_constraints = solver._evaluate(start_wr, start_bp)
+    assert start_constraints.strictly_feasible()
+    _, grad_g = solver._gradient(start_wr, start_bp)
+
+    outcome = solver._line_search(
+        start_wr,
+        start_bp,
+        (Decimal("1"), Decimal("0")),
+        start_objective,
+        start_constraints,
+        grad_g,
+    )
+    assert outcome.failure_kind is None
+    assert outcome.accepted is not None
+    accepted = outcome.accepted
+    assert start_wr < accepted.withdrawal_rate < start_wr + step
+    assert accepted.borrow_pct == start_bp
+
+    trial_wr = start_wr + step
+    trial_objective, trial_constraints = solver._evaluate(trial_wr, start_bp)
+    assert not trial_constraints.strictly_feasible()
+    assert trial_constraints.max_ltv < Decimal("0")
+    accepted_objective, accepted_constraints = solver._evaluate(
+        accepted.withdrawal_rate, accepted.borrow_pct
+    )
+    assert accepted_constraints.strictly_feasible()
+    assert accepted_objective > start_objective + solver._objective_improvement_tolerance()
+    assert accepted_objective != trial_objective
+
+    trial_eval = formula.evaluate_part52_workbook(
+        spec,
+        rows,
+        withdrawal_rate=trial_wr,
+        borrow_pct=start_bp,
+    )
+    restored_eval = formula.evaluate_part52_workbook(
+        spec,
+        rows,
+        withdrawal_rate=accepted.withdrawal_rate,
+        borrow_pct=start_bp,
+    )
+    trial_month = trial_eval.months[56]
+    restored_month = restored_eval.months[56]
+    assert trial_month.on_track == 0
+    assert trial_month.portfolio_draw_flag == 1
+    assert trial_month.draw_flag == 1
+    assert restored_month.on_track == 1
+    assert restored_month.portfolio_draw_flag == 0
+    assert restored_month.draw_flag == 0
+    assert trial_eval.months[57].portfolio_repay_flag == 1
+    assert restored_eval.months[57].portfolio_repay_flag == 0
+
+    target = restored_eval.terminal_net_worth_target
+    for month in (
+        restored_eval.months[56],
+        restored_eval.months[57],
+        restored_eval.months[102],
+    ):
+        solvency_fv = month.solvency_fv
+        assert solvency_fv is not None
+        expected_on_track = 1 if solvency_fv > target else 0
+        assert month.on_track == expected_on_track
+        assert month.portfolio_draw_flag == 1 - expected_on_track
+        assert month.draw_flag == month.portfolio_draw_flag
+        expected_portfolio_repay = (
+            1 if month.portfolio_draw_flag == 0 and month.debt > Decimal("0") else 0
+        )
+        assert month.portfolio_repay_flag == expected_portfolio_repay
+        assert month.repay_flag == month.portfolio_repay_flag
+
+
+@pytest.mark.parametrize(
+    ("m36", "expected_iterations"),
+    (("0", 35), ("1", 39)),
+)
+def test_grg_b25_4_default_restoration_failure_is_natural_and_non_kkt(
+    m36: str, expected_iterations: int
+) -> None:
+    """B25=4 default solves fail restoration naturally while remaining feasible."""
+    spec = _branch_spec(b25="4", m36=m36)
+    rows = formula.load_input_rows()
+    config = grg.Part52GRGConfig()
+    solver = grg.Part52GRGSolver(spec, rows)
+    start = solver._find_feasible_start(
+        config.initial_withdrawal_rate,
+        config.initial_borrow_pct,
+    )
+    assert start == (config.initial_withdrawal_rate, config.initial_borrow_pct)
+    _, start_constraints = solver._evaluate(*start)
+    assert start_constraints.strictly_feasible()
+
+    result = solver.solve()
+    assert result.termination_status == grg.TERMINATION_RESTORATION_FAILED
+    assert result.converged is False
+    assert result.total_iterations == expected_iterations
+    assert result.termination_reason == (
+        "feasibility restoration failed during line search; KKT not certified"
+    )
+    final_iteration = result.final_iteration
+    assert final_iteration is not None
+    assert final_iteration.iteration == expected_iterations - 1
+    assert final_iteration.converged is False
+    assert (
+        final_iteration.min_net_worth_slack,
+        final_iteration.terminal_net_worth_slack,
+        final_iteration.max_ltv_slack,
+        final_iteration.borrow_pct_slack,
+    ) >= (Decimal("0"), Decimal("0"), Decimal("0"), Decimal("0"))
+    assert result.withdrawal_rate == final_iteration.withdrawal_rate
+    assert result.borrow_pct == final_iteration.borrow_pct
+    assert result.monthly_consumption == final_iteration.objective
+    assert result.min_net_worth == final_iteration.min_net_worth
+    assert result.terminal_net_worth == final_iteration.terminal_net_worth
+    assert result.max_ltv == final_iteration.max_ltv
+    assert grg.WR_LOWER <= result.withdrawal_rate <= grg.WR_UPPER
+    assert grg.BORROW_LOWER <= result.borrow_pct <= grg.BORROW_UPPER
+
+    fresh_objective, fresh_constraints = solver._evaluate(
+        result.withdrawal_rate, result.borrow_pct
+    )
+    assert fresh_constraints.strictly_feasible()
+    assert fresh_objective == result.monthly_consumption
+    assert result.min_net_worth == fresh_constraints.min_net_worth + grg.MIN_NET_WORTH_LIMIT
+    assert (
+        result.terminal_net_worth
+        == fresh_constraints.terminal_net_worth + grg.TERMINAL_NET_WORTH_LIMIT
+    )
+    assert result.max_ltv == grg.MAX_LTV_LIMIT - fresh_constraints.max_ltv
+
+
+def test_grg_failure_classification_empty_list_and_non_kkt_outcomes() -> None:
+    """Empty failure lists and single non-KKT kinds remain distinct from KKT."""
+    solver = grg.Part52GRGSolver(formula.load_spec(), formula.load_input_rows())
+    status, reason = solver._classify_search_failure([])
+    assert status == grg.TERMINATION_APPROXIMATE_STATIONARY
+    assert status != grg.TERMINATION_KKT_CERTIFIED
+    assert reason == "no feasible first-order improving candidate found; KKT not certified"
+
+    non_kkt_kinds = (
+        grg.TERMINATION_RESTORATION_FAILED,
+        grg.TERMINATION_INFEASIBLE_TRIAL,
+        grg.TERMINATION_MINIMUM_STEP,
+        grg.TERMINATION_LINE_SEARCH_FAILED,
+    )
+    for kind in non_kkt_kinds:
+        classified, classification_reason = solver._classify_search_failure([kind])
+        assert classified == kind
+        assert classified != grg.TERMINATION_KKT_CERTIFIED
+        assert "KKT not certified" in classification_reason
 
 
 __all__ = [

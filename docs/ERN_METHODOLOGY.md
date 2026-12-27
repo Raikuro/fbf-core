@@ -909,9 +909,8 @@ and never present either as canonical acceptance. The approved expanded
 certification scope (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance,
 one-sided LTV handling, point-interval verification, and the primary `1965-10`
 validation cohort) is documented above and in `DECISIONS.md`. General global
-optimality and GRG-style solver numerical limits remain separate unfinished work
-tracked in `TODO.md`; no additional Solver target is evidenced, and canonical
-acceptance does not require it.
+optimality remains separate unfinished work tracked in `TODO.md`; no additional
+Solver target is evidenced, and canonical acceptance does not require it.
 
 ### Part 52 GRG-Style Solver Reproduction
 
@@ -974,27 +973,63 @@ trace/certificate unless its residual meets `active_tolerance`, and a proposal
 is accepted only when the full evaluator confirms strict feasibility and
 objective improvement.
 
-The backtracking line search re-evaluates the full formula model, restores
-feasibility by conservatively reducing WR when a tangent step crosses a curved
-or discrete-switch boundary, and uses the separate objective-improvement
-tolerance `max(1e-12, precision * min_step)`. Termination statuses are distinct:
-only `kkt_certified` sets `converged=True`; `approximate_stationary`,
-`line_search_failed`, `restoration_failed`, `infeasible_trial`, `minimum_step`,
-`iteration_budget_exhausted`, `infeasible_start`, and `inconclusive` are
-non-KKT outcomes and never imply optimality. These numerical methods and
-statuses are implementation choices, not recovered Frontline internals.
+`precision` is a local implementation parameter with multiple roles: it scales
+the objective-improvement floor `max(1e-12, precision * min_step)`, sets the
+candidate-direction floor `precision * max(1, ||grad_f||)`, and participates in
+the line-search minimum-step threshold (`max_step <= precision`, with
+`max_step <= min_step` checked separately). These roles are not claims about
+Frontline Systems' recovered precision semantics. Central finite-difference
+gradients use `gradient_step`: the linear WR-only objective derivative is
+stable apart from Decimal cancellation. Constraint outputs are path-dependent
+and piecewise; at the tested canonical point, large selected steps changed
+piecewise envelope choices such as the month attaining maximum LTV without
+changing discrete draw, repayment, or on-track branch flags, and tiny selected
+steps lost precision through Decimal rounding. Discrete solvency-branch
+switching is tested separately during `B25=4` restoration. On the tested
+canonical point, selected steps `1e-6` through `1e-10` and `1e-12` stayed
+within the characterized constraint-gradient reference deviation, whereas
+selected steps `1e-5` through `1e-2` exceeded it. These are point-specific test
+values, not universal step-size guarantees.
 
-The integration tests exercise false-KKT counterexamples with feasible
-improving directions, active-tolerance sensitivity (`1e-6`, `1e-10`, `1e-12`)
-including stationarity independence from `active_tolerance`, explicit
-complementary slackness and variable-bound multipliers, multiple and degenerate
-active gradients, curved-boundary restoration, failed restoration, failed line
-search, minimum-step and iteration-budget exits, infeasible starts including
-repair of the requested high start, and requested-versus-repaired start
-coordinates. Finite-difference gradients, WR-only restoration, and the tested
-tolerances are validated for the active workbook model and synthetic edge
-cases, not proved universal; remaining numerical validation is tracked in
-[`TODO.md`](../TODO.md).
+The backtracking line search re-evaluates the full formula model, restores
+feasibility by conservatively reducing WR for infeasible trials, and uses the
+separate objective-improvement tolerance
+`max(1e-12, precision * min_step)`. Restoration loops and re-evaluates
+constraints after each correction; a deterministic canonical trial exercises a
+second correction driven by a tiny residual under exact nonnegative
+feasibility checking, which is not evidence of substantial curved correction.
+Accepted points are freshly evaluated for strict feasibility and objective
+improvement. A deterministic `B25=4`/`M36=1` restoration crossing a solvency
+predicate recomputes `on_track`, `portfolio_draw_flag`, `draw_flag`, and
+repayment flags from the restored point rather than reusing trial data.
+Under the default configuration, recovered `B25=4` with `M36=0` and `M36=1`
+terminates `restoration_failed` while preserving the last accepted strictly
+feasible iterate and never certifying KKT; this is a characterized limitation,
+not a claim about all branches or a new workbook target, and does not alter the
+separate certified optimization scope for all `B25=1..4`/`M36=0..1`.
+
+Termination statuses are distinct: only `kkt_certified` sets `converged=True`;
+`approximate_stationary`, `line_search_failed`, `restoration_failed`,
+`infeasible_trial`, `minimum_step`, `iteration_budget_exhausted`, and
+`infeasible_start` are non-KKT outcomes and never imply optimality. Empty
+failure classification yields `approximate_stationary`; `inconclusive` is
+reserved for incomplete/default result objects and is not returned by a current
+solver path. These numerical methods and statuses are implementation choices,
+not recovered Frontline internals.
+
+The integration tests exercise finite-difference step sensitivity,
+`precision`/`min_step`/objective-floor/direction-floor/line-search
+interactions, false-KKT counterexamples with feasible improving directions,
+active-tolerance sensitivity (`1e-6`, `1e-10`, `1e-12`) including stationarity
+independence from `active_tolerance`, explicit complementary slackness and
+variable-bound multipliers, restoration exact-feasibility rechecking and
+fresh evaluation, discrete solvency-branch switching, naturally occurring
+default `B25=4` restoration failures, failed restoration, failed line search,
+minimum-step and iteration-budget exits, infeasible starts including repair of
+the requested high start, and requested-versus-repaired start coordinates.
+Finite-difference gradients, WR-only restoration, and the tested tolerances are
+validated for the active workbook model and synthetic edge cases, not proved
+universal.
 
 Exact iteration-by-iteration replay of Frontline Systems' proprietary GRG
 implementation is **not possible** from available evidence:
@@ -1018,9 +1053,9 @@ and not a proof of global optimality. Tests live in
 Exact Frontline GRG iteration-by-iteration replay is not reproducible from
 available workbook evidence and is an accepted limitation, not an actionable
 TODO task. The approved expanded certification scope and AF35 interval
-construction are documented in `DECISIONS.md`; general global optimality and
-GRG-style solver numerical limits remain unfinished work tracked in `TODO.md`.
-Canonical acceptance does not require them.
+construction are documented in `DECISIONS.md`; general global optimality
+remains unfinished work tracked in `TODO.md`. Canonical acceptance does not
+require it.
 
 ---
 
@@ -1084,9 +1119,8 @@ expected values automatically when implementation or canonical inputs change.
   or replay GRG's iteration path. The approved certified-optimization expansion
   (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance, and one-sided
   LTV/verification semantics) and AF35 interval construction and accepted
-  limitations are documented in `DECISIONS.md`; general global optimality and
-  GRG-style solver numerical limits remain unfinished work tracked in
-  `TODO.md`. No additional
+  limitations are documented in `DECISIONS.md`; general global optimality
+  remains unfinished work tracked in `TODO.md`. No additional
   Solver target is evidenced, historical Store Results summaries are
   non-authoritative cached evidence, and exact Frontline GRG iteration replay
   is an accepted limitation.

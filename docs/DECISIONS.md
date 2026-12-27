@@ -1233,8 +1233,7 @@ canonical acceptance. Test-only deterministic reproduction reproduces the
 recorded workbook optimum within the documented tolerances; it does not prove
 global optimality or replay GRG's iteration path. GRG-style solver numerical
 limits are characterized for the active workbook model and tested edge cases,
-with remaining validation documented in [`TODO.md`](../TODO.md) and
-[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md). Exact Frontline GRG
+as documented in [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md). Exact Frontline GRG
 iteration-by-iteration replay is not reproducible from the available workbook
 evidence and is an accepted limitation, not an actionable TODO task. See
 [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md) for the reproduction contract.
@@ -1393,8 +1392,8 @@ acceptance targets. Those are accepted limitations, not conditional TODO tasks.
 The approved expanded certification scope and AF35 interval construction are
 documented in
 [Part 52 Certified Optimization](#part-52-certified-optimization); general
-global optimality and GRG-style solver numerical limits remain separate
-unfinished work tracked in [`TODO.md`](../TODO.md).
+global optimality remains separate unfinished work tracked in
+[`TODO.md`](../TODO.md).
 
 ---
 
@@ -1440,27 +1439,71 @@ improvement.
 
 Objective improvement uses the separate tolerance
 `max(1e-12, precision * min_step)` so tighter convergence settings do not make
-every measurable improvement invisible. Candidate search combines the objective
-gradient, constraint-boundary tangent rays, and coordinate directions with
-finite-difference derivatives. Line search re-evaluates the full formula model
-and attempts conservative feasibility restoration by reducing WR for infeasible
-trials.
+every measurable improvement invisible. `precision` is an implementation
+parameter with several local roles: it scales that objective-improvement floor,
+sets the candidate-direction floor `precision * max(1, ||grad_f||)`, and
+triggers the line-search minimum-step exit when `max_step <= precision` (with
+a separate `max_step <= min_step` check). These roles are deterministic
+implementation choices, not recovered Frontline precision semantics. Tests
+characterize selected positive `precision`/`min_step` combinations and verify
+that only `kkt_certified` sets `converged=True`.
+
+Candidate search combines the objective gradient, constraint-boundary tangent
+rays, and coordinate directions with central finite-difference derivatives
+using `gradient_step`. Because monthly consumption is linear in WR and
+independent of Borrow%, the objective derivative is stable apart from Decimal
+rounding and cancellation as the step shrinks. Constraint outputs are
+path-dependent and piecewise. On the tested canonical point, large selected
+steps changed piecewise envelope choices such as the month attaining maximum
+LTV without changing discrete draw, repayment, or on-track branch flags, while
+very small steps lost precision through Decimal rounding. Discrete
+solvency-branch switching is tested separately during `B25=4` restoration. On
+the tested canonical point, selected steps `1e-6`
+through `1e-10` and `1e-12` kept constraint gradients within the characterized
+reference deviation, whereas selected steps `1e-5` through `1e-2` exceeded it;
+these selected values are characterization, not universal safe or unsafe
+step-size bounds.
+
+Line search re-evaluates the full formula model and attempts conservative
+feasibility restoration by reducing WR for infeasible trials. Restoration
+loops and re-evaluates constraints after each WR correction; a deterministic
+canonical trial exercises a second correction driven by a tiny residual under
+exact nonnegative feasibility checking. This is exact-feasibility rechecking,
+not evidence of a substantial curved correction. Accepted points are checked
+against freshly evaluated constraints and objectives, and crossing a `B25=4`
+solvency branch recomputes the affected branch flags and constraints from the
+restored point. Stale trial evaluation data is not accepted as the final
+point.
 
 Termination is reported through distinct statuses: only
 `kkt_certified` sets `converged=True`; `approximate_stationary`,
 `line_search_failed`, `restoration_failed`, `infeasible_trial`, `minimum_step`,
-`iteration_budget_exhausted`, `infeasible_start`, and `inconclusive` are
-non-KKT outcomes. A failed line search, failed restoration, insufficient step,
-or exhausted budget never implies optimality. The adversarial tests in
-`tests/integration/ern/test_part52_workbook_grg_replay.py` exercise false-KKT
-counterexamples, active-tolerance sensitivity (`1e-6`, `1e-10`, `1e-12`)
-including stationarity independence from `active_tolerance`, explicit
-complementarity and variable-bound multipliers, multiple and degenerate active
-gradients, curved-boundary restoration, failed restoration, failed line search,
-infeasible starts including high-start repair, and budget/minimum-step
-exhaustion. The scan-and-refine optimizer is algorithmically independent but
-shares `part52_workbook_formula`; it is not an independently implemented
-mathematical model and no golden-section oracle exists.
+`iteration_budget_exhausted`, and `infeasible_start` are non-KKT outcomes.
+`inconclusive` is reserved as the default field value for incomplete or
+externally constructed results; no current `solve()` path returns it.
+`approximate_stationary` is the classifier result when no failure kind is
+recorded. A failed line search, failed restoration, insufficient step, or
+exhausted budget never implies optimality. The adversarial tests in
+`tests/integration/ern/test_part52_workbook_grg_replay.py` exercise
+finite-difference step sensitivity, `precision`/`min_step`/objective-floor/
+direction-floor/line-search interactions, false-KKT counterexamples,
+active-tolerance sensitivity (`1e-6`, `1e-10`, `1e-12`) including stationarity
+independence from `active_tolerance`, explicit complementarity and
+variable-bound multipliers, restoration exact-feasibility rechecking and
+fresh evaluation, discrete solvency-branch switching during restoration,
+naturally occurring default `B25=4` restoration failures, failed restoration,
+failed line search, infeasible starts including high-start repair, and
+budget/minimum-step exhaustion. The scan-and-refine
+optimizer is algorithmically independent but shares
+`part52_workbook_formula`; it is not an independently implemented mathematical
+model and no golden-section oracle exists.
+
+Under the default GRG-style configuration, recovered `B25=4` with `M36=0` and
+`M36=1` terminates `restoration_failed` while preserving the last accepted
+strictly feasible iterate and never certifying KKT. This is a characterized
+solver limitation, not a contradiction of the active workbook `B25=3`
+reproduction contract or a new workbook target; the separate certified
+optimization layer covers all recovered `B25=1..4`/`M36=0..1` branches.
 
 **Boundaries:**
 - The recovered objective, decision variables, limits, and fixed input
@@ -1478,11 +1521,13 @@ mathematical model and no golden-section oracle exists.
   restoration assumptions, and active/domain choices are implementation
   decisions, not recovered Frontline semantics.
 - Finite-difference gradients and single-variable WR restoration are numerical
-  methods for this active workbook model; their tolerances are validated on that
-  model and synthetic KKT/line-search cases, not proved universal.
+  methods characterized on the active workbook model and synthetic
+  KKT/line-search cases; tested step-size values are not guarantees, the
+  default `B25=4` GRG restoration failure is a current limitation, and these
+  methods are not proved universal.
 - The solver does not prove global optimality, and tested starts do not
-  establish behavior outside the recovered active model and domain. Remaining
-  solver numerical validation is tracked in [`TODO.md`](../TODO.md).
+  establish behavior outside the recovered active model and domain. Broader
+  solver numerical validation is not established by these tests.
 - Exact Frontline GRG iteration-by-iteration replay is not reproducible from
   available evidence and remains an accepted limitation, not a TODO task.
 
@@ -1638,9 +1683,8 @@ containment/branching evidence only. It does not certify behavior outside the
 configured domain, production behavior, public API behavior, canonical
 acceptance, exact GRG iteration replay, or general global optimality. Exact
 Frontline GRG iteration-by-iteration replay is an accepted limitation. General
-global-optimality proof and GRG-style solver numerical validation remain
-separate unfinished work tracked in `TODO.md`; they are not accepted current
-limitations of the project.
+global-optimality proof remains separate unfinished work tracked in `TODO.md`;
+it is not an accepted current limitation of the project.
 
 **Consequence:** Consumers must read statuses literally:
 `UNRESOLVED`, `CERTIFIED_UPPER_ONLY`, `CONTAINMENT_FAILURE`, and `UNSUPPORTED`

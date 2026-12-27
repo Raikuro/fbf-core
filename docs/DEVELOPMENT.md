@@ -310,7 +310,15 @@ Expected results and acceptance criteria:
   [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52-grg-style-solver-reproduction).
   The scan-and-refine optimizer is algorithmically independent of the GRG
   solver but shares `part52_workbook_formula`; it is not an independently
-  implemented mathematical model and no golden-section oracle exists. Exact
+  implemented mathematical model and no golden-section oracle exists. Additional
+  GRG characterization tests record selected finite-difference step estimates,
+  distinguish linear objective behavior from path-dependent piecewise-envelope
+  constraint gradients, exercise `precision`/`min_step`/objective-floor/
+  direction-floor and line-search-threshold interactions, cover restoration
+  exact-feasibility rechecking and discrete solvency-branch recomputation, and
+  pin the naturally occurring default `B25=4`/`M36=0,1` `restoration_failed`
+  limitation. These selected values are point-specific deterministic checks,
+  not universal step-size or branch guarantees. Exact
   Frontline Systems GRG iteration-by-iteration replay is not reproducible from
   available evidence (no iteration trail in the workbook, unknown starting
   point, proprietary algorithm internals) and is an accepted limitation.
@@ -382,8 +390,9 @@ What the procedure verifies:
   [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52-grg-style-solver-reproduction).
   Adversarial replay tests validate tolerance sensitivity, false-KKT rejection,
   scale normalization, degenerate active gradients, restoration, and failure
-  classification; the numerical and global-optimality limits remain as stated
-  there and in [`TODO.md`](../TODO.md).
+  classification; the numerical characterization limits remain as stated in
+  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md), and the separate global-optimality
+  obligation remains tracked in [`TODO.md`](../TODO.md).
 
 What the procedure does not verify:
 
@@ -474,9 +483,10 @@ evidence and certificate-bound coverage for the configured domain and recovered
 models; they do not prove global optimality or change canonical anchors,
 production behavior, or the D2/B5 optimizer. The focused deterministic commands
 and research-module collection are verified without running the manual workload
-with `RUN_ERN_E2E=1`. General global optimality and GRG-style solver numerical
-limits remain outside this validation as documented in `TODO.md` and
-`DECISIONS.md`.
+with `RUN_ERN_E2E=1`. General global optimality remains outside this validation
+as documented in `TODO.md` and `DECISIONS.md`; GRG-style numerical
+characterization remains bounded to the active workbook model and tested edge
+cases as documented in `ERN_METHODOLOGY.md` and `DECISIONS.md`.
 
 ### Workbook-dependent extraction validation
 
