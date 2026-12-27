@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Validate the generated Experiment E Excel verification workbook and manifest.
 
-The validator checks formula presence, recalculates a copy in headless
-LibreOffice, verifies all 18 published anchors classify as REPRODUCED at their
-declared display precision, verifies funding/rebalancing reconciliations, and
-checks the alternative interpretation candidate matrix. The default workbook
+The validator always checks the manifest and the workbook formulas. It does not
+calculate formulas itself: given ``--recalculated``, a copy of the workbook that
+a spreadsheet application has opened and saved, it also verifies that all 18
+published anchors classify as REPRODUCED at their declared display precision,
+the funding/rebalancing reconciliations, and the alternative interpretation
+candidate matrix. The default workbook
 and manifest paths live under the ignored build tree; the workbook is a
 transient verification instrument, not a repository deliverable.
 """
@@ -15,9 +17,6 @@ import argparse
 import hashlib
 import json
 import math
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -50,58 +49,6 @@ _QUANTIZED_TOLERANCE = 1e-8
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _find_soffice(explicit: str | None) -> str:
-    candidate = explicit or shutil.which("soffice") or shutil.which("libreoffice")
-    if candidate is None:
-        raise RuntimeError(
-            "LibreOffice ('soffice' or 'libreoffice') is required to validate the workbook"
-        )
-    return candidate
-
-
-def recalculate_with_libreoffice(
-    workbook_path: Path,
-    output_path: Path,
-    *,
-    soffice: str | None = None,
-) -> None:
-    """Recalculate *workbook_path* in headless LibreOffice into *output_path*."""
-    executable = _find_soffice(soffice)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="experiment-e-validate-lo-") as tmp:
-        tmp_path = Path(tmp)
-        profile_dir = tmp_path / "profile"
-        out_dir = tmp_path / "out"
-        profile_dir.mkdir()
-        out_dir.mkdir()
-        result = subprocess.run(
-            [
-                executable,
-                "--headless",
-                f"-env:UserInstallation=file://{profile_dir}",
-                "--convert-to",
-                "xlsx",
-                "--outdir",
-                str(out_dir),
-                str(workbook_path),
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"LibreOffice recalculation failed: "
-                f"{result.stderr.strip() or result.stdout.strip()}"
-            )
-        recalculated = out_dir / workbook_path.name
-        if not recalculated.exists():
-            raise RuntimeError(
-                f"LibreOffice did not produce {recalculated}; output={result.stdout.strip()}"
-            )
-        shutil.copyfile(recalculated, output_path)
 
 
 def _is_formula(value: object) -> bool:
@@ -556,18 +503,47 @@ def _validate_manifest(
             errors.append(f"Manifest missing original workbook provenance for {name}")
 
 
+def _has_uncalculated_formulas(formula_wb: Workbook, value_wb: Workbook) -> bool:
+    return any(
+        _is_formula(cell.value) and value_wb[ws.title][cell.coordinate].value is None
+        for ws in formula_wb.worksheets
+        for row in ws.iter_rows()
+        for cell in row
+    )
+
+
+def _validate_recalculated(path: Path, errors: list[str]) -> dict[str, Any]:
+    formula_wb = load_workbook(path, data_only=False)
+    value_wb = load_workbook(path, data_only=True)
+    if tuple(value_wb.sheetnames) != _SHEET_NAMES:
+        errors.append(f"Recalculated workbook sheets differ: {value_wb.sheetnames}")
+        return {}
+    _check_formulas(formula_wb, errors)
+    if _has_uncalculated_formulas(formula_wb, value_wb):
+        errors.append(
+            f"{path} has formulas without calculated values; "
+            "open it in a spreadsheet application and save it"
+        )
+        return {}
+    _check_no_errors(value_wb, errors)
+    return {
+        "comparison": _validate_comparison(value_wb, errors),
+        "reconciliations": _validate_simulation_and_withdrawals(value_wb, errors),
+        "alternatives": _validate_alternatives(value_wb, errors),
+    }
+
+
 def validate_workbook(
     workbook_path: Path = _DEFAULT_WORKBOOK,
     manifest_path: Path = _DEFAULT_MANIFEST,
     *,
-    soffice: str | None = None,
+    recalculated_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Validate formula workbook, recalculated values, and manifest."""
+    """Validate the manifest and formulas, plus calculated values when supplied."""
     errors: list[str] = []
-    if not workbook_path.exists():
-        raise FileNotFoundError(workbook_path)
-    if not manifest_path.exists():
-        raise FileNotFoundError(manifest_path)
+    for path in (workbook_path, manifest_path, recalculated_path):
+        if path is not None and not path.exists():
+            raise FileNotFoundError(path)
     manifest: dict[str, Any] = json.loads(manifest_path.read_text(encoding="utf-8"))
     _validate_manifest(manifest, workbook_path, errors)
 
@@ -579,16 +555,9 @@ def validate_workbook(
             f"Manifest formula counts differ: manifest={manifest_counts}, observed={formula_counts}"
         )
 
-    with tempfile.TemporaryDirectory(prefix="experiment-e-validation-") as tmp:
-        recalculated_path = Path(tmp) / workbook_path.name
-        recalculate_with_libreoffice(workbook_path, recalculated_path, soffice=soffice)
-        value_wb = load_workbook(recalculated_path, data_only=True)
-        if tuple(value_wb.sheetnames) != _SHEET_NAMES:
-            errors.append(f"Recalculated workbook sheets differ: {value_wb.sheetnames}")
-        _check_no_errors(value_wb, errors)
-        comparison = _validate_comparison(value_wb, errors)
-        simulation = _validate_simulation_and_withdrawals(value_wb, errors)
-        alternatives = _validate_alternatives(value_wb, errors)
+    values: dict[str, Any] = {}
+    if recalculated_path is not None:
+        values = _validate_recalculated(recalculated_path, errors)
 
     return {
         "passed": not errors,
@@ -596,9 +565,8 @@ def validate_workbook(
         "workbook": str(workbook_path),
         "workbook_sha256": _sha256(workbook_path),
         "prompt_formula_counts": formula_counts,
-        "comparison": comparison,
-        "reconciliations": simulation,
-        "alternatives": alternatives,
+        "values_checked": bool(values),
+        **values,
     }
 
 
@@ -606,9 +574,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workbook", type=Path, default=_DEFAULT_WORKBOOK)
     parser.add_argument("--manifest", type=Path, default=_DEFAULT_MANIFEST)
-    parser.add_argument("--libreoffice", help="Path to soffice/libreoffice executable")
+    parser.add_argument(
+        "--recalculated",
+        type=Path,
+        help="Copy of the workbook opened and saved by a spreadsheet application",
+    )
     args = parser.parse_args()
-    result = validate_workbook(args.workbook, args.manifest, soffice=args.libreoffice)
+    result = validate_workbook(args.workbook, args.manifest, recalculated_path=args.recalculated)
     print(json.dumps(result, indent=2))
     return 0 if result["passed"] else 1
 

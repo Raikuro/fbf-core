@@ -55,6 +55,7 @@ existing links still work.
 | D035 | [Legacy Debt Fixture Retirement](#legacy-debt-fixture-retirement) |
 | D036 | [Execution Engine: Numba-only](#execution-engine-numba-only) |
 | D037 | [D037. Adopt the Shared Agent Workflow](#d037-adopt-the-shared-agent-workflow) |
+| D038 | [D038. LibreOffice Is Not a Dependency](#d038-libreoffice-is-not-a-dependency) |
 
 ---
 
@@ -1828,3 +1829,29 @@ identical in the three repositories and must change together. Rewriting history,
 tagging, and publishing still need the owner's explicit authorization.
 
 **Tests:** None. This decision changes process, not product behaviour.
+
+---
+
+## D038. LibreOffice Is Not a Dependency
+
+**Context:** The Experiment E workbook tools and nine tests ran headless
+LibreOffice to calculate formulas, so the suite failed on any machine without it,
+including CI. `tests/unit/research/test_part20_experiment_e.py` already verifies
+the same 18 anchors with an independent recurrence.
+
+**Decision:** No tool or test may require LibreOffice. The builder writes formulas
+only. The validator checks the manifest and formulas, and checks calculated values
+only when given a copy saved by a spreadsheet application (`--recalculated`). The
+tests that needed recalculation are removed.
+
+This supersedes the LibreOffice recalculation requirement in
+[Experiment E Excel Verification Is an On-Demand Shared-Source Calculation Cross-Check](#experiment-e-excel-verification-is-an-on-demand-shared-source-calculation-cross-check).
+
+**Alternatives rejected:** Installing LibreOffice in CI, or skipping the tests when
+it is missing. Both keep the dependency.
+
+**Consequences and limits:** Anchor-mutation, input-sensitivity, and ordering checks
+on the workbook are no longer automated. Anyone who changes its formulas must check
+a recalculated copy by hand. No anchor, tolerance, or product code changes.
+
+**Tests:** `tests/unit/scripts/test_part20_experiment_e_workbook.py`.

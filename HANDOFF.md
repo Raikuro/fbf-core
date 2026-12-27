@@ -9,7 +9,8 @@ end of each block and always before stopping. The entry format is in
 - **Done:** the shared agent workflow (D037), the Part 19/20 closure test
   ([improvement 002](improvements/002-residual-closure-test-wording.md)), and the
   Part 52 stage 0 research records in `research/part52_global_optimality/`. No
-  product code changed. The full gate passes.
+  product code changed. LibreOffice is no longer needed (D038). The full gate
+  passes.
 - **In progress:** nothing.
 - **Waiting for the owner:** whether to approve
   [improvement 001](improvements/001-general-global-optimality.md).

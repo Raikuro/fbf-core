@@ -26,12 +26,6 @@ jobs:
       - name: Mypy type check
         run: mypy --strict .
 
-      # The Part 20 workbook tests recalculate formulas with LibreOffice.
-      - name: Install LibreOffice Calc
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-calc
-
       - name: Pytest
         run: pytest -p no:cacheprovider
 

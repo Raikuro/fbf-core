@@ -12,10 +12,9 @@ the annual withdrawal-before-return recurrence and asset-level rebalancing
 representation.  The original workbooks are never modified or redistributed by
 this tool.
 
-After writing formulas with openpyxl, the workbook is recalculated with a
-headless LibreOffice process so the generated workbook carries cached values
-while retaining its formulas. The output is a transient verification
-instrument; it is not a repository deliverable or project dependency. The
+The workbook contains formulas only: openpyxl does not calculate them, and the
+spreadsheet application that opens the file does. The output is a transient
+verification instrument; it is not a repository deliverable or project dependency. The
 default output and manifest live under the ignored build tree.
 """
 
@@ -24,9 +23,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
-import subprocess
-import tempfile
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -1597,58 +1593,6 @@ def _count_formulas(wb: Workbook) -> dict[str, int]:
     return counts
 
 
-def _find_soffice(explicit: str | None) -> str:
-    candidate = explicit or shutil.which("soffice") or shutil.which("libreoffice")
-    if candidate is None:
-        raise RuntimeError(
-            "LibreOffice ('soffice' or 'libreoffice') is required to recalculate the workbook"
-        )
-    return candidate
-
-
-def recalc_with_libreoffice(
-    workbook_path: Path,
-    output_path: Path,
-    *,
-    soffice: str | None = None,
-) -> None:
-    """Recalculate *workbook_path* with headless LibreOffice and save to *output_path*."""
-    executable = _find_soffice(soffice)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="experiment-e-lo-") as tmp:
-        tmp_path = Path(tmp)
-        profile_dir = tmp_path / "profile"
-        out_dir = tmp_path / "out"
-        out_dir.mkdir()
-        profile_dir.mkdir()
-        result = subprocess.run(
-            [
-                executable,
-                "--headless",
-                f"-env:UserInstallation=file://{profile_dir}",
-                "--convert-to",
-                "xlsx",
-                "--outdir",
-                str(out_dir),
-                str(workbook_path),
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(
-                "LibreOffice recalculation failed: "
-                f"{result.stderr.strip() or result.stdout.strip()}"
-            )
-        recalculated = out_dir / workbook_path.name
-        if not recalculated.exists():
-            raise RuntimeError(
-                f"LibreOffice did not produce {recalculated}; output={result.stdout.strip()}"
-            )
-        shutil.copyfile(recalculated, output_path)
-
-
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -1746,7 +1690,7 @@ def _manifest(
         },
         "generator": {
             "tool": "tools/ern/build_part20_experiment_e_workbook.py",
-            "recalculation": "LibreOffice headless Calc Office Open XML conversion",
+            "recalculation": "On load, by the spreadsheet application that opens the workbook",
             "default_output": (
                 "build/ern/part20_experiment_e/Experiment-E-Reproduction.xlsx"
             ),
@@ -1759,19 +1703,12 @@ def _manifest(
     }
 
 
-def build(
-    output_path: Path,
-    manifest_path: Path,
-    *,
-    soffice: str | None = None,
-) -> dict[str, Any]:
+def build(output_path: Path, manifest_path: Path) -> dict[str, Any]:
     raw_source, anchors = _load_anchors()
     wb = _build_formula_workbook(raw_source, anchors)
     formula_counts = _count_formulas(wb)
-    with tempfile.TemporaryDirectory(prefix="experiment-e-build-") as tmp:
-        formula_path = Path(tmp) / "Experiment-E-Reproduction.xlsx"
-        wb.save(formula_path)
-        recalc_with_libreoffice(formula_path, output_path, soffice=soffice)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(output_path)
     manifest = _manifest(output_path, raw_source, formula_counts)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(
@@ -1785,9 +1722,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=_DEFAULT_OUTPUT)
     parser.add_argument("--manifest", type=Path, default=_DEFAULT_MANIFEST)
-    parser.add_argument("--libreoffice", help="Path to soffice/libreoffice executable")
     args = parser.parse_args()
-    manifest = build(args.output, args.manifest, soffice=args.libreoffice)
+    manifest = build(args.output, args.manifest)
     print(
         f"Wrote {args.output} ({manifest['artifact']['workbook_bytes']} bytes, "
         f"sha256={manifest['artifact']['workbook_sha256']})"

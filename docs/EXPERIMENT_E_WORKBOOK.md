@@ -102,8 +102,9 @@ value. Raw residuals are also checked against the corresponding half-quantum
 
 ## Validation
 
-Prerequisites are the development environment (including `openpyxl`) and a
-headless LibreOffice executable (`soffice` or `libreoffice`) for recalculation.
+The only prerequisite is the development environment (including `openpyxl`). The
+tools do not calculate formulas; the spreadsheet application that opens the
+workbook does (D038).
 
 Generate the transient workbook and manifest in the ignored default location:
 
@@ -121,7 +122,19 @@ require nor leave a repository workbook artifact:
 .venv/bin/pytest -p no:cacheprovider tests/unit/scripts/test_part20_experiment_e_workbook.py
 ```
 
-The validation and test suite check:
+The automated tests check the manifest, the formulas, the `Source` sheet, and that
+no calculation sheet contains a published-anchor literal. The 18 anchors
+themselves are tested without a workbook in
+`tests/unit/research/test_part20_experiment_e.py`.
+
+To check the calculated values, open the workbook in any spreadsheet application,
+save a copy as `.xlsx`, and pass it to the validator:
+
+```bash
+.venv/bin/python tools/ern/validate_part20_experiment_e_workbook.py --recalculated <copy.xlsx>
+```
+
+With a recalculated copy, the validator checks:
 
 - Workbook manifest hashes, workbook formula counts, source fixture hash, and
   original workbook provenance hashes.
@@ -130,28 +143,19 @@ The validation and test suite check:
   `0.05 pp`); max quantized residual is `0`.
 - Simulation and withdrawal funding/weight reconciliations hold to floating
   tolerance (observed maximum residual `1.53e-10`).
-- Workbook calculated raw values match the Python research adapter within
-  `1e-6` on every anchor.
 - The net asset-funding candidate matches `8/8` share anchors; initial target,
   final target, average target, average actual, dollar-weighted actual, and all
   four gross-sale ordering candidates match `0/8` share anchors.
-- Changing the published anchor values in `Source` changes only comparison
-  classifications/residuals; calculation-sheet outputs are unchanged.
-- Changing an input parameter (initial withdrawal or annual return) propagates
-  through the formulas and changes dependent outputs.
-- Cycling all four withdrawal orderings preserves all 18 `REPRODUCED`
-  classifications and net funding shares, while selected gross sale shares match
-  the corresponding all-ordering helper column and vary across orderings.
-- Regenerating the workbook produces equivalent formula counts and all 18
-  `REPRODUCED` comparisons.
 
 ---
 
 ## Verification Contract
 
-Verification inspects the live workbook formulas directly, recalculates a fresh
-copy in headless LibreOffice, and recomputes all four cases from the
-article-derived inputs with a separate Decimal recurrence. It establishes:
+The original verification inspected the live workbook formulas, recalculated
+copies with a spreadsheet engine, and recomputed all four cases from the
+article-derived inputs with a separate Decimal recurrence. The mutation, input
+sensitivity, and ordering checks below are results of that verification and are
+no longer automated (D038). It established:
 
 - All 18 anchors reproduce within declared display precision; independent raw
   residuals are at most `$0.42268844` and `0.03639418 pp`, with zero quantized
