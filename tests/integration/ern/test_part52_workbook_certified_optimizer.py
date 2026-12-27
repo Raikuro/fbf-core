@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 
 import pytest
 
@@ -12,7 +12,9 @@ from tests.support.ern import (
     part52_workbook_evidence as evidence,
     part52_workbook_formula as formula,
     part52_workbook_interval as interval_arithmetic,
+    part52_workbook_interval_evaluator as interval_evaluator,
 )
+from tests.support.ern.part52_workbook_interval import DecimalInterval
 
 D = Decimal
 
@@ -369,3 +371,142 @@ def test_explicit_expanded_wr_domain_is_reported_without_changing_default() -> N
     assert "0.06" not in result.assumptions[0]
     assert "not a workbook or historical canonical limit" in result.assumptions[0]
     assert certified.DEFAULT_CONFIG.withdrawal_rate_upper == D("0.06")
+
+
+def test_b25_three_precision_two_scalar_discovery_differs_from_interval_containment() -> None:
+    spec = formula.load_spec()
+    rows = formula.load_input_rows()
+    infeasible_point = (D("0.04"), D("0.5"))
+    feasible_point = (D("0.038"), D("0.4"))
+
+    with localcontext() as context:
+        context.prec = 28
+        context.rounding = ROUND_HALF_EVEN
+        default_infeasible = formula.evaluate_part52_workbook(
+            spec,
+            rows,
+            withdrawal_rate=infeasible_point[0],
+            borrow_pct=infeasible_point[1],
+        )
+        default_feasible = formula.evaluate_part52_workbook(
+            spec,
+            rows,
+            withdrawal_rate=feasible_point[0],
+            borrow_pct=feasible_point[1],
+        )
+        default_interval = interval_evaluator.evaluate_part52_workbook_interval(
+            spec,
+            rows,
+            withdrawal_rate=DecimalInterval.point(infeasible_point[0]),
+            borrow_pct=DecimalInterval.point(infeasible_point[1]),
+        )
+    with localcontext() as context:
+        context.prec = 2
+        context.rounding = ROUND_HALF_EVEN
+        rounded_infeasible = formula.evaluate_part52_workbook(
+            spec,
+            rows,
+            withdrawal_rate=infeasible_point[0],
+            borrow_pct=infeasible_point[1],
+        )
+        rounded_feasible = formula.evaluate_part52_workbook(
+            spec,
+            rows,
+            withdrawal_rate=feasible_point[0],
+            borrow_pct=feasible_point[1],
+        )
+        rounded_interval = interval_evaluator.evaluate_part52_workbook_interval(
+            spec,
+            rows,
+            withdrawal_rate=DecimalInterval.point(infeasible_point[0]),
+            borrow_pct=DecimalInterval.point(infeasible_point[1]),
+        )
+
+    assert default_infeasible.strictly_feasible is False
+    assert default_infeasible.max_ltv > D("0.5")
+    assert default_feasible.strictly_feasible is True
+    assert rounded_infeasible.strictly_feasible is True
+    assert rounded_infeasible.max_ltv <= D("0.5")
+    assert rounded_feasible.strictly_feasible is True
+
+    assert rounded_interval == default_interval
+    assert default_interval.max_ltv is not None
+    assert default_interval.max_ltv.lower > D("0.5")
+
+
+def test_b25_three_precision_two_status_variation_is_scalar_discovery_driven() -> None:
+    spec = formula.load_spec()
+    rows = formula.load_input_rows()
+    config = certified.Part52CertifiedOptimizerConfig(
+        withdrawal_rate_lower=D("0.038"),
+        withdrawal_rate_upper=D("0.04"),
+        borrow_pct_lower=D("0.4"),
+        borrow_pct_upper=D("0.5"),
+        tolerance=D("0.0005"),
+        max_nodes=64,
+        max_interval_evaluations=32,
+        max_scalar_evaluations=256,
+    )
+
+    with localcontext() as context:
+        context.prec = 28
+        context.rounding = ROUND_HALF_EVEN
+        default_result = certified.certify_part52_workbook(spec, rows, config)
+    with localcontext() as context:
+        context.prec = 2
+        context.rounding = ROUND_HALF_EVEN
+        rounded_result = certified.certify_part52_workbook(spec, rows, config)
+
+    assert default_result.active_branch == "B25=3"
+    assert rounded_result.active_branch == "B25=3"
+    assert default_result.status is certified.CertifiedResultStatus.CERTIFIED_GAP
+    assert rounded_result.status is certified.CertifiedResultStatus.UNRESOLVED
+    assert default_result.incumbent is not None
+    assert rounded_result.incumbent is not None
+    assert (
+        default_result.incumbent.withdrawal_rate,
+        default_result.incumbent.borrow_pct,
+    ) == (D("0.039"), D("0.4125"))
+    assert (
+        rounded_result.incumbent.withdrawal_rate,
+        rounded_result.incumbent.borrow_pct,
+    ) == (D("0.039"), D("0.41"))
+    assert default_result.interval_evaluations == 13
+    assert rounded_result.interval_evaluations == 32
+    assert default_result.inconclusive_verifications == 0
+    assert rounded_result.inconclusive_verifications == 24
+    assert default_result.scalar_evaluations == 45
+    assert rounded_result.scalar_evaluations == 25
+    assert default_result.failed_evaluations == 0
+    assert rounded_result.failed_evaluations == 0
+    assert default_result.containment_failures == 0
+    assert rounded_result.containment_failures == 0
+    assert default_result.resource_exhaustions == 0
+    assert rounded_result.resource_exhaustions == 0
+    assert default_result.optimality_gap is not None
+    assert default_result.optimality_gap <= config.tolerance
+    assert rounded_result.optimality_gap is not None
+    assert rounded_result.optimality_gap > config.tolerance
+    assert "verified optimality gap" in default_result.termination_reason
+    assert "interval-evaluation budget exhausted" in rounded_result.termination_reason
+
+    for result in (default_result, rounded_result):
+        incumbent = result.incumbent
+        assert incumbent is not None
+        with localcontext() as context:
+            context.prec = 220
+            context.rounding = ROUND_HALF_EVEN
+            reference = formula.evaluate_part52_workbook(
+                spec,
+                rows,
+                withdrawal_rate=incumbent.withdrawal_rate,
+                borrow_pct=incumbent.borrow_pct,
+            )
+        assert reference.strictly_feasible is True
+        assert incumbent.monthly_consumption.contains(
+            reference.monthly_consumption
+        )
+        assert incumbent.min_net_worth.contains(reference.min_net_worth)
+        assert incumbent.terminal_net_worth.contains(reference.final_net_worth)
+        assert incumbent.max_ltv is not None
+        assert incumbent.max_ltv.contains(reference.max_ltv)

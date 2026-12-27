@@ -25,9 +25,6 @@ non-goals and accepted limitations belong in `docs/DECISIONS.md`,
     `B25=4` branch both failing closed via `UnsupportedIntervalInputError`.
     This is accepted conservative behavior, not a containment defect, and must
     not be weakened merely to accept inputs that are currently rejected safely.
-  - `lru_cache` numeric-equality keys can bypass reduced input-digit resource
-    checks for equivalent Decimal representations such as `0.015` and `0.0150`.
-    This affects resource reporting, not interval containment.
   - Optimizer certification status can vary at Decimal precision 2 because
     scalar candidate discovery uses the formula evaluator, including for
     `B25=3`. This is separate from interval-evaluator containment and does not
@@ -35,8 +32,8 @@ non-goals and accepted limitations belong in `docs/DECISIONS.md`,
 - Remaining deliverables:
   - Add committed characterization tests for negative AF35 weights,
     evaluator-level exact `-1` and below-`-1` rates, nonzero-width AF35
-    intervals through the evaluator, and the reduced-digit cache
-    resource-reporting edge.
+    intervals through the evaluator, and pre-cache resource-limit validation
+    for numerically equivalent representations.
   - Characterize precision-2 scalar candidate-discovery variability, including
     its effect on optimizer certification status for `B25=3`, separately from
     interval-based containment verification. Scalar candidate discovery uses

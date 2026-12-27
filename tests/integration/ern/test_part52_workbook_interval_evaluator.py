@@ -1070,3 +1070,263 @@ def test_interval_modules_have_no_production_part52_imports() -> None:
         assert not any(name == "fbf" or name.startswith("fbf.") for name in imported_modules)
         assert "part52_numba_executor" not in source
         assert "evaluate_part52_feasibility" not in source
+
+
+def _af35_spec(
+    *,
+    b7: str,
+    b8: str,
+    ae31: str,
+    ae32: str,
+    b25: str = "4",
+) -> dict[str, Any]:
+    spec = _synthetic_spec(b25=b25, m36="0")
+    spec["cohort"]["observation_count"] = 4
+    spec["cohort"]["withdrawal_months"] = 3
+    spec["workbook_inputs"].update(
+        {
+            "B7": b7,
+            "B8": b8,
+            "AE31": ae31,
+            "AE32": ae32,
+        }
+    )
+    return spec
+
+
+def _af35_annual_interval(
+    *,
+    b7: str,
+    b8: str,
+    ae31: str,
+    ae32: str,
+) -> DecimalInterval:
+    return (
+        _point(b7) * _point(ae31)
+        + _point(b8) * _point(ae32)
+    )
+
+
+@pytest.mark.parametrize(
+    ("b7", "b8", "ae31", "ae32", "expected_annual"),
+    (
+        ("-0.5", "1.5", "0.05", "0.01", Fraction(-1, 100)),
+        ("1.5", "-0.5", "0.05", "0.01", Fraction(7, 100)),
+        ("-0.75", "-0.25", "0.02", "0.04", Fraction(-1, 40)),
+        (
+            "-0.3333333333333333333333333333333333",
+            "0.6666666666666666666666666666666667",
+            "0.05",
+            "-0.01",
+            Fraction("-0.3333333333333333333333333333333333") * Fraction("0.05")
+            + Fraction("0.6666666666666666666666666666666667") * Fraction("-0.01"),
+        ),
+    ),
+)
+def test_af35_negative_weights_are_enclosed_by_interval_evaluator(
+    b7: str,
+    b8: str,
+    ae31: str,
+    ae32: str,
+    expected_annual: Fraction,
+) -> None:
+    spec = _af35_spec(b7=b7, b8=b8, ae31=ae31, ae32=ae32)
+    rows = _synthetic_rows()
+    with localcontext() as context:
+        context.prec = 220
+        reference = formula.evaluate_part52_workbook(
+            spec,
+            rows,
+            withdrawal_rate=Decimal("0.04"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+    result = interval_evaluator.evaluate_part52_workbook_interval(
+        spec,
+        rows,
+        withdrawal_rate=_point("0.04"),
+        borrow_pct=_point("0.5"),
+    )
+
+    assert result.unresolved_reasons == ()
+    assert result.max_ltv is not None
+    _assert_contains_point_metrics(result, reference)
+    annual = _af35_annual_interval(
+        b7=b7,
+        b8=b8,
+        ae31=ae31,
+        ae32=ae32,
+    )
+    assert (
+        Fraction(b7) * Fraction(ae31) + Fraction(b8) * Fraction(ae32)
+        == expected_annual
+    )
+    assert _fraction(annual.lower) <= expected_annual <= _fraction(annual.upper)
+    monthly = interval_arithmetic.monthly_rate_interval(annual)
+    target_growth = Fraction(1) + expected_annual
+    assert (_fraction(monthly.lower) + 1) ** 12 <= target_growth
+    assert target_growth <= (_fraction(monthly.upper) + 1) ** 12
+
+
+def test_af35_exact_negative_one_is_accepted_at_evaluator_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spec = _af35_spec(b7="1", b8="1", ae31="-0.5", ae32="-0.5")
+    rows = _synthetic_rows()
+    trace: list[tuple[Decimal | DecimalInterval, DecimalInterval]] = []
+    original_monthly = interval_arithmetic.monthly_rate_interval
+
+    def recording_monthly(annual_rate: Decimal | DecimalInterval) -> DecimalInterval:
+        monthly = original_monthly(annual_rate)
+        if isinstance(annual_rate, DecimalInterval):
+            trace.append((annual_rate, monthly))
+        return monthly
+
+    monkeypatch.setattr(
+        interval_evaluator,
+        "monthly_rate_interval",
+        recording_monthly,
+    )
+
+    result = interval_evaluator.evaluate_part52_workbook_interval(
+        spec,
+        rows,
+        withdrawal_rate=_point("0.04"),
+        borrow_pct=_point("0.5"),
+    )
+
+    assert result.max_ltv is not None
+    assert trace
+    assert all(annual == _point("-1") for annual, _ in trace)
+    assert all(monthly == _point("-1") for _, monthly in trace)
+    assert interval_arithmetic.monthly_rate_interval(
+        _af35_annual_interval(b7="1", b8="1", ae31="-0.5", ae32="-0.5")
+    ) == _point("-1")
+    interval_arithmetic.twelfth_root_interval.cache_clear()
+    interval_arithmetic.monthly_rate_interval.cache_clear()
+
+
+def test_af35_outward_rounded_lower_below_negative_one_is_rejected() -> None:
+    values = {
+        "b7": "0.3333333333333333333333333333333333",
+        "b8": "1",
+        "ae31": "-3",
+        "ae32": "-0.0000000000000000000000000000000001",
+    }
+    exact_annual = (
+        Fraction(values["b7"]) * Fraction(values["ae31"])
+        + Fraction(values["b8"]) * Fraction(values["ae32"])
+    )
+    assert exact_annual == -1
+    annual = _af35_annual_interval(**values)
+    assert _fraction(annual.lower) + 1 < 0
+    assert _fraction(annual.upper) + 1 > 0
+
+    with pytest.raises(UnsupportedIntervalInputError, match="at least -1"):
+        interval_arithmetic.monthly_rate_interval(annual)
+    with pytest.raises(UnsupportedIntervalInputError, match="at least -1"):
+        interval_evaluator.evaluate_part52_workbook_interval(
+            _af35_spec(**values),
+            _synthetic_rows(),
+            withdrawal_rate=_point("0.04"),
+            borrow_pct=_point("0.5"),
+        )
+
+
+def test_af35_annual_rate_below_negative_one_is_rejected() -> None:
+    values = {
+        "b7": "1",
+        "b8": "1",
+        "ae31": "-1",
+        "ae32": "-0.0001",
+    }
+    assert (
+        Fraction(values["b7"]) * Fraction(values["ae31"])
+        + Fraction(values["b8"]) * Fraction(values["ae32"])
+        < -1
+    )
+    with pytest.raises(UnsupportedIntervalInputError, match="at least -1"):
+        interval_evaluator.evaluate_part52_workbook_interval(
+            _af35_spec(**values),
+            _synthetic_rows(),
+            withdrawal_rate=_point("0.04"),
+            borrow_pct=_point("0.5"),
+        )
+
+
+def test_af35_nonzero_width_interval_is_sound_and_context_independent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    values = {
+        "b7": "0.3333333333333333333333333333333333",
+        "b8": "0.6666666666666666666666666666666667",
+        "ae31": "0.05",
+        "ae32": "0.01",
+    }
+    spec = _af35_spec(**values)
+    rows = _synthetic_rows()
+    with localcontext() as context:
+        context.prec = 220
+        reference = formula.evaluate_part52_workbook(
+            spec,
+            rows,
+            withdrawal_rate=Decimal("0.04"),
+            borrow_pct=Decimal("0.5"),
+        )
+
+    trace: list[tuple[DecimalInterval, DecimalInterval]] = []
+    original_monthly = interval_arithmetic.monthly_rate_interval
+
+    def recording_monthly(
+        annual_rate: Decimal | DecimalInterval,
+    ) -> DecimalInterval:
+        monthly = original_monthly(annual_rate)
+        if isinstance(annual_rate, DecimalInterval):
+            trace.append((annual_rate, monthly))
+        return monthly
+
+    monkeypatch.setattr(
+        interval_evaluator,
+        "monthly_rate_interval",
+        recording_monthly,
+    )
+    interval_arithmetic.twelfth_root_interval.cache_clear()
+    interval_arithmetic.monthly_rate_interval.cache_clear()
+    baseline = interval_evaluator.evaluate_part52_workbook_interval(
+        spec,
+        rows,
+        withdrawal_rate=_point("0.04"),
+        borrow_pct=_point("0.5"),
+    )
+
+    assert baseline.unresolved_reasons == ()
+    assert baseline.min_net_worth.lower < baseline.min_net_worth.upper
+    assert baseline.terminal_net_worth.lower < baseline.terminal_net_worth.upper
+    assert baseline.max_ltv is not None
+    _assert_contains_point_metrics(baseline, reference)
+    assert trace
+    exact_annual = (
+        Fraction(values["b7"]) * Fraction(values["ae31"])
+        + Fraction(values["b8"]) * Fraction(values["ae32"])
+    )
+    exact_growth = Fraction(1) + exact_annual
+    for annual, monthly in trace:
+        assert annual.lower < annual.upper
+        assert _fraction(annual.lower) <= exact_annual <= _fraction(annual.upper)
+        assert (_fraction(monthly.lower) + 1) ** 12 <= exact_growth
+        assert exact_growth <= (_fraction(monthly.upper) + 1) ** 12
+
+    with localcontext() as context:
+        context.prec = 2
+        context.rounding = ROUND_HALF_EVEN
+        interval_arithmetic.twelfth_root_interval.cache_clear()
+        interval_arithmetic.monthly_rate_interval.cache_clear()
+        rounded = interval_evaluator.evaluate_part52_workbook_interval(
+            spec,
+            rows,
+            withdrawal_rate=_point("0.04"),
+            borrow_pct=_point("0.5"),
+        )
+    assert rounded == baseline
+    interval_arithmetic.twelfth_root_interval.cache_clear()
+    interval_arithmetic.monthly_rate_interval.cache_clear()

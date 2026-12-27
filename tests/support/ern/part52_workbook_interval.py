@@ -84,6 +84,7 @@ from decimal import (
 )
 from fractions import Fraction
 from functools import lru_cache
+from typing import Protocol, cast
 
 INTERVAL_PRECISION = 28
 ROOT_PRECISION_DIGITS = INTERVAL_PRECISION
@@ -110,6 +111,32 @@ class IntervalRootError(RuntimeError):
 
 class IntervalPrecisionExhaustionError(IntervalRootError):
     """Raised when resource or precision limits prevent a certified enclosure."""
+
+
+class _CacheInfoView(Protocol):
+    hits: int
+    misses: int
+    maxsize: int | None
+    currsize: int
+
+
+class _TwelfthRootIntervalFunction(Protocol):
+    def __call__(self, value: DecimalInterval) -> DecimalInterval: ...
+
+    def cache_clear(self) -> None: ...
+
+    def cache_info(self) -> _CacheInfoView: ...
+
+
+class _MonthlyRateIntervalFunction(Protocol):
+    def __call__(
+        self,
+        annual_rate: Decimal | DecimalInterval,
+    ) -> DecimalInterval: ...
+
+    def cache_clear(self) -> None: ...
+
+    def cache_info(self) -> _CacheInfoView: ...
 
 
 class IntervalContainmentError(IntervalRootError):
@@ -341,13 +368,17 @@ def _twelfth_root_bounds(value: Decimal) -> tuple[Decimal, Decimal]:
     return lower, upper
 
 
-@lru_cache(maxsize=256)
-def twelfth_root_interval(value: DecimalInterval) -> DecimalInterval:
-    """Return a sound enclosure of ``x ** (1/12)`` for positive ``x``.
+def _validate_twelfth_root_interval_input(value: DecimalInterval) -> None:
+    if value.lower <= _ZERO:
+        raise UnsupportedIntervalInputError(
+            "twelfth-root interval must be strictly positive"
+        )
+    _check_decimal_resource(value.lower, "twelfth-root value")
+    _check_decimal_resource(value.upper, "twelfth-root value")
 
-    The enclosure is with respect to exact real arithmetic. It does not
-    guarantee containment of a separately rounded Decimal point result.
-    """
+
+@lru_cache(maxsize=256)
+def _twelfth_root_interval_cached(value: DecimalInterval) -> DecimalInterval:
     if value.lower <= _ZERO:
         raise UnsupportedIntervalInputError(
             "twelfth-root interval must be strictly positive"
@@ -362,6 +393,28 @@ def twelfth_root_interval(value: DecimalInterval) -> DecimalInterval:
             f"twelfth-root enclosure is reversed: [{lower}, {upper}]"
         )
     return DecimalInterval(lower, upper)
+
+
+def _twelfth_root_interval(value: DecimalInterval) -> DecimalInterval:
+    """Return a sound enclosure of ``x ** (1/12)`` for positive ``x``.
+
+    The enclosure is with respect to exact real arithmetic. It does not
+    guarantee containment of a separately rounded Decimal point result.
+    """
+    _validate_twelfth_root_interval_input(value)
+    return _twelfth_root_interval_cached(value)
+
+
+_twelfth_root_interval.__name__ = "twelfth_root_interval"
+_twelfth_root_interval.__qualname__ = "twelfth_root_interval"
+_twelfth_root_interval.__dict__.update(
+    cache_clear=_twelfth_root_interval_cached.cache_clear,
+    cache_info=_twelfth_root_interval_cached.cache_info,
+)
+twelfth_root_interval: _TwelfthRootIntervalFunction = cast(
+    _TwelfthRootIntervalFunction,
+    _twelfth_root_interval,
+)
 
 
 def _monthly_rate_interval_from_growth(growth: DecimalInterval) -> DecimalInterval:
@@ -411,8 +464,33 @@ def _monthly_rate_interval_for_interval(
     return _monthly_rate_interval_from_growth(growth)
 
 
+def _validate_monthly_rate_interval_input(
+    annual_rate: Decimal | DecimalInterval,
+) -> None:
+    if isinstance(annual_rate, DecimalInterval):
+        _finite_decimal(annual_rate.lower, "annual_rate lower endpoint")
+        _finite_decimal(annual_rate.upper, "annual_rate upper endpoint")
+        _check_decimal_resource(annual_rate.lower, "annual_rate lower endpoint")
+        _check_decimal_resource(annual_rate.upper, "annual_rate upper endpoint")
+        if annual_rate.lower < _NEG_ONE:
+            raise UnsupportedIntervalInputError("annual_rate must be at least -1")
+        return
+    _finite_decimal(annual_rate, "annual_rate")
+    _check_decimal_resource(annual_rate, "annual_rate")
+    if annual_rate < _NEG_ONE:
+        raise UnsupportedIntervalInputError("annual_rate must be at least -1")
+
+
 @lru_cache(maxsize=256)
-def monthly_rate_interval(
+def _monthly_rate_interval_cached(
+    annual_rate: Decimal | DecimalInterval,
+) -> DecimalInterval:
+    if isinstance(annual_rate, DecimalInterval):
+        return _monthly_rate_interval_for_interval(annual_rate)
+    return _monthly_rate_interval_for_decimal(annual_rate)
+
+
+def _monthly_rate_interval(
     annual_rate: Decimal | DecimalInterval,
 ) -> DecimalInterval:
     """Enclose ``(1 + annual_rate) ** (1/12) - 1`` for an annual rate.
@@ -427,9 +505,20 @@ def monthly_rate_interval(
     lower endpoint. Containment of the precision-28 scalar evaluator's rounded
     value is not guaranteed over the full domain.
     """
-    if isinstance(annual_rate, DecimalInterval):
-        return _monthly_rate_interval_for_interval(annual_rate)
-    return _monthly_rate_interval_for_decimal(annual_rate)
+    _validate_monthly_rate_interval_input(annual_rate)
+    return _monthly_rate_interval_cached(annual_rate)
+
+
+_monthly_rate_interval.__name__ = "monthly_rate_interval"
+_monthly_rate_interval.__qualname__ = "monthly_rate_interval"
+_monthly_rate_interval.__dict__.update(
+    cache_clear=_monthly_rate_interval_cached.cache_clear,
+    cache_info=_monthly_rate_interval_cached.cache_info,
+)
+monthly_rate_interval: _MonthlyRateIntervalFunction = cast(
+    _MonthlyRateIntervalFunction,
+    _monthly_rate_interval,
+)
 
 
 @dataclass(frozen=True, slots=True)

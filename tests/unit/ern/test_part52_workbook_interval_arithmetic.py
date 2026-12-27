@@ -12,6 +12,7 @@ from decimal import (
     localcontext,
 )
 from fractions import Fraction
+from typing import Protocol
 
 import pytest
 
@@ -30,6 +31,18 @@ from tests.support.ern.part52_workbook_interval import (
 )
 
 _ONE = Decimal("1")
+
+
+class _CacheInfoView(Protocol):
+    hits: int
+    misses: int
+    currsize: int
+
+
+class _CachedIntervalFunction(Protocol):
+    def __call__(self, value: DecimalInterval) -> DecimalInterval: ...
+
+    def cache_info(self) -> _CacheInfoView: ...
 
 
 def _ratio(value: Decimal) -> Fraction:
@@ -718,3 +731,299 @@ def test_monthly_rate_interval_handles_negative_one_interval_boundary() -> None:
 
     with pytest.raises(UnsupportedIntervalInputError, match="at least -1"):
         monthly_rate_interval(DecimalInterval(Decimal("-1.0001"), Decimal("0.05")))
+
+
+@pytest.mark.parametrize(
+    ("within_limit", "over_limit"),
+    (
+        (Decimal("0.015"), Decimal("0.015000")),
+        (
+            DecimalInterval.point(Decimal("0.015")),
+            DecimalInterval.point(Decimal("0.015000")),
+        ),
+    ),
+    ids=("decimal", "interval"),
+)
+def test_monthly_rate_interval_validates_representation_before_cache_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+    within_limit: Decimal | DecimalInterval,
+    over_limit: Decimal | DecimalInterval,
+) -> None:
+    monthly_rate_interval.cache_clear()
+    twelfth_root_interval.cache_clear()
+    monkeypatch.setattr(interval_arithmetic, "ROOT_MAX_INPUT_DIGITS", 4)
+    try:
+        baseline = monthly_rate_interval(within_limit)
+        assert (
+            monthly_rate_interval.cache_info().hits,
+            monthly_rate_interval.cache_info().misses,
+        ) == (0, 1)
+        assert monthly_rate_interval(within_limit) == baseline
+        warmed = monthly_rate_interval.cache_info()
+        assert (warmed.hits, warmed.misses) == (1, 1)
+
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="exceeding the resource limit of 4",
+        ):
+            monthly_rate_interval(over_limit)
+        rejected = monthly_rate_interval.cache_info()
+        assert (rejected.hits, rejected.misses) == (1, 1)
+        assert monthly_rate_interval(within_limit) == baseline
+        assert (
+            monthly_rate_interval.cache_info().hits,
+            monthly_rate_interval.cache_info().misses,
+        ) == (2, 1)
+        assert baseline.lower < baseline.upper
+        target_growth = Fraction(1) + _ratio(Decimal("0.015"))
+        assert (_ratio(baseline.lower) + 1) ** 12 <= target_growth
+        assert target_growth <= (_ratio(baseline.upper) + 1) ** 12
+
+        monthly_rate_interval.cache_clear()
+        twelfth_root_interval.cache_clear()
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="exceeding the resource limit of 4",
+        ):
+            monthly_rate_interval(over_limit)
+        cold = monthly_rate_interval.cache_info()
+        assert (cold.hits, cold.misses) == (0, 0)
+
+        monthly_rate_interval.cache_clear()
+        twelfth_root_interval.cache_clear()
+        uncached = monthly_rate_interval(within_limit)
+        assert uncached == baseline
+        assert monthly_rate_interval(within_limit) == baseline
+        valid = monthly_rate_interval.cache_info()
+        assert (valid.hits, valid.misses) == (1, 1)
+        assert (_ratio(uncached.lower) + 1) ** 12 <= target_growth
+        assert target_growth <= (_ratio(uncached.upper) + 1) ** 12
+    finally:
+        monthly_rate_interval.cache_clear()
+        twelfth_root_interval.cache_clear()
+
+
+def test_twelfth_root_interval_validates_representation_before_cache_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    twelfth_root_interval.cache_clear()
+    monthly_rate_interval.cache_clear()
+    monkeypatch.setattr(interval_arithmetic, "ROOT_MAX_INPUT_DIGITS", 4)
+    try:
+        within_limit = DecimalInterval.point(Decimal("1.015"))
+        over_limit = DecimalInterval.point(Decimal("1.015000"))
+        baseline = twelfth_root_interval(within_limit)
+        assert (
+            twelfth_root_interval.cache_info().hits,
+            twelfth_root_interval.cache_info().misses,
+        ) == (0, 1)
+        assert twelfth_root_interval(within_limit) == baseline
+        warmed = twelfth_root_interval.cache_info()
+        assert (warmed.hits, warmed.misses) == (1, 1)
+
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="exceeding the resource limit of 4",
+        ):
+            twelfth_root_interval(over_limit)
+        rejected = twelfth_root_interval.cache_info()
+        assert (rejected.hits, rejected.misses) == (1, 1)
+        assert twelfth_root_interval(within_limit) == baseline
+        assert (
+            twelfth_root_interval.cache_info().hits,
+            twelfth_root_interval.cache_info().misses,
+        ) == (2, 1)
+        assert baseline.lower < baseline.upper
+        target_growth = Fraction("1.015")
+        assert _ratio(baseline.lower) ** 12 <= target_growth
+        assert target_growth <= _ratio(baseline.upper) ** 12
+
+        twelfth_root_interval.cache_clear()
+        monthly_rate_interval.cache_clear()
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="exceeding the resource limit of 4",
+        ):
+            twelfth_root_interval(over_limit)
+        cold = twelfth_root_interval.cache_info()
+        assert (cold.hits, cold.misses) == (0, 0)
+
+        twelfth_root_interval.cache_clear()
+        monthly_rate_interval.cache_clear()
+        uncached = twelfth_root_interval(within_limit)
+        assert uncached == baseline
+        assert twelfth_root_interval(within_limit) == baseline
+        valid = twelfth_root_interval.cache_info()
+        assert (valid.hits, valid.misses) == (1, 1)
+        assert _ratio(uncached.lower) ** 12 <= target_growth
+        assert target_growth <= _ratio(uncached.upper) ** 12
+    finally:
+        twelfth_root_interval.cache_clear()
+        monthly_rate_interval.cache_clear()
+
+
+@pytest.mark.parametrize(
+    "function",
+    (twelfth_root_interval, monthly_rate_interval),
+    ids=("twelfth-root", "monthly-rate"),
+)
+def test_interval_upper_endpoint_over_limit_is_rejected_before_cache_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+    function: _CachedIntervalFunction,
+) -> None:
+    twelfth_root_interval.cache_clear()
+    monthly_rate_interval.cache_clear()
+    monkeypatch.setattr(interval_arithmetic, "ROOT_MAX_INPUT_DIGITS", 4)
+    try:
+        valid = DecimalInterval(Decimal("1.015"), Decimal("1.020"))
+        over_limit_upper = DecimalInterval(Decimal("1.015"), Decimal("1.0200"))
+        assert len(valid.lower.as_tuple().digits) == 4
+        assert len(valid.upper.as_tuple().digits) == 4
+        assert len(over_limit_upper.lower.as_tuple().digits) == 4
+        assert len(over_limit_upper.upper.as_tuple().digits) == 5
+
+        baseline = function(valid)
+        function_before = function.cache_info()
+        root_before = twelfth_root_interval.cache_info()
+        assert function_before.misses == 1
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="coefficient has 5 digits, exceeding the resource limit of 4",
+        ):
+            function(over_limit_upper)
+        function_after = function.cache_info()
+        root_after = twelfth_root_interval.cache_info()
+        assert (
+            function_after.hits,
+            function_after.misses,
+            function_after.currsize,
+        ) == (
+            function_before.hits,
+            function_before.misses,
+            function_before.currsize,
+        )
+        assert (
+            root_after.hits,
+            root_after.misses,
+            root_after.currsize,
+        ) == (
+            root_before.hits,
+            root_before.misses,
+            root_before.currsize,
+        )
+        assert function(valid) == baseline
+    finally:
+        twelfth_root_interval.cache_clear()
+        monthly_rate_interval.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("function", "exact_limit", "over_by_one"),
+    (
+        (
+            twelfth_root_interval,
+            DecimalInterval.point(Decimal("1.015")),
+            DecimalInterval.point(Decimal("1.0150")),
+        ),
+        (
+            monthly_rate_interval,
+            DecimalInterval.point(Decimal("1.015")),
+            DecimalInterval.point(Decimal("1.0150")),
+        ),
+    ),
+    ids=("twelfth-root", "monthly-rate"),
+)
+def test_exact_digit_limit_is_accepted_and_one_over_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+    function: _CachedIntervalFunction,
+    exact_limit: DecimalInterval,
+    over_by_one: DecimalInterval,
+) -> None:
+    twelfth_root_interval.cache_clear()
+    monthly_rate_interval.cache_clear()
+    monkeypatch.setattr(interval_arithmetic, "ROOT_MAX_INPUT_DIGITS", 4)
+    try:
+        assert len(exact_limit.lower.as_tuple().digits) == 4
+        assert len(over_by_one.lower.as_tuple().digits) == 5
+        assert exact_limit == over_by_one
+
+        baseline = function(exact_limit)
+        assert function.cache_info().misses == 1
+        rejected_before = function.cache_info()
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="coefficient has 5 digits, exceeding the resource limit of 4",
+        ):
+            function(over_by_one)
+        rejected_after = function.cache_info()
+        assert (
+            rejected_after.hits,
+            rejected_after.misses,
+            rejected_after.currsize,
+        ) == (
+            rejected_before.hits,
+            rejected_before.misses,
+            rejected_before.currsize,
+        )
+        assert function(exact_limit) == baseline
+
+        twelfth_root_interval.cache_clear()
+        monthly_rate_interval.cache_clear()
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="coefficient has 5 digits, exceeding the resource limit of 4",
+        ):
+            function(over_by_one)
+        cold = function.cache_info()
+        assert (cold.hits, cold.misses, cold.currsize) == (0, 0, 0)
+    finally:
+        twelfth_root_interval.cache_clear()
+        monthly_rate_interval.cache_clear()
+
+
+def test_monthly_decimal_exact_digit_limit_is_accepted_and_one_over_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    twelfth_root_interval.cache_clear()
+    monthly_rate_interval.cache_clear()
+    monkeypatch.setattr(interval_arithmetic, "ROOT_MAX_INPUT_DIGITS", 4)
+    try:
+        exact_limit = Decimal("1.015")
+        over_by_one = Decimal("1.0150")
+        assert len(exact_limit.as_tuple().digits) == 4
+        assert len(over_by_one.as_tuple().digits) == 5
+        assert exact_limit == over_by_one
+
+        baseline = monthly_rate_interval(exact_limit)
+        assert monthly_rate_interval.cache_info().misses == 1
+        rejected_before = monthly_rate_interval.cache_info()
+        root_before = twelfth_root_interval.cache_info()
+        with pytest.raises(
+            IntervalPrecisionExhaustionError,
+            match="coefficient has 5 digits, exceeding the resource limit of 4",
+        ):
+            monthly_rate_interval(over_by_one)
+        rejected_after = monthly_rate_interval.cache_info()
+        root_after = twelfth_root_interval.cache_info()
+        assert (
+            rejected_after.hits,
+            rejected_after.misses,
+            rejected_after.currsize,
+        ) == (
+            rejected_before.hits,
+            rejected_before.misses,
+            rejected_before.currsize,
+        )
+        assert (
+            root_after.hits,
+            root_after.misses,
+            root_after.currsize,
+        ) == (
+            root_before.hits,
+            root_before.misses,
+            root_before.currsize,
+        )
+        assert monthly_rate_interval(exact_limit) == baseline
+    finally:
+        twelfth_root_interval.cache_clear()
+        monthly_rate_interval.cache_clear()

@@ -1540,25 +1540,28 @@ call the same shared AF35 helper before monthly-rate interval conversion. This
 construction is independent of ambient Decimal context, and AF36 and M35 have
 no equivalent scalar-before-interval inconsistency.
 
+Input-digit resource validation runs before cache lookup for the supplied
+Decimal representation, including numerically equal representations such as
+`0.015` and `0.0150`. An over-limit representation therefore raises
+`IntervalPrecisionExhaustionError` even when an equivalent within-limit
+representation is already cached; interval containment is unchanged.
+
 Accepted conservative behavior and known limitations remain:
 
 - An exact AF35 `-1` can be conservatively rejected when the outward-rounded
   product interval lower endpoint falls below `-1`, with validation and branch
   both failing closed via `UnsupportedIntervalInputError`. This is accepted
   conservative behavior, not a containment defect.
-- `lru_cache` numeric-equality keys can bypass reduced input-digit resource
-  checks for equivalent Decimal representations such as `0.015` and `0.0150`.
-  This affects resource reporting, not interval containment.
 - Optimizer certification status can vary at Decimal precision 2 because
   scalar candidate discovery uses the formula evaluator, also for `B25=3`.
   This is separate from interval-evaluator containment and does not demonstrate
   a containment defect.
 
-Committed characterization coverage is incomplete for negative AF35 weights,
-evaluator-level exact and below-`-1` rates, nonzero-width AF35 intervals through
-the evaluator, and the reduced-digit cache resource-reporting edge. Residual
-characterization and the precision-2 scalar-discovery distinction remain
-tracked in [`TODO.md`](../TODO.md).
+Characterization coverage includes negative AF35 weights, evaluator-level
+exact and below-`-1` rates, nonzero-width AF35 intervals through the evaluator,
+and pre-cache resource-limit validation for numerically equivalent
+representations. The precision-2 scalar-discovery distinction remains tracked
+in [`TODO.md`](../TODO.md).
 
 LTV is evaluated with the workbook formula `debt / portfolio` for strictly
 positive portfolio and exact fallback `1.01` for non-positive portfolio. A
