@@ -98,6 +98,7 @@ Full setup, extraction, regeneration, and validation workflows are in
 | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Plan by version |
 | [`improvements/`](./improvements/README.md) | Open work: ideas, tasks, and known defects |
 | [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) | How the owner and agents work together |
+| [`docs/AGENT_CLIS.md`](./docs/AGENT_CLIS.md) | External agent CLI routing and commands |
 | [`docs/TEMPLATES.md`](./docs/TEMPLATES.md) | Formats for assignments, reports, decisions, and cards |
 | [`AGENTS.md`](./AGENTS.md) | Contributor and coding-agent constraints |
 

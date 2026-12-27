@@ -5,8 +5,8 @@ together in this repository. Repository-specific commands, boundaries, and
 prohibitions are in [`AGENTS.md`](../AGENTS.md); copyable formats are in
 [`TEMPLATES.md`](TEMPLATES.md).
 
-`fbf-core`, `fbf-cli`, and `fbf-ui` share this file and `TEMPLATES.md`. Change
-all three copies together.
+`fbf-core`, `fbf-cli`, and `fbf-ui` share this file, `TEMPLATES.md`, and
+`AGENT_CLIS.md`. Change all three copies of each shared file together.
 
 ## Principles
 
@@ -17,8 +17,9 @@ all three copies together.
 3. **Everything is written in the repository.** A new agent must be able to
    continue without asking.
 4. **`main` always passes its checks.** Every merge is verified and pushed.
-5. **Cost matters.** Use the lowest permitted model and effort that does the
-   job well, within the concurrency limits.
+5. **Cost matters.** Use free tiers only, with the lowest model and effort
+   that does the job well, following [`AGENT_CLIS.md`](AGENT_CLIS.md) and the
+   concurrency limits.
 6. **Honesty.** Report a failure with its evidence. An unchecked "done" is not
    done.
 
@@ -35,10 +36,11 @@ all three copies together.
 
 ### Coordinator
 
-The main agent, and the only one that talks to the owner. It:
+Claude Code is the coordinator, and the only one that talks to the owner. It:
 
 1. turns requests into assignments with a measurable objective;
-2. chooses the worker and respects the concurrency limit;
+2. checks the availability register (see [`AGENT_CLIS.md`](AGENT_CLIS.md)),
+   chooses the worker, and respects the concurrency limit;
 3. integrates branches, verifies them, and pushes;
 4. keeps `HANDOFF.md`, `docs/ROADMAP.md`, and the decisions current;
 5. reports briefly: what is done, what fails, and what the owner must decide.
@@ -49,26 +51,32 @@ The coordinator delegates most code and writes only small integration changes.
 
 Defined in [`.claude/agents/`](../.claude/agents/).
 
-| Worker | Model and effort | Use for |
+| Worker | CLI routing | Use for |
 |---|---|---|
-| `mechanic` | Haiku, medium | Scoped documentation, indexes, renames, mechanical test updates, document conflicts |
-| `developer` (default) | Sonnet, medium | Features, clear bug fixes, merges that need tests |
-| `specialist` | Sonnet, high | Architecture, numerical correctness, security, concurrency, critical performance, hard-to-reproduce failures |
-| `tester` | Haiku, medium | Running tests and separating real failures from flaky ones; never edits code |
-| `reviewer` | Sonnet, medium | Reviewing a change from the code alone, without the author's conclusions |
+| `mechanic` | See `mechanic` routing | Scoped documentation, indexes, renames, mechanical test updates, document conflicts |
+| `developer` (default) | See `developer` routing | Features, clear bug fixes, merges that need tests |
+| `specialist` | See `specialist` routing | Architecture, numerical correctness, security, concurrency, critical performance, hard-to-reproduce failures |
+| `tester` | See `tester` routing | Running tests and separating real failures from flaky ones; never edits code |
+| `reviewer` | See `reviewer` routing | Reviewing a change from the code alone, without the author's conclusions |
 
-- No other model or effort level is used. If this profile is not enough, stop
-  and tell the owner.
+- Models and fallbacks come from [`AGENT_CLIS.md`](AGENT_CLIS.md). Use only its
+  free-tier routes. If all their quotas are used up, the coordinator may run
+  the role as a Claude subagent, as a last resort.
 - Using `specialist` requires telling the owner why.
 - The agent that writes a change does not also review it.
+- A reviewer uses a different vendor from the author. If none is available, the
+  coordinator reviews.
 - A worker that finds the task more delicate than expected stops and says so.
 - Special agents (production, private data, other high-risk work) run only with
   the owner's express authorization in that same conversation. One
   authorization does not cover the next run.
 
-Every worker stays in its own worktree and branch, makes small commits, writes
+Every worker stays in its own worktree and branch, makes small changes, writes
 the test with the change, keeps to the assigned scope, leaves other people's
-processes and files alone, and ends with a report.
+processes and files alone, and ends with a report. External CLI workers do not
+commit; Claude Code reviews the diff, runs the gate, and commits. The models in
+`.claude/agents/` apply only to last-resort Claude subagents, which commit on
+their own branch.
 
 ## 2. Work Cycle
 
@@ -84,9 +92,10 @@ The cycle is the same for a feature, a fix, or a change to existing behaviour.
 4. **Develop with tests.** Work in short loops and chain the steps with `&&`.
    For performance work, measure before and after and check that the result is
    still correct.
-5. **Report.** The worker reports results, limits, and the last commit.
-6. **Integrate.** The coordinator merges, verifies the merge, runs the affected
-   tests, and pushes.
+5. **Report.** The worker reports results, limits, and the last commit, or that
+   the work is uncommitted.
+6. **Integrate.** The coordinator commits external work, merges, verifies the
+   merge, runs the affected tests, and pushes.
 7. **Deliver.** Follow [section 5](#5-versions-and-releases). Ask the owner to
    verify in real use when automated tests cannot.
 8. **Close.** Update the handoff, roadmap, and improvement card, then remove the
@@ -126,7 +135,7 @@ the cause by elimination, and give the owner a concrete test guide.
 - Tests must not depend on private data or on one developer's machine.
 - Never delete or weaken a test to make it pass. If a test no longer makes
   sense, change it deliberately and explain why in a decision.
-- Commit before a long run.
+- The coordinator commits before a long run.
 - Retry a failure once to separate real from flaky. A flaky test is still a
   defect to record.
 - If `main` already fails, record the known failures in `HANDOFF.md` and show

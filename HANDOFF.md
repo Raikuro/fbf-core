@@ -4,6 +4,19 @@ Where things stand, newest entry first. The coordinator updates this file at the
 end of each block and always before stopping. The entry format is in
 [`docs/TEMPLATES.md`](docs/TEMPLATES.md).
 
+## 2026-12-27: implementation moves to external agent CLIs
+
+- **Done:** Claude Code coordinates and free-tier CLIs implement (D039). Routing,
+  commands, and limits are in [`docs/AGENT_CLIS.md`](docs/AGENT_CLIS.md). GitHub
+  Discussions are enabled. No product code changed.
+- **In progress:** nothing.
+- **Waiting for the owner:** optionally, an OpenRouter key; and whether to approve
+  [improvement 001](improvements/001-general-global-optimality.md).
+- **Environment notes:** quotas are in `../AGENT_AVAILABILITY.md`, outside Git.
+  Read it before calling any implementer. The notes in the entry below still
+  apply.
+- **Next step:** as in the entry below.
+
 ## 2026-12-27: workflow adopted, gate passing on `main`
 
 - **Done:** the shared agent workflow (D037), the Part 19/20 closure test
@@ -11,7 +24,7 @@ end of each block and always before stopping. The entry format is in
   Part 52 stage 0 research records in `research/part52_global_optimality/`. No
   product code changed. LibreOffice is no longer needed (D038). The full gate
   passes.
-- **CI:** runs only for releases (D039). The version is `0.1.0.dev0`.
+- **CI:** runs only for releases (D040). The version is `0.1.0.dev0`.
 - **In progress:** nothing.
 - **Waiting for the owner:** whether to approve
   [improvement 001](improvements/001-general-global-optimality.md).

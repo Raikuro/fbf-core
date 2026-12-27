@@ -8,7 +8,7 @@ Copyable formats for the process in [`WORKFLOW.md`](WORKFLOW.md).
 ## Assignment: <task> (version X.Y, decision Dnnn)
 
 **GitHub repository:** <owner/repository, or "not applicable">
-**Worktree and branch:** ../<repo>_wt_<task>, vX.Y-<task> (check with `git worktree list`)
+**Worktree and branch:** ../<repo>_wt_<task>, vX.Y-<task> (coordinator: check with `git worktree list`)
 **Measurable objective:** what must work and how it is checked.
 **Context:** key files, related decisions, what was already ruled out.
 **Scope:** what is included. **Do not touch:** …
@@ -16,7 +16,7 @@ Copyable formats for the process in [`WORKFLOW.md`](WORKFLOW.md).
 **Tests:** the new one, and those that must still pass.
 **Documentation:** decision, improvement card, guide, roadmap row.
 **GitHub record:** issue or discussion, if any. No secrets.
-**When finished:** report. Do not merge or push to main.
+**When finished:** report. Do not commit, merge, or push to main (external CLI workers).
 ```
 
 ## Worker report
@@ -30,7 +30,7 @@ Copyable formats for the process in [`WORKFLOW.md`](WORKFLOW.md).
 ### Known limits
 ### Pending
 ### Files
-### Last commit: <hash>
+### Last commit: <hash> | uncommitted
 ```
 
 ## Decision
