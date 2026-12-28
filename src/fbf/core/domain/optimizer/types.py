@@ -28,12 +28,20 @@ class MetricDirection(Enum):
     MINIMIZE = "minimize"
 
 
+class MetricAggregation(Enum):
+    """Aggregation applied to a metric's values across evaluations."""
+
+    MEAN = "mean"
+    WORST = "worst"
+
+
 @dataclass(frozen=True)
 class MetricDefinition:
     """Definition of a metric participating in comparison and ranking."""
 
     name: str
     direction: MetricDirection
+    aggregation: MetricAggregation = MetricAggregation.MEAN
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -41,6 +49,10 @@ class MetricDefinition:
         if self.direction not in (MetricDirection.MAXIMIZE, MetricDirection.MINIMIZE):
             raise InvalidInputError(
                 f"invalid direction for metric {self.name!r}: {self.direction!r}"
+            )
+        if self.aggregation not in (MetricAggregation.MEAN, MetricAggregation.WORST):
+            raise InvalidInputError(
+                f"invalid aggregation for metric {self.name!r}: {self.aggregation!r}"
             )
 
 

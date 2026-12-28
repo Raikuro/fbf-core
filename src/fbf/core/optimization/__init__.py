@@ -9,6 +9,7 @@ from fbf.core.domain.optimizer.strategy_comparator import StrategyComparator
 from fbf.core.domain.optimizer.types import (
     EvaluationResult,
     GroupingDimension,
+    MetricAggregation,
     MetricDefinition,
     MetricDirection,
     RankingRule,
@@ -147,6 +148,7 @@ __all__ = [
     "StrategyComparisonReport",
     "EvaluationResult",
     "GroupingDimension",
+    "MetricAggregation",
     "MetricDefinition",
     "MetricDirection",
     "RankingRule",

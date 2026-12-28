@@ -12,6 +12,7 @@ from .types import (
     Evaluator,
     GroupingDimension,
     InvalidInputError,
+    MetricAggregation,
     MetricDefinition,
     MetricDirection,
     RankingRule,
@@ -64,12 +65,14 @@ class StrategyComparator:
             raise InvalidInputError(f"invalid group_by: {group_by}")
 
         metric_directions: dict[str, MetricDirection] = {}
+        metric_aggregations: dict[str, MetricAggregation] = {}
         for metric in self._metrics:
             if metric.name in metric_directions:
                 raise InvalidInputError(
                     f"duplicate metric definition: {metric.name!r}"
                 )
             metric_directions[metric.name] = metric.direction
+            metric_aggregations[metric.name] = metric.aggregation
 
         ranking_metrics = (
             self._ranking_rule.primary_metric,
@@ -152,11 +155,11 @@ class StrategyComparator:
                 counts.setdefault(gkey, {})
                 counts[gkey].setdefault(label, {})
 
-                # accumulate metrics (simple average across evaluations per label/group)
+                # accumulate metrics per the metric's declared aggregation
                 for metric in self._metrics:
                     val = ev.metrics.get(metric.name)
                     if val is None:
-                        # Unavailable metrics are excluded from the average;
+                        # Unavailable metrics are excluded from aggregation;
                         # they are not numeric zero and must not affect the
                         # ranking of metrics that are actually observed.
                         continue
@@ -169,7 +172,14 @@ class StrategyComparator:
                         counts[gkey][label][metric.name] = 1
                         diagnostics[gkey][f"{label}:{metric.name}:count"] = "1"
                     else:
-                        aggregated[gkey][label][metric.name] = existing + val_d
+                        if metric.aggregation is MetricAggregation.WORST:
+                            if metric.direction is MetricDirection.MINIMIZE:
+                                combined = max(existing, val_d)
+                            else:
+                                combined = min(existing, val_d)
+                        else:
+                            combined = existing + val_d
+                        aggregated[gkey][label][metric.name] = combined
                         counts[gkey][label][metric.name] = (
                             counts[gkey][label].get(metric.name, 1) + 1
                         )
@@ -183,7 +193,7 @@ class StrategyComparator:
                         list(provenance_map[gkey][label]) + list(prov_vals)
                     )
 
-        # Finalize averages and prepare ranking
+        # Finalize aggregates and prepare ranking
         final_aggregated: MutableMapping[
             str, MutableMapping[str, MutableMapping[str, Decimal | None]]
         ] = {}
@@ -191,14 +201,17 @@ class StrategyComparator:
 
         for gkey, per_label in aggregated.items():
             final_aggregated[gkey] = {}
-            # finalize averages
+            # finalize aggregates
             for label, metrics_map in per_label.items():
                 final_aggregated[gkey][label] = {}
                 for m, total in metrics_map.items():
                     count = counts[gkey][label].get(m, 0)
-                    final_aggregated[gkey][label][m] = (
-                        (total / Decimal(count)) if count > 0 else None
-                    )
+                    if count == 0:
+                        final_aggregated[gkey][label][m] = None
+                    elif metric_aggregations[m] is MetricAggregation.MEAN:
+                        final_aggregated[gkey][label][m] = total / Decimal(count)
+                    else:
+                        final_aggregated[gkey][label][m] = total
                 for metric in self._metrics:
                     if metric.name not in final_aggregated[gkey][label]:
                         final_aggregated[gkey][label][metric.name] = None

@@ -10,6 +10,7 @@ from fbf.core.domain.optimizer import (
     EvaluationResult,
     Evaluator,
     InvalidInputError,
+    MetricAggregation,
     MetricDefinition,
     MetricDirection,
     RankingRule,
@@ -18,8 +19,12 @@ from fbf.core.domain.optimizer import (
 )
 
 
-def _metric(name: str, direction: MetricDirection) -> MetricDefinition:
-    return MetricDefinition(name=name, direction=direction)
+def _metric(
+    name: str,
+    direction: MetricDirection,
+    aggregation: MetricAggregation = MetricAggregation.MEAN,
+) -> MetricDefinition:
+    return MetricDefinition(name=name, direction=direction, aggregation=aggregation)
 
 
 class MockEvaluator(Evaluator):
@@ -519,3 +524,148 @@ def test_unavailable_tie_breaker_sorts_after_measured_values() -> None:
         "drawdown_measured",
         "unavailable",
     ]
+
+
+@pytest.mark.parametrize(
+    ("direction", "aggregation", "expected"),
+    [
+        (MetricDirection.MAXIMIZE, MetricAggregation.MEAN, Decimal("4")),
+        (MetricDirection.MINIMIZE, MetricAggregation.MEAN, Decimal("4")),
+        (MetricDirection.MINIMIZE, MetricAggregation.WORST, Decimal("9")),
+        (MetricDirection.MAXIMIZE, MetricAggregation.WORST, Decimal("1")),
+    ],
+)
+def test_metric_aggregation_in_both_directions(
+    direction: MetricDirection,
+    aggregation: MetricAggregation,
+    expected: Decimal,
+) -> None:
+    label = "strategy"
+    results = {
+        label: [
+            EvaluationResult(
+                label=label,
+                metrics={"m": value},
+                provenance={},
+            )
+            for value in (
+                Decimal("4"),
+                None,
+                Decimal("1"),
+                Decimal("9"),
+                Decimal("2"),
+            )
+        ]
+    }
+    comparator = StrategyComparator(
+        metrics=[_metric("m", direction, aggregation)],
+        ranking_rule=RankingRule(primary_metric="m", tie_breakers=[]),
+    )
+
+    report = comparator.compare(results)
+
+    assert report.aggregated_metrics["global"][label]["m"] == expected
+    assert report.diagnostics["global"][f"{label}:m:count"] == "4"
+
+
+def test_worst_aggregation_all_unavailable_is_none() -> None:
+    label = "strategy"
+    results = {
+        label: [
+            EvaluationResult(
+                label=label,
+                metrics={"m": None},
+                provenance={},
+            )
+            for _ in range(2)
+        ]
+    }
+    comparator = StrategyComparator(
+        metrics=[_metric("m", MetricDirection.MINIMIZE, MetricAggregation.WORST)],
+        ranking_rule=RankingRule(primary_metric="m", tie_breakers=[]),
+    )
+
+    report = comparator.compare(results)
+
+    assert report.aggregated_metrics["global"][label]["m"] is None
+
+
+def test_worst_aggregation_is_computed_per_cohort() -> None:
+    label = "strategy"
+    results = {
+        label: [
+            EvaluationResult(
+                label=label,
+                metrics={"m": Decimal("4")},
+                provenance={"cohort": ["c1"]},
+            ),
+            EvaluationResult(
+                label=label,
+                metrics={"m": Decimal("1")},
+                provenance={"cohort": ["c1"]},
+            ),
+            EvaluationResult(
+                label=label,
+                metrics={"m": Decimal("3")},
+                provenance={"cohort": ["c2"]},
+            ),
+            EvaluationResult(
+                label=label,
+                metrics={"m": Decimal("8")},
+                provenance={"cohort": ["c2"]},
+            ),
+        ]
+    }
+    comparator = StrategyComparator(
+        metrics=[_metric("m", MetricDirection.MINIMIZE, MetricAggregation.WORST)],
+        ranking_rule=RankingRule(primary_metric="m", tie_breakers=[]),
+    )
+
+    report = comparator.compare(results, group_by="cohort")
+
+    assert report.aggregated_metrics["c1"][label]["m"] == Decimal("4")
+    assert report.aggregated_metrics["c2"][label]["m"] == Decimal("8")
+
+
+def test_metric_aggregation_defaults_to_mean() -> None:
+    metric = MetricDefinition(name="m", direction=MetricDirection.MAXIMIZE)
+
+    assert metric.aggregation is MetricAggregation.MEAN
+
+
+def test_invalid_metric_aggregation_raises() -> None:
+    with pytest.raises(InvalidInputError, match="invalid aggregation for metric"):
+        MetricDefinition(
+            name="m",
+            direction=MetricDirection.MAXIMIZE,
+            aggregation=cast(MetricAggregation, "median"),
+        )
+
+
+def test_two_metrics_with_same_values_and_different_aggregation_differ() -> None:
+    label = "strategy"
+    values = (Decimal("4"), Decimal("1"), Decimal("9"), Decimal("2"))
+    results = {
+        label: [
+            EvaluationResult(
+                label=label,
+                metrics={"mean_metric": value, "worst_metric": value},
+                provenance={},
+            )
+            for value in values
+        ]
+    }
+    comparator = StrategyComparator(
+        metrics=[
+            _metric("mean_metric", MetricDirection.MINIMIZE, MetricAggregation.MEAN),
+            _metric("worst_metric", MetricDirection.MINIMIZE, MetricAggregation.WORST),
+        ],
+        ranking_rule=RankingRule(primary_metric="mean_metric", tie_breakers=[]),
+    )
+
+    report = comparator.compare(results)
+
+    metrics = report.aggregated_metrics["global"][label]
+    assert metrics["mean_metric"] == Decimal("4")
+    assert metrics["worst_metric"] == Decimal("9")
+    assert metrics["mean_metric"] != metrics["worst_metric"]

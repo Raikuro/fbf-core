@@ -95,8 +95,9 @@ metric-specific special cases.
 
 **Consequence:** Callers must declare a direction for every metric they rank.
 `max_drawdown` is declared `MINIMIZE` because it is a positive loss magnitude.
-Aggregation remains direction-independent: `None` observations are excluded
-from averages and an all-unavailable aggregate remains `None`.
+Each metric also declares its aggregation, mean or worst; worst takes the highest
+value for `MINIMIZE` and the lowest for `MAXIMIZE`. `None` observations are
+excluded and an all-unavailable aggregate remains `None`.
 
 ---
 
