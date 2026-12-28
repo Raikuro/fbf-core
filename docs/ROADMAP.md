@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 4b | CLI 009 | Small; needs a change in the Core comparator first | - |
 | 5 | [Core 009](../improvements/009-build-every-shipped-study.md) | Four of eight studies do not run from the CLI | - |
 | 6 | CLI 005 | Uses the function of the previous step | Core 009 |
 | 7 | [Core 008](../improvements/008-article-experiment-matrix.md) | Defines what to reproduce | - |

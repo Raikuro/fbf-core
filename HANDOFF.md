@@ -3,8 +3,8 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** step 4, `fbf-cli` card 006: `validate` prints a FAILED verdict on every
-  error exit.
+- **Done last:** step 4b, `fbf-cli` card 009: each `StrategyComparator` metric declares a mean
+  or worst aggregation, and `compare` shows the worst and the mean drawdown.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing. Every open card is approved. The owner will review
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) later; add to it any
@@ -12,9 +12,9 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). Not in the code yet: card 024 does it. PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 4b of the [order of work](docs/ROADMAP.md#order-of-work), `fbf-cli` card 009. It starts with
-  the `StrategyComparator` of this repository. Do not fix cards 003 to 005
-  on their own. The persistence layer also has duplicated code, left alone because 019
+- **Next step:** step 5 of the [order of work](docs/ROADMAP.md#order-of-work), card
+  [009](improvements/009-build-every-shipped-study.md) of this repository. Do not fix cards
+  003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
   has its own unit-to-context translation next to `execution/_unit_context.py`.
