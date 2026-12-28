@@ -4,6 +4,18 @@ Where things stand, newest entry first. The coordinator updates this file at the
 end of each block and always before stopping. The entry format is in
 `../superagente-web/docs/TEMPLATES.md`.
 
+## 2026-12-28: no open improvements
+
+- **Done:** the exact global optimum of the recovered Part 52 instance is proved
+  (D042), which closes
+  [improvement 001](improvements/001-general-global-optimality.md). No product code
+  changed. The full suite passes.
+- **In progress:** nothing.
+- **Waiting for the owner:** nothing.
+- **Environment notes:** the notes in the entries below still apply. The new test file
+  takes about 75 s on its own; the full suite with `-j 6` still takes under 4 minutes.
+- **Next step:** the owner chooses new work or prepares release 0.1.
+
 ## 2026-12-28: general instructions moved out
 
 - **Done:** the workflow, templates, and agent CLI guide now live only in the
