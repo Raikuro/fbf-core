@@ -36,15 +36,54 @@ First inventory, taken from automatic summaries and still to be confirmed:
 
 Include the published tables of Part 42.
 
-Settle when a run with debt fails. Part 49 treats a portfolio worth less than its loan as
-having run out of money. Our Part 49 study sets `ltv_enforcement: false`, and then debt above
-the portfolio does not end a run. On 2026-12-28, 10,431 of its 10,434 runs succeeded, and 8 of
-those ended owing more than the portfolio was worth. Only the final month was checked, so
-more runs may cross that line earlier.
+### When a run with debt fails
 
-Recommendation: debt above the portfolio is always a failure, with or without the loan limit.
-This changes results, so the owner decides it, and it is recorded in `docs/DECISIONS.md`
-before any code changes.
+The owner decides this, because it changes results. The decision goes into
+`docs/DECISIONS.md` (D023) before any code changes.
+
+**What the articles say**, read on 2026-12-28 in
+[Part 49](https://earlyretirementnow.com/2021/11/16/leverage-in-retirement-swr-series-part-49/)
+and [Part 52](https://earlyretirementnow.com/2022/03/21/timing-leverage-in-retirement-swr-series-part-52/):
+
+- Debt above the portfolio is a failure, even if the portfolio recovers later. On the 1965
+  cohort, whose loan passes the portfolio around months 180 to 200 and which ends with close to
+  $4m: "You would have wiped out your portfolio and actually run out of money after only about
+  15 years. And by the way, the subsequent recovery of the portfolio during the 1980s stock
+  market rally is irrelevant."
+- The calculation does not sell anything at a loan limit. The charts continue for 30 years after
+  the crossing. The 93 % and 84 % ratios of the 1965 cohort are values at month 201 of a path
+  that continues; they "would have likely triggered a margin call". D023 calls them terminal,
+  which the article does not support.
+- The limit is a constraint on the plan: 75 % is an example from one broker in Part 49, and
+  50 % is a bound for the solver in Part 52.
+
+**Recommendation:**
+
+1. Debt above the portfolio in any month is a failure, with or without the loan limit. The
+   failure month is the first one in which it happens.
+2. Without enforcement, the path is still calculated to the end, but it stays a failure. The
+   published charts and the month 238 anchor of the 1929 cohort need the later months.
+3. The canonical Part 49 does not enforce the 75 % limit, as in `ern_part49.yaml`. D023 is
+   rewritten to say so. Enforcement remains available as a stricter study.
+
+**Effect**, measured on 2026-12-28 by running the current kernels with a limit of 99.9999 %:
+
+| Runs | Total | Failures now | With the recommendation | With the 75 % limit enforced |
+|---|---|---|---|---|
+| Shipped Part 49 study | 10,434 | 3 | 32 | 142 |
+| 3 % + 1 % loan, buy and hold, 1925 to 1990 | 4,752 | 3 | 12 | 30 |
+| 4 % loan only, buy and hold, 1925 to 1990 | 4,752 | 0 | 272 | 973 |
+| Shipped Part 52 study | 10,434 | 0 | 0 | Not measured |
+
+- The article says that 3 % + 1 % "would have never failed". With 75 % equity, 1925 to 1990, the
+  recommendation gives no failures; enforcing 75 % gives 2. The 12 failures have 100 % equity,
+  a case the article does not show, and retire between April and September 1929.
+- With the loan alone, the 1965 cohort crosses at months 189 to 200, and 1929 with 100 % equity
+  at months 149 and 150 (3 % and 1.5 % interest). The article says 180 to 200, and 12 years.
+- One case differs. For September 1929 with 75 % equity and 3 % interest, the article keeps
+  $100,000 above the loan at its lowest point, month 238. Ours falls $10,730 below it at months
+  236 and 237. Compounding the interest (card 024) leaves it $6,001 below, so that does not
+  explain it: our portfolio is smaller. The article calls this case a margin call blowup too.
 
 ## Risks
 - Values read from an image or a chart are approximate. Mark them and do not treat them as exact.
@@ -61,3 +100,5 @@ before any code changes.
       enforces the loan limit
 - [ ] The owner has decided whether debt above the portfolio is always a failure, and the
       decision is recorded
+- [ ] If it is, `test_experiment_f_historical_4pct_universe` expects the new failures, with the
+      owner's approval, and the September 1929 difference is classified
