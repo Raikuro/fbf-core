@@ -3,8 +3,9 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** step 5, card 009: the eight shipped studies build through `build_study_plan`
-  (D043). No manifest or new field was needed.
+- **Done last:** steps 6 and 6b. `fbf-cli` builds every study through `build_study_plan`, and
+  the default cohorts cover the same retirements as ERN, from 1871-02 (card 025). `ern_grid.yaml`
+  now matches the 180 cells of the workbook oracle.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing. Every open card is approved. The owner will review
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) later; add to it any
@@ -12,8 +13,8 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). Not in the code yet: card 024 does it. PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 6 of the [order of work](docs/ROADMAP.md#order-of-work), `fbf-cli` card 005, and
-  then 6b, card [025](improvements/025-default-cohort-window.md) here. Do not fix cards
+- **Next step:** step 7 of the [order of work](docs/ROADMAP.md#order-of-work), card
+  [008](improvements/008-article-experiment-matrix.md). Do not fix cards
   003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`

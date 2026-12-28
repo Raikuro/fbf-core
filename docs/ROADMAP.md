@@ -16,13 +16,11 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 6 | CLI 005 | Uses `build_study_plan` for every study | - |
-| 6b | [Core 025](../improvements/025-default-cohort-window.md) | Changes the results of six studies, so it goes before they are measured | - |
 | 7 | [Core 008](../improvements/008-article-experiment-matrix.md) | Defines what to reproduce | - |
 | 8 | [Core 024](../improvements/024-align-part49-debt-calculation.md) | Changes Part 49 results before their tests are written | 008 |
 | 9 | [Core 012](../improvements/012-article-era-datasets.md) | Data for a fair comparison | 008 |
 | 10 | [Core 023](../improvements/023-part52-production-optimizer.md) | Part 52 needs it, and it removes much code | 008 |
-| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | 008, 012, 023, 024, 025 |
+| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | 008, 012, 023, 024 |
 | 12 | [Core 013](../improvements/013-credit-articles.md) | Fewer files to clean after 023 | 023 |
 
 ### Block 2: Prepare
