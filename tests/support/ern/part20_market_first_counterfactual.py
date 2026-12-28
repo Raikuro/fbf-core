@@ -41,13 +41,11 @@ from fbf.core.domain.policies.concrete import (
     resolve_target_weights,
 )
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy
-from fbf.core.execution.strategies.numba_executor import (
-    _compute_equity_weight_sequence,
-    _extract_is_underwater,
-)
+from fbf.core.execution._glidepath import equity_weight_sequence
+from fbf.core.execution.strategies.numba_executor import _extract_is_underwater
 from fbf.core.execution.strategies.numba_kernel import (
     _compute_growth_factors_numpy,
-    compute_growth_factors_varying_weights,
+    compute_growth_factors_varying_weights_batch,
 )
 from fbf.core.research.part20_aggregation import (
     PART20_FAILURE_PROBABILITIES,
@@ -227,7 +225,7 @@ class GrowthFactorCache:
         else:
             glidepath = cast(GlidepathAllocationPolicy, policy)
             is_underwater = _extract_is_underwater(dataset, periods)
-            glide_weights_decimal = _compute_equity_weight_sequence(
+            glide_weights_decimal = equity_weight_sequence(
                 glidepath, is_underwater, periods
             )
             weights = np.array(
@@ -250,13 +248,13 @@ class GrowthFactorCache:
                 ],
                 dtype=np.float64,
             )
-            growth_factors = compute_growth_factors_varying_weights(
-                weights,
-                equity_prices,
-                bond_prices,
+            growth_factors = compute_growth_factors_varying_weights_batch(
+                weights[None, :],
+                equity_prices[None, :],
+                bond_prices[None, :],
                 periods,
                 fee,
-            )
+            )[0]
 
         result = (growth_factors, periods)
         self._cache[key] = result

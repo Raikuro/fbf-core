@@ -832,11 +832,10 @@ class TestPriceFloatCache:
         assert len(exec_a._price_float_cache) == 1
         assert len(exec_b._price_float_cache) == 0
 
-    def test_numerical_equivalence_with_old_path(self) -> None:
-        """Price cache produces same GF as _materialize_float_series."""
+    def test_price_cache_growth_factors_match_snapshot_array(self) -> None:
+        """Cached price arrays produce the same growth factors as snapshots."""
         from fbf.core.execution.strategies.numba_kernel import (
             _compute_growth_factors_numpy,
-            _materialize_float_series,
         )
         executor = NumbaSimulationExecutor()
         ds = _make_dataset(241)
@@ -846,22 +845,23 @@ class TestPriceFloatCache:
         )
         executor.execute(defn)
 
-        # Get cached prices — keyed by the dataset-identity token.
-        key = id(ctx.dataset)
-        prices_f = executor._price_float_cache[key]
-
-        # Compute using old path
+        prices_f = executor._price_float_cache[id(ctx.dataset)]
         weights = _weights_by_class(ctx)
         series = _index_series(ctx)
         asset_classes = tuple(series.keys())
-        w_old, p_old, _ = _materialize_float_series(asset_classes, weights, series)
-        gf_old = _compute_growth_factors_numpy(w_old, p_old, 120)
-
-        # Compute using new path
-        w_new = np.array([float(weights[ac]) for ac in asset_classes], dtype=np.float64)
-        gf_new = _compute_growth_factors_numpy(w_new, prices_f, 120)
-
-        np.testing.assert_array_equal(gf_old, gf_new)
+        weights_f = np.array(
+            [float(weights[asset]) for asset in asset_classes], dtype=np.float64
+        )
+        snapshot_prices = np.array(
+            [
+                [float(snapshot.index_levels[asset]) for snapshot in ctx.dataset.snapshots]
+                for asset in (_EQ, _BD)
+            ],
+            dtype=np.float64,
+        )
+        gf_snapshots = _compute_growth_factors_numpy(weights_f, snapshot_prices, 120)
+        gf_cached = _compute_growth_factors_numpy(weights_f, prices_f, 120)
+        np.testing.assert_array_equal(gf_snapshots, gf_cached)
 
 
 class TestIndexSeriesCache:

@@ -1,13 +1,7 @@
-"""Differential tests: independent Decimal recurrence vs Numba scalar kernel.
+"""Differential tests: independent Decimal recurrence vs production Numba kernels.
 
-These tests verify that the Numba kernel reproduces an independent Decimal
-recurrence over the same prices, target weights, and withdrawal rate.
-
-Every test case runs both:
-  1. An independent beginning-of-period Decimal recurrence
-  2. The Numba scalar kernel (simulate_single)
-
-and compares: success, failure_month, months_simulated, final_wealth.
+Each case compares an independent Decimal recurrence with float64 growth factors
+and the scalar escalating trajectory kernel using zero escalation.
 """
 
 from __future__ import annotations
@@ -15,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
+import numpy as np
 import pytest
 
 from fbf.core.domain.model.asset import AssetClass
@@ -22,8 +17,9 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution.strategies.numba_kernel import (
-    compute_growth_factors,
-    simulate_single,
+    _compute_growth_factors_numpy,
+    _materialize_price_float,
+    _simulate_trajectory_escalating,
 )
 from fbf.core.study.builder import build_initial_portfolio
 
@@ -185,12 +181,16 @@ def _run_differential(
         EQ: tuple(dataset[i].index_levels[EQ] for i in range(horizon + 1)),
         BD: tuple(dataset[i].index_levels[BD] for i in range(horizon + 1)),
     }
-    gf = compute_growth_factors((EQ, BD), target_weights, price_series, horizon)
-
-    numba_ok, numba_fm, numba_fv, _ = simulate_single(
-        gf, portfolio_value, withdrawal_rate, horizon
+    asset_classes = (EQ, BD)
+    weights = np.array(
+        [float(target_weights[asset]) for asset in asset_classes], dtype=np.float64
     )
-    numba_value = float(numba_fv.amount)
+    prices = _materialize_price_float(asset_classes, price_series)
+    gf = _compute_growth_factors_numpy(weights, prices, horizon)
+    numba_value, numba_ok, failure_month, _ = _simulate_trajectory_escalating(
+        gf, float(portfolio_value.amount), float(withdrawal_rate), 0.0, horizon, False
+    )
+    numba_fm = None if failure_month == -1 else failure_month
 
     return ref, numba_ok, numba_fm, numba_value
 

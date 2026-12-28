@@ -2266,15 +2266,15 @@ def _build_omy_retirement_plan(
     # is the accumulated result for that cohort.
     dataset_cache: dict[tuple[date, int], Dataset] = {}
     units: list[PlannedSimulationUnit] = []
+    policy_resolver = _make_policy_resolver(config.base_config)
+    target_resolver = _make_target_resolver(config.base_config)
     for cohort in cohorts:
         acc_portfolio = accumulation_cache[cohort.start_date]
         retirement_start = retirement_start_by_cohort[cohort.start_date]
         for param_config in param_configs:
             horizon_months = retirement_horizon_months
-            alloc_policy, withdrawal_policy = _make_policy_resolver(config.base_config)(
-                param_config
-            )
-            final_value_target = _make_target_resolver(config.base_config)(param_config)
+            alloc_policy, withdrawal_policy = policy_resolver(param_config)
+            final_value_target = target_resolver(param_config)
             cache_key = (retirement_start, horizon_months)
             if cache_key not in dataset_cache:
                 retirement_dataset = dataset.slice(

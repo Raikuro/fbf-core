@@ -47,8 +47,6 @@ from fbf.core.execution.strategies.numba_executor import (
 )
 from fbf.core.execution.strategies.numba_kernel import (
     _simulate_trajectory_escalating,
-    simulate_batch_escalating,
-    simulate_single_escalating,
 )
 from fbf.core.study.builder import build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -365,47 +363,15 @@ class TestEscalatingScheduleContract:
         assert final == 0.0
 
 
-class TestEscalatingKernelWrappers:
+class TestEscalatingScalarKernel:
     def test_flat_annual_closed_form(self) -> None:
         gf = np.ones(36, dtype=np.float64)
-        ok, fm, wealth, months = simulate_single_escalating(
-            gf, Money(_WEALTH, Currency.EUR), Decimal("0.035"), Decimal("0.02"), 36, True
+        wealth, ok, fm, _ = _simulate_trajectory_escalating(
+            gf, float(_WEALTH), 0.035, 0.02, 36, True
         )
         assert ok is True
-        assert fm is None
-        assert months == 36
-        assert abs(wealth.amount - Decimal("892886.0")) < _TOLERANCE
-
-    def test_batch_matches_single(self) -> None:
-        gf = np.ones(36, dtype=np.float64)
-        results = simulate_batch_escalating(
-            gf,
-            [Money(_WEALTH, Currency.EUR)] * 12,
-            [Decimal("0.035")] * 12,
-            [Decimal("0.02")] * 12,
-            [36] * 12,
-            True,
-            parallel=False,
-        )
-        assert len(results) == 12
-        for ok, fm, wealth, months in results:
-            assert ok is True
-            assert fm is None
-            assert months == 36
-            assert abs(wealth.amount - Decimal("892886.0")) < _TOLERANCE
-
-    def test_batch_parallel_path_matches_sequential(self) -> None:
-        gf = np.ones(36, dtype=np.float64)
-        args = (
-            [Money(_WEALTH, Currency.EUR)] * 12,
-            [Decimal("0.035")] * 12,
-            [Decimal("0.02")] * 12,
-            [36] * 12,
-            True,
-        )
-        sequential = simulate_batch_escalating(gf, *args, parallel=False)
-        parallel = simulate_batch_escalating(gf, *args, parallel=True)
-        assert [r[2].amount for r in sequential] == [r[2].amount for r in parallel]
+        assert fm == -1
+        assert abs(Decimal(str(wealth)) - Decimal("892886.0")) < _TOLERANCE
 
 
 # ---------------------------------------------------------------------------

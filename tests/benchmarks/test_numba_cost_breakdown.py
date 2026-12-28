@@ -167,7 +167,10 @@ def run_cost_breakdown() -> None:
         _weights_by_class,
         is_constant_allocation_eligible,
     )
-    from fbf.core.execution.strategies.numba_kernel import compute_growth_factors
+    from fbf.core.execution.strategies.numba_kernel import (
+        _compute_growth_factors_numpy,
+        _materialize_price_float,
+    )
 
     t0 = time.perf_counter()
     key_to_group: dict[tuple[object, ...], int] = {}
@@ -189,7 +192,13 @@ def run_cost_breakdown() -> None:
         weights = _weights_by_class(longest)
         series = _index_series(longest)
         asset_classes = tuple(series.keys())
-        compute_growth_factors(asset_classes, weights, series, longest.horizon_months)
+        import numpy as np
+
+        weights_float = np.array(
+            [float(weights[asset]) for asset in asset_classes], dtype=np.float64
+        )
+        prices_float = _materialize_price_float(asset_classes, series)
+        _compute_growth_factors_numpy(weights_float, prices_float, longest.horizon_months)
     t1 = time.perf_counter()
     gf_ms = (t1 - t0) * 1000
 

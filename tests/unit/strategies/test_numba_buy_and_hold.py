@@ -59,8 +59,6 @@ from fbf.core.execution.strategies.numba_executor import (
 )
 from fbf.core.execution.strategies.numba_kernel import (
     _simulate_trajectory_buy_and_hold,
-    simulate_batch_buy_and_hold,
-    simulate_single_buy_and_hold,
 )
 from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -462,63 +460,22 @@ class TestBuyAndHoldKernelFee:
         assert exp_value == 0
 
 
-class TestBuyAndHoldKernelWrappers:
+class TestBuyAndHoldScalarKernel:
     def test_single_matches_recurrence(self) -> None:
         dataset = _bh_dataset(61)
         horizon = 60
         eq_dec, bd_dec = _bh_returns(dataset, horizon)
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
-        ok, fm, wealth, months = simulate_single_buy_and_hold(
-            eq, bd, Money(_WEALTH, Currency.EUR), Decimal("0.75"), Decimal("0.04"), horizon
+        wealth, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+            eq, bd, float(_WEALTH), 0.75, 0.04, horizon, 0.0
         )
         exp_value, exp_ok, exp_fm, _ = _bh_recurrence(
             eq_dec, bd_dec, _WEALTH, Decimal("0.75"), Decimal("0.04"), horizon
         )
         assert ok is exp_ok
-        assert fm is exp_fm
-        assert months == horizon
-        assert abs(wealth.amount - exp_value) < _TOLERANCE
-
-    def test_batch_matches_single(self) -> None:
-        horizon = 60
-        dataset = _bh_dataset(horizon + 1)
-        eq_dec, bd_dec = _bh_returns(dataset, horizon)
-        eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
-        bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
-
-        single = simulate_single_buy_and_hold(
-            eq, bd, Money(_WEALTH, Currency.EUR), Decimal("0.75"), Decimal("0.04"), horizon
-        )
-        results = simulate_batch_buy_and_hold(
-            eq,
-            bd,
-            [Money(_WEALTH, Currency.EUR)] * 12,
-            [Decimal("0.75")] * 12,
-            [Decimal("0.04")] * 12,
-            [horizon] * 12,
-            parallel=False,
-        )
-        assert len(results) == 12
-        for ok, fm, wealth, months in results:
-            assert (ok, fm, months) == (single[0], single[1], single[3])
-            assert wealth.amount == single[2].amount
-
-    def test_batch_parallel_path_matches_sequential(self) -> None:
-        horizon = 60
-        dataset = _bh_dataset(horizon + 1)
-        eq_dec, bd_dec = _bh_returns(dataset, horizon)
-        eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
-        bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
-        args = (
-            [Money(_WEALTH, Currency.EUR)] * 12,
-            [Decimal("0.75")] * 12,
-            [Decimal("0.04")] * 12,
-            [horizon] * 12,
-        )
-        sequential = simulate_batch_buy_and_hold(eq, bd, *args, parallel=False)
-        parallel = simulate_batch_buy_and_hold(eq, bd, *args, parallel=True)
-        assert [r[2].amount for r in sequential] == [r[2].amount for r in parallel]
+        assert fm == (-1 if exp_fm is None else exp_fm)
+        assert abs(Decimal(str(wealth)) - exp_value) < _TOLERANCE
 
     def test_single_fee_matches_recurrence(self) -> None:
         dataset = _bh_dataset(61)
@@ -526,12 +483,12 @@ class TestBuyAndHoldKernelWrappers:
         eq_dec, bd_dec = _bh_returns(dataset, horizon)
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
-        ok, fm, wealth, months = simulate_single_buy_and_hold(
+        wealth, ok, fm, _ = _simulate_trajectory_buy_and_hold(
             eq,
             bd,
-            Money(_WEALTH, Currency.EUR),
-            Decimal("0.75"),
-            Decimal("0.04"),
+            float(_WEALTH),
+            0.75,
+            0.04,
             horizon,
             0.012,
         )
@@ -545,61 +502,8 @@ class TestBuyAndHoldKernelWrappers:
             Decimal("0.012"),
         )
         assert ok is exp_ok
-        assert fm is exp_fm
-        assert months == horizon
-        assert abs(wealth.amount - exp_value) < _TOLERANCE
-
-    def test_batch_fee_matches_single(self) -> None:
-        horizon = 60
-        dataset = _bh_dataset(horizon + 1)
-        eq_dec, bd_dec = _bh_returns(dataset, horizon)
-        eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
-        bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
-        fee = 0.012
-
-        single = simulate_single_buy_and_hold(
-            eq,
-            bd,
-            Money(_WEALTH, Currency.EUR),
-            Decimal("0.75"),
-            Decimal("0.04"),
-            horizon,
-            fee,
-        )
-        results = simulate_batch_buy_and_hold(
-            eq,
-            bd,
-            [Money(_WEALTH, Currency.EUR)] * 12,
-            [Decimal("0.75")] * 12,
-            [Decimal("0.04")] * 12,
-            [horizon] * 12,
-            parallel=False,
-            fee_annual=fee,
-        )
-        assert len(results) == 12
-        for ok, fm, wealth, months in results:
-            assert (ok, fm, months) == (single[0], single[1], single[3])
-            assert wealth.amount == single[2].amount
-
-    def test_batch_parallel_fee_matches_sequential(self) -> None:
-        horizon = 60
-        dataset = _bh_dataset(horizon + 1)
-        eq_dec, bd_dec = _bh_returns(dataset, horizon)
-        eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
-        bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
-        args = (
-            [Money(_WEALTH, Currency.EUR)] * 12,
-            [Decimal("0.75")] * 12,
-            [Decimal("0.04")] * 12,
-            [horizon] * 12,
-        )
-        sequential = simulate_batch_buy_and_hold(
-            eq, bd, *args, parallel=False, fee_annual=0.012
-        )
-        parallel = simulate_batch_buy_and_hold(
-            eq, bd, *args, parallel=True, fee_annual=0.012
-        )
-        assert [r[2].amount for r in sequential] == [r[2].amount for r in parallel]
+        assert fm == (-1 if exp_fm is None else exp_fm)
+        assert abs(Decimal(str(wealth)) - exp_value) < _TOLERANCE
 
 
 # ---------------------------------------------------------------------------

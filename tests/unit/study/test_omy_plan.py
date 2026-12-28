@@ -22,6 +22,7 @@ from fbf.core.study.builder import (
     StudyConfiguration,
     build_omy_study_plan,
 )
+from fbf.core.study.plan import PlannedSimulationUnit
 
 
 def _small_dataset(num_snapshots: int) -> Dataset:
@@ -98,6 +99,27 @@ class TestOmyPlanAccumulationCaching:
         assert len(portfolios) >= 1
         # All should be identical (same flat prices, same accumulation)
         assert all(p == portfolios[0] for p in portfolios)
+
+    def test_same_parameter_configuration_shares_policy_across_cohorts(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        config = _make_omy_config(horizon_years=2)
+        small = _small_dataset(49)
+        _patch_load_canonical(small, monkeypatch)
+        result = build_omy_study_plan(config, data_dir=str(tmp_path))
+        by_cohort: dict[date, list[PlannedSimulationUnit]] = {}
+        for unit in result.plan.units:
+            by_cohort.setdefault(unit.cohort.start_date, []).append(unit)
+        first_units = [units[0] for units in by_cohort.values()]
+        assert len(first_units) > 1
+        assert all(
+            unit.allocation_policy is first_units[0].allocation_policy
+            for unit in first_units[1:]
+        )
+        assert all(
+            unit.withdrawal_policy is first_units[0].withdrawal_policy
+            for unit in first_units[1:]
+        )
 
     def test_multiple_param_configs(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

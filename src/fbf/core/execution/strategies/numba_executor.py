@@ -80,6 +80,7 @@ from fbf.core.domain.policies.glidepath import (
     GlidepathAllocationPolicy,
     GlidepathCadence,
 )
+from fbf.core.execution._glidepath import equity_weight_sequence
 from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.executor import SimulationExecutor
 from fbf.core.execution.pipeline.simulation import (
@@ -604,45 +605,6 @@ def _glidepath_gf_cache_key(context: SimulationContext) -> GlidepathGFKey:
     )
 
 
-def _compute_equity_weight_sequence(
-    policy: GlidepathAllocationPolicy,
-    is_underwater: list[bool],
-    horizon: int,
-) -> list[Decimal]:
-    """Precompute the equity weight sequence for a glidepath.
-
-    The annual cadence advances at ``m // 12`` boundaries: periods 0-11 use
-    the initial target, period 12 advances once, and so on.  Monthly passive
-    advances every period; active advances only in underwater periods.
-
-    Parameters
-    ----------
-    policy:
-        The glidepath allocation policy.
-    is_underwater:
-        List of is_underwater flags from the dataset (length >= horizon).
-    horizon:
-        Number of months to simulate.
-
-    Returns
-    -------
-    List of equity weights per month (length = horizon).
-    equity_weights[m] is the weight AFTER rebalancing at month m.
-    """
-    weights: list[Decimal] = []
-    for m in range(horizon):
-        if policy.cadence is GlidepathCadence.ANNUAL:
-            advancement_count = m // 12
-        elif policy.mode == "passive":
-            advancement_count = m
-        else:  # active
-            advancement_count = sum(1 for i in range(m + 1) if is_underwater[i])
-        raw = policy.start_equity + policy.slope * advancement_count
-        equity = min(raw, policy.end_equity)
-        weights.append(equity)
-    return weights
-
-
 def _extract_is_underwater(dataset: Dataset, horizon: int) -> list[bool]:
     """Extract is_underwater flags from dataset snapshots."""
     return [snap.is_underwater for snap in dataset.snapshots[:horizon]]
@@ -859,7 +821,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
 
                 # Compute equity weight sequence
                 policy = cast(GlidepathAllocationPolicy, sample_ctx.allocation_policy)
-                equity_weights_decimal = _compute_equity_weight_sequence(
+                equity_weights_decimal = equity_weight_sequence(
                     policy, is_underwater, max_h
                 )
                 equity_weights_float = np.array(
@@ -1448,7 +1410,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
                 is_underwater = _extract_is_underwater(
                     sample_ctx.dataset, horizon
                 )
-                equity_weights = _compute_equity_weight_sequence(
+                equity_weights = equity_weight_sequence(
                     allocation, is_underwater, horizon
                 )
                 timeline = build_simulation_timeline(
@@ -1720,7 +1682,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
                 is_underwater = _extract_is_underwater(
                     sample_ctx.dataset, weight_months
                 )
-                equity_weights = _compute_equity_weight_sequence(
+                equity_weights = equity_weight_sequence(
                     policy, is_underwater, weight_months
                 )
                 timeline_weights = (

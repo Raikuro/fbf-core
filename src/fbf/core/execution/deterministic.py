@@ -35,6 +35,7 @@ from fbf.core.domain.policies.escalating_withdrawal import EscalatingWithdrawalP
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
 from fbf.core.domain.validation import validate_non_negative_decimal
+from fbf.core.execution._glidepath import equity_weight_sequence
 from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.schedule import ExecutionSchedule, StepCadence
 from fbf.core.execution.strategies.drawdown import FlowTiming
@@ -290,39 +291,28 @@ def _select_asset_classes(
     return equity_class, bond_class
 
 
-def _target_equity_weight(
-    policy: ConstantAllocationPolicy | GlidepathAllocationPolicy,
-    dataset: Dataset,
-    month: int,
-) -> Decimal:
-    if isinstance(policy, ConstantAllocationPolicy):
-        if policy.allocations is not None:
-            return dict(policy.allocations)["equity"]
-        if policy.equity_allocation is None:
-            raise ValueError("legacy ConstantAllocationPolicy has no equity allocation")
-        return policy.equity_allocation
-
-    if policy.cadence is GlidepathCadence.ANNUAL:
-        advancement = month // 12
-    elif policy.mode == "passive":
-        advancement = month
-    else:
-        advancement = sum(
-            1 for index in range(month + 1) if dataset[index].is_underwater
-        )
-    return min(policy.start_equity + policy.slope * advancement, policy.end_equity)
-
-
 def _target_equity_weights(
     trajectory: DeterministicTrajectory,
 ) -> tuple[Decimal, ...]:
     policy = trajectory.allocation_policy
-    if not isinstance(policy, (ConstantAllocationPolicy, GlidepathAllocationPolicy)):
-        raise TypeError("unsupported allocation policy")
-    return tuple(
-        _target_equity_weight(policy, trajectory.dataset, month)
-        for month in range(trajectory.horizon_months)
-    )
+    if isinstance(policy, ConstantAllocationPolicy):
+        if policy.allocations is not None:
+            equity_weight = dict(policy.allocations)["equity"]
+        elif policy.equity_allocation is not None:
+            equity_weight = policy.equity_allocation
+        else:
+            raise ValueError("legacy ConstantAllocationPolicy has no equity allocation")
+        return (equity_weight,) * trajectory.horizon_months
+    if isinstance(policy, GlidepathAllocationPolicy):
+        underwater = (
+            tuple(trajectory.dataset[m].is_underwater for m in range(trajectory.horizon_months))
+            if policy.cadence is not GlidepathCadence.ANNUAL and policy.mode != "passive"
+            else ()
+        )
+        return tuple(
+            equity_weight_sequence(policy, underwater, trajectory.horizon_months)
+        )
+    raise TypeError("unsupported allocation policy")
 
 
 def _effective_rebalance_cadence(trajectory: DeterministicTrajectory) -> StepCadence:
