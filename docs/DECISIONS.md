@@ -263,8 +263,8 @@ legitimate, stricter study.
 
 **Consequence:** Results change: failures in the shipped Part 49 study go from 3 to 32 of
 10,434 runs. The code does not do this yet;
-[improvement 008](../improvements/008-article-experiment-matrix.md) lists what must change,
-and [improvement 024](../improvements/024-align-part49-debt-calculation.md) implements it.
+[improvement 024](../improvements/024-align-part49-debt-calculation.md) lists what must change
+and implements it.
 
 ---
 

@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 008, 011, 012
+- **Related:** improvements 011, 012, 024, 026
 
 ## Motivation
 The consumers are only ways in and out of Core. The end-to-end proof that an article is
@@ -15,9 +15,17 @@ tests.
 it, and `AGENTS.md` and `docs/DEVELOPMENT.md` describe that use.
 
 ## Proposal
-Implement the tests that the matrix of 008 lists, through the public Core API. Classify
-each comparison as reproduced, explained difference, or unexplained difference. Add the
-unexplained ones to the [temporary list](../docs/UNEXPLAINED_DIFFERENCES.md).
+Implement the tests that the [list of experiments](../docs/ERN_METHODOLOGY.md#4-article-experiments)
+marks as missing, through the public Core API, with the published values of
+`tests/fixtures/ern/article_published_tables.json`. Classify each comparison as reproduced,
+explained difference, or unexplained difference. Add the unexplained ones to the
+[temporary list](../docs/UNEXPLAINED_DIFFERENCES.md).
+
+Correct the published values and cohorts that the tests of Parts 19 and 52 have wrong; that
+list identifies them. Those of Part 49 belong to card 024.
+
+`ern_part20_e2e_audit.yaml` has 69 published values for experiments A to D, all equal to the
+article, but the study of residual differences covers 46. Find out why, and classify all of them.
 
 Remove the CLI harness and the rules that allow it. Run each study once and let every test
 that needs its result read it.
@@ -31,6 +39,6 @@ that needs its result read it.
 - A contract test: no test in Core uses a consumer.
 
 ## Acceptance criteria
-- [ ] Every row of the matrix has a test, or a written reason not to
+- [ ] Every experiment in the list has a test, or a written reason not to
 - [ ] Core tests need no other repository
 - [ ] The full run has a recorded result, time, and peak memory

@@ -133,6 +133,15 @@ matrix from `workbook_returns.csv` in `tests/fixtures/ern/`:
 .venv/bin/python tools/ern/workbook_oracle.py --validate
 ```
 
+### Published tables
+
+`tools/ern/compare_published_tables.py` compares the published tables of Parts 1, 2, 42, and 49
+with a calculation that does not use the engine. It takes about 3 seconds:
+
+```bash
+.venv/bin/python tools/ern/compare_published_tables.py
+```
+
 ### Experiment E on-demand verification workbook
 
 `tools/ern/build_part20_experiment_e_workbook.py` generates the transient

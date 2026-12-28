@@ -1,6 +1,6 @@
 # 008 - List Every Experiment of the Eight Articles
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -95,8 +95,21 @@ and [Part 52](https://earlyretirementnow.com/2022/03/21/timing-leverage-in-retir
 - None: this card produces the list that the tests of 010 and 011 implement.
 
 ## Acceptance criteria
-- [ ] Every experiment of the eight articles has a row, or a written reason to leave it out
-- [ ] Every row names its run, its cutoff, and its test, or says that they are missing
-- [ ] Part 42 is compared with its published tables
+- [x] Every experiment of the eight articles has a row, or a written reason to leave it out
+- [x] Every row names its run, its cutoff, and its test, or says that they are missing
+- [x] Part 42 is compared with its published tables
 - [x] The owner has decided when a run with debt fails, and D023 records it
-- [ ] Every difference without an explanation is in `docs/UNEXPLAINED_DIFFERENCES.md`
+- [x] Every difference without an explanation is in `docs/UNEXPLAINED_DIFFERENCES.md`
+
+## Resolution
+- The list is in [`docs/ERN_METHODOLOGY.md`](../docs/ERN_METHODOLOGY.md#4-article-experiments),
+  read from the articles and their images, and the published tables are in
+  `tests/fixtures/ern/article_published_tables.json`.
+- `tools/ern/compare_published_tables.py` compares Parts 1, 2, 42, and 49 without the engine.
+  Its results are in the methodology.
+- The difference of Part 49 in September 1929 is explained. Those of Part 42 are new in
+  `docs/UNEXPLAINED_DIFFERENCES.md`.
+- The production errors found are in [026](026-one-more-year-returns.md) and
+  [024](024-align-part49-debt-calculation.md). None is corrected here.
+- The effect table above uses a portfolio that is not rebalanced and has no fee, unlike the
+  article. Card 024 has the corrected one.

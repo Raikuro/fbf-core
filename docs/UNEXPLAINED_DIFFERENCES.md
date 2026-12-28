@@ -8,30 +8,28 @@ links to it, when it is empty.
 For each one, record the case, the published value, ours, what was ruled out, and how to
 repeat it.
 
-## 1. Part 49: portfolio of September 1929 near its lowest point
+## 1. Part 42: budgets from the 1940s on, and failures over 50 years
 
-- **Case:** September 1929 cohort, $1,000,000, 75 % equity without rebalancing, all spending
-  ($40,000 a year) from the loan, 3 % real interest.
-- **Article:** in month 238, its lowest point, the portfolio is $1,185,000 and the loan
-  $1,085,000, so $100,000 remain.
-- **Ours, on 2026-12-28:**
+- **Case:** the ten scenarios of the article, with its return assumptions, the 0.05 % fee, and
+  data to 2020-12. The calculation does not use our engine, which has
+  [known errors](../improvements/026-one-more-year-returns.md) in these scenarios.
+- **Budgets by decade (table 05):** the 1920s and 1930s and most of the 1940s agree within $5.
+  Later decades are always lower in ours, by up to 0.55 % in the 1990s and 2000s.
+- **Failures of the 4 % rule (table 01):** 18 of 100 values differ by 0.2 to 0.7 points, 14 of
+  them in the scenarios of 50 years without a pension or with it but no extra year. Examples:
 
-  | Month (counted from 0) | Portfolio | Loan | Remaining |
-  |---:|---:|---:|---:|
-  | 236 | 1,066,475 | 1,076,223 | -9,748 |
-  | 237 | 1,071,517 | 1,082,247 | -10,730 |
-  | 238 | 1,133,182 | 1,088,286 | 44,896 |
+  | Scenario and group | Article | Ours |
+  |---|---:|---:|
+  | 50 years, all cohorts | 12.2 % | 12.4 % |
+  | 50 years, CAPE > 20 | 31.8 % | 32.2 % |
+  | 50 years with one more year, CAPE > 20 | 22.4 % | 23.1 % |
 
-- **Why it matters:** the loan agrees within 0.3 %, but the portfolio is 4.4 % smaller in month
-  238. Under D023 our run fails at month 236, while the article's loan never passes the
-  portfolio. The article still calls the case a margin call blowup.
-- **Ruled out:** how the interest is compounded (card 024). With ERN's formula, $6,001 are
-  still missing in month 237.
-- **Not checked:** the data version, and whether the article rebalances or counts the months
-  differently.
-- **Repeat:** `test_experiment_c_chart_reproduction_observe_only` in
-  `tests/functional/ern/test_part49_canonical_bf.py` runs this case. It accepts a 5 % difference,
-  so it passes.
+- **Ruled out:** cutoffs of 2020-09, 2020-11, and 2021-01, which fit worse, and a CAPE without
+  the lag of one month.
+- **Possible cause, not confirmed:** later revisions of the return data.
+- **Not stated by the article:** its data cutoff.
+- **Repeat:** `python tools/ern/compare_published_tables.py`, with `--part42-cutoff YYYY-MM` for
+  another cutoff.
 
 ## 2. Parts 19 and 20: 20 of 46 published values
 
