@@ -514,8 +514,9 @@ Both articles use the monthly recurrence below, in kernel execution order. Part 
 spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
 `portfolio - loan`.
 
-1. Accrue interest on the prior loan balance. Charging it at the start of the month is
-   our convention; we have not found that the article specifies it.
+1. Accrue interest on the prior loan balance. The articles do not say when interest is
+   charged, but this is the order of ERN's own calculation for Part 52. Charging it at the
+   end of the month, after the draw, gives the same balance at the start of the next one.
 2. Draw: Part 49 uses `initial_wealth * loan_draw_rate / 12`; Part 52 borrows
    `Borrow%` of the monthly budget while drawdown is at or below its threshold.
    The draw pays for consumption and never enters the portfolio.
