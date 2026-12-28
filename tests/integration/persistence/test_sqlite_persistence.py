@@ -29,7 +29,6 @@ from typing import Any, cast
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
@@ -37,7 +36,6 @@ from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.execution.pipeline.simulation import (
     ExperimentRun,
@@ -118,20 +116,11 @@ _TEST_DATASET: Dataset = _make_shared_dataset()
 
 
 class DummyAllocationPolicy(AllocationPolicy):
-    def decide(self, context: object) -> AllocationDecision:
-        return AllocationDecision(
-            reason="dummy",
-            allocation_target=AllocationTarget(weights={}),
-        )
+    pass
 
 
 class DummyWithdrawalPolicy(WithdrawalPolicy):
-    def decide(self, context: object) -> WithdrawalDecision:
-        return WithdrawalDecision(
-            reason="dummy",
-            nominal_amount=Money(Decimal("500"), Currency.EUR),
-            real_amount=Money(Decimal("500"), Currency.EUR),
-        )
+    pass
 
 
 # ---------------------------------------------------------------------------
@@ -235,25 +224,12 @@ class ParametricAllocationPolicy(AllocationPolicy):
     def __init__(self, equity_allocation: str) -> None:
         self.equity_allocation = equity_allocation
 
-    def decide(self, context: object) -> AllocationDecision:
-        return AllocationDecision(
-            reason="parametric",
-            allocation_target=AllocationTarget(weights={}),
-        )
-
 
 class ParametricWithdrawalPolicy(WithdrawalPolicy):
     """Withdrawal policy whose serialized params carry a distinguishing rate."""
 
     def __init__(self, withdrawal_rate: str) -> None:
         self.withdrawal_rate = withdrawal_rate
-
-    def decide(self, context: object) -> WithdrawalDecision:
-        return WithdrawalDecision(
-            reason="parametric",
-            nominal_amount=Money(Decimal("100"), Currency.EUR),
-            real_amount=Money(Decimal("100"), Currency.EUR),
-        )
 
 
 def get_detailed_context() -> PersistenceReconstructionContext:

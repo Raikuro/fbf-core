@@ -14,13 +14,11 @@ from typing import cast
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.study.builder import build_initial_portfolio
 from fbf.core.study.internal.cohort.generator import CohortGenerator
@@ -40,30 +38,10 @@ class StubAllocationPolicy(AllocationPolicy):
     def __init__(self, equity: Decimal) -> None:
         self.equity_allocation = equity
 
-    def decide(self, context: object) -> AllocationDecision:
-        asset = AssetClass(id="equity", name="", description="")
-        bond = AssetClass(id="bond", name="", description="")
-        return AllocationDecision(
-            reason="stub",
-            allocation_target=AllocationTarget(
-                weights={
-                    asset: self.equity_allocation,
-                    bond: Decimal("1") - self.equity_allocation,
-                }
-            ),
-        )
-
 
 class StubWithdrawalPolicy(WithdrawalPolicy):
     def __init__(self, rate: Decimal) -> None:
         self.withdrawal_rate = rate
-
-    def decide(self, context: object) -> WithdrawalDecision:
-        return WithdrawalDecision(
-            reason="stub",
-            nominal_amount=Money(Decimal("0"), Currency.EUR),
-            real_amount=Money(Decimal("0"), Currency.EUR),
-        )
 
 
 # ---------------------------------------------------------------------------

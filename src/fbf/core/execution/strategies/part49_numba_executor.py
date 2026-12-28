@@ -5,10 +5,9 @@ the Part 49 debt recurrence: a fixed monthly loan draw derived from initial
 wealth (``loan_draw_rate``), no compound-drawdown tracking, and no ATH-triggered
 repayment.
 
-Interest accrual honours ``SimulationContext.debt_interest_rate_is_real`` so
-the Numba path matches the legacy ``InterestAccrualStep`` exactly: when the flag
-is set the annual rate is applied as ``annual/12`` with no CPI adjustment,
-otherwise the CPI-adjusted real rate is used.
+Interest accrual honours ``SimulationContext.debt_interest_rate_is_real``: when
+the flag is set the annual rate is applied as ``annual/12`` with no CPI
+adjustment, otherwise the CPI-adjusted real rate is used.
 
 The kernel consumes only precomputed monthly rates and weighted portfolio growth
 factors, so this executor groups eligible contexts by the parameters that drive
@@ -124,9 +123,8 @@ def _compute_part49_monthly_rates(
     """Precompute real monthly interest rates, honouring the real-rate flag.
 
     When ``debt_interest_rate_is_real`` is True the annual rate is applied as
-    ``annual_rate / 12`` with no CPI adjustment, matching
-    ``InterestAccrualStep``.  Otherwise the CPI-adjusted real rate from
-    ``_compute_monthly_rates`` is used unchanged.
+    ``annual_rate / 12`` with no CPI adjustment.  Otherwise the CPI-adjusted
+    real rate from ``_compute_monthly_rates`` is used unchanged.
     """
     if context.debt_interest_rate_is_real:
         schedule = context.interest_rate_schedule

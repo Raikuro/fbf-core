@@ -20,7 +20,6 @@ from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.persistence.studies.sqlite import (
     PersistenceReconstructionContext,
@@ -81,34 +80,10 @@ class BenchmarkAllocationPolicy(AllocationPolicy):
     def __init__(self, equity_allocation: Decimal = Decimal("0.75")) -> None:
         self.equity_allocation = equity_allocation
 
-    def decide(self, context: object) -> AllocationDecision:
-        from fbf.core.domain.model.allocation import AllocationTarget
-
-        equity = AssetClass(id="equity", name="Equity", description="")
-        bond = AssetClass(id="bond", name="Bond", description="")
-        return AllocationDecision(
-            reason="benchmark_allocation",
-            allocation_target=AllocationTarget(
-                weights={
-                    equity: self.equity_allocation,
-                    bond: Decimal("1") - self.equity_allocation,
-                }
-            ),
-        )
-
 
 class BenchmarkWithdrawalPolicy(WithdrawalPolicy):
     def __init__(self, withdrawal_rate: Decimal = Decimal("0.04")) -> None:
         self.withdrawal_rate = withdrawal_rate
-
-    def decide(self, context: object) -> WithdrawalDecision:
-        total = Decimal("1000000")
-        monthly = total * self.withdrawal_rate / Decimal("12")
-        return WithdrawalDecision(
-            reason="benchmark_withdrawal",
-            nominal_amount=Money(monthly, Currency.EUR),
-            real_amount=Money(monthly, Currency.EUR),
-        )
 
 
 # ---------------------------------------------------------------------------

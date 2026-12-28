@@ -9,9 +9,7 @@ No reverse dependency from domain to this module.
 
 This module is deliberately generic: it consumes a `ReturnSequence`
 containing monthly returns and does not decide how an annual source series
-should be converted. Callers that need equal monthly compounding can use the
-generic `annual_to_monthly()` / `expand_annual_to_monthly()` helpers in
-`fbf.core.domain.model.return_sequence`.
+should be converted.
 
 Experiment E uses a different, Experiment E-specific adapter in
 `fbf.core.research.part20_experiment_e`. It constructs the 120 monthly values
@@ -24,15 +22,9 @@ historical monthly return path. Experiment E also uses a zero expense ratio
 for table reproduction; this is Experiment E-specific and is not the general
 ERN expense-ratio assumption.
 
-`ReturnSequence.reverse()` reverses the stored 120 monthly values. For
-sequences produced by `expand_annual_to_monthly()`, each annual return
-becomes twelve identical consecutive monthly returns, so reversing the
-expanded monthly sequence is exactly equivalent to reversing the ten annual
-returns before expansion. Experiment E reverses its annual source before
-building year-end blocks, so its reversal preserves the published annual
-ordering. Arbitrary non-uniform monthly sequences have no stored annual
-source; their reversal simply reverses monthly observations, including
-within-year ordering.
+`ReturnSequence.reverse()` reverses the stored 120 monthly values. Experiment E
+reverses its annual source before building year-end blocks, so its reversal
+preserves the published annual ordering.
 """
 
 from __future__ import annotations

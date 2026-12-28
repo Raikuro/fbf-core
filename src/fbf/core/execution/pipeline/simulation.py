@@ -1,6 +1,6 @@
 """Execution model objects for the Engine application.
 
-Contains application-layer simulation state, results, and experiment definitions.
+Contains application-layer simulation results and experiment definitions.
 """
 
 from __future__ import annotations
@@ -9,70 +9,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from enum import Enum
 
 from fbf.core.domain.model.allocation import Allocation, AllocationTarget
-from fbf.core.domain.model.decision_context import DecisionContext
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import Portfolio
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
+from fbf.core.domain.policies.decisions import WithdrawalDecision
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-
-
-@dataclass
-class SimulationState:
-    """Mutable execution state for a single Simulation.
-
-    Portfolio is the canonical source of truth for financial state.
-    current_wealth is maintained as a derived cache and should only be
-    updated from Domain valuation or service results, not modified independently.
-    """
-
-    context: SimulationContext
-    current_date: date
-    period_index: int
-    portfolio: Portfolio
-    allocation: Allocation | None = None
-    allocation_target: AllocationTarget | None = None
-    allocation_drift: object | None = None
-    withdrawal_decision: WithdrawalDecision | None = None
-    allocation_decision: AllocationDecision | None = None
-    current_withdrawal: Money | None = None
-    market_snapshot: MarketSnapshot | None = None
-    current_wealth: Money | None = None
-    peak_wealth: Money | None = None
-    failure_state: str | None = None
-    status: ExecutionStatus | None = None
-    decision_context: DecisionContext | None = None
-    monthly_results: list[MonthlyResult] = field(default_factory=list)
-
-    # Debt state (Part 49)
-    loan_balance: Decimal = Decimal("0")
-    cash_balance: Decimal = Decimal("0")
-    interest_rate: Decimal = Decimal("0")
-    ltv_limit: Decimal = Decimal("0")
-    ltv_enforcement: bool = True
-
-    # Compound drawdown tracking (Part 52 — ERN behavioral equivalence)
-    compound_drawdown: Decimal = Decimal("0")
-    previous_equity_index: Decimal | None = None
-
-    # ERN spreadsheet artifact: previous period's draw/repay is included
-    # in the portfolio growth base (P_{t-1} - C + D_{t-1}) * (1 + w - exp/12)
-    previous_draw_repay: Decimal = Decimal("0")
-    period_draw_repay: Decimal = Decimal("0")
-
-    # Profiling (set by runner before build_result)
-    _execution_time_seconds: float = 0.0
-
-
-class ExecutionStatus(Enum):
-    """Enumeration of simulation execution states."""
-
-    RUNNING = "RUNNING"
-    COMPLETED = "COMPLETED"
-    FAILED = "FAILED"
 
 
 @dataclass(frozen=True)

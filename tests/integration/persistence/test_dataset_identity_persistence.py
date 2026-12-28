@@ -15,11 +15,9 @@ from pathlib import Path
 
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
-from fbf.core.domain.model.decision_context import DecisionContext
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.persistence.studies.sqlite.context import create_persistence_context
 from fbf.core.persistence.studies.sqlite.sqlite_repository import (
@@ -63,14 +61,8 @@ def _make_experiment_def(dataset: Dataset, name: str = "test_exp") -> Experiment
     class _DummyAlloc(AllocationPolicy):
         equity_allocation = "1.0"
 
-        def decide(self, context: DecisionContext) -> AllocationDecision:
-            raise NotImplementedError
-
     class _DummyWithdraw(WithdrawalPolicy):
         withdrawal_rate = "0.04"
-
-        def decide(self, context: DecisionContext) -> WithdrawalDecision:
-            raise NotImplementedError
 
     return ExperimentDefinition(
         name=name,

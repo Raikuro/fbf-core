@@ -102,9 +102,8 @@ datasets, never access the filesystem, and never perform I/O.
 ## Immutability
 
 Core domain models are immutable; [`DOMAIN.md`](./DOMAIN.md) defines which
-models are frozen and how services produce new instances. Mutable state belongs
-to the execution layer (for example
-`execution.pipeline.simulation.SimulationState`), not to domain value objects.
+models are frozen and how execution produces updated values. Mutable simulation
+working state belongs to the execution layer, not to domain value objects.
 
 **Why:** Immutability makes state transitions explicit and auditable. It
 prevents hidden mutation, enables safe sharing across execution paths (the same
@@ -152,17 +151,15 @@ others.
 
 ## Policy Abstraction
 
-Policies are pure decision functions. They receive a `DecisionContext`
-(immutable snapshot of current state) and return a `PolicyDecision`. They never
-modify state, never perform I/O, and never depend on execution or
+Policies are immutable configuration and validation objects. Production
+executors read their parameters and compute the amounts. Policies
+never modify state, never perform I/O, and never depend on execution or
 infrastructure.
 
-Policy contract: `decide(context: DecisionContext) -> PolicyDecision`. The same
-`DecisionContext` must produce an identical `PolicyDecision`.
-
-Services apply policy decisions without side effects from policies. This keeps
-strategies swappable without touching execution logic and lets each policy be
-tested in isolation. See [`docs/DOMAIN.md`](./DOMAIN.md#policies).
+The same dataset, configuration, and policy parameters produce identical
+production decisions and results. This keeps strategies swappable without
+touching execution logic and lets policy validation be tested in isolation. See
+[`docs/DOMAIN.md`](./DOMAIN.md#policies).
 
 ---
 

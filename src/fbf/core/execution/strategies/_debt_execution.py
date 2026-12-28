@@ -80,7 +80,6 @@ def simulated_debt_path(
     """
     from fbf.core.execution.strategies.numba_kernel import (
         _PART52_DEPLETED,
-        _PART52_MARGIN_CALL_IMPOSSIBLE,
         _PART52_MARGIN_CALL_TERMINAL,
     )
 
@@ -91,7 +90,6 @@ def simulated_debt_path(
     if failed:
         failure_state = {
             _PART52_DEPLETED: "depleted",
-            _PART52_MARGIN_CALL_IMPOSSIBLE: "margin_call_impossible",
             _PART52_MARGIN_CALL_TERMINAL: "margin_call_terminal",
         }[reason]
         if reason != _PART52_MARGIN_CALL_TERMINAL:

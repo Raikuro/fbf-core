@@ -6,17 +6,11 @@ the canonical allocation identity used for cache/group keys.
 
 from __future__ import annotations
 
-from datetime import date
 from decimal import Decimal
 
 import pytest
 
-from fbf.core.domain.model.allocation import Allocation, AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
-from fbf.core.domain.model.dataset import Dataset
-from fbf.core.domain.model.decision_context import DecisionContext
-from fbf.core.domain.model.market_snapshot import MarketSnapshot
-from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies import (
     ConstantAllocationPolicy,
     allocation_identity,
@@ -197,71 +191,3 @@ class TestAllocationIdentity:
             ("bond", Decimal("0.4")),
             ("equity", Decimal("0.6")),
         )
-
-
-def _make_context(holdings: tuple[AssetHolding, ...]) -> DecisionContext:
-    portfolio = Portfolio(holdings=holdings)
-    index_levels = {h.asset_class: Decimal("1") for h in holdings}
-    snapshot = MarketSnapshot(
-        date=date(2020, 1, 1),
-        index_levels=index_levels,
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
-        is_ath=True,
-        is_underwater=False,
-        running_ath=Decimal("100"),
-    )
-    dummy = AssetClass(id="dummy", name="Dummy", description="")
-    return DecisionContext(
-        date=date(2020, 1, 1),
-        period_index=0,
-        simulation_context=object(),
-        portfolio=portfolio,
-        current_allocation=Allocation(weights={dummy: Decimal("1")}),
-        target_allocation=AllocationTarget(weights={dummy: Decimal("1")}),
-        market_snapshot=snapshot,
-        dataset=Dataset(snapshots=(snapshot,), frequency="monthly"),
-    )
-
-
-class TestExplicitDecide:
-    def test_maps_ids_to_held_classes(self) -> None:
-        policy = ConstantAllocationPolicy(allocations=dict(_WEIGHTS))
-        context = _make_context(
-            (
-                AssetHolding(asset_class=_EQ, units=Decimal("1")),
-                AssetHolding(asset_class=_BD, units=Decimal("1")),
-                AssetHolding(asset_class=_GD, units=Decimal("1")),
-            )
-        )
-        decision = policy.decide(context)
-        assert decision.allocation_target.weights == {
-            _EQ: Decimal("0.5"),
-            _BD: Decimal("0.3"),
-            _GD: Decimal("0.2"),
-        }
-
-    def test_unknown_asset_id_rejected(self) -> None:
-        policy = ConstantAllocationPolicy(allocations=dict(_WEIGHTS))
-        context = _make_context(
-            (
-                AssetHolding(asset_class=_EQ, units=Decimal("1")),
-                AssetHolding(asset_class=_BD, units=Decimal("1")),
-            )
-        )
-        with pytest.raises(ValueError):
-            policy.decide(context)
-
-    def test_missing_held_asset_rejected(self) -> None:
-        policy = ConstantAllocationPolicy(
-            allocations={"equity": Decimal("0.5"), "bond": Decimal("0.5")}
-        )
-        context = _make_context(
-            (
-                AssetHolding(asset_class=_EQ, units=Decimal("1")),
-                AssetHolding(asset_class=_BD, units=Decimal("1")),
-                AssetHolding(asset_class=_GD, units=Decimal("1")),
-            )
-        )
-        with pytest.raises(ValueError):
-            policy.decide(context)

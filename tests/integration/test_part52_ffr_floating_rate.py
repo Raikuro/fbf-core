@@ -113,7 +113,7 @@ def _create_dataset() -> Dataset:
 
 
 def test_ffr_schedule_used_in_interest_accrual() -> None:
-    """Verify that InterestAccrualStep uses the FFR schedule correctly."""
+    """Verify that the Part 52 Numba kernel uses the FFR schedule correctly."""
     dataset = _create_dataset()
     initial_portfolio = Portfolio(
         holdings=(

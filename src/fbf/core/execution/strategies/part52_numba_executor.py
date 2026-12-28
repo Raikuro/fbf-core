@@ -10,8 +10,7 @@ clusters so derived horizons only reuse a trajectory whose snapshots are the
 very same objects, precomputes growth factors keyed by dataset identity and
 per-cohort monthly rates / equity prices, and runs the Part52 kernel per unique
 horizon.  Interest accrual uses a per-month FFR schedule when present and the
-fixed scalar ``interest_rate`` otherwise, mirroring the legacy
-``InterestAccrualStep``.  Ineligible contexts raise
+fixed scalar ``interest_rate`` otherwise.  Ineligible contexts raise
 ``UnsupportedConfigurationError`` rather than delegating to the reference
 Decimal engine, so the numerical conventions are never silently mixed.
 """
@@ -134,8 +133,8 @@ def _compute_monthly_rates(
 
     The annual rate for month *m* is the FFR schedule entry at *m* when a
     schedule covers that month, otherwise the fixed scalar ``interest_rate``.
-    This mirrors ``InterestAccrualStep`` so schedule-backed and schedule-less
-    (fixed-rate / pre-1928) Part 52 workloads share one accrual convention.
+    This keeps schedule-backed and schedule-less (fixed-rate / pre-1928) Part 52
+    workloads on one accrual convention.
     """
     schedule = context.interest_rate_schedule
 

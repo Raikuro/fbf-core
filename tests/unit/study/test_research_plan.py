@@ -14,7 +14,6 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
@@ -22,7 +21,6 @@ from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
@@ -36,21 +34,11 @@ from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 
 
 class StubAllocationPolicy(AllocationPolicy):
-    def decide(self, context: object) -> AllocationDecision:
-        asset = AssetClass(id="stub", name="Stub", description="Stub allocation")
-        return AllocationDecision(
-            reason="dummy",
-            allocation_target=AllocationTarget(weights={asset: Decimal("1")}),
-        )
+    pass
 
 
 class StubWithdrawalPolicy(WithdrawalPolicy):
-    def decide(self, context: object) -> WithdrawalDecision:
-        return WithdrawalDecision(
-            reason="dummy",
-            nominal_amount=Money(Decimal("0"), Currency.EUR),
-            real_amount=Money(Decimal("0"), Currency.EUR),
-        )
+    pass
 
 
 # ---------------------------------------------------------------------------

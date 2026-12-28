@@ -8,14 +8,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
@@ -32,26 +30,11 @@ from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 
 
 class DummyAllocationPolicy(AllocationPolicy):
-    def decide(self, context: object) -> AllocationDecision:
-        portfolio = getattr(context, "portfolio", None)
-        asset = (
-            portfolio.holdings[0].asset_class
-            if portfolio and portfolio.holdings
-            else make_asset()
-        )
-        return AllocationDecision(
-            reason="dummy",
-            allocation_target=AllocationTarget(weights={asset: Decimal("1.0")}),
-        )
+    pass
 
 
 class DummyWithdrawalPolicy(WithdrawalPolicy):
-    def decide(self, context: object) -> WithdrawalDecision:
-        return WithdrawalDecision(
-            reason="dummy",
-            nominal_amount=Money(Decimal("100"), Currency.EUR),
-            real_amount=Money(Decimal("100"), Currency.EUR),
-        )
+    pass
 
 
 def make_asset() -> AssetClass:

@@ -1,11 +1,9 @@
 """Leveraged buy-and-hold (Part 49 + BuyAndHoldAllocationPolicy) Numba tests.
 
 Covers eligibility, direct Numba execution (no silent fallback), correctness
-against an *independent* Decimal unit-tracking debt recurrence, differential
-agreement with the legacy buy-and-hold pipeline (fee = 0), LTV/enforcement
-invariants, failure states, and the AUTO/FAST/REFERENCE dispatch contract —
-including the routing fix that guarantees an unsupported buy-and-hold workload
-is never silently simulated by the periodically rebalancing default pipeline.
+against an *independent* Decimal unit-tracking debt recurrence, LTV/enforcement
+invariants, failure states, and that an unsupported buy-and-hold workload is never
+silently simulated by the periodically rebalancing kernel.
 """
 
 from __future__ import annotations
@@ -283,8 +281,6 @@ def _part49_buy_and_hold_reference(
 
         if value_after <= 0:
             return Decimal("0"), False, m, "depleted", loan
-        if ltv_enforcement and loan > value_after and loan > 0:
-            return value_after, False, m, "margin_call_impossible", loan
 
     final_snapshot = dataset[horizon_months - 1]
     final_value = (

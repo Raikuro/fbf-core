@@ -32,7 +32,3 @@ class ReconstructionContextError(RepositoryError):
 
 class UnsupportedSerializationError(RepositoryError):
     """Raised when a codec fails to serialize or deserialize."""
-
-
-class PersistedPolicyNotExecutableError(RepositoryError):
-    """Raised when execution is attempted with a data-only persisted policy."""

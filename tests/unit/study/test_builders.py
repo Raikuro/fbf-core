@@ -15,15 +15,11 @@ from typing import Any
 
 import pytest
 
-from fbf.core.domain.model.allocation import Allocation, AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
-from fbf.core.domain.model.decision_context import DecisionContext
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Money
-from fbf.core.domain.model.portfolio import Portfolio
-from fbf.core.domain.policies import ConstantAllocationPolicy
-from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.domain.policies import ConstantAllocationPolicy, resolve_target_weights
 from fbf.core.study.builder import (
     StudyConfiguration,
     StudyExperiment,
@@ -54,35 +50,6 @@ def _make_dataset() -> Dataset:
         running_ath=Decimal("100"),
     )
     return Dataset(snapshots=(snapshot,), frequency="monthly")
-
-
-def _make_context(portfolio: Portfolio) -> DecisionContext:
-    snapshot = MarketSnapshot(
-        date=date(2020, 1, 1),
-        index_levels={
-            _loader_asset("equity"): Decimal("100"),
-            _loader_asset("bond"): Decimal("50"),
-        },
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
-        is_ath=True,
-        is_underwater=False,
-        running_ath=Decimal("100"),
-    )
-    dataset = Dataset(snapshots=(snapshot,), frequency="monthly")
-    dummy = _loader_asset("equity")
-    dummy_alloc = Allocation(weights={dummy: Decimal("1")})
-    dummy_target = AllocationTarget(weights={dummy: Decimal("1")})
-    return DecisionContext(
-        date=date(2020, 1, 1),
-        period_index=0,
-        simulation_context=object(),
-        portfolio=portfolio,
-        current_allocation=dummy_alloc,
-        target_allocation=dummy_target,
-        market_snapshot=snapshot,
-        dataset=dataset,
-    )
 
 
 def test_build_initial_portfolio_uses_equity_and_bond_holdings() -> None:
@@ -164,27 +131,25 @@ def test_build_initial_portfolio_value_equals_initial_wealth_exactly(
 
 def test_constant_allocation_policy_targets_loader_aligned_assets() -> None:
     policy = ConstantAllocationPolicy(equity_allocation=Decimal("0.75"))
-    portfolio = build_initial_portfolio(
-        Money(Decimal("1000000"), Money.ZERO.currency), _make_dataset()
-    )
-    decision = policy.decide(_make_context(portfolio))
+    equity = _loader_asset("equity")
+    bond = _loader_asset("bond")
 
-    assert decision.allocation_target.weights == {
-        _loader_asset("equity"): Decimal("0.75"),
-        _loader_asset("bond"): Decimal("0.25"),
-    }
+    weights = resolve_target_weights(policy, (equity, bond))
+
+    assert weights == (Decimal("0.75"), Decimal("0.25"))
 
 
 def test_constant_allocation_policy_assets_present_in_snapshot() -> None:
     """The target assets must exist in the dataset snapshot keys (priceable)."""
     policy = ConstantAllocationPolicy(equity_allocation=Decimal("0.6"))
-    portfolio = build_initial_portfolio(
-        Money(Decimal("1000000"), Money.ZERO.currency), _make_dataset()
-    )
-    decision = policy.decide(_make_context(portfolio))
+    dataset = _make_dataset()
+    snapshot_keys = set(dataset.snapshots[0].index_levels)
+    equity = _loader_asset("equity")
+    bond = _loader_asset("bond")
 
-    snapshot_keys = {_loader_asset("equity"), _loader_asset("bond")}
-    assert set(decision.allocation_target.weights) == snapshot_keys
+    weights = resolve_target_weights(policy, (equity, bond))
+
+    assert set(dict(zip((equity, bond), weights, strict=True))) == snapshot_keys
 
 
 def test_part3_parse_as_study_configuration() -> None:
@@ -530,91 +495,6 @@ class TestInitialWealthReconciliation:
             f"Portfolio value at snapshot[0] ({total}) != "
             f"initial_wealth ({initial_wealth.amount})"
         )
-
-    def test_withdrawal_amount_computed_from_initial_wealth(self) -> None:
-        """Part49WithdrawalPolicy monthly amounts must match ERN methodology.
-
-        ERN Part 49: monthly_withdrawal = initial_wealth * rate / 12.
-        This requires portfolio_value_at_snapshot[0] == initial_wealth.
-        """
-        from fbf.core.domain.model.decision_context import DecisionContext
-        from fbf.core.domain.policies import ConstantAllocationPolicy
-        from fbf.core.domain.policies.part49_withdrawal import Part49WithdrawalPolicy
-
-        equity = _loader_asset("equity")
-        bond = _loader_asset("bond")
-        price_eq = Decimal("101.17")
-        price_bd = Decimal("100.75")
-
-        snapshot = MarketSnapshot(
-            date=date(2020, 1, 1),
-            index_levels={equity: price_eq, bond: price_bd},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("0"),
-            is_ath=True,
-            is_underwater=False,
-            running_ath=price_eq,
-        )
-        dataset = Dataset(snapshots=(snapshot,), frequency="monthly")
-
-        initial_wealth = Money(Decimal("1000000"), Money.ZERO.currency)
-        portfolio = build_initial_portfolio(initial_wealth, dataset)
-
-        policy = Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.03"))
-        alloc = ConstantAllocationPolicy(equity_allocation=Decimal("0.75"))
-
-        # Build a minimal SimulationContext-like object for the policy
-        sim_ctx = SimulationContext(
-            experiment_name="test",
-            cohort="test",
-            start_date=date(2020, 1, 1),
-            horizon_months=12,
-            initial_wealth=initial_wealth,
-            initial_portfolio=portfolio,
-            dataset=dataset,
-            allocation_policy=alloc,
-            withdrawal_policy=policy,
-            loan_draw_rate=Decimal("0.01"),
-        )
-
-        alloc_decision = alloc.decide(DecisionContext(
-            date=date(2020, 1, 1),
-            period_index=0,
-            simulation_context=sim_ctx,
-            portfolio=portfolio,
-            current_allocation=Allocation(
-                weights={equity: Decimal("0.75"), bond: Decimal("0.25")}
-            ),
-            target_allocation=AllocationTarget(
-                weights={equity: Decimal("0.75"), bond: Decimal("0.25")}
-            ),
-            market_snapshot=snapshot,
-            dataset=dataset,
-        ))
-
-        decision_ctx = DecisionContext(
-            date=date(2020, 1, 1),
-            period_index=0,
-            simulation_context=sim_ctx,
-            portfolio=portfolio,
-            current_allocation=Allocation(
-                weights={equity: Decimal("0.75"), bond: Decimal("0.25")}
-            ),
-            target_allocation=alloc_decision.allocation_target,
-            market_snapshot=snapshot,
-            dataset=dataset,
-        )
-
-        decision = policy.decide(decision_ctx)
-
-        # ERN Part 49: 3% portfolio withdrawal + 1% loan draw = 4% total
-        expected_monthly = initial_wealth.amount * Decimal("0.03") / Decimal("12")
-        expected_loan = initial_wealth.amount * Decimal("0.01") / Decimal("12")
-        # GAP-1 fix: nominal_amount is total spending (portfolio + loan)
-        expected_nominal = expected_monthly + expected_loan
-
-        assert decision.nominal_amount.amount == expected_nominal
-        assert decision.loan_draw_amount == expected_loan
 
 
 # ---------------------------------------------------------------------------

@@ -39,8 +39,7 @@ Cite decisions by number. A new decision takes the next number, D043, with the h
 | D031 | [Part 52 Workbook Evidence Recovery](#part-52-workbook-evidence-recovery) |
 | D032 | [Part 52 GRG-Style Solver Fidelity](#part-52-grg-style-solver-fidelity) |
 | D033 | [Part 52 Certified Optimization](#part-52-certified-optimization) |
-| D034 | [Simulation Contract Ownership](#simulation-contract-ownership) |
-| D035 | [Debt Known-Answer Cases Live in the Oracle Suite](#debt-known-answer-cases-live-in-the-oracle-suite) |
+| D035 | [Debt Known-Answer Cases Live with the Independent Recurrence Reference](#debt-known-answer-cases-live-with-the-independent-recurrence-reference) |
 | D036 | [Execution Engine: Numba-only](#execution-engine-numba-only) |
 | D037 | [Adopt the Shared Agent Workflow](#d037-adopt-the-shared-agent-workflow) |
 | D038 | [LibreOffice Is Not a Dependency](#d038-libreoffice-is-not-a-dependency) |
@@ -377,33 +376,19 @@ not a workbook limit. The full contract is in the docstrings of
 
 ---
 
-## Simulation Contract Ownership
+## Debt Known-Answer Cases Live with the Independent Recurrence Reference
 
-**Decision:** The execution pipeline owns mutable simulation state and the simulation
-result and experiment contracts.
-`fbf.core.execution.pipeline.simulation.SimulationState` is the only mutable
-simulation state; the domain layer defines no parallel types.
+**Decision:** Known-answer debt transitions and sequences live with the
+independent Decimal recurrence reference in
+`tests/unit/execution/debt_recurrence_reference.py`, and executor tests compare
+production kernels against it or against a hand calculation.
 
-**Why:** The domain layer contains immutable value objects and policy contracts. The
-execution pipeline is the layer that evolves state and produces results, and
-duplicate contracts would make the public API ambiguous.
+**Why:** A test that never calls production proves nothing about it. The reference uses the
+kernel's monthly order, so it checks the arithmetic, not whether the order is right.
 
-**Consequence:** Consumers import simulation state and results from the execution
-pipeline.
-
----
-
-## Debt Known-Answer Cases Live in the Oracle Suite
-
-**Decision:** Known-answer debt transitions and sequences live in
-`tests/integration/ern/test_debt_oracle.py`, next to the independent oracle. There is
-no separate debt fixture layer.
-
-**Why:** A parallel fixture table would validate the oracle against itself rather than
-against production behaviour.
-
-**Consequence:** Add debt known-answer cases to that suite. The oracle is maintained
-independently and is never derived from production code.
+**Consequence:** Add debt known-answer cases to that reference and its comparison
+tests. The reference is maintained independently and is never derived from
+production code.
 
 ---
 

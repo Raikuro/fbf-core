@@ -1,8 +1,7 @@
 """Research-layer debt flow tests for Part 49 (K.7).
 
 Verifies that debt parameters flow correctly from StudyConfiguration through
-PlannedSimulationUnit to SimulationContext, and that the Part49WithdrawalPolicy
-produces correct loan draw amounts.
+PlannedSimulationUnit to SimulationContext.
 
 These tests validate the research-layer plumbing, not the engine debt mechanics
 (which are covered by K.4-K.6 tests).
@@ -15,10 +14,8 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.domain.model.allocation import Allocation, AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
-from fbf.core.domain.model.decision_context import DecisionContext
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
@@ -546,89 +543,6 @@ class TestDebtInterestRateRealProductionPropagation:
         debt = sim_result.timeline.monthly_results[-1].debt_snapshot
         assert debt is not None
         assert abs(debt.loan_balance - expected_terminal_loan) <= Decimal("0.01")
-
-
-# ---------------------------------------------------------------------------
-# Part49WithdrawalPolicy behaviour
-# ---------------------------------------------------------------------------
-
-
-class TestPart49WithdrawalPolicy:
-    """Part49WithdrawalPolicy must compute both withdrawal and loan draw."""
-
-    def _make_decision_context(
-        self,
-        sim_ctx: SimulationContext,
-    ) -> DecisionContext:
-        portfolio = sim_ctx.initial_portfolio
-        dataset = sim_ctx.dataset
-        equity_alloc = AllocationTarget(weights={EQUITY: Decimal("0.75"), BOND: Decimal("0.25")})
-        return DecisionContext(
-            date=dataset[0].date,
-            period_index=0,
-            simulation_context=sim_ctx,
-            portfolio=portfolio,
-            current_allocation=Allocation(weights={EQUITY: Decimal("0.75"), BOND: Decimal("0.25")}),
-            target_allocation=equity_alloc,
-            market_snapshot=dataset[0],
-            dataset=dataset,
-        )
-
-    def test_withdrawal_and_loan_draw(self) -> None:
-        dataset = _make_dataset()
-        policy = Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04"))
-        portfolio = _make_portfolio()
-
-        sim_ctx = SimulationContext(
-            experiment_name="test",
-            cohort="test",
-            start_date=dataset[0].date,
-            horizon_months=13,
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
-            initial_portfolio=portfolio,
-            dataset=dataset,
-            allocation_policy=ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
-            withdrawal_policy=policy,
-            loan_draw_rate=Decimal("0.01"),
-        )
-
-        decision_ctx = self._make_decision_context(sim_ctx)
-        decision = policy.decide(decision_ctx)
-
-        # monthly_withdrawal = 1_000_000 * 0.04 / 12
-        expected_withdrawal = Decimal("1000000") * Decimal("0.04") / Decimal("12")
-        # GAP-1 fix: nominal_amount is total spending (portfolio + loan)
-        expected_loan_draw = Decimal("1000000") * Decimal("0.01") / Decimal("12")
-        expected_nominal = expected_withdrawal + expected_loan_draw
-        assert decision.nominal_amount.amount == expected_nominal
-        # monthly_loan = 1_000_000 * 0.01 / 12
-        expected_loan = Decimal("1000000") * Decimal("0.01") / Decimal("12")
-        assert decision.loan_draw_amount == expected_loan
-
-    def test_zero_loan_draw_when_no_rate(self) -> None:
-        dataset = _make_dataset()
-        policy = Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04"))
-        portfolio = _make_portfolio()
-
-        sim_ctx = SimulationContext(
-            experiment_name="test",
-            cohort="test",
-            start_date=dataset[0].date,
-            horizon_months=13,
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
-            initial_portfolio=portfolio,
-            dataset=dataset,
-            allocation_policy=ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
-            withdrawal_policy=policy,
-        )
-
-        decision_ctx = self._make_decision_context(sim_ctx)
-        decision = policy.decide(decision_ctx)
-
-        expected_withdrawal = Decimal("1000000") * Decimal("0.04") / Decimal("12")
-        # GAP-1 fix: nominal_amount is total spending (portfolio + loan)
-        assert decision.nominal_amount.amount == expected_withdrawal
-        assert decision.loan_draw_amount == Decimal("0")
 
 
 # ---------------------------------------------------------------------------

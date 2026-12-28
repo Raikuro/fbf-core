@@ -15,13 +15,12 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.domain.model.allocation import Allocation, AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
-from fbf.core.domain.model.decision_context import DecisionContext
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
-from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy
+from fbf.core.execution._glidepath import equity_weight_sequence
+from tests.support.deterministic import execute_allocation
 
 _EQUITY = AssetClass(id="equity", name="", description="")
 _BOND = AssetClass(id="bond", name="", description="")
@@ -49,28 +48,14 @@ def _dataset(underwater_flags: list[bool]) -> Dataset:
     return Dataset(snapshots=snaps, frequency="monthly")
 
 
-def _context(dataset: Dataset, period_index: int) -> DecisionContext:
-    portfolio = Portfolio(holdings=(AssetHolding(asset_class=_EQUITY, units=Decimal("1000")),))
-    dummy_alloc = Allocation(weights={_EQUITY: Decimal("1")})
-    dummy_target = AllocationTarget(weights={_EQUITY: Decimal("1")})
-    return DecisionContext(
-        date=dataset.snapshots[period_index].date,
-        period_index=period_index,
-        simulation_context=object(),
-        portfolio=portfolio,
-        current_allocation=dummy_alloc,
-        target_allocation=dummy_target,
-        market_snapshot=dataset.snapshots[period_index],
-        dataset=dataset,
-    )
-
-
 def _equity_weight(
     policy: GlidepathAllocationPolicy, dataset: Dataset, period_index: int
 ) -> Decimal:
-    ctx = _context(dataset, period_index)
-    decision = policy.decide(ctx)
-    return decision.allocation_target.weights[_EQUITY]
+    horizon = period_index + 1
+    underwater = [
+        dataset.snapshots[index].is_underwater for index in range(horizon)
+    ]
+    return equity_weight_sequence(policy, underwater, horizon)[period_index]
 
 
 class TestGlidepathAllocationPolicyInit:
@@ -223,9 +208,12 @@ class TestPassiveGlidepath:
             slope=_SLOPE_0_5_PP,
             mode="passive",
         )
-        ctx = _context(ds, 5)
-        decision = p.decide(ctx)
-        total = sum(decision.allocation_target.weights.values())
+        result = execute_allocation(
+            p, dataset=ds, horizon_months=6, initial_equity=Decimal("0.6")
+        )
+        target = result.checkpoints[5].allocation_target
+        assert target is not None
+        total = sum(target.weights.values())
         assert total == Decimal("1")
 
 

@@ -22,14 +22,13 @@ from typing import Any
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
+from fbf.core.domain.policies.decisions import WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
@@ -90,25 +89,12 @@ class _TestAllocationPolicy(AllocationPolicy):
     def __init__(self, equity_allocation: str = "0.75") -> None:
         self.equity_allocation = equity_allocation
 
-    def decide(self, context: object) -> AllocationDecision:
-        return AllocationDecision(
-            reason="test",
-            allocation_target=AllocationTarget(weights={}),
-        )
-
 
 class _TestWithdrawalPolicy(WithdrawalPolicy):
     """Withdrawal policy with a configurable withdrawal_rate."""
 
     def __init__(self, withdrawal_rate: str = "0.04") -> None:
         self.withdrawal_rate = withdrawal_rate
-
-    def decide(self, context: object) -> WithdrawalDecision:
-        return WithdrawalDecision(
-            reason="test",
-            nominal_amount=Money(Decimal("1000"), Currency.EUR),
-            real_amount=Money(Decimal("1000"), Currency.EUR),
-        )
 
 
 # ---------------------------------------------------------------------------

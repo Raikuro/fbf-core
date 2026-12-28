@@ -41,10 +41,6 @@ class Money:
         if not self.amount.is_finite():
             raise ValueError("Money.amount must be finite")
 
-    @classmethod
-    def zero(cls) -> Money:
-        return cls.ZERO
-
     def __add__(self, other: Money) -> Money:
         if not isinstance(other, Money):
             return NotImplemented

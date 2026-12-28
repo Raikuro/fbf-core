@@ -48,13 +48,6 @@ class ExecutionSchedule:
             step_cadences.copy() if step_cadences else {}
         )
 
-    def get_cadence(self, step_type: object) -> StepCadence:
-        """Get the cadence for a step key.
-
-        Returns EVERY_PERIOD if no explicit cadence is configured.
-        """
-        return self._step_cadences.get(step_type, StepCadence.EVERY_PERIOD)
-
     def explicit_rebalance_cadence(self) -> StepCadence | None:
         """Return the explicitly configured rebalance cadence, if any."""
         return self._step_cadences.get(_REBALANCE_STEP)
@@ -67,7 +60,11 @@ class ExecutionSchedule:
         return self.explicit_rebalance_cadence() or StepCadence.EVERY_PERIOD
 
     def with_rebalance_cadence(self, cadence: StepCadence) -> ExecutionSchedule:
-        """Return a copy with the rebalance entry configured to *cadence*."""
+        """Return a copy with the rebalance entry configured to *cadence*.
+
+        Public API: the only supported way to set the cadence of a
+        :class:`~fbf.core.execution.deterministic.DeterministicTrajectory`.
+        """
         updated = dict(self._step_cadences)
         updated[_REBALANCE_STEP] = cadence
         return ExecutionSchedule(updated)
@@ -89,25 +86,3 @@ class ExecutionSchedule:
             if step_type != _REBALANCE_STEP
             and cadence is not StepCadence.EVERY_PERIOD
         )
-
-    def should_execute(self, step_type: object, period_index: int) -> bool:
-        """Determine if a step should execute at the given period index.
-
-        Parameters
-        ----------
-        step_type:
-            The step key.
-        period_index:
-            The current simulation period index (0-based).
-
-        Returns
-        -------
-        bool
-            True if the step should execute, False otherwise.
-        """
-        cadence = self.get_cadence(step_type)
-        if cadence == StepCadence.EVERY_PERIOD:
-            return True
-        if cadence == StepCadence.ANNUAL:
-            return period_index % 12 == 0
-        return False

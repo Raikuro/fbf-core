@@ -143,9 +143,8 @@ def _simulate_trajectory_constant_nominal(
 ) -> tuple[float, bool, int, float]:
     """Simulate one trajectory with constant nominal withdrawal (beginning-of-period).
 
-    This matches the legacy pipeline's behavior for ConstantWithdrawalPolicy:
-    withdrawal is computed as a percentage of the current portfolio value,
-    then growth is applied.
+    Implements ConstantWithdrawalPolicy: the withdrawal is a percentage of the
+    current portfolio value, then growth is applied.
 
     Recurrence:
         V_0 = initial_value
@@ -494,7 +493,6 @@ def compute_growth_factors_varying_weights_batch(
 # every failure to "depleted".
 _PART52_SUCCESS = 0
 _PART52_DEPLETED = 1
-_PART52_MARGIN_CALL_IMPOSSIBLE = 2
 _PART52_MARGIN_CALL_TERMINAL = 3
 
 
@@ -569,9 +567,8 @@ def _simulate_part52(
     ``reason`` is one of the ``_PART52_*`` codes.  On depletion, final_value is
     0.  On a terminal margin-call liquidation, final_value is the
     post-liquidation portfolio value and reason is
-    ``_PART52_MARGIN_CALL_TERMINAL`` (matching ``LTVEvaluationStep`` and the
-    independent oracle).  On success, reason is ``_PART52_SUCCESS`` and
-    failure_month is -1.
+    ``_PART52_MARGIN_CALL_TERMINAL``.  On
+    success, reason is ``_PART52_SUCCESS`` and failure_month is -1.
 
     ``out_metrics``, when provided, receives:
         [0] minimum beginning-of-month net worth (workbook ``S32``)
@@ -588,7 +585,7 @@ def _simulate_part52(
     max_lp = 0.0
 
     for m in range(horizon):
-        # --- Interest accrual (step 26) ---
+        # --- Interest accrual ---
         # Interest on PRIOR balance only (before new draw).
         if Y > 0.0:
             interest = Y * monthly_rates[m]
@@ -606,7 +603,7 @@ def _simulate_part52(
         is_repay = False
 
         if not is_terminal:
-            # --- Loan draw (step 28) ---
+            # --- Loan draw ---
             # BORROW condition: compound_dd <= -threshold
             # REPAY condition: compound_dd == 0 and loan_balance > 0
             if cDD <= -threshold:
@@ -618,7 +615,7 @@ def _simulate_part52(
             if draw > 0.0:
                 Y += draw
 
-            # --- Withdrawal execution (step 30) ---
+            # --- Withdrawal execution ---
             # Cash-first consumption, then portfolio sale.
             cash_consumed = min(draw, withdrawal_monthly)
             portfolio_sale = withdrawal_monthly - cash_consumed
@@ -628,7 +625,7 @@ def _simulate_part52(
                 if V < 0.0:
                     V = 0.0
 
-            # --- Loan repayment (step 32) ---
+            # --- Loan repayment ---
             # Workbook base case (B22=1): repayment = MIN(Y, C).
             # The portfolio pays C for consumption AND the repayment.
             if is_repay and Y > 0.0:
@@ -647,14 +644,10 @@ def _simulate_part52(
         if lp > max_lp:
             max_lp = lp
 
-        # --- LTV evaluation (step 66) ---
-        # The pipeline evaluates LTV after MarketEvolutionStep (seq 60), which
-        # revalues from dataset[m-1] to dataset[m].  At this point the kernel's
-        # portfolio value is post-gf[m-1] (from the previous iteration's growth)
-        # and post-withdrawal.  Checking LTV before applying gf[m] ensures we
-        # use the same valuation as the pipeline's LTV check.  Applying gf[m]
-        # first would understate the portfolio during a market decline and trigger
-        # premature liquidation that the pipeline would not trigger yet.
+        # --- LTV evaluation ---
+        # The portfolio is valued at dataset[m]: it includes the growth of the
+        # previous iteration and this month's withdrawal, but not gf[m], which
+        # belongs to the next month.
         if ltv_enforcement and Y > 0.0 and V > 0.0:
             ltv = Y / V
             if ltv > ltv_limit:
@@ -667,9 +660,8 @@ def _simulate_part52(
                     V = 0.0
                 else:
                     # A satisfiable margin-call liquidation is TERMINAL per ERN
-                    # Part 49 methodology (§15.3 items 19-20), matching
-                    # ``LTVEvaluationStep`` and the independent oracle: stop the
-                    # trajectory and report the post-liquidation value.
+                    # Part 49: stop the trajectory and report the post-liquidation
+                    # value.
                     V -= liq
                     Y -= liq
                     if out_metrics is not None:
@@ -679,7 +671,7 @@ def _simulate_part52(
                         out_metrics[3] = 0.0
                     return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
 
-        # --- Failure detection (step 75) ---
+        # --- Failure detection ---
         if V <= 0.0:
             if out_metrics is not None:
                 out_metrics[0] = min_nw
@@ -687,13 +679,6 @@ def _simulate_part52(
                 out_metrics[2] = V - Y
                 out_metrics[3] = 0.0
             return 0.0, False, m, Y, _PART52_DEPLETED
-        if ltv_enforcement and Y > V and Y > 0.0:
-            if out_metrics is not None:
-                out_metrics[0] = min_nw
-                out_metrics[1] = max_lp
-                out_metrics[2] = V - Y
-                out_metrics[3] = 0.0
-            return V, False, m, Y, _PART52_MARGIN_CALL_IMPOSSIBLE
 
         if out_values is not None:
             out_values[m] = V
@@ -705,14 +690,14 @@ def _simulate_part52(
             out_draw[m] = draw
 
         # --- Growth (implicit in price change) ---
-        # Applied AFTER LTV evaluation.  gf[m] corresponds to the pipeline's
-        # MarketEvolutionStep at period m+1 (dataset[m] → dataset[m+1]).
+        # Applied AFTER LTV evaluation.  gf[m] is the growth from
+        # dataset[m] to dataset[m+1].
         # At the terminal month there is no next period; the value is already
         # the terminal portfolio.
         if m < horizon - 1:
             V *= growth_factors[m]
 
-            # --- Compound drawdown (step 10 for NEXT period) ---
+            # --- Compound drawdown for the next month ---
             # cDD = min(0, (1 + prev_cDD) * eq_curr / eq_prev - 1)
             eq_curr = equity_prices[m + 1] if m + 1 < len(equity_prices) else eq_prev
             if eq_prev > 0.0:
@@ -757,13 +742,13 @@ def _simulate_part49(
     loan_draw_rate / 12``) rather than a drawdown-triggered decision, there is no
     compound-drawdown tracking, and there is no ATH-triggered repayment.
 
-    Recurrence per month ``m`` (mirrors the default pipeline ordering):
-    1. Accrue interest on the prior loan balance (step 26): ``Y += Y · r_m``.
-    2. Draw the fixed loan amount (step 28): ``Y += loan_draw``.
+    Recurrence per month ``m``:
+    1. Accrue interest on the prior loan balance: ``Y += Y · r_m``.
+    2. Draw the fixed loan amount: ``Y += loan_draw``.
     3. Consume the draw from cash first, then sell ``portfolio_withdrawal`` of
-       the portfolio (step 30): ``V -= portfolio_withdrawal``.
-    4. LTV evaluation / enforcement (step 66).
-    5. Failure detection (step 75).
+       the portfolio: ``V -= portfolio_withdrawal``.
+    4. LTV evaluation / enforcement.
+    5. Failure detection.
     6. Apply the market growth factor to the remaining portfolio.
 
     ``monthly_rates`` is precomputed by the executor and already reflects the
@@ -781,19 +766,19 @@ def _simulate_part49(
     Y = 0.0
 
     for m in range(horizon):
-        # --- Interest accrual (step 26): prior balance only ---
+        # --- Interest accrual: prior balance only ---
         if Y > 0.0:
             Y += Y * monthly_rates[m]
 
-        # --- Loan draw (step 28): fixed monthly draw ---
+        # --- Loan draw: fixed monthly draw ---
         Y += loan_draw
 
-        # --- Withdrawal execution (step 30): cash-first, then portfolio ---
+        # --- Withdrawal execution: cash-first, then portfolio ---
         V -= portfolio_withdrawal
         if V < 0.0:
             V = 0.0
 
-        # --- LTV evaluation (step 66) ---
+        # --- LTV evaluation ---
         if ltv_enforcement and Y > 0.0 and V > 0.0:
             ltv = Y / V
             if ltv > ltv_limit:
@@ -805,17 +790,14 @@ def _simulate_part49(
                     Y -= V
                     V = 0.0
                 else:
-                    # Satisfiable liquidation is terminal (C5 semantics),
-                    # matching ``LTVEvaluationStep`` and the oracle.
+                    # Satisfiable liquidation is terminal.
                     V -= liq
                     Y -= liq
                     return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
 
-        # --- Failure detection (step 75) ---
+        # --- Failure detection ---
         if V <= 0.0:
             return 0.0, False, m, Y, _PART52_DEPLETED
-        if ltv_enforcement and Y > V and Y > 0.0:
-            return V, False, m, Y, _PART52_MARGIN_CALL_IMPOSSIBLE
 
         if out_values is not None:
             out_values[m] = V
@@ -854,14 +836,14 @@ def _simulate_part49_buy_and_hold(
     drift with the asset-specific returns while the portfolio still carries the
     fixed Part 49 loan.
 
-    Recurrence per month ``m`` (mirrors the buy-and-hold pipeline ordering):
-    1. Accrue interest on the prior loan balance (step 26): ``Y += Y · r_m``.
-    2. Draw the fixed loan amount (step 28): ``Y += loan_draw``.
+    Recurrence per month ``m``:
+    1. Accrue interest on the prior loan balance: ``Y += Y · r_m``.
+    2. Draw the fixed loan amount: ``Y += loan_draw``.
     3. Consume the draw from cash first, then sell ``portfolio_withdrawal`` of
-       the portfolio pro rata (step 30, weights preserved): ``V -=
+       the portfolio pro rata (weights preserved): ``V -=
        portfolio_withdrawal``.
-    4. LTV evaluation / enforcement (step 66).
-    5. Failure detection (step 75).
+    4. LTV evaluation / enforcement.
+    5. Failure detection.
     6. Apply the per-asset blend to the remaining portfolio, updating the
        drifting equity weight: ``G = w·ge + (1-w)·gb``, ``w = w·ge/G``,
        ``V *= G`` (only for ``m < horizon - 1``).
@@ -882,20 +864,20 @@ def _simulate_part49_buy_and_hold(
     w = equity_weight
 
     for m in range(horizon):
-        # --- Interest accrual (step 26): prior balance only ---
+        # --- Interest accrual: prior balance only ---
         if Y > 0.0:
             Y += Y * monthly_rates[m]
 
-        # --- Loan draw (step 28): fixed monthly draw ---
+        # --- Loan draw: fixed monthly draw ---
         Y += loan_draw
 
-        # --- Withdrawal execution (step 30): cash-first, then portfolio ---
+        # --- Withdrawal execution: cash-first, then portfolio ---
         # Pro-rata sale preserves the equity weight, so the weight is unchanged.
         V -= portfolio_withdrawal
         if V < 0.0:
             V = 0.0
 
-        # --- LTV evaluation (step 66) ---
+        # --- LTV evaluation ---
         if ltv_enforcement and Y > 0.0 and V > 0.0:
             ltv = Y / V
             if ltv > ltv_limit:
@@ -907,17 +889,14 @@ def _simulate_part49_buy_and_hold(
                     Y -= V
                     V = 0.0
                 else:
-                    # Satisfiable liquidation is terminal (C5 semantics),
-                    # matching ``LTVEvaluationStep`` and the oracle.
+                    # Satisfiable liquidation is terminal.
                     V -= liq
                     Y -= liq
                     return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
 
-        # --- Failure detection (step 75) ---
+        # --- Failure detection ---
         if V <= 0.0:
             return 0.0, False, m, Y, _PART52_DEPLETED
-        if ltv_enforcement and Y > V and Y > 0.0:
-            return V, False, m, Y, _PART52_MARGIN_CALL_IMPOSSIBLE
 
         if out_values is not None:
             out_values[m] = V
@@ -926,7 +905,7 @@ def _simulate_part49_buy_and_hold(
         if out_weights is not None:
             out_weights[m] = w
 
-        # --- Growth (step 60): per-asset blend, weights drift endogenously ---
+        # --- Growth: per-asset blend, weights drift endogenously ---
         if m < horizon - 1:
             ge = equity_growth[m]
             gb = bond_growth[m]

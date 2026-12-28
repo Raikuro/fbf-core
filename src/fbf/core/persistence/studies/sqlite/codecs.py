@@ -92,7 +92,7 @@ class WithdrawalPolicyCodec:
     """Codec for WithdrawalPolicy-compatible objects.
 
     Serializes withdrawal_rate and loads a data-only
-    ``PersistedWithdrawalPolicy``; execution of the loaded policy is rejected.
+    ``PersistedWithdrawalPolicy``.
     """
 
     policy_type: str = "WithdrawalPolicy"

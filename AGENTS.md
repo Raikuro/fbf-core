@@ -126,7 +126,9 @@ commits. Talk to the owner in Spanish. Files are UTF-8.
 * Showing or copying secrets, or committing private data (`private_data/`,
   `.env_agents`).
 * Killing processes or deleting files that are not yours.
-* Weakening or deleting tests to make them pass.
+* Weakening or deleting tests to make them pass. Code that production does not
+  use has no tests: delete such code together with its tests. A test that checks
+  production is never deleted; rewrite it against the production path.
 
 ### If the owner says STOP (or PARA)
 

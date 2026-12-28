@@ -229,7 +229,7 @@ validation, and release builds are documented in
    `execute_plan()` is the per-slice execution primitive; the public slice-based
    streaming orchestration path is `iter_execute_study_plan()`.
 9. **Domain purity:** `fbf.core.domain` never imports from execution, study, optimization, persistence, or CLI.
-10. **Policy determinism:** Same `DecisionContext` produces identical `PolicyDecision`.
+10. **Policy determinism:** The same dataset, configuration, and policy parameters produce identical production decisions and results.
 11. **Portfolio invariant:** Total wealth equals sum of asset holdings; no negative holdings; allocation sums to 100%.
 12. **Executor boundary:** `SimulationExecutor` is an application-layer coordinator only — no financial model, no pipeline steps, no statistics.
 13. **Trajectory identity:** A trajectory is defined by (start cohort/date, allocation parameters, withdrawal parameters, initial wealth, initial portfolio, other state-affecting simulation inputs). Evaluation-only dimensions such as `final_value_target` MUST NOT participate in trajectory identity and MUST NOT cause additional trajectory execution. See [docs/DECISIONS.md](./docs/DECISIONS.md#evaluation-dimensions-vs-simulation-dimensions).
@@ -396,14 +396,15 @@ explicitly, never permission to silently redefine intended behaviour.
 ### Immutability by Default
 
 Value objects are frozen dataclasses. State transitions are explicit, and hidden
-mutation is avoided. The domain/execution ownership of simulation contracts is
-recorded in
-[`docs/DECISIONS.md`](./docs/DECISIONS.md#simulation-contract-ownership).
+mutation is avoided. Simulation execution contracts belong to the execution
+pipeline; see
+[`docs/DOMAIN.md`](./docs/DOMAIN.md#simulation-execution-contracts).
 
 ### Policy Abstraction
 
-Policies make decisions; services execute them. The policy contract and
-determinism requirements are defined in
+Policies are immutable configuration and validation objects; production
+executors compute and apply decisions. The policy contract and determinism
+requirements are defined in
 [`docs/DOMAIN.md`](./docs/DOMAIN.md#policies).
 
 ### Deterministic Execution

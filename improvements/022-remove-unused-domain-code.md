@@ -1,6 +1,6 @@
 # 022 - Remove the Domain Code That Production Does Not Use
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -55,10 +55,16 @@ pass, so that the two are not confused.
 - The three repositories pass their tests.
 
 ## Acceptance criteria
-- [ ] Every remaining class of the domain and the pipeline is used in production, or is
+- [x] Every remaining class of the domain and the pipeline is used in production, or is
       public API with a written reason
-- [ ] No test covers code that production does not use
-- [ ] No independent check of the kernels is lost
-- [ ] `margin_call_impossible` no longer exists in code or tests
-- [ ] `debt_oracle.py` is compared with the production kernel, or is deleted
-- [ ] `docs/DOMAIN.md` no longer describes unused code, and D034 is deleted
+- [x] No test covers code that production does not use
+- [x] No independent check of the kernels is lost
+- [x] `margin_call_impossible` no longer exists in code or tests
+- [x] `debt_oracle.py` is compared with the production kernel, or is deleted
+- [x] `docs/DOMAIN.md` no longer describes unused code, and D034 is deleted
+
+## Resolution
+Policies are now immutable parameters; the tests that called `decide` run a production path
+instead. `debt_oracle.py` was deleted. The results of 41,736 runs of Parts 49 and 52, with and
+without the loan limit, are identical. `ExecutionSchedule.with_rebalance_cadence` stays as
+public API, with its reason in its docstring.

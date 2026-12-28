@@ -29,10 +29,7 @@ from fbf.core.execution.pipeline.simulation import (
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.result import ResearchExecutionResult
-from fbf.core.persistence.studies.sqlite import (
-    PersistedPolicyNotExecutableError,
-    SQLiteRepository,
-)
+from fbf.core.persistence.studies.sqlite import SQLiteRepository
 from fbf.core.persistence.studies.sqlite.codecs import (
     AllocationPolicyCodec,
     SimulationResultCodec,
@@ -177,10 +174,8 @@ def test_plan_round_trip_preserves_asset_class_metadata(tmp_path: Path) -> None:
 
     assert loaded_unit.initial_portfolio == unit.initial_portfolio
     assert loaded_unit.dataset.snapshots[0].index_levels[asset] == Decimal("101")
-    with pytest.raises(PersistedPolicyNotExecutableError, match="not executable"):
-        loaded_unit.allocation_policy.decide(cast(Any, None))
-    with pytest.raises(PersistedPolicyNotExecutableError, match="not executable"):
-        loaded_unit.withdrawal_policy.decide(cast(Any, None))
+    assert cast(Any, loaded_unit.allocation_policy).equity_allocation == "0.6"
+    assert cast(Any, loaded_unit.withdrawal_policy).withdrawal_rate == "0.04"
 
 
 def test_execution_result_round_trip_preserves_asset_class_metadata(
@@ -241,16 +236,6 @@ def test_execution_result_round_trip_preserves_asset_class_metadata(
             "WHERE asset_class_id = ?",
             (asset.id,),
         ).fetchone() == (asset.id, asset.name, asset.description)
-
-
-def test_persisted_policy_codecs_reject_execution() -> None:
-    allocation = AllocationPolicyCodec().load({"equity_allocation": "0.6"})
-    withdrawal = WithdrawalPolicyCodec().load({"withdrawal_rate": "0.04"})
-
-    with pytest.raises(PersistedPolicyNotExecutableError, match="not executable"):
-        allocation.decide(cast(Any, None))
-    with pytest.raises(PersistedPolicyNotExecutableError, match="not executable"):
-        withdrawal.decide(cast(Any, None))
 
 
 class _TrackingConnection(sqlite3.Connection):

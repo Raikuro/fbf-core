@@ -11,7 +11,7 @@ from fbf.core.domain.policies.concrete import (
     allocation_identity,
     resolve_target_weights,
 )
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
+from fbf.core.domain.policies.decisions import WithdrawalDecision
 from fbf.core.domain.policies.escalating_withdrawal import EscalatingWithdrawalPolicy
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
@@ -26,7 +26,6 @@ __all__ = [
     "WithdrawalPolicy",
     "WithdrawalFrequency",
     "GlidepathCadence",
-    "AllocationDecision",
     "WithdrawalDecision",
     "BuyAndHoldAllocationPolicy",
     "ConstantAllocationPolicy",

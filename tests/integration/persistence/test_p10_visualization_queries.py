@@ -21,13 +21,12 @@ from typing import Any
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
+from fbf.core.domain.policies.decisions import WithdrawalDecision
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.execution.pipeline.simulation import (
     ExperimentRun,
@@ -64,20 +63,11 @@ _ASSET = AssetClass(id="acwi", name="ACWI", description="Global equities")
 
 
 class DummyAllocationPolicy(AllocationPolicy):
-    def decide(self, context: object) -> AllocationDecision:
-        return AllocationDecision(
-            reason="dummy",
-            allocation_target=AllocationTarget(weights={}),
-        )
+    pass
 
 
 class DummyWithdrawalPolicy(WithdrawalPolicy):
-    def decide(self, context: object) -> WithdrawalDecision:
-        return WithdrawalDecision(
-            reason="dummy",
-            nominal_amount=Money(Decimal("500"), Currency.EUR),
-            real_amount=Money(Decimal("500"), Currency.EUR),
-        )
+    pass
 
 
 # ---------------------------------------------------------------------------

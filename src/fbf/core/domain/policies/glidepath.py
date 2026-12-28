@@ -1,11 +1,11 @@
 """Glidepath allocation policy — dynamic equity weight over time.
 
 Implements both passive and active glidepath modes as described in
-ERN Part 19.  The policy is stateless: the equity weight at any period
+ERN Part 19. The policy is stateless: the equity weight at any period
 is a deterministic function of the period index and the historical
-market state available through the DecisionContext.
+market state.
 
-Supports both monthly (legacy) and annual cadence for glidepath advancement.
+Supports both monthly and annual cadence for glidepath advancement.
 """
 
 from __future__ import annotations
@@ -13,11 +13,7 @@ from __future__ import annotations
 from decimal import Decimal
 from enum import Enum
 
-from fbf.core.domain.model.allocation import AllocationTarget
-from fbf.core.domain.model.asset import AssetClass
-from fbf.core.domain.model.decision_context import DecisionContext
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision
 from fbf.core.domain.validation import (
     validate_non_negative_decimal,
     validate_unit_interval_decimal,
@@ -70,9 +66,6 @@ class GlidepathAllocationPolicy(AllocationPolicy):
         ``GlidepathCadence.ANNUAL`` — advances annually at period boundaries.
     """
 
-    _EQUITY = AssetClass(id="equity", name="", description="")
-    _BOND = AssetClass(id="bond", name="", description="")
-
     def __init__(
         self,
         start_equity: Decimal,
@@ -96,32 +89,3 @@ class GlidepathAllocationPolicy(AllocationPolicy):
         self.slope = slope
         self.mode = mode
         self.cadence = cadence
-
-    def decide(self, context: DecisionContext) -> AllocationDecision:
-        advancement_count = self._count_advancements(context)
-        raw = self.start_equity + self.slope * advancement_count
-        equity = min(raw, self.end_equity)
-        return AllocationDecision(
-            reason="GlidepathAllocationPolicy",
-            allocation_target=AllocationTarget(weights={
-                self._EQUITY: equity,
-                self._BOND: Decimal("1") - equity,
-            }),
-        )
-
-    def _count_advancements(self, context: DecisionContext) -> int:
-        if self.cadence is GlidepathCadence.ANNUAL:
-            # Annual advancement: period_index // 12
-            # period_index 0 -> 0 advancements (initial target)
-            # period_index 11 -> 0 advancements (end of year 1)
-            # period_index 12 -> 1 advancement (start of year 2)
-            return context.period_index // 12
-
-        if self.mode == "passive":
-            return context.period_index
-        return self._count_underwater_periods(context)
-
-    def _count_underwater_periods(self, context: DecisionContext) -> int:
-        snapshots = context.dataset.snapshots
-        limit = min(context.period_index + 1, len(snapshots))
-        return sum(1 for i in range(limit) if snapshots[i].is_underwater)

@@ -306,9 +306,8 @@ class TestPart52Eligibility:
     def test_eligible_missing_ffr_schedule_with_fixed_rate(self) -> None:
         """A schedule-less context with a fixed interest_rate is eligible.
 
-        This is the fixed-rate / pre-1928 path: ``InterestAccrualStep`` falls
-        back to the scalar ``interest_rate`` when no FFR schedule is present,
-        and the Part 52 Numba kernel reproduces that convention.
+        This is the fixed-rate / pre-1928 path: the Part 52 Numba kernel falls
+        back to the scalar ``interest_rate`` when no FFR schedule is present.
         """
         dataset = _create_dataset(12)
         # Explicitly pass None to disable the default schedule

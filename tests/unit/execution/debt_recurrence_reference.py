@@ -190,15 +190,6 @@ def simulate_part49_reference(
                     final_loan=loan,
                     months_simulated=month,
                 )
-            if ltv_enforcement and loan > value and loan > 0:
-                return DebtReferenceResult(
-                    final_value=value,
-                    success=False,
-                    failure_month=month,
-                    failure_state="margin_call_impossible",
-                    final_loan=loan,
-                    months_simulated=month,
-                )
 
             if month < horizon - 1:
                 value *= growth_factors[month]
@@ -325,19 +316,6 @@ def simulate_part52_reference(
                     success=False,
                     failure_month=month,
                     failure_state="depleted",
-                    final_loan=loan,
-                    months_simulated=month,
-                    min_net_worth=min_net_worth,
-                    final_net_worth=value - loan,
-                    max_loan_to_portfolio=max_loan_to_portfolio,
-                    withdrawal_months=(horizon - 1 if month == horizon - 1 else month + 1),
-                )
-            if ltv_enforcement and loan > value and loan > 0:
-                return DebtReferenceResult(
-                    final_value=value,
-                    success=False,
-                    failure_month=month,
-                    failure_state="margin_call_impossible",
                     final_loan=loan,
                     months_simulated=month,
                     min_net_worth=min_net_worth,

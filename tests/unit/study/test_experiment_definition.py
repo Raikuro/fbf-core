@@ -8,30 +8,16 @@ import pytest
 
 from fbf.core import CohortSpecification, ExperimentDefinition
 from fbf.core.domain import AssetClass, Dataset, MarketSnapshot, Money
-from fbf.core.domain.model.allocation import AllocationTarget
 from fbf.core.domain.model.money import Currency
 from fbf.core.domain.policies import AllocationPolicy, WithdrawalPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 
 
 class MockAllocationPolicy(AllocationPolicy):
-
-    def decide(self, context: object) -> AllocationDecision:
-        asset = AssetClass(id="mock", name="Mock", description="Mock allocation")
-        return AllocationDecision(
-            reason="dummy",
-            allocation_target=AllocationTarget(weights={asset: Decimal("1")}),
-        )
+    pass
 
 
 class MockWithdrawalPolicy(WithdrawalPolicy):
-
-    def decide(self, context: object) -> WithdrawalDecision:
-        return WithdrawalDecision(
-            reason="dummy",
-            nominal_amount=Money(Decimal("0"), Currency.EUR),
-            real_amount=Money(Decimal("0"), Currency.EUR),
-        )
+    pass
 
 
 @pytest.fixture

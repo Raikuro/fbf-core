@@ -1,22 +1,17 @@
 """Execution-grade policy implementations for simulation execution.
 
-These subclass the frozen domain abstract policies (AllocationPolicy,
-WithdrawalPolicy) and implement working decide() methods suitable for
-real simulation execution.
+These subclass the frozen domain policy bases (AllocationPolicy,
+WithdrawalPolicy) and carry the validated parameters consumed by deterministic
+execution.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
-from typing import Any
 
-from fbf.core.domain.model.allocation import AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
-from fbf.core.domain.model.decision_context import DecisionContext
-from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.decisions import AllocationDecision, WithdrawalDecision
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.domain.validation import (
@@ -76,43 +71,6 @@ class ConstantAllocationPolicy(AllocationPolicy):
         else:
             self.allocations = None
             self.equity_allocation = equity_allocation
-
-    def decide(self, context: DecisionContext) -> AllocationDecision:
-        if self.allocations is None:
-            equity = AssetClass(id=_EQUITY_ID, name="", description="")
-            bond = AssetClass(id="bond", name="", description="")
-            assert self.equity_allocation is not None
-            return AllocationDecision(
-                reason="ConstantAllocationPolicy",
-                allocation_target=AllocationTarget(weights={
-                    equity: self.equity_allocation,
-                    bond: Decimal("1") - self.equity_allocation,
-                }),
-            )
-
-        held_by_id = {
-            holding.asset_class.id: holding.asset_class
-            for holding in context.portfolio.holdings
-        }
-        target: dict[AssetClass, Decimal] = {}
-        for asset_id, weight in self.allocations:
-            asset_class = held_by_id.get(asset_id)
-            if asset_class is None:
-                raise ValueError(
-                    f"ConstantAllocationPolicy allocations reference unknown asset "
-                    f"class {asset_id!r}"
-                )
-            target[asset_class] = weight
-        if len(target) != len(held_by_id):
-            missing = sorted(set(held_by_id) - {k for k, _ in self.allocations})
-            raise ValueError(
-                "ConstantAllocationPolicy allocations must cover every held asset "
-                f"class; missing {missing}"
-            )
-        return AllocationDecision(
-            reason="ConstantAllocationPolicy",
-            allocation_target=AllocationTarget(weights=target),
-        )
 
 
 def _validate_explicit_allocations(
@@ -211,30 +169,11 @@ class BuyAndHoldAllocationPolicy(AllocationPolicy):
     There is no periodic portfolio rebalancing. Subsequent market movements
     naturally change portfolio weights. Withdrawals may sell assets to obtain
     cash, but this does not trigger rebalancing.
-
-    This policy returns the same initial allocation target on every call.
-    The buy-and-hold behavior is enforced by applying the allocation target
-    once in period 0 and never rebalancing afterwards, so the weights drift
-    with market movements.
     """
 
     def __init__(self, equity_allocation: Decimal) -> None:
         self.equity_allocation = validate_unit_interval_decimal(
             equity_allocation, field="equity_allocation"
-        )
-        self._initial_target: AllocationTarget | None = None
-
-    def decide(self, context: DecisionContext) -> AllocationDecision:
-        if self._initial_target is None:
-            equity = AssetClass(id="equity", name="", description="")
-            bond = AssetClass(id="bond", name="", description="")
-            self._initial_target = AllocationTarget(weights={
-                equity: self.equity_allocation,
-                bond: Decimal("1") - self.equity_allocation,
-            })
-        return AllocationDecision(
-            reason="BuyAndHoldAllocationPolicy",
-            allocation_target=self._initial_target,
         )
 
 
@@ -257,22 +196,6 @@ class ConstantWithdrawalPolicy(WithdrawalPolicy):
         super().__init__(frequency=frequency)
         self.withdrawal_rate = validate_non_negative_decimal(
             withdrawal_rate, field="withdrawal_rate"
-        )
-
-    def _decide_active(self, context: DecisionContext) -> WithdrawalDecision:
-        portfolio_value = Decimal("0")
-        for holding in context.portfolio.holdings:
-            price = context.market_snapshot.index_levels.get(holding.asset_class)
-            if price is not None:
-                portfolio_value += holding.units * price
-        if self.frequency is WithdrawalFrequency.ANNUAL:
-            amount = portfolio_value * self.withdrawal_rate
-        else:
-            amount = portfolio_value * self.withdrawal_rate / Decimal("12")
-        return WithdrawalDecision(
-            reason="ConstantWithdrawalPolicy",
-            nominal_amount=Money(amount, Currency.EUR),
-            real_amount=Money(amount, Currency.EUR),
         )
 
 
@@ -298,23 +221,4 @@ class FixedRealWithdrawalPolicy(WithdrawalPolicy):
         super().__init__(frequency=frequency)
         self.withdrawal_rate = validate_non_negative_decimal(
             withdrawal_rate, field="withdrawal_rate"
-        )
-
-    def _decide_active(self, context: DecisionContext) -> WithdrawalDecision:
-        sim_context: Any = getattr(context, "simulation_context", None)
-        if sim_context is None or not hasattr(sim_context, "initial_wealth"):
-            raise TypeError(
-                "FixedRealWithdrawalPolicy requires a DecisionContext with simulation_context"
-            )
-        withdrawal_base: Money = getattr(
-            sim_context, "withdrawal_base", None
-        ) or sim_context.initial_wealth
-        if self.frequency is WithdrawalFrequency.ANNUAL:
-            amount = withdrawal_base.amount * self.withdrawal_rate
-        else:
-            amount = withdrawal_base.amount * self.withdrawal_rate / Decimal("12")
-        return WithdrawalDecision(
-            reason="FixedRealWithdrawalPolicy",
-            nominal_amount=Money(amount, Currency.EUR),
-            real_amount=Money(amount, Currency.EUR),
         )

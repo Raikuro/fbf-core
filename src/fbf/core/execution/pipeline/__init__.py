@@ -10,7 +10,6 @@ from .simulation import (
     ExperimentRun,
     MonthlyResult,
     SimulationResult,
-    SimulationState,
     SimulationStatistics,
     SimulationTimeline,
 )
@@ -18,7 +17,6 @@ from .simulation_context import SimulationContext
 
 __all__ = [
     "SimulationContext",
-    "SimulationState",
     "MonthlyResult",
     "SimulationResult",
     "SimulationStatistics",

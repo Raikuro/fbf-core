@@ -10,12 +10,11 @@ Combines two capabilities:
 
 The executor is selected by :func:`is_part49_buy_and_hold_eligible`;
 buy-and-hold configurations that are *not* eligible are rejected rather than
-simulated by a rebalancing or legacy reference pipeline.
+simulated by a rebalancing kernel.
 
-Interest accrual honours ``SimulationContext.debt_interest_rate_is_real`` so the
-Numba path matches the legacy ``InterestAccrualStep`` exactly: when the flag is
-set the annual rate is applied as ``annual/12`` with no CPI adjustment,
-otherwise the CPI-adjusted real rate is used.
+Interest accrual honours ``SimulationContext.debt_interest_rate_is_real``: when
+the flag is set the annual rate is applied as ``annual/12`` with no CPI
+adjustment, otherwise the CPI-adjusted real rate is used.
 
 The kernel consumes precomputed monthly rates and per-asset growth factors, so
 this executor groups eligible contexts by the parameters that drive the

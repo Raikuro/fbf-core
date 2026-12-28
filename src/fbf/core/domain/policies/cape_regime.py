@@ -23,8 +23,7 @@ workbook's ``CAPE (lag 1M)`` convention, never a future CAPE value.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from enum import Enum, auto
 
 
@@ -42,20 +41,6 @@ class CapeRegime(Enum):
 
     EXTREME = auto()
     """CAPE >= 30: extremely high valuation regime"""
-
-
-@dataclass(frozen=True)
-class CapeRegimeClassification:
-    """Immutable CAPE regime classification result.
-
-    Attributes:
-        regime: The CAPE regime category.
-        cape_value: The CAPE observation used for classification, or None if
-            unavailable.
-    """
-
-    regime: CapeRegime
-    cape_value: Decimal | None = None
 
 
 def classify_cape_regime(cape: Decimal) -> CapeRegime:
@@ -92,57 +77,6 @@ def classify_cape_regime(cape: Decimal) -> CapeRegime:
     else:
         return CapeRegime.EXTREME
 
-
-def classify_cape_regime_from_decimal_string(
-    cape_str: str,
-) -> tuple[CapeRegime, Decimal]:
-    """Classify a CAPE value given as a decimal string.
-
-    Returns (regime, cape_decimal) tuple for convenience.
-
-    Args:
-        cape_str: CAPE value as a string (e.g. "14.99", "15.00", "29.99").
-
-    Returns:
-        Tuple of (CapeRegime, Decimal) representing the classification.
-
-    Raises:
-        ValueError: If the string cannot be parsed as a valid Decimal.
-    """
-    try:
-        cape = Decimal(cape_str)
-    except (InvalidOperation, ValueError) as exc:
-        raise ValueError(f"Invalid CAPE value: {cape_str!r}") from exc
-
-    regime = classify_cape_regime(cape)
-    return regime, cape
-
-
-# Convenience functions for common test cases
-def test_boundary(cape_value: str, expected_regime: CapeRegime) -> bool:
-    """Test a CAPE boundary case.
-
-    Args:
-        cape_value: CAPE value as string.
-        expected_regime: Expected regime enum.
-
-    Returns:
-        True if classification matches expected, False otherwise.
-    """
-    regime, _ = classify_cape_regime_from_decimal_string(cape_value)
-    return regime == expected_regime
-
-
-# Pre-defined boundary test cases (from requirement #13)
-BOUNDARY_TEST_CASES = [
-    # (cape_string, expected_regime)
-    ("14.99", CapeRegime.BELOW_15),  # Just below 15
-    ("15.00", CapeRegime.MODERATE),  # Exactly 15 -> MODERATE
-    ("19.99", CapeRegime.MODERATE),  # Just below 20
-    ("20.00", CapeRegime.HIGH),  # Exactly 20 -> HIGH
-    ("29.99", CapeRegime.HIGH),  # Just below 30
-    ("30.00", CapeRegime.EXTREME),  # Exactly 30 -> EXTREME
-]
 
 # ---------------------------------------------------------------------------
 # Binary CAPE classification (Part 20)

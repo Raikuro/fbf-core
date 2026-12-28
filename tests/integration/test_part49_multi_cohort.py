@@ -9,7 +9,7 @@ This test exercises the ACTUAL production research-layer path:
     -> PlannedSimulationUnit -> ResearchExecutor -> SimulationContext
     -> Part49NumbaExecutor (materialized timeline)
 
-It does NOT manually construct SimulationContext, SimulationState, or Portfolio.
+It does NOT manually construct `SimulationContext` or `Portfolio`.
 """
 
 from __future__ import annotations

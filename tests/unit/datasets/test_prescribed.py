@@ -14,7 +14,11 @@ import pytest
 
 from fbf.core.datasets.prescribed import build_prescribed_dataset
 from fbf.core.domain.model.asset import AssetClass
-from fbf.core.domain.model.return_sequence import ReturnSequence, annual_to_monthly
+from fbf.core.domain.model.return_sequence import ReturnSequence
+
+_EQ_MONTHLY_10 = Decimal("0.007974140428903741")
+_EQ_MONTHLY_DOWN_20 = Decimal("-0.01842375500732491")
+_BOND_MONTHLY_5 = Decimal("0.0040741237836483535")
 
 
 def _make_sequence(
@@ -48,12 +52,9 @@ class TestBuildPrescribedDataset:
         assert ds.start_date == date(1929, 9, 1)
 
     def test_index_levels_compound_correctly(self) -> None:
-        # Use monthly returns derived from 10% annual and 5% annual
-        eq_monthly = annual_to_monthly(Decimal("0.10"))
-        bond_monthly = annual_to_monthly(Decimal("0.05"))
         seq = _make_sequence(
-            [eq_monthly] * 120,
-            [bond_monthly] * 120,
+            [_EQ_MONTHLY_10] * 120,
+            [_BOND_MONTHLY_5] * 120,
         )
         ds = build_prescribed_dataset(
             seq, initial_equity_level=Decimal("100"), initial_bond_level=Decimal("100")
@@ -76,9 +77,8 @@ class TestBuildPrescribedDataset:
 
     def test_ath_and_underwater_tracking(self) -> None:
         # Rising equity: should be at ATH, not underwater
-        eq_monthly = annual_to_monthly(Decimal("0.10"))
         seq = _make_sequence(
-            [eq_monthly] * 120,
+            [_EQ_MONTHLY_10] * 120,
             [Decimal("0.00")] * 120,
         )
         ds = build_prescribed_dataset(seq)
@@ -93,9 +93,7 @@ class TestBuildPrescribedDataset:
 
     def test_underwater_after_decline(self) -> None:
         # First year up 10%, second year down 20%
-        eq_monthly_up = annual_to_monthly(Decimal("0.10"))
-        eq_monthly_down = annual_to_monthly(Decimal("-0.20"))
-        eq_returns = [eq_monthly_up] * 12 + [eq_monthly_down] * 12
+        eq_returns = [_EQ_MONTHLY_10] * 12 + [_EQ_MONTHLY_DOWN_20] * 12
         bond_returns = [Decimal("0.00")] * 24
         seq = _make_sequence(eq_returns, bond_returns)
         ds = build_prescribed_dataset(seq)

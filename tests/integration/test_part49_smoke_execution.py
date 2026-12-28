@@ -15,11 +15,10 @@ This is an execution-path validation, not the full research run.
 
 Zero-interest debt semantics (corrected S5.5-R1):
     interest_rate=0 with loan_draw > 0 is valid zero-interest debt:
-    - LoanDrawStep: draws occur when loan_draw_amount > 0
-    - InterestAccrualStep: zero interest on existing debt (no accrual)
-    - LTVEvaluationStep: LTV evaluated when loan_balance > 0
-    - BuildDecisionContextStep: DebtInfo created when debt exists
-    - MonthlyResultBuilderStep: DebtSnapshot created when debt exists
+    - draws occur when loan_draw_amount > 0
+    - zero interest on existing debt (no accrual)
+    - LTV is evaluated when loan_balance > 0
+    - DebtSnapshot is created when debt exists
 
     interest_rate=0 is NOT equivalent to "no debt configured".
     No-debt is represented by loan_draw_rate=0 or None.

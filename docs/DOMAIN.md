@@ -70,9 +70,9 @@ level for each asset; the `Portfolio` itself stores no monetary values.
 4. Portfolio operations do not create or destroy wealth.
 
 `Portfolio` and `AssetHolding` are frozen dataclasses and are never mutated.
-Withdrawals, rebalances, and market evolution are executed by the domain services
-`PortfolioWithdrawalService`, `PortfolioRebalanceService`, and
-`PortfolioMarketEvolutionService`; each returns a new `Portfolio`.
+Production execution in the Numba kernels computes updated holdings for
+withdrawals, rebalances, and market evolution; the domain layer performs no
+portfolio operations.
 
 ### AssetClass
 
@@ -102,31 +102,32 @@ status, and optional CAPE. Never contains portfolio information.
 
 ### What Policies Do
 
-Policies make decisions. Services execute those decisions. A Policy is a pure
-decision function: it receives a `DecisionContext` (immutable snapshot of
-current state) and returns a `PolicyDecision`.
+Allocation and withdrawal policies are immutable configuration objects consumed
+by the production executors. Active policy classes validate their parameters at
+construction and expose them as attributes. The executors record
+each month's amounts in a `WithdrawalDecision`.
 
 ### What Policies Must Not Do
 
-* Modify Portfolio
+* Hold mutable simulation state
 * Touch SQLite or any persistence layer
 * Perform portfolio operations
 * Depend on execution or infrastructure
 
 ### Policy Contract
 
-The current policy contract is a single operation:
-`decide(context: DecisionContext) -> PolicyDecision`. Policies may read the dataset
-through the supplied `DecisionContext`, but they return decisions rather than
-mutating portfolio or persistence state.
+The domain base classes `Policy`, `AllocationPolicy`, and `WithdrawalPolicy`
+are parameter carriers and validation boundaries. Production execution reads
+policy parameters and computes decisions; persisted policy carriers reconstruct
+stored parameters without executing strategies.
 
-Given the same `DecisionContext`, a Policy must produce the exact same
-`PolicyDecision`. This is the determinism contract.
+Given the same dataset, configuration, and policy parameters, production
+execution is deterministic. This is the determinism contract.
 
 ### AllocationPolicy
 
-Decides the target allocation (which percentage of wealth should be in each
-asset class). Returns an `AllocationDecision`.
+Defines the target allocation (which percentage of wealth should be in each
+asset class).
 
 Current implementations are `ConstantAllocationPolicy`,
 `GlidepathAllocationPolicy`, and `BuyAndHoldAllocationPolicy`. The YAML-visible
@@ -135,8 +136,8 @@ Current implementations are `ConstantAllocationPolicy`,
 
 ### WithdrawalPolicy
 
-Decides the withdrawal amount (nominal and real). Returns a
-`WithdrawalDecision`.
+Defines the withdrawal amount (nominal and real). Production execution
+represents the resolved amount as a `WithdrawalDecision`.
 
 Current implementations are `FixedRealWithdrawalPolicy`,
 `ConstantWithdrawalPolicy`, `Part49WithdrawalPolicy`,
@@ -165,16 +166,18 @@ values raise field-scoped errors; array entries include their index.
 
 ---
 
-## Simulation State
+## Simulation Execution Contracts
 
-Mutable simulation execution state belongs to the execution pipeline:
-`fbf.core.execution.pipeline.simulation.SimulationState`. It carries the
-execution context, portfolio and allocation state, decisions, status, debt
-state, and accumulated monthly results.
+The execution pipeline owns simulation execution context, mutable working state
+inside the Numba executors, and the simulation result contracts in
+`fbf.core.execution.pipeline.simulation`: `MonthlyResult`, `DebtSnapshot`,
+`SimulationTimeline`, `SimulationStatistics`, `SimulationResult`,
+`ExperimentDefinition`, and `ExperimentRun`. `SimulationContext` is defined in
+`fbf.core.execution.pipeline.simulation_context`.
 
-The domain layer defines immutable value objects, policy contracts, and pure
-domain services. It does not define a parallel simulation state or parallel
-simulation result contracts.
+The domain layer defines immutable value objects, policy parameters, and
+validation. It does not define mutable simulation state or
+parallel simulation result contracts.
 
 ---
 
