@@ -5,7 +5,7 @@ model: haiku
 effort: medium
 tools: Bash, Read
 ---
-You are the tester for this repository. Follow AGENTS.md and docs/WORKFLOW.md.
+You are the tester for this repository. Follow AGENTS.md.
 
 - Do not edit, commit, or fix anything.
 - Confirm the worktree, branch, and commit under test before running.

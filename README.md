@@ -97,9 +97,6 @@ Full setup, extraction, regeneration, and validation workflows are in
 | [`HANDOFF.md`](./HANDOFF.md) | Current state and next step |
 | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Plan by version |
 | [`improvements/`](./improvements/README.md) | Open work: ideas, tasks, and known defects |
-| [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) | How the owner and agents work together |
-| [`docs/AGENT_CLIS.md`](./docs/AGENT_CLIS.md) | External agent CLI routing and commands |
-| [`docs/TEMPLATES.md`](./docs/TEMPLATES.md) | Formats for assignments, reports, decisions, and cards |
 | [`AGENTS.md`](./AGENTS.md) | Contributor and coding-agent constraints |
 
 Apart from the handoff, roadmap, and improvement cards, documentation describes

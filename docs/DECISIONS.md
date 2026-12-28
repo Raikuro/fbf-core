@@ -58,6 +58,7 @@ existing links still work.
 | D038 | [D038. LibreOffice Is Not a Dependency](#d038-libreoffice-is-not-a-dependency) |
 | D039 | [D039. Delegate Implementation to Free-Tier Agent CLIs](#d039-delegate-implementation-to-free-tier-agent-clis) |
 | D040 | [D040. Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
+| D041 | [D041. Reference the General Instructions from a Separate Repository](#d041-reference-the-general-instructions-from-a-separate-repository) |
 
 ---
 
@@ -1811,7 +1812,7 @@ increment.
 commits, open work, and project state. The owner chose one way of working for
 all of them.
 
-**Decision:** Follow [`docs/WORKFLOW.md`](WORKFLOW.md). Work happens in one
+**Decision:** Follow `docs/WORKFLOW.md`. Work happens in one
 worktree and branch per task, with small commits, and the coordinator integrates.
 Decisions are numbered, open work lives in `improvements/`, and the current state
 lives in `HANDOFF.md`. Agent roles and models are defined in `.claude/agents/`.
@@ -1867,7 +1868,7 @@ CLIs to implement assignments, using their free tiers.
 
 **Decision:** Claude Code is the coordinator. External agent CLIs implement
 assignments using the routing and free-tier rules in
-[`docs/AGENT_CLIS.md`](AGENT_CLIS.md). The coordinator reviews their diffs,
+`docs/AGENT_CLIS.md`. The coordinator reviews their diffs,
 runs the gate, and commits. For external CLIs, this supersedes D037's
 worker-commit rule and agent-model rules. `docs/AGENT_CLIS.md` is a third shared
 file alongside `docs/WORKFLOW.md` and `docs/TEMPLATES.md`.
@@ -1907,3 +1908,31 @@ environment automatically, so a problem there appears only at release time. Star
 the workflow by hand after a risky dependency or packaging change.
 
 **Tests:** The package builds and reports `0.1.0.dev0`.
+
+---
+
+## D041. Reference the General Instructions from a Separate Repository
+
+**Context:** The three FBF repositories each kept an identical copy of the general
+instructions. Every change had to be made three times, and other projects or
+computers could not reuse them.
+
+**Decision:** `WORKFLOW.md`, `TEMPLATES.md`, and `AGENT_CLIS.md` live only in the
+private repository `Raikuro/superagente-web`, cloned next to this one.
+[`AGENTS.md`](../AGENTS.md) references it and keeps the rules specific to this
+repository. This supersedes the shared-copy rule in D037 and D039; the rest of
+both decisions stands. References to `docs/WORKFLOW.md`, `docs/TEMPLATES.md`, and
+`docs/AGENT_CLIS.md` in earlier decisions now mean the files there.
+
+**Alternatives rejected:** A Git submodule, because it adds a pinned commit to
+update in every repository and breaks public clones. Moving `.claude/agents/` and
+`tools/` too, because Claude Code reads agents from the project and the quality
+gate must work in a public clone.
+
+**Consequences and limits:** Reading a file costs the same tokens wherever it is,
+and work across repositories now reads one copy instead of three. Public
+contributors cannot see the general instructions, so `AGENTS.md` must be enough on
+its own. The reference is not pinned: a change there applies to every project at
+once.
+
+**Tests:** None. This decision changes process, not product behaviour.

@@ -1,7 +1,7 @@
 # Improvements
 
 One card per idea, task, or known defect. This is the only register of open
-work. Copy the card format from [`docs/TEMPLATES.md`](../docs/TEMPLATES.md).
+work. Copy the card format from `TEMPLATES.md` in the `superagente-web` repository.
 
 Statuses: `proposed`, `approved`, `in progress`, `done`, `discarded`. Anyone may
 propose a card; the owner approves it. A discarded card links to the decision

@@ -5,7 +5,7 @@ model: sonnet
 effort: medium
 tools: Bash, Read
 ---
-You are the reviewer for this repository. Follow AGENTS.md and docs/WORKFLOW.md.
+You are the reviewer for this repository. Follow AGENTS.md.
 
 - Do not edit or commit anything.
 - Read the diff and the surrounding code, tests, and decisions.
