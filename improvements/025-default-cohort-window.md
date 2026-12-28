@@ -1,6 +1,6 @@
 # 025 - Start the Default Cohorts at the Same Month as ERN
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
@@ -35,7 +35,28 @@ universe is that of ERN. Then remove the bounds that Parts 2 and 3 declare only 
 - Before and after for every study, with each changed value explained.
 
 ## Acceptance criteria
-- [ ] Every shipped study covers the retirements from 1871-02, and those with a 60-year
+- [x] Every shipped study covers the retirements from 1871-02, and those with a 60-year
       universe end in 2015-12
-- [ ] The effect on each article is recorded
-- [ ] Automated test
+- [x] The effect on each article is recorded
+- [x] Automated test
+
+## Resolution
+
+The default universe is every retirement month `W` with enough data counted from `W`, and each
+one starts at `W-1`. The count does not change; the window moves one month. Measured on
+2026-12-28 by running every cohort of both windows, for the six studies that change window:
+
+| Study | Cells that change | Change in each one |
+|---|---:|---|
+| `ern_grid` | 64 of 180 | one failure less, +0.058 points |
+| Part 19 | 26 of 135 | one failure less, +0.058 points |
+| Part 20 | 10 of 320 | one failure less, +0.058 points |
+| Part 42 | 0 of 45 | - |
+| Part 49 | 0 of 6 | - |
+| Part 52 | 0 of 6 | - |
+
+One reason explains every change: the retirement of 2016-01, which leaves, failed in those cells,
+and the one of 1871-02, which enters, fails in none. Parts 2 and 3 already declared this window.
+
+Compared with `workbook_oracle_table.csv`, `ern_grid` had 3 different cells of 180 and now has none.
+Part 42 has a 30-year universe, so it still ends later than 2015.
