@@ -260,8 +260,8 @@ replication.
 
 **Consequence:** LTV is enforced only when `ltv_enforcement=True`. If the
 portfolio cannot cover the loan, it is sold and the trajectory ends as `depleted`.
-`examples/studies/ern_part49.yaml`
-observes the limit without enforcing it; which setting is canonical is open in
+`examples/studies/ern_part49.yaml` observes the limit without enforcing it. Which
+setting is canonical, and whether debt above the portfolio is always a failure, are open in
 [improvement 008](../improvements/008-article-experiment-matrix.md).
 
 ---

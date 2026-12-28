@@ -4,7 +4,8 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** Changes in Results Need Approval and Evidence (D007); Simulation Contract Ownership (D034)
+- **Related:** improvement 023; Changes in Results Need Approval and Evidence (D007);
+  Simulation Contract Ownership (D034)
 
 ## Motivation
 Numba replaced the step-by-step engine, but parts of that engine remain. Verified on
@@ -14,8 +15,6 @@ Numba replaced the step-by-step engine, but parts of that engine remain. Verifie
   `PortfolioWithdrawalService` in `domain/services/` (453 lines). Only tests use them.
 - `SimulationState` in `execution/pipeline/simulation.py`. Only its package exports it, and
   one test uses it.
-- The `margin_call_impossible` state of the debt kernels. When the loan exceeds the portfolio,
-  the liquidation sells everything first, so the path always ends as `depleted`.
 
 Docstrings and comments in `src/` also name steps that do not exist, such as
 `LTVEvaluationStep`, `InterestAccrualStep`, and `LoanRepaymentStep`.
@@ -31,6 +30,17 @@ model are removed.
 Search the domain and the pipeline for code used only by tests or by nothing, including the
 `decide` methods of the policies, which no code in `src/` calls. Delete the code together
 with its tests, and correct `docs/DOMAIN.md`.
+
+Two parts of the debt simulation need the same treatment:
+
+- The `margin_call_impossible` result cannot occur. The loan limit is always below 1, so debt
+  above the portfolio exceeds the limit first and ends as `depleted` or
+  `margin_call_terminal`. Remove it from the kernels, the result mapping, and the
+  test references.
+- `tests/support/ern/debt_oracle.py` applies market growth before interest. The kernels charge
+  interest first, on the previous balance. Its tests never call production code, so they pass
+  despite the difference. Align it and compare it with the kernel, or delete it with its
+  tests. Coordinate with 023, which relies on those tests.
 
 Write the rule in `AGENTS.md`, next to the one that forbids deleting tests to make them
 pass, so that the two are not confused.
@@ -49,4 +59,6 @@ pass, so that the two are not confused.
       public API with a written reason
 - [ ] No test covers code that production does not use
 - [ ] No independent check of the kernels is lost
+- [ ] `margin_call_impossible` no longer exists in code or tests
+- [ ] `debt_oracle.py` is compared with the production kernel, or is deleted
 - [ ] `docs/DOMAIN.md` no longer describes unused code, and D034 is deleted

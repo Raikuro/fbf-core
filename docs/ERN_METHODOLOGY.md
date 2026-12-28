@@ -533,9 +533,10 @@ spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
 7. Apply market growth.
 
 Part 52's last month is valuation only: accrue interest, but do not draw, withdraw,
-or repay. The implementation and independent recurrence reference are
-`src/fbf/core/execution/strategies/numba_kernel.py` and
-`tests/unit/execution/debt_recurrence_reference.py`.
+or repay. The implementation is
+`src/fbf/core/execution/strategies/numba_kernel.py`.
+`tests/unit/execution/debt_recurrence_reference.py` checks its arithmetic, but follows the
+same order, so it is not evidence that the order is right.
 
 ### Part 52 — Timing Leverage in Retirement
 

@@ -36,6 +36,16 @@ First inventory, taken from automatic summaries and still to be confirmed:
 
 Include the published tables of Part 42.
 
+Settle when a run with debt fails. Part 49 treats a portfolio worth less than its loan as
+having run out of money. Our Part 49 study sets `ltv_enforcement: false`, and then debt above
+the portfolio does not end a run. On 2026-12-28, 10,431 of its 10,434 runs succeeded, and 8 of
+those ended owing more than the portfolio was worth. Only the final month was checked, so
+more runs may cross that line earlier.
+
+Recommendation: debt above the portfolio is always a failure, with or without the loan limit.
+This changes results, so the owner decides it, and it is recorded in `docs/DECISIONS.md`
+before any code changes.
+
 ## Risks
 - Values read from an image or a chart are approximate. Mark them and do not treat them as exact.
 - Published anchors must not change to match our results.
@@ -49,3 +59,5 @@ Include the published tables of Part 42.
 - [ ] Part 42 is compared with its published tables
 - [ ] D023 and `examples/studies/ern_part49.yaml` agree on whether the canonical Part 49
       enforces the loan limit
+- [ ] The owner has decided whether debt above the portfolio is always a failure, and the
+      decision is recorded
