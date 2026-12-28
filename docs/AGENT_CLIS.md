@@ -106,7 +106,7 @@ in the worktree, tell the reviewer to read it, and delete it before committing.
 
 ```bash
 timeout 30m codex exec -s workspace-write -m gpt-6-luna -c 'model_reasoning_effort="medium"' "$(cat "$ASSIGNMENT")" </dev/null
-timeout 30m copilot -p "$(cat "$ASSIGNMENT")" --allow-tool write --allow-tool 'shell(tools/check.sh:*)' --allow-tool 'shell(tools/run-tests.sh:*)' </dev/null
+timeout 30m copilot --no-custom-instructions -p "$(cat "$ASSIGNMENT")" --allow-tool write --allow-tool 'shell(tools/check.sh:*)' --allow-tool 'shell(tools/run-tests.sh:*)' </dev/null
 timeout 30m agy --model gemini-helium-medium --mode auto -p "$(cat "$ASSIGNMENT")" </dev/null
 timeout 30m agy --model gemini-4-hydrogen-high --mode plan -p "$(cat "$ASSIGNMENT")" </dev/null  # reviewer
 timeout 5m gemini-api generate -m gemini-4-hydrogen --stdin <"$ASSIGNMENT"  # reviewer; include the diff
@@ -122,6 +122,30 @@ prints the command schema, not token usage.
 
 Antigravity cannot read a worktree's Git metadata, so `git diff` fails there.
 Include the diff in a reviewer's assignment and tell it not to run Git.
+
+## Local tools
+
+Installed on the owner's machine, 2026-12-28. They are optional: the workflow
+must also work without them.
+
+- **`rtk` 1.1.0** condenses command output through a hook in each CLI.
+
+  | CLI | State |
+  |---|---|
+  | Claude Code, OpenCode | Installed earlier by the owner |
+  | Antigravity | Works; `git status` arrives condensed |
+  | Codex | Installed, but Codex ignores the hook until the owner trusts it in an interactive `codex` session. Do not use `--dangerously-bypass-hook-trust`. |
+  | Copilot | Installed, but in non-interactive runs it rewrites commands such as `git status` to `rtk git status`, which the `--allow-tool` rules then deny |
+
+  Run Copilot with `--no-custom-instructions`, so that the global `rtk`
+  instructions do not make it prefix commands itself. This also skips
+  `AGENTS.md`, so the assignment must tell the worker to read it. Do not allow
+  `shell(rtk:*)`: `rtk run` executes any command.
+- **`ast-grep` 0.51.4** searches and rewrites code by structure. Use it for
+  refactors across many files, for example
+  `ast-grep run -l python -p 'raise $E($$$A)' src`.
+- **Rejected:** Dynamic Context Pruning for OpenCode, because it helps only in
+  long sessions and assignments should be short.
 
 ## Working rules
 
