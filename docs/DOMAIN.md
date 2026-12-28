@@ -116,8 +116,7 @@ current state) and returns a `PolicyDecision`.
 ### Policy Contract
 
 The current policy contract is a single operation:
-`decide(context: DecisionContext) -> PolicyDecision`. The earlier lifecycle
-hooks are not present in the implementation. Policies may read the dataset
+`decide(context: DecisionContext) -> PolicyDecision`. Policies may read the dataset
 through the supplied `DecisionContext`, but they return decisions rather than
 mutating portfolio or persistence state.
 

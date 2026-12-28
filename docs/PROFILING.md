@@ -142,7 +142,7 @@ start/end boundaries.
 
 ## Output Formats
 
-### Flat Report (backward compatible)
+### Flat Report
 
 ```python
 report = profiler.get_report()  # ProfileReport

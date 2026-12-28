@@ -5,7 +5,7 @@ provenance. Methodology and acceptance anchors are in
 [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md); extraction and
 regeneration commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
-**Status:** adopted. The canonical ERN production data lives in
+The canonical ERN production data lives in
 `data/inputs/ern/`; auxiliary extraction inputs live in
 `data/inputs/ern/extraction/`. Pinned test fixtures and oracles live in
 `tests/fixtures/ern/`, and generated outputs belong in the gitignored
@@ -150,23 +150,11 @@ below is the only documented exception.
 
 CAPE is **workbook-only**: `SWR_Toolbox_v2.0.xlsx`, sheet `Asset Returns`,
 column `O` (`O6:O1871`; 1,866 observations; `1871-01..2026-06`). Raw Shiller
-CSV snapshots, Shiller JSON sources, `canonical/ern_asset_returns.csv`, and any
-prior hybrid CAPE composition are not canonical CAPE sources. No raw
-`ie_data.csv` artifact is retained in the repository. The committed
-`cape_shiller.csv` is the exact workbook-only extraction; historical provenance
-records that no merge with `ie_data.csv` occurred.
+files and merged series are not canonical CAPE sources.
 
-**Historical CAPE limitations.** The exact 2016 Shiller CAPE vintage cannot be
-established: Part 3 gives no download date, file version, or vintage; the
-archived Shiller snapshot is contemporaneous but not proven identical; the
-current workbook differs from it across every overlapping month; and both
-archived and current files omit `1871-1880`. The workbook's `1871-1880` values
-are numeric constants with no documented source, formula, or derivation, so a
-ten-year CAPE for that period cannot be reconstructed without undocumented
-pre-1871 earnings history. These are accepted provenance limitations, not
-pending data replacements. Revisit only if new primary-source evidence becomes
-available, such as the author's exact 2016 file or documented pre-1871
-earnings history. See [`docs/DECISIONS.md`](docs/DECISIONS.md#part-3-historical-provenance-limitations).
+The exact 2016 Shiller vintage and the origin of the `1871-1880` values cannot be
+established; see
+[`docs/DECISIONS.md`](docs/DECISIONS.md#part-3-historical-provenance-limitations).
 
 Each workbook-generated canonical output has a sibling
 `<name>.provenance.json` recording source workbook, sheet, column/cells,
@@ -194,10 +182,7 @@ during a run.
 Workbook `M` matches the raw FRED series after `/100` for all 810 overlapping
 months (`1954-07..2021-12`). The workbook's pre-1954 short-term-yield fallback
 column `N` has no documented upstream vintage; accepting it is a recorded
-fidelity limitation. External FFH/T-bill reconstruction must not replace this
-segment, and the frozen extension must not be refreshed during a run. Revisit
-pre-1954 FFR only if an identifiable authoritative source satisfies the dataset
-policy and an approved scope accepts its diagnostic impact.
+fidelity limitation that external reconstruction must not replace.
 See [`docs/DECISIONS.md`](docs/DECISIONS.md#historical-ffr-provenance-limitation).
 
 The SWR workbook's cash-return index (`Asset Returns!I`) is a T-bill
@@ -206,44 +191,21 @@ source, fallback, or extension.
 
 ### Non-canonical and research-only artifacts
 
-- The former `canonical/ern_asset_returns.csv` legacy artifact and its
-  provenance sidecar have been removed and must not be reintroduced.
-- Persisted projected manifests such as
-  `data/inputs/ern/cohort_manifest_part3.json` and
-  `data/inputs/ern/ern_swr_h720.json` are obsolete; manifests are built at runtime.
-- `ie_data.csv` and Shiller JSON archives are not canonical CAPE sources and
-  are not retained as repository artifacts. Historical CAPE provenance may
-  still document the no-merge decision.
-- The Part 19/20 investigation retains provenance-backed, research-only CSV
-  extracts of two 2017 Wayback Shiller `ie_data.xls` snapshots under
-  `tests/fixtures/ern/cape_vintages/` (`part1920_20170821` and
-  `part1920_20171013`, plus `provenance.json`). They are not canonical CAPE
-  sources and must not replace `data/inputs/ern/cape_shiller.csv`.
-- The research-only reconstructed FFR artifact and its raw FFH* inputs are not
-  retained; the raw daily series remain available from FRED category 33951
-  (Anbil et al., 1928–1954).
-- The former 2016-vintage published-replication fixture and its pinned p49
-  oracle table have been retired and removed. They must not be reintroduced;
-  the published target can no longer be regenerated or independently
-  re-derived.
+- Projected cohort manifests are built at runtime and must not be committed.
+- `tests/fixtures/ern/cape_vintages/` holds research-only extracts of two 2017 Wayback
+  Shiller `ie_data.xls` snapshots (`part1920_20170821` and `part1920_20171013`), with
+  their `provenance.json`. They must not replace `data/inputs/ern/cape_shiller.csv`.
+- Other Shiller files and reconstructed FFR series are not kept in the repository. Raw
+  daily FFH series are available from FRED category 33951 (Anbil et al., 1928–1954).
 
 ---
 
-## 4. Certification Targets
+## 4. Certification Target
 
-Keep these targets distinct:
-
-| Target | Dataset | Pinned result |
-|---|---|---|
-| Current workbook conformance | canonical workbook output | `tests/fixtures/ern/workbook_oracle_table.csv` (T terms, additive fee) |
-
-The published-ERN historical replication comparison is retired and is not an
-active current validation target. Its T+1/multiplicative-fee convention remains
-a historical methodology distinction, but it must not determine production
-expected values. The production E2E compares the engine to the workbook matrix
-only. Changing production data requires re-certifying the workbook oracle; it
-does not re-baseline published anchors. Published anchors must never be updated
-to match a new run.
+The production E2E compares the engine only with the workbook matrix
+`tests/fixtures/ern/workbook_oracle_table.csv` (T terms, additive fee), generated from
+the canonical workbook output. Changing production data requires re-certifying that
+oracle; it never re-baselines published anchors.
 
 ---
 

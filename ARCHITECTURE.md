@@ -223,7 +223,7 @@ validation, and release builds are documented in
    workloads fail explicitly and never fall back to a second engine.
 5. ERN oracle acceptance matrix passes with exact `Decimal` equality (no float tolerance).
 6. External consumers import exclusively through the public Core API (Tier 1 and Tier 2).
-7. No history is rewritten in any FBF repository after the initial migration commit.
+7. The published Git history of the FBF repositories is not rewritten.
 8. **Execution determinism:** the production Numba path is single-process and
    deterministic. `execute_plan()` is the per-slice execution primitive; the
    public slice-based streaming orchestration path is
@@ -238,7 +238,7 @@ validation, and release builds are documented in
 
 Datasets are not shipped in the wheel. They are external local artifacts. The
 study builder loads the canonical ERN CSV series through
-`load_canonical_dataset(Path(data_dir))`, or accepts an already-loaded `Dataset`
+`prepare_ern_dataset(Path(data_dir), ...)`, or accepts an already-loaded `Dataset`
 from its caller. There is no generic JSON dataset resolver, identifier/version
 lookup, or process-local dataset cache. `fbf-cli` exposes `--data-dir`;
 `fbf-ui` resolves its configured dataset directory. See
@@ -409,8 +409,8 @@ determinism requirements are defined in
 ### Deterministic Execution
 
 Identical inputs produce identical outputs unless nondeterminism is explicitly
-part of the modeled behaviour. This applies to simulation runs, the low-level
-test-only parallel helper, and all domain computations.
+part of the modeled behaviour. This applies to simulation runs and all domain
+computations.
 
 ### YAGNI
 

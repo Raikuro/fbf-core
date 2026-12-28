@@ -47,15 +47,11 @@ are prefix subsets of the longest horizon. Execution runs only the
 longest-horizon context per family, then derives shorter horizons by
 truncation.
 
-**Why it exists:** It reduces month-work by about 3× (historical measurement:
-e.g. 169M → 56M months) without any correctness sacrifice. Derived results
-reuse identical `MonthlySimulationResult` objects and aggregation semantics.
-
-**Why slice-based dispatch is mandatory:** Whole-plan materialization would
-hold ~0.37 MiB per unit (historical measurement), extrapolating to ~110 GiB
-for a full grid. Sliced dispatch bounds peak memory. Slices are cohort-aligned
-(cohorts never split) to preserve horizon families. Result merging is
-order-preserving, making sliced execution equivalent to whole-plan.
+Derived results reuse identical `MonthlySimulationResult` objects and aggregation
+semantics. Slices are cohort-aligned to preserve horizon families, and merging keeps
+plan order, so sliced execution is equivalent to whole-plan execution. The cost and
+memory figures behind this choice are in
+[`DECISIONS.md`](./DECISIONS.md#multi-horizon-execution).
 
 ---
 
@@ -202,28 +198,12 @@ durability. The domain never depends on persistence implementation details, so
 SQLite is swappable for PostgreSQL, DuckDB, Parquet, or CSV by implementing new
 Repository adapters.
 
-Current mechanics are documented in
-[`ARCHITECTURE.md#13-persistence`](../ARCHITECTURE.md#13-persistence). The durable
-rationale behind that design is below.
+Schema evolution, write concurrency, incremental execution, and soft deletion are
+specified in [`ARCHITECTURE.md#13-persistence`](../ARCHITECTURE.md#13-persistence).
 
 **Schema philosophy:** Store only results, never use persistence as a simulation
 data source. Normalized tables whenever possible; Decimal values as strings;
 dates ISO 8601; policy parameters as JSON.
-
-**Schema evolution:** A version-tracking table records the schema. Older
-databases are rejected and must be regenerated; no in-place migration or legacy
-fallback.
-
-**Write concurrency:** One SQLite writer at a time; WAL mode and synchronous
-NORMAL give durable writes with concurrent readers.
-
-**Incremental execution:** Persistence accepts completed slices, each committed
-in one `BEGIN IMMEDIATE` transaction. Appends are contiguous and idempotent per
-attempt; coverage verification runs before results become visible.
-Interrupted work is recovered or failed explicitly, never by age.
-
-**Soft deletion:** `deleted_at` columns restore by semantic equivalence of
-content fields, not ID matching.
 
 ---
 
@@ -239,9 +219,8 @@ without notice. Stability and import tiers are defined in
 
 ## Deliberately Rejected Approaches
 
-* **Dual production engines:** Rejected. Maintaining a legacy `Decimal` engine
-  and a high-throughput engine produced divergent semantics and fallback
-  ambiguity. Numba is the sole production engine; independent `Decimal`
+* **Dual production engines:** Rejected. A second, `Decimal` engine means
+  divergent semantics and fallback ambiguity. Numba is the sole production engine; independent `Decimal`
   oracles define expected results.
 * **Whole-plan materialization:** Rejected due to ~110 GiB memory
   extrapolation. Slice-based dispatch is mandatory.

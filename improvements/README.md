@@ -7,5 +7,7 @@ Statuses: `proposed`, `approved`, `in progress`, `done`, `discarded`. Anyone may
 propose a card; the owner approves it. A discarded card links to the decision
 that explains why.
 
-No open cards. The next number is 003: 001 and 002 are done and were deleted; their
-text is in the Git history.
+Delete a card once it is `done` or `discarded`; Git keeps its text. Numbers are not
+reused.
+
+No open cards. The next number is 003.

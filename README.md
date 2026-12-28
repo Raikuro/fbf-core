@@ -71,9 +71,7 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 
-ruff check .
-mypy --strict .
-pytest -p no:cacheprovider
+tools/check.sh   # lint, types, and tests
 ```
 
 Full setup, extraction, regeneration, and validation workflows are in
@@ -99,14 +97,8 @@ Full setup, extraction, regeneration, and validation workflows are in
 | [`improvements/`](./improvements/README.md) | Open work: ideas, tasks, and known defects |
 | [`AGENTS.md`](./AGENTS.md) | Contributor and coding-agent constraints |
 
-Apart from the handoff, roadmap, and improvement cards, documentation describes
-the current state of the project. Historical audits,
-completed roadmaps, progress snapshots, and implementation reports are not
-retained. Durable decisions, accepted limitations, and cancelled scope live in
-[`docs/DECISIONS.md`](./docs/DECISIONS.md); design rationale and permanent
-design-level non-goals live in [`docs/DESIGN.md`](./docs/DESIGN.md); unfinished
-intended work, including deferred and conditional obligations, lives in
-[`improvements/`](./improvements/README.md).
+Documentation describes the current state of the project only; the rules that keep it
+that way are in [`AGENTS.md`](./AGENTS.md#documentation).
 
 Datasets are external to the wheel. Point `--data-dir` (CLI) or the `data_dir`
 Core API parameter at a directory containing the canonical CSV sources. The ERN

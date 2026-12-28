@@ -180,15 +180,24 @@ and corresponding consumer dependency-pin updates.
 | Way of working and templates | `superagente-web` repository (private) |
 | Project overview and documentation index | `README.md` |
 
-Except for `HANDOFF.md`, `docs/ROADMAP.md`, and `improvements/`, documentation
-must describe the current state of the project. Do not add or
-retain historical audit documents, completed roadmaps, progress snapshots,
-implementation reports, session notes, investigation diaries, or duplicate
-copies of existing knowledge. Durable decisions, accepted limitations, and
-cancelled scope belong in `docs/DECISIONS.md`; design rationale and permanent
-design-level non-goals belong in `docs/DESIGN.md`; unfinished intended work,
-including deferred and conditional obligations, belongs in `improvements/`. Link to
-the authoritative source instead.
+Documentation describes only the current state. Git keeps the past. These rules
+stop documents from growing without limit, and they win over the general guides:
+
+* **Rewrite, do not append.** When something changes, edit the text that described
+  it. Do not leave "formerly", "superseded", "retired", or "corrected" notes.
+* **`docs/DECISIONS.md` holds only decisions in force.** Rewrite a changed decision
+  in place, under the same number, and delete one that no longer applies.
+* **`HANDOFF.md` holds one current state**, not a list of dated entries.
+* **`improvements/` holds only open cards.** Delete a finished or discarded card.
+* **One home per fact**, given by the table above. Everywhere else, link to it.
+* **Evidence stays in fixtures, contracts in docstrings.** Documents state the
+  conclusion and link to the file. Do not narrate what each test covers.
+* **Do not add** audits, completed roadmaps, progress snapshots, implementation
+  reports, session notes, or investigation diaries.
+* **Tests must not check the wording of documents.**
+
+A prohibition still in force, an accepted limitation, or a rejected alternative is
+current information: keep it, in one sentence if possible.
 
 ---
 
@@ -231,7 +240,7 @@ acceptance criteria.
 Do not record session notes, environment incidents, permanent non-goals, or
 accepted limitations as cards. Mark a card `done` only when its acceptance
 criteria are met and reviewed. If work is cancelled, record why in
-`docs/DECISIONS.md` and mark the card `discarded`.
+`docs/DECISIONS.md` and mark the card `discarded`. Then delete the card.
 
 ---
 
