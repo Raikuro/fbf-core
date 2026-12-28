@@ -464,8 +464,8 @@ supported; see
 
 ### Part 42 — One More Year Syndrome
 
-No Part 42 published table is an acceptance target; coverage is structural and
-oracle-based.
+No Part 42 published table is compared yet; coverage is structural and oracle-based. The
+comparison is pending in [improvement 008](../improvements/008-article-experiment-matrix.md).
 The article's approximate baseline failsafe (`~3.6%`) and OMY improvement
 (`just under 7.8%`) are research references, not hard gates.
 

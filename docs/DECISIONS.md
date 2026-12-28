@@ -40,7 +40,6 @@ Cite decisions by number. A new decision takes the next number, D043, with the h
 | D018 | [Part 3 Historical Provenance Limitations](#part-3-historical-provenance-limitations) |
 | D019 | [Historical FFR Provenance Limitation](#historical-ffr-provenance-limitation) |
 | D020 | [Part 42 Accumulation Temporal Semantics](#part-42-accumulation-temporal-semantics) |
-| D021 | [Part 42 Published-Table Audit Retirement](#part-42-published-table-audit-retirement) |
 | D022 | [Part 49 Debt Temporal Semantics](#part-49-debt-temporal-semantics) |
 | D023 | [Part 49 LTV Enforcement](#part-49-ltv-enforcement) |
 | D024 | [Part 49.1 Analytical Reproduction Is Not Canonical Validation](#part-491-analytical-reproduction-is-not-canonical-validation) |
@@ -511,20 +510,6 @@ configuration.
 `fbf.core.study.builder`) build a Part 42 OMY research plan: accumulation runs
 once per cohort (cached by start date), and the accumulated portfolio becomes
 the `initial_portfolio` for the retirement units.
-
----
-
-## Part 42 Published-Table Audit Retirement
-
-**Decision:** Part 42 has no published-table replication. Its coverage is
-structural and oracle-based.
-
-**Why:** The published tables are not a clean oracle for the Numba path: they depend
-on the data vintage, and their Social Security scenarios do not match the signed
-external-cash-flow semantics.
-
-**Consequence:** Do not add a Part 42 published-table audit, fixture, or aggregation
-module.
 
 ---
 

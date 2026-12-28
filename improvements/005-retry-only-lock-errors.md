@@ -27,7 +27,5 @@ One call for a non-lock error; retries for a lock error.
 - [ ] Decision recorded, if a non-obvious choice was made
 
 ## Notes
-**Blocked on planning.** How studies are persisted and which technologies are used
-(SQLite included) is still to be planned, together with an architecture review, in a
-separate session. Do not fix this card before that plan exists: it may replace the
-schema, the codecs, or the storage engine.
+**Do not fix on its own.** Improvement 019 removes this code. Close this
+card with that work. If the owner rejects that plan, this defect still needs a fix.
