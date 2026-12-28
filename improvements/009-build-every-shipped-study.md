@@ -1,6 +1,6 @@
 # 009 - Build Every Shipped Study
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -32,9 +32,12 @@ kind; no consumer guesses it from the withdrawal rates.
 - A mixed configuration resolves each unit to the right policy.
 
 ## Acceptance criteria
-- [ ] The eight shipped studies build through one public Core function
-- [ ] No consumer needs to detect the kind of study
-- [ ] Automated test
+- [x] The eight shipped studies build through one public Core function
+- [x] No consumer needs to detect the kind of study
+- [x] Automated test
 
 ## Notes
 The representative policy exists only for persistence. Improvement 014 may remove it.
+
+Resolution: no new field was needed. The Part 3 plan does not depend on the manifest, which
+only groups results by CAPE regime (D043).
