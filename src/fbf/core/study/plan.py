@@ -333,10 +333,20 @@ def materialize_research_plan(
     Each unit's initial portfolio is materialised from
     ``experiment_def.initial_wealth`` and that unit's cohort-sliced dataset.
     There is no shared study-level portfolio: per-cohort initialisation is an
-    invariant of the plan.
+    invariant of the plan, and every unit has its own ``Portfolio`` instance.
+    Datasets and FFR schedules are shared by units with the same cohort start
+    date and horizon.
     """
-    dataset_cache: dict[tuple[date, int], Dataset] = {}
     units: list[PlannedSimulationUnit] = []
+    materialization_cache: dict[
+        tuple[date, int], tuple[Dataset, tuple[Decimal, ...] | None]
+    ] = {}
+    # Late imports keep the study builder and plan modules acyclic.
+    from fbf.core.study.builder import (
+        build_initial_portfolio,
+        build_interest_rate_schedule,
+    )
+
     for cohort in cohorts:
         for param_config in param_configs:
             horizon_months = horizon_resolver(param_config)
@@ -350,41 +360,33 @@ def materialize_research_plan(
             else:
                 unit_interest_rate = interest_rate
             cache_key = (cohort.start_date, horizon_months)
-            if cache_key not in dataset_cache:
-                dataset_cache[cache_key] = canonical_trajectory.slice(
+            if cache_key not in materialization_cache:
+                cohort_dataset = canonical_trajectory.slice(
                     cohort.start_date, horizon_months
                 )
-            cohort_dataset = dataset_cache[cache_key]
-            # Build a per-cohort portfolio so that the initial portfolio value
-            # and initial_wealth agree in float64 for each cohort.
-            # Late import to avoid circular dependency with builder.
-            from fbf.core.study.builder import build_initial_portfolio
-
-            cohort_portfolio = build_initial_portfolio(
-                experiment_def.initial_wealth, cohort_dataset
-            )
-            # Build per-cohort FFR schedule if FFR data is provided
-            unit_schedule = interest_rate_schedule
-            if ffr_rates is not None and ffr_spread is not None:
-                from fbf.core.study.builder import build_interest_rate_schedule
-
-                unit_schedule = build_interest_rate_schedule(
-                    ffr_rates=ffr_rates,
-                    spread=ffr_spread,
-                    start_date=cohort.start_date,
-                    horizon_months=horizon_months,
-                    lag_months=1,  # ERN Part 52: month T uses FFR from month T-1
-                    inflation_adjustment=ffr_inflation_adjustment,
-                    forward_fill=ffr_forward_fill,
-                    forward_rate=ffr_forward_rate,
-                )
+                unit_schedule = interest_rate_schedule
+                if ffr_rates is not None and ffr_spread is not None:
+                    unit_schedule = build_interest_rate_schedule(
+                        ffr_rates=ffr_rates,
+                        spread=ffr_spread,
+                        start_date=cohort.start_date,
+                        horizon_months=horizon_months,
+                        lag_months=1,  # ERN Part 52: month T uses FFR from month T-1
+                        inflation_adjustment=ffr_inflation_adjustment,
+                        forward_fill=ffr_forward_fill,
+                        forward_rate=ffr_forward_rate,
+                    )
+                materialization_cache[cache_key] = (cohort_dataset, unit_schedule)
+            cohort_dataset, unit_schedule = materialization_cache[cache_key]
             units.append(
                 PlannedSimulationUnit(
                     cohort=cohort,
                     parameter_config=param_config,
                     allocation_policy=alloc_policy,
                     withdrawal_policy=withdrawal_policy,
-                    initial_portfolio=cohort_portfolio,
+                    initial_portfolio=build_initial_portfolio(
+                        experiment_def.initial_wealth, cohort_dataset
+                    ),
                     dataset=cohort_dataset,
                     horizon_months=horizon_months,
                     final_value_target=final_value_target,
