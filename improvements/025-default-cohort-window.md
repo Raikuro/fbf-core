@@ -1,6 +1,6 @@
 # 025 - Start the Default Cohorts at the Same Month as ERN
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
@@ -26,7 +26,7 @@ Start the default range at the first snapshot of the dataset, and end it so that
 universe is that of ERN. Then remove the bounds that Parts 2 and 3 declare only for this.
 
 ## Risks
-- It changes results, so it needs the owner's approval and evidence (D007).
+- It changes results. The owner approved it on 2026-12-28; the evidence is still needed (D007).
 - `test_default_production_cohort_universe_remains_1739` fixes the current dates.
 - With the projected data, the end of the range depends on where the dataset ends.
 
