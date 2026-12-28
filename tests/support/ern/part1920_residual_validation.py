@@ -68,8 +68,9 @@ PARTIAL_ANCHORS = (
     "C10",
     "C16",
     "C24",
+    "D04",
 )
-NONRESPONSIVE_ANCHORS = ("B03", "C17", "C19", "C22", "D04")
+NONRESPONSIVE_ANCHORS = ("C17", "C19", "C22")
 _QUANTUM_6 = Decimal("0.000001")
 _QUANTUM_4 = Decimal("0.0001")
 _QUANTUM_2 = Decimal("0.01")
@@ -841,8 +842,8 @@ def _regression_controls(
         entry: dict[str, Any] = {}
         for subset_key, _subset_ids in (
             ("all_46", list(baseline)),
-            ("residual_20", residual_ids),
-            ("other_26", other_ids),
+            ("residual", residual_ids),
+            ("other", other_ids),
         ):
             subset = cast(dict[str, Any], control[subset_key])
             entry[subset_key] = {
@@ -857,7 +858,7 @@ def _regression_controls(
                 batch_payload["anchor_results"][variant_id],
             )
             transitions: dict[str, Any] = {}
-            for anchor_id in cast(list[str], entry["other_26"]["changed_ids"]):
+            for anchor_id in cast(list[str], entry["other"]["changed_ids"]):
                 before = baseline[anchor_id]
                 after = variant_results[anchor_id]
                 transitions[anchor_id] = {
@@ -868,7 +869,7 @@ def _regression_controls(
                     "residual_after": after["residual"],
                     "abs_residual_after": after["abs_residual"],
                 }
-            entry["other_26_transitions"] = transitions
+            entry["other_transitions"] = transitions
         output[variant_id] = entry
     return output
 
@@ -940,10 +941,10 @@ def build_validation() -> dict[str, Any]:
     )
     cutoff_other_controls = regression_controls[
         "cutoff_2017_07_canonical_cape"
-    ]["other_26_transitions"]
+    ]["other_transitions"]
     recovered_other_controls = regression_controls[
         "cutoff_2017_07_cape_20170821"
-    ]["other_26_transitions"]
+    ]["other_transitions"]
 
     outcomes: dict[str, _OutcomeSet] = {}
     for anchor_id in residual_ids:
@@ -1041,7 +1042,7 @@ def build_validation() -> dict[str, Any]:
             "Research-only evidence validation for Part 19/20 recovered CAPE "
             "provenance, cohort membership counts, residual anchor "
             "reassessments, decompositions, and non-responsive anchor audit, "
-            "recording the accepted closure of all 20 anchors as unattributed "
+            "recording the accepted closure of all residual anchors as unattributed "
             "unresolved limitations and preserving historical proposals only "
             "as explicitly downgraded evidence."
         ),

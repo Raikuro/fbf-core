@@ -43,7 +43,6 @@ CANONICAL_FIXTURE = FIXTURE_DATA_DIR.parent / "ern_part20_e2e_audit.yaml"
 _SOURCE_TABLES = {"A": "Table 02", "B": "Table 03", "C": "Table 04", "D": "Table 06"}
 _EXPECTED_RESIDUAL_IDS = [
     "A03",
-    "B03",
     "C01",
     "C02",
     "C04",
@@ -140,9 +139,9 @@ def test_corrected_46_anchor_baseline_and_exact_residual_set() -> None:
     assert baseline["total_anchors"] == 46
     assert summary["total_anchors"] == 46
     expected_counts = {
-        "REPRODUCED": 23,
-        "EXPLAINED DIFFERENCE": 3,
-        "UNEXPLAINED DIFFERENCE": 20,
+        "REPRODUCED": 22,
+        "EXPLAINED DIFFERENCE": 5,
+        "UNEXPLAINED DIFFERENCE": 19,
         "CAPABILITY GAP": 0,
     }
     assert baseline["classification_counts"] == expected_counts

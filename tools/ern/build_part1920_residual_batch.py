@@ -47,13 +47,13 @@ def _print_summary(payload: dict[str, Any]) -> None:
     )
     for variant_id, control in controls.items():
         all_46 = cast(dict[str, Any], control["all_46"])
-        residual_20 = cast(dict[str, Any], control["residual_20"])
-        other_26 = cast(dict[str, Any], control["other_26"])
+        residual = cast(dict[str, Any], control["residual"])
+        other = cast(dict[str, Any], control["other"])
         print(
             f"{variant_id}: all46={all_46['classification_counts']} "
             f"changed={all_46['changed_anchors']} "
-            f"residual20={residual_20['classification_counts']} "
-            f"other26_changed={other_26['changed_anchors']}"
+            f"residual={residual['classification_counts']} "
+            f"other_changed={other['changed_anchors']}"
         )
 
 

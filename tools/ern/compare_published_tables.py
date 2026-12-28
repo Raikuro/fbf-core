@@ -287,9 +287,9 @@ PERCENTILES = {"failsafe": 0.0, "1%": 0.01, "3%": 0.03, "5%": 0.05, "10%": 0.1, 
 class Glidepaths:
     """Rates of the strategies of Parts 19 and 20 with one set of data.
 
-    An active glidepath only advances after a month that closes below the peak. The engine
-    takes the peak of the real index since 1871; ``nominal_peak`` takes that of the nominal
-    index since the retirement.
+    An active glidepath only advances after a month that closes below the peak. With
+    ``nominal_peak``, as in the engine, it is that of the nominal index since the retirement;
+    without it, that of the real index since 1871.
     """
 
     returns: NDArray[np.float64]
@@ -350,22 +350,22 @@ def percentile(rates: NDArray[np.float64], name: str) -> float:
 
 
 def glidepath_value(table: str, column: str, rates: Rates, high: NDArray[np.bool_]) -> float:
-    """Our value of one column of a table of Parts 19 or 20, rounded as the article does."""
+    """Our value of one column of a table of Parts 19 or 20, in percent, not rounded."""
     if table == "part19_table02":
         # The article labels these cohorts with the last day of their first month.
         cohort = month_index(column[:7]) - month_index(FIRST_COHORT)
-        return round(float(rates(60, 0)[cohort]), 3)
+        return float(rates(60, 0)[cohort])
     if table == "part20_table04":
         horizon, rate = column.split(" ")
         failed = rates(int(horizon[:2]), 0)[high] < float(rate[:-1]) - 1e-10
-        return round(100 * float(np.mean(failed)), 1)
+        return 100 * float(np.mean(failed))
     if table == "part20_table06":
         _, target, name = column.split(" ")
-        return round(percentile(rates(60, float(target[:-1]) / 100)[high], name), 2)
+        return percentile(rates(60, float(target[:-1]) / 100)[high], name)
     group, name = column.split(" ")
     cohorts = {"all": np.full(len(high), True), "CAPE>20": high, "CAPE<=20": ~high}[group]
     years = 30 if table == "part20_table03" else 60
-    return round(percentile(rates(years, 0)[cohorts], name), 2)
+    return percentile(rates(years, 0)[cohorts], name)
 
 
 GLIDEPATH_UNITS = {
@@ -383,7 +383,7 @@ def compare_glidepaths(
     tables: dict[str, Any],
     projection: Projection,
     name_of_data: str,
-    nominal_peak: bool = False,
+    nominal_peak: bool = True,
 ) -> dict[str, list[int]]:
     """Units of difference of every value, by kind of strategy, over Parts 19 and 20."""
     glidepaths = Glidepaths.load(market, projection, nominal_peak)
@@ -393,12 +393,13 @@ def compare_glidepaths(
     steps: dict[str, list[int]] = {"fixed": [], "pass.": [], "actv.": []}
     print(f"Parts 19 and 20 ({name_of_data})")
     for table, unit in GLIDEPATH_UNITS.items():
+        digits = round(-np.log10(unit))
         pairs = []
         for (strategy,), values in tables[table]["rows"]:
             if strategy not in cache:
                 cache[strategy] = glidepaths.rates(strategy)
             for column, published in zip(tables[table]["columns"], values, strict=True):
-                ours = glidepath_value(table, column, cache[strategy], high)
+                ours = round(glidepath_value(table, column, cache[strategy], high), digits)
                 pairs.append((f"{strategy}, {column}", published, ours))
                 steps[strategy[-5:]].append(round(abs(ours - published) / unit))
         report(f"  {table}", pairs, unit, details=False)
@@ -464,7 +465,7 @@ def main() -> int:
     for name, projection in PART19_ALTERNATIVES.items():
         compare_glidepaths(market, tables, projection, f"data to {projection.cutoff}, {name}")
     compare_glidepaths(
-        market, tables, PART19, f"data to {PART19.cutoff}, nominal peak since retirement", True
+        market, tables, PART19, f"data to {PART19.cutoff}, real peak since 1871", False
     )
     compare_part42(market, tables, CURRENT, "current data")
     compare_part42(market, tables, part42, f"data to {part42.cutoff}")

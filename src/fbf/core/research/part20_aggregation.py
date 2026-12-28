@@ -163,9 +163,9 @@ def _ordering_evidence() -> str:
 
 def _ath_evidence() -> str:
     return (
-        "ERNet and FBF both use the CPI-adjusted real S&P 500 total-return "
-        "all-time high for active-glidepath underwater detection; the nominal "
-        "index is not the ATH basis (docs/ERN_METHODOLOGY.md §1 "
+        "ERN's published tables and FBF both take the peak of the nominal "
+        "S&P 500 total-return index since the retirement for active-glidepath "
+        "underwater detection (docs/ERN_METHODOLOGY.md §1 "
         "'Active-glidepath ATH')"
     )
 

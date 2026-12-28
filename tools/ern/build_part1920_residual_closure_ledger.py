@@ -3,7 +3,7 @@
 
 The output consolidates the frozen validation evidence, primary-source
 methodology review, independent recomputation, and accepted disposition of all
-twenty residual anchors as unattributed unresolved limitations. It is
+residual anchors as unattributed unresolved limitations. It is
 research-only and records that the completed TODO item was removed.
 """
 

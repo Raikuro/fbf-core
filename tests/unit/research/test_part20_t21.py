@@ -704,11 +704,8 @@ class TestClassification:
             calculation_path="test",
         )
         assert c.kind == "EXPLAINED DIFFERENCE"
-        assert (
-            "ERNet and FBF both use the CPI-adjusted real S&P 500 total-return"
-            in c.evidence
-        )
-        assert "nominal index is not the ATH basis" in c.evidence
+        assert "both take the peak of the nominal S&P 500" in c.evidence
+        assert "since the retirement" in c.evidence
         assert "unverified" not in c.evidence
 
     def test_passive_glidepath_one_ulp_omits_ath(self) -> None:

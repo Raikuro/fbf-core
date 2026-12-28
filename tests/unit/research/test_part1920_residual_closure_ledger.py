@@ -131,8 +131,8 @@ def test_closure_fixture_integrity_and_source_review() -> None:
     assert len(cast(list[str], review["unavailable_primary_material"])) == 5
 
     independent = cast(dict[str, Any], payload["independent_review"])
-    assert independent["matched_anchor_count"] == 20
-    assert independent["matched_state_count"] == 60
+    assert independent["matched_anchor_count"] == 18
+    assert independent["matched_state_count"] == 54
     assert independent["raw_precision"] == "0.000001"
     assert independent["all_states_matched"] is True
     assert independent["mismatch_count"] == 0
@@ -143,13 +143,13 @@ def test_closure_fixture_integrity_and_source_review() -> None:
     )
 
 
-def test_all_twenty_anchors_have_complete_closure_classification() -> None:
+def test_all_residual_anchors_have_complete_closure_classification() -> None:
     payload = _payload()
     ledger = cast(list[dict[str, Any]], payload["anchor_closure_ledger"])
     assert [entry["anchor_id"] for entry in ledger] == list(
         closure.RESIDUAL_ANCHORS
     )
-    assert len(ledger) == 20
+    assert len(ledger) == 19
     by_id = _by_id(ledger)
     downgraded = set(closure.DOWNGRADED_ANCHORS)
     partial = set(closure.PARTIAL_ANCHORS)
@@ -190,19 +190,19 @@ def test_all_twenty_anchors_have_complete_closure_classification() -> None:
 
     summary = cast(dict[str, Any], payload["closure_summary"])
     assert summary == {
-        "residual_anchor_count": 20,
+        "residual_anchor_count": 19,
         "full_attribution_count": 0,
-        "accepted_unresolved_limitation_count": 20,
+        "accepted_unresolved_limitation_count": 19,
         "category_counts": {
             "DATA_VINTAGE_DIFFERENCE": 0,
             "METHODOLOGY_DIFFERENCE": 0,
             "IMPLEMENTATION_DEFECT": 0,
             "EXPLAINED_COMBINED_EFFECT": 0,
-            "UNATTRIBUTED": 20,
+            "UNATTRIBUTED": 19,
         },
         "mechanism_counts": {
-            "no_source_supported_response": 5,
-            "partial_historical_cutoff_only": 9,
+            "no_source_supported_response": 3,
+            "partial_historical_cutoff_only": 10,
             "unresolved_cape_lag_and_projection_conditioning": 6,
         },
         "accepted_closure": True,
@@ -391,6 +391,16 @@ def test_partial_anchors_document_incomplete_cutoff_reduction() -> None:
         "canonical_cutoff": "1968-11-01",
         "recovered_cape_cutoff": "1968-11-01",
     }
+    d04 = by_id["D04"]
+    d04_components = cast(dict[str, Any], d04["component_summary"])
+    assert d04_components["cutoff_contribution_pp"] == "-0.044434"
+    assert d04_components["worst_cohort_by_variant"] == {
+        "baseline": "1901-07-01",
+        "canonical_cutoff": "1965-11-01",
+        "recovered_cape_cutoff": "1965-11-01",
+    }
+    assert d04_components["remaining_raw_residual_pp"] == "-0.005527"
+
 
 
 def test_nonresponsive_anchors_document_specific_limits() -> None:
@@ -423,21 +433,3 @@ def test_nonresponsive_anchors_document_specific_limits() -> None:
         assert components["cutoff_contribution_pp"] == "0.000000"
         assert components["removed_failed_count"] == 0
         assert components["added_failed_count"] == 0
-
-    b03 = by_id["B03"]
-    b03_components = cast(dict[str, Any], b03["component_summary"])
-    assert b03_components["cutoff_contribution_pp"] == "0.000000"
-    assert b03_components["worst_cohort_by_variant"] == {
-        "baseline": "1965-11-01",
-        "canonical_cutoff": "1965-11-01",
-        "recovered_cape_cutoff": "1965-11-01",
-    }
-    d04 = by_id["D04"]
-    d04_components = cast(dict[str, Any], d04["component_summary"])
-    assert d04_components["cutoff_contribution_pp"] == "-0.073486"
-    assert d04_components["worst_cohort_by_variant"] == {
-        "baseline": "1965-05-01",
-        "canonical_cutoff": "1965-11-01",
-        "recovered_cape_cutoff": "1965-11-01",
-    }
-    assert d04_components["remaining_raw_residual_pp"] == "-0.037998"

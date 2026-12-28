@@ -35,15 +35,13 @@ repeat it.
 
 - **Case:** the 2,096 values of the tables of both articles, with data to 2017-07 and the default
   future returns of the project.
-- **Active glidepaths:** 288 of 630 values are more than one unit away. The cause is known: the
-  tables take the peak of the nominal index since the retirement. With that rule 78 remain.
-  Card [027](../improvements/027-active-glidepath-peak.md) corrects it.
+- **Active glidepaths:** 78 of 630 values are more than one unit away.
 - **Fixed shares and passive glidepaths:** 224 of 1,466 values are more than one unit away, by at
   most 0.10 points in a withdrawal rate and 3.5 points in a failure rate. The largest are the
   failures at 4 % over 60 years of the glidepaths from 20 to 60 %.
 - **Possible causes, not confirmed:** the future returns, which the article only calls
   "conservative", and later revisions of the data.
-- **Older study:** 20 of 46 values chosen from the same tables are classified as unexplained with
+- **Older study:** 19 of 46 values chosen from the same tables are classified as unexplained with
   current data, in
   [Part 19/20 residual differences](ERN_METHODOLOGY.md#part-1920-residual-differences).
 - **Repeat:** `python tools/ern/compare_published_tables.py`. The conclusions are in

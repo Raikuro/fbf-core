@@ -4,7 +4,7 @@ This module builds the next attribution batch without changing canonical data,
 production behaviour, acceptance thresholds, or published anchors.  Every
 variant changes one documented or diagnostic factor relative to the frozen
 46-anchor baseline and records all-anchor results so regressions outside the
-20 residual anchors remain visible.
+residual anchors remain visible.
 """
 
 from __future__ import annotations
@@ -75,14 +75,13 @@ CAPE_20171013 = "part1920_20171013"
 PROJECTION_CANONICAL = "canonical_projection"
 PROJECTION_PART3_2016 = "part3_2016_projection"
 EXPECTED_BASELINE_COUNTS = {
-    "REPRODUCED": 23,
-    "EXPLAINED DIFFERENCE": 3,
-    "UNEXPLAINED DIFFERENCE": 20,
+    "REPRODUCED": 22,
+    "EXPLAINED DIFFERENCE": 5,
+    "UNEXPLAINED DIFFERENCE": 19,
     "CAPABILITY GAP": 0,
 }
 EXPECTED_RESIDUAL_IDS = (
     "A03",
-    "B03",
     "C01",
     "C02",
     "C04",
@@ -941,8 +940,8 @@ def _aggregate_controls(
     other_ids = [anchor_id for anchor_id in all_ids if anchor_id not in residual_ids]
     return {
         "all_46": subset(all_ids),
-        "residual_20": subset(residual_ids),
-        "other_26": subset(other_ids),
+        "residual": subset(residual_ids),
+        "other": subset(other_ids),
     }
 
 

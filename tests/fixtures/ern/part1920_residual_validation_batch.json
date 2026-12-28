@@ -1,13 +1,13 @@
 {
   "accepted_closure_state": {
     "accepted_closure": true,
-    "accepted_unresolved_limitation_count": 20,
+    "accepted_unresolved_limitation_count": 19,
     "full_attribution_count": 0,
     "historical_proposal_count": 6,
     "historical_proposals_downgraded": true,
     "todo_residual_attribution_item_removed": true
   },
-  "description": "Research-only evidence validation for Part 19/20 recovered CAPE provenance, cohort membership counts, residual anchor reassessments, decompositions, and non-responsive anchor audit, recording the accepted closure of all 20 anchors as unattributed unresolved limitations and preserving historical proposals only as explicitly downgraded evidence.",
+  "description": "Research-only evidence validation for Part 19/20 recovered CAPE provenance, cohort membership counts, residual anchor reassessments, decompositions, and non-responsive anchor audit, recording the accepted closure of all residual anchors as unattributed unresolved limitations and preserving historical proposals only as explicitly downgraded evidence.",
   "full_anchor_reassessments": [
     {
       "anchor_id": "C02",
@@ -121,14 +121,6 @@
           "displayed_before": "3.43",
           "residual_after": "0.00"
         },
-        "A07": {
-          "abs_residual_after": "0.01",
-          "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
-          "residual_after": "-0.01"
-        },
         "C14": {
           "abs_residual_after": "0.3",
           "classification_after": "UNEXPLAINED DIFFERENCE",
@@ -146,12 +138,12 @@
           "residual_after": "0.3"
         },
         "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
+          "abs_residual_after": "0.01",
+          "classification_after": "EXPLAINED DIFFERENCE",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
+          "residual_after": "-0.01"
         }
       },
       "proposal": "UNATTRIBUTED",
@@ -281,14 +273,6 @@
           "displayed_before": "3.43",
           "residual_after": "0.00"
         },
-        "A07": {
-          "abs_residual_after": "0.01",
-          "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
-          "residual_after": "-0.01"
-        },
         "C14": {
           "abs_residual_after": "0.3",
           "classification_after": "UNEXPLAINED DIFFERENCE",
@@ -306,12 +290,12 @@
           "residual_after": "0.3"
         },
         "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
+          "abs_residual_after": "0.01",
+          "classification_after": "EXPLAINED DIFFERENCE",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
+          "residual_after": "-0.01"
         }
       },
       "proposal": "UNATTRIBUTED",
@@ -422,21 +406,13 @@
           "displayed_before": "3.43",
           "residual_after": "0.00"
         },
-        "A07": {
+        "D03": {
           "abs_residual_after": "0.01",
           "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
           "residual_after": "-0.01"
-        },
-        "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
         }
       },
       "proposal": "UNATTRIBUTED",
@@ -550,14 +526,6 @@
           "displayed_before": "3.43",
           "residual_after": "0.00"
         },
-        "A07": {
-          "abs_residual_after": "0.01",
-          "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
-          "residual_after": "-0.01"
-        },
         "C14": {
           "abs_residual_after": "0.3",
           "classification_after": "UNEXPLAINED DIFFERENCE",
@@ -575,12 +543,12 @@
           "residual_after": "0.3"
         },
         "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
+          "abs_residual_after": "0.01",
+          "classification_after": "EXPLAINED DIFFERENCE",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
+          "residual_after": "-0.01"
         }
       },
       "proposal": "UNATTRIBUTED",
@@ -697,14 +665,6 @@
           "displayed_before": "3.43",
           "residual_after": "0.00"
         },
-        "A07": {
-          "abs_residual_after": "0.01",
-          "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
-          "residual_after": "-0.01"
-        },
         "C14": {
           "abs_residual_after": "0.3",
           "classification_after": "UNEXPLAINED DIFFERENCE",
@@ -722,12 +682,12 @@
           "residual_after": "0.3"
         },
         "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
+          "abs_residual_after": "0.01",
+          "classification_after": "EXPLAINED DIFFERENCE",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
+          "residual_after": "-0.01"
         }
       },
       "proposal": "UNATTRIBUTED",
@@ -840,21 +800,13 @@
           "displayed_before": "3.43",
           "residual_after": "0.00"
         },
-        "A07": {
+        "D03": {
           "abs_residual_after": "0.01",
           "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
           "residual_after": "-0.01"
-        },
-        "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
         }
       },
       "proposal": "UNATTRIBUTED",
@@ -949,232 +901,6 @@
     }
   },
   "nonresponsive_anchor_reassessments": [
-    {
-      "aggregation_population": {
-        "article_prose_window": "January 1871 through December 2015 (1,700+ months)",
-        "canonical_high_cohorts": 416,
-        "missing_outcomes": 0,
-        "published_high_count_not_stated_exactly": true,
-        "recovered_high_cohorts": 415
-      },
-      "anchor_id": "B03",
-      "assessment": "NO_SOURCE_SUPPORTED_RESPONSE",
-      "baseline": {
-        "classification": "UNEXPLAINED DIFFERENCE",
-        "displayed": "3.89",
-        "raw_percent": "3.892456",
-        "residual": "-0.05",
-        "residual_quanta": "-5"
-      },
-      "canonical_cutoff": {
-        "classification": "UNEXPLAINED DIFFERENCE",
-        "displayed": "3.89",
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
-      },
-      "closure_disposition": "PROPOSED_ACCEPTED_UNRESOLVED_LIMITATION",
-      "decomposition": {
-        "cutoff": {
-          "contribution_pp": "0.000000"
-        },
-        "membership": {
-          "added_cohort_count": 9,
-          "net_membership_contribution_pp": "0.000000",
-          "removed_cohort_count": 10
-        },
-        "order_statistic": {
-          "baseline": {
-            "cohort": "1965-11-01",
-            "index_zero_based": 0,
-            "n": 416,
-            "neighbors": [
-              {
-                "cohort": "1965-11-01",
-                "index_zero_based": 0,
-                "rate": "0.038924560546875"
-              },
-              {
-                "cohort": "1965-05-01",
-                "index_zero_based": 1,
-                "rate": "0.03920654296875"
-              },
-              {
-                "cohort": "1965-12-01",
-                "index_zero_based": 2,
-                "rate": "0.039326171875"
-              }
-            ],
-            "probability": "0",
-            "rate": "0.038924560546875",
-            "raw_percent": "3.892456"
-          },
-          "canonical_cutoff": {
-            "cohort": "1965-11-01",
-            "index_zero_based": 0,
-            "n": 416,
-            "neighbors": [
-              {
-                "cohort": "1965-11-01",
-                "index_zero_based": 0,
-                "rate": "0.038924560546875"
-              },
-              {
-                "cohort": "1965-05-01",
-                "index_zero_based": 1,
-                "rate": "0.03920654296875"
-              },
-              {
-                "cohort": "1965-12-01",
-                "index_zero_based": 2,
-                "rate": "0.039326171875"
-              }
-            ],
-            "probability": "0",
-            "rate": "0.038924560546875",
-            "raw_percent": "3.892456"
-          },
-          "recovered_cape_cutoff": {
-            "cohort": "1965-11-01",
-            "index_zero_based": 0,
-            "n": 415,
-            "neighbors": [
-              {
-                "cohort": "1965-11-01",
-                "index_zero_based": 0,
-                "rate": "0.038924560546875"
-              },
-              {
-                "cohort": "1965-05-01",
-                "index_zero_based": 1,
-                "rate": "0.03920654296875"
-              },
-              {
-                "cohort": "1965-12-01",
-                "index_zero_based": 2,
-                "rate": "0.039326171875"
-              }
-            ],
-            "probability": "0",
-            "rate": "0.038924560546875",
-            "raw_percent": "3.892456"
-          }
-        },
-        "raw_percent": {
-          "baseline": "3.892456",
-          "canonical_cutoff": "3.892456",
-          "recovered_cape_cutoff": "3.892456"
-        },
-        "remaining_abs_raw_residual_pp": "0.047544",
-        "remaining_raw_residual_pp": "-0.047544",
-        "total_effect_pp": "0.000000"
-      },
-      "display_quantum": "0.01",
-      "horizon_years": 30,
-      "metric": "failsafe",
-      "proposal": "UNATTRIBUTED",
-      "proposal_status": "ACCEPTED_UNRESOLVED_LIMITATION",
-      "published": "3.94",
-      "recovered_cape_cutoff": {
-        "classification": "UNEXPLAINED DIFFERENCE",
-        "displayed": "3.89",
-        "raw_percent": "3.892456",
-        "raw_residual_pp": "-0.047544",
-        "residual": "-0.05"
-      },
-      "threshold_and_membership_sensitivity": {
-        "added_cohorts": [],
-        "added_failed_cohorts": [],
-        "cape_threshold": "HIGH if CAPE > 20; LOW if CAPE <= 20",
-        "net_membership_contribution_pp": "0.000000",
-        "removed_cohorts": [],
-        "removed_failed_cohorts": [],
-        "total_symmetric_difference_cohorts": 19
-      },
-      "unit": "percent",
-      "untestable_factors": [
-        "Published tables do not provide cohort-level outcome rows.",
-        "Exact author CAPE file and CAPE lag convention are not proven from article prose.",
-        "Exact author retirement-date aggregation population and table-generation code are not published.",
-        "No publication-era return/CPI vintage archive is available."
-      ],
-      "worst_outcome_sensitivity": {
-        "baseline": {
-          "cohort": "1965-11-01",
-          "index_zero_based": 0,
-          "n": 416,
-          "neighbors": [
-            {
-              "cohort": "1965-11-01",
-              "index_zero_based": 0,
-              "rate": "0.038924560546875"
-            },
-            {
-              "cohort": "1965-05-01",
-              "index_zero_based": 1,
-              "rate": "0.03920654296875"
-            },
-            {
-              "cohort": "1965-12-01",
-              "index_zero_based": 2,
-              "rate": "0.039326171875"
-            }
-          ],
-          "probability": "0",
-          "rate": "0.038924560546875",
-          "raw_percent": "3.892456"
-        },
-        "canonical_cutoff": {
-          "cohort": "1965-11-01",
-          "index_zero_based": 0,
-          "n": 416,
-          "neighbors": [
-            {
-              "cohort": "1965-11-01",
-              "index_zero_based": 0,
-              "rate": "0.038924560546875"
-            },
-            {
-              "cohort": "1965-05-01",
-              "index_zero_based": 1,
-              "rate": "0.03920654296875"
-            },
-            {
-              "cohort": "1965-12-01",
-              "index_zero_based": 2,
-              "rate": "0.039326171875"
-            }
-          ],
-          "probability": "0",
-          "rate": "0.038924560546875",
-          "raw_percent": "3.892456"
-        },
-        "recovered_cape_cutoff": {
-          "cohort": "1965-11-01",
-          "index_zero_based": 0,
-          "n": 415,
-          "neighbors": [
-            {
-              "cohort": "1965-11-01",
-              "index_zero_based": 0,
-              "rate": "0.038924560546875"
-            },
-            {
-              "cohort": "1965-05-01",
-              "index_zero_based": 1,
-              "rate": "0.03920654296875"
-            },
-            {
-              "cohort": "1965-12-01",
-              "index_zero_based": 2,
-              "rate": "0.039326171875"
-            }
-          ],
-          "probability": "0",
-          "rate": "0.038924560546875",
-          "raw_percent": "3.892456"
-        }
-      }
-    },
     {
       "aggregation_population": {
         "article_prose_window": "January 1871 through December 2015 (1,700+ months)",
@@ -1618,232 +1344,6 @@
         "Exact author retirement-date aggregation population and table-generation code are not published.",
         "No publication-era return/CPI vintage archive is available."
       ]
-    },
-    {
-      "aggregation_population": {
-        "article_prose_window": "January 1871 through December 2015 (1,700+ months)",
-        "canonical_high_cohorts": 416,
-        "missing_outcomes": 0,
-        "published_high_count_not_stated_exactly": true,
-        "recovered_high_cohorts": 415
-      },
-      "anchor_id": "D04",
-      "assessment": "NO_SOURCE_SUPPORTED_RESPONSE",
-      "baseline": {
-        "classification": "UNEXPLAINED DIFFERENCE",
-        "displayed": "3.38",
-        "raw_percent": "3.375488",
-        "residual": "0.04",
-        "residual_quanta": "4"
-      },
-      "canonical_cutoff": {
-        "classification": "UNEXPLAINED DIFFERENCE",
-        "displayed": "3.30",
-        "raw_percent": "3.302002",
-        "residual": "-0.04"
-      },
-      "closure_disposition": "PROPOSED_ACCEPTED_UNRESOLVED_LIMITATION",
-      "decomposition": {
-        "cutoff": {
-          "contribution_pp": "-0.073486"
-        },
-        "membership": {
-          "added_cohort_count": 9,
-          "net_membership_contribution_pp": "0.000000",
-          "removed_cohort_count": 10
-        },
-        "order_statistic": {
-          "baseline": {
-            "cohort": "1965-05-01",
-            "index_zero_based": 0,
-            "n": 416,
-            "neighbors": [
-              {
-                "cohort": "1965-05-01",
-                "index_zero_based": 0,
-                "rate": "0.0337548828125"
-              },
-              {
-                "cohort": "1965-11-01",
-                "index_zero_based": 1,
-                "rate": "0.03377197265625"
-              },
-              {
-                "cohort": "1901-07-01",
-                "index_zero_based": 2,
-                "rate": "0.033951416015625"
-              }
-            ],
-            "probability": "0",
-            "rate": "0.0337548828125",
-            "raw_percent": "3.375488"
-          },
-          "canonical_cutoff": {
-            "cohort": "1965-11-01",
-            "index_zero_based": 0,
-            "n": 416,
-            "neighbors": [
-              {
-                "cohort": "1965-11-01",
-                "index_zero_based": 0,
-                "rate": "0.03302001953125"
-              },
-              {
-                "cohort": "1965-05-01",
-                "index_zero_based": 1,
-                "rate": "0.033182373046875"
-              },
-              {
-                "cohort": "1965-02-01",
-                "index_zero_based": 2,
-                "rate": "0.033387451171875"
-              }
-            ],
-            "probability": "0",
-            "rate": "0.03302001953125",
-            "raw_percent": "3.302002"
-          },
-          "recovered_cape_cutoff": {
-            "cohort": "1965-11-01",
-            "index_zero_based": 0,
-            "n": 415,
-            "neighbors": [
-              {
-                "cohort": "1965-11-01",
-                "index_zero_based": 0,
-                "rate": "0.03302001953125"
-              },
-              {
-                "cohort": "1965-05-01",
-                "index_zero_based": 1,
-                "rate": "0.033182373046875"
-              },
-              {
-                "cohort": "1965-02-01",
-                "index_zero_based": 2,
-                "rate": "0.033387451171875"
-              }
-            ],
-            "probability": "0",
-            "rate": "0.03302001953125",
-            "raw_percent": "3.302002"
-          }
-        },
-        "raw_percent": {
-          "baseline": "3.375488",
-          "canonical_cutoff": "3.302002",
-          "recovered_cape_cutoff": "3.302002"
-        },
-        "remaining_abs_raw_residual_pp": "0.037998",
-        "remaining_raw_residual_pp": "-0.037998",
-        "total_effect_pp": "-0.073486"
-      },
-      "display_quantum": "0.01",
-      "horizon_years": 60,
-      "metric": "failsafe",
-      "proposal": "UNATTRIBUTED",
-      "proposal_status": "ACCEPTED_UNRESOLVED_LIMITATION",
-      "published": "3.34",
-      "recovered_cape_cutoff": {
-        "classification": "UNEXPLAINED DIFFERENCE",
-        "displayed": "3.30",
-        "raw_percent": "3.302002",
-        "raw_residual_pp": "-0.037998",
-        "residual": "-0.04"
-      },
-      "threshold_and_membership_sensitivity": {
-        "added_cohorts": [],
-        "added_failed_cohorts": [],
-        "cape_threshold": "HIGH if CAPE > 20; LOW if CAPE <= 20",
-        "net_membership_contribution_pp": "0.000000",
-        "removed_cohorts": [],
-        "removed_failed_cohorts": [],
-        "total_symmetric_difference_cohorts": 19
-      },
-      "unit": "percent",
-      "untestable_factors": [
-        "Published tables do not provide cohort-level outcome rows.",
-        "Exact author CAPE file and CAPE lag convention are not proven from article prose.",
-        "Exact author retirement-date aggregation population and table-generation code are not published.",
-        "No publication-era return/CPI vintage archive is available."
-      ],
-      "worst_outcome_sensitivity": {
-        "baseline": {
-          "cohort": "1965-05-01",
-          "index_zero_based": 0,
-          "n": 416,
-          "neighbors": [
-            {
-              "cohort": "1965-05-01",
-              "index_zero_based": 0,
-              "rate": "0.0337548828125"
-            },
-            {
-              "cohort": "1965-11-01",
-              "index_zero_based": 1,
-              "rate": "0.03377197265625"
-            },
-            {
-              "cohort": "1901-07-01",
-              "index_zero_based": 2,
-              "rate": "0.033951416015625"
-            }
-          ],
-          "probability": "0",
-          "rate": "0.0337548828125",
-          "raw_percent": "3.375488"
-        },
-        "canonical_cutoff": {
-          "cohort": "1965-11-01",
-          "index_zero_based": 0,
-          "n": 416,
-          "neighbors": [
-            {
-              "cohort": "1965-11-01",
-              "index_zero_based": 0,
-              "rate": "0.03302001953125"
-            },
-            {
-              "cohort": "1965-05-01",
-              "index_zero_based": 1,
-              "rate": "0.033182373046875"
-            },
-            {
-              "cohort": "1965-02-01",
-              "index_zero_based": 2,
-              "rate": "0.033387451171875"
-            }
-          ],
-          "probability": "0",
-          "rate": "0.03302001953125",
-          "raw_percent": "3.302002"
-        },
-        "recovered_cape_cutoff": {
-          "cohort": "1965-11-01",
-          "index_zero_based": 0,
-          "n": 415,
-          "neighbors": [
-            {
-              "cohort": "1965-11-01",
-              "index_zero_based": 0,
-              "rate": "0.03302001953125"
-            },
-            {
-              "cohort": "1965-05-01",
-              "index_zero_based": 1,
-              "rate": "0.033182373046875"
-            },
-            {
-              "cohort": "1965-02-01",
-              "index_zero_based": 2,
-              "rate": "0.033387451171875"
-            }
-          ],
-          "probability": "0",
-          "rate": "0.03302001953125",
-          "raw_percent": "3.302002"
-        }
-      }
     }
   ],
   "partial_anchor_reassessments": [
@@ -2800,13 +2300,136 @@
         "raw_residual_pp": "-0.687952",
         "residual": "-0.7"
       }
+    },
+    {
+      "anchor_id": "D04",
+      "assessment": "UNATTRIBUTED_PARTIAL_EFFECT_ONLY",
+      "baseline": {
+        "classification": "UNEXPLAINED DIFFERENCE",
+        "displayed": "3.38",
+        "raw_percent": "3.378906",
+        "residual": "0.04"
+      },
+      "canonical_cutoff": {
+        "classification": "EXPLAINED DIFFERENCE",
+        "displayed": "3.33",
+        "raw_percent": "3.334473",
+        "residual": "-0.01"
+      },
+      "closure_disposition": "PROPOSED_ACCEPTED_UNRESOLVED_LIMITATION",
+      "decomposition": {
+        "cutoff": {
+          "contribution_pp": "-0.044434"
+        },
+        "membership": {
+          "added_cohort_count": 9,
+          "net_membership_contribution_pp": "0.000000",
+          "removed_cohort_count": 10
+        },
+        "order_statistic": {
+          "baseline": {
+            "cohort": "1901-07-01",
+            "index_zero_based": 0,
+            "n": 416,
+            "neighbors": [
+              {
+                "cohort": "1901-07-01",
+                "index_zero_based": 0,
+                "rate": "0.0337890625"
+              },
+              {
+                "cohort": "1965-11-01",
+                "index_zero_based": 1,
+                "rate": "0.034088134765625"
+              },
+              {
+                "cohort": "1965-05-01",
+                "index_zero_based": 2,
+                "rate": "0.034173583984375"
+              }
+            ],
+            "probability": "0",
+            "rate": "0.0337890625",
+            "raw_percent": "3.378906"
+          },
+          "canonical_cutoff": {
+            "cohort": "1965-11-01",
+            "index_zero_based": 0,
+            "n": 416,
+            "neighbors": [
+              {
+                "cohort": "1965-11-01",
+                "index_zero_based": 0,
+                "rate": "0.0333447265625"
+              },
+              {
+                "cohort": "1965-05-01",
+                "index_zero_based": 1,
+                "rate": "0.033609619140625"
+              },
+              {
+                "cohort": "1965-12-01",
+                "index_zero_based": 2,
+                "rate": "0.033720703125"
+              }
+            ],
+            "probability": "0",
+            "rate": "0.0333447265625",
+            "raw_percent": "3.334473"
+          },
+          "recovered_cape_cutoff": {
+            "cohort": "1965-11-01",
+            "index_zero_based": 0,
+            "n": 415,
+            "neighbors": [
+              {
+                "cohort": "1965-11-01",
+                "index_zero_based": 0,
+                "rate": "0.0333447265625"
+              },
+              {
+                "cohort": "1965-05-01",
+                "index_zero_based": 1,
+                "rate": "0.033609619140625"
+              },
+              {
+                "cohort": "1965-12-01",
+                "index_zero_based": 2,
+                "rate": "0.033720703125"
+              }
+            ],
+            "probability": "0",
+            "rate": "0.0333447265625",
+            "raw_percent": "3.334473"
+          }
+        },
+        "raw_percent": {
+          "baseline": "3.378906",
+          "canonical_cutoff": "3.334473",
+          "recovered_cape_cutoff": "3.334473"
+        },
+        "remaining_abs_raw_residual_pp": "0.005527",
+        "remaining_raw_residual_pp": "-0.005527",
+        "total_effect_pp": "-0.044434"
+      },
+      "proposal": "UNATTRIBUTED",
+      "proposal_status": "ACCEPTED_UNRESOLVED_LIMITATION",
+      "published": "3.34",
+      "reason_unattributed": "The cutoff/vintage block explains only part of the discrepancy; the remaining cohort-level gap has no source-supported complete explanation and no published cohort ledger to localize it.",
+      "recovered_cape_cutoff": {
+        "classification": "EXPLAINED DIFFERENCE",
+        "displayed": "3.33",
+        "raw_percent": "3.334473",
+        "raw_residual_pp": "-0.005527",
+        "residual": "-0.01"
+      }
     }
   ],
   "provenance": {
-    "batch_fixture_sha256": "091569078f7a1a8ae34b5b320ff4331d6ad673773996799cafee4149a2c0ca34",
+    "batch_fixture_sha256": "ad8b642a3aafc241aaa57dcd9529ea80199115dac34db951239cba85ea400e75",
     "canonical_audit_fixture_sha256": "4c0c6f8896406e1daa8741c85c92551b3b0e9516524f096c80336eb109666818",
     "cape_vintage_provenance_sha256": "09f72c65df2b607f44ada5bfbb5607fa43d663c182981181bc32caf2e1443232",
-    "cohorts_fixture_sha256": "95f439d70c3783bb8932b8f72cf09f82f306710e77b2a378e2b9f818ce36de81",
+    "cohorts_fixture_sha256": "6e0e4c4955f8ad9ed1ecfe0c9d8030bbe75670bfceb20289e22ef7c146bce9c0",
     "selectors_sha256": "6e3510e932850eee03f1188f71813f5aa4cceb641004c0b361ec464b29b188b0"
   },
   "provenance_audit": {
@@ -3024,11 +2647,10 @@
   "regression_controls": {
     "cutoff_2017_07_canonical_cape": {
       "all_46": {
-        "changed_anchors": 19,
+        "changed_anchors": 18,
         "changed_ids": [
           "A03",
           "A05",
-          "A07",
           "C01",
           "C02",
           "C04",
@@ -3043,139 +2665,128 @@
           "C16",
           "C23",
           "C24",
+          "D03",
+          "D04"
+        ],
+        "classification_counts": {
+          "CAPABILITY GAP": 0,
+          "EXPLAINED DIFFERENCE": 8,
+          "REPRODUCED": 25,
+          "UNEXPLAINED DIFFERENCE": 13
+        },
+        "sum_abs_residual": "6.46"
+      },
+      "other": {
+        "changed_anchors": 2,
+        "changed_ids": [
+          "A05",
+          "D03"
+        ],
+        "classification_counts": {
+          "CAPABILITY GAP": 0,
+          "EXPLAINED DIFFERENCE": 4,
+          "REPRODUCED": 23,
+          "UNEXPLAINED DIFFERENCE": 0
+        },
+        "sum_abs_residual": "0.04"
+      },
+      "other_transitions": {
+        "A05": {
+          "abs_residual_after": "0.00",
+          "classification_after": "REPRODUCED",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.42",
+          "displayed_before": "3.43",
+          "residual_after": "0.00"
+        },
+        "D03": {
+          "abs_residual_after": "0.01",
+          "classification_after": "EXPLAINED DIFFERENCE",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
+          "residual_after": "-0.01"
+        }
+      },
+      "residual": {
+        "changed_anchors": 16,
+        "changed_ids": [
+          "A03",
+          "C01",
+          "C02",
+          "C04",
+          "C05",
+          "C07",
+          "C08",
+          "C09",
+          "C10",
+          "C11",
+          "C12",
+          "C15",
+          "C16",
+          "C23",
+          "C24",
+          "D04"
+        ],
+        "classification_counts": {
+          "CAPABILITY GAP": 0,
+          "EXPLAINED DIFFERENCE": 4,
+          "REPRODUCED": 2,
+          "UNEXPLAINED DIFFERENCE": 13
+        },
+        "sum_abs_residual": "6.42"
+      }
+    },
+    "cutoff_2017_07_cape_20170821": {
+      "all_46": {
+        "changed_anchors": 20,
+        "changed_ids": [
+          "A03",
+          "A05",
+          "C01",
+          "C02",
+          "C04",
+          "C05",
+          "C07",
+          "C08",
+          "C09",
+          "C10",
+          "C11",
+          "C12",
+          "C14",
+          "C15",
+          "C16",
+          "C23",
+          "C24",
+          "C25",
           "D03",
           "D04"
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 6,
-          "REPRODUCED": 24,
-          "UNEXPLAINED DIFFERENCE": 16
+          "REPRODUCED": 27,
+          "UNEXPLAINED DIFFERENCE": 13
         },
-        "sum_abs_residual": "6.57"
+        "sum_abs_residual": "6.06"
       },
-      "other_26": {
-        "changed_anchors": 3,
+      "other": {
+        "changed_anchors": 4,
         "changed_ids": [
           "A05",
-          "A07",
-          "D03"
-        ],
-        "classification_counts": {
-          "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 22,
-          "UNEXPLAINED DIFFERENCE": 1
-        },
-        "sum_abs_residual": "0.07"
-      },
-      "other_26_transitions": {
-        "A05": {
-          "abs_residual_after": "0.00",
-          "classification_after": "REPRODUCED",
-          "classification_before": "EXPLAINED DIFFERENCE",
-          "displayed_after": "3.42",
-          "displayed_before": "3.43",
-          "residual_after": "0.00"
-        },
-        "A07": {
-          "abs_residual_after": "0.01",
-          "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
-          "residual_after": "-0.01"
-        },
-        "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
-        }
-      },
-      "residual_20": {
-        "changed_anchors": 16,
-        "changed_ids": [
-          "A03",
-          "C01",
-          "C02",
-          "C04",
-          "C05",
-          "C07",
-          "C08",
-          "C09",
-          "C10",
-          "C11",
-          "C12",
-          "C15",
-          "C16",
-          "C23",
-          "C24",
-          "D04"
-        ],
-        "classification_counts": {
-          "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 2,
-          "UNEXPLAINED DIFFERENCE": 15
-        },
-        "sum_abs_residual": "6.50"
-      }
-    },
-    "cutoff_2017_07_cape_20170821": {
-      "all_46": {
-        "changed_anchors": 21,
-        "changed_ids": [
-          "A03",
-          "A05",
-          "A07",
-          "C01",
-          "C02",
-          "C04",
-          "C05",
-          "C07",
-          "C08",
-          "C09",
-          "C10",
-          "C11",
-          "C12",
           "C14",
-          "C15",
-          "C16",
-          "C23",
-          "C24",
           "C25",
-          "D03",
-          "D04"
+          "D03"
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 4,
-          "REPRODUCED": 26,
-          "UNEXPLAINED DIFFERENCE": 16
+          "REPRODUCED": 21,
+          "UNEXPLAINED DIFFERENCE": 2
         },
-        "sum_abs_residual": "6.17"
+        "sum_abs_residual": "0.64"
       },
-      "other_26": {
-        "changed_anchors": 5,
-        "changed_ids": [
-          "A05",
-          "A07",
-          "C14",
-          "C25",
-          "D03"
-        ],
-        "classification_counts": {
-          "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 20,
-          "UNEXPLAINED DIFFERENCE": 3
-        },
-        "sum_abs_residual": "0.67"
-      },
-      "other_26_transitions": {
+      "other_transitions": {
         "A05": {
           "abs_residual_after": "0.00",
           "classification_after": "REPRODUCED",
@@ -3183,14 +2794,6 @@
           "displayed_after": "3.42",
           "displayed_before": "3.43",
           "residual_after": "0.00"
-        },
-        "A07": {
-          "abs_residual_after": "0.01",
-          "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
-          "residual_after": "-0.01"
         },
         "C14": {
           "abs_residual_after": "0.3",
@@ -3209,15 +2812,15 @@
           "residual_after": "0.3"
         },
         "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
+          "abs_residual_after": "0.01",
+          "classification_after": "EXPLAINED DIFFERENCE",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
+          "residual_after": "-0.01"
         }
       },
-      "residual_20": {
+      "residual": {
         "changed_anchors": 16,
         "changed_ids": [
           "A03",
@@ -3239,20 +2842,19 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 1,
+          "EXPLAINED DIFFERENCE": 2,
           "REPRODUCED": 6,
-          "UNEXPLAINED DIFFERENCE": 13
+          "UNEXPLAINED DIFFERENCE": 11
         },
-        "sum_abs_residual": "5.50"
+        "sum_abs_residual": "5.42"
       }
     },
     "cutoff_2017_07_cape_20171013": {
       "all_46": {
-        "changed_anchors": 21,
+        "changed_anchors": 20,
         "changed_ids": [
           "A03",
           "A05",
-          "A07",
           "C01",
           "C02",
           "C04",
@@ -3274,30 +2876,29 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 4,
-          "REPRODUCED": 26,
-          "UNEXPLAINED DIFFERENCE": 16
+          "EXPLAINED DIFFERENCE": 6,
+          "REPRODUCED": 27,
+          "UNEXPLAINED DIFFERENCE": 13
         },
-        "sum_abs_residual": "6.17"
+        "sum_abs_residual": "6.06"
       },
-      "other_26": {
-        "changed_anchors": 5,
+      "other": {
+        "changed_anchors": 4,
         "changed_ids": [
           "A05",
-          "A07",
           "C14",
           "C25",
           "D03"
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 20,
-          "UNEXPLAINED DIFFERENCE": 3
+          "EXPLAINED DIFFERENCE": 4,
+          "REPRODUCED": 21,
+          "UNEXPLAINED DIFFERENCE": 2
         },
-        "sum_abs_residual": "0.67"
+        "sum_abs_residual": "0.64"
       },
-      "other_26_transitions": {
+      "other_transitions": {
         "A05": {
           "abs_residual_after": "0.00",
           "classification_after": "REPRODUCED",
@@ -3305,14 +2906,6 @@
           "displayed_after": "3.42",
           "displayed_before": "3.43",
           "residual_after": "0.00"
-        },
-        "A07": {
-          "abs_residual_after": "0.01",
-          "classification_after": "EXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.46",
-          "displayed_before": "3.47",
-          "residual_after": "-0.01"
         },
         "C14": {
           "abs_residual_after": "0.3",
@@ -3331,15 +2924,15 @@
           "residual_after": "0.3"
         },
         "D03": {
-          "abs_residual_after": "0.04",
-          "classification_after": "UNEXPLAINED DIFFERENCE",
-          "classification_before": "REPRODUCED",
-          "displayed_after": "3.38",
-          "displayed_before": "3.42",
-          "residual_after": "-0.04"
+          "abs_residual_after": "0.01",
+          "classification_after": "EXPLAINED DIFFERENCE",
+          "classification_before": "EXPLAINED DIFFERENCE",
+          "displayed_after": "3.41",
+          "displayed_before": "3.43",
+          "residual_after": "-0.01"
         }
       },
-      "residual_20": {
+      "residual": {
         "changed_anchors": 16,
         "changed_ids": [
           "A03",
@@ -3361,11 +2954,11 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 1,
+          "EXPLAINED DIFFERENCE": 2,
           "REPRODUCED": 6,
-          "UNEXPLAINED DIFFERENCE": 13
+          "UNEXPLAINED DIFFERENCE": 11
         },
-        "sum_abs_residual": "5.50"
+        "sum_abs_residual": "5.42"
       }
     },
     "frozen_baseline": {
@@ -3374,33 +2967,33 @@
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.55"
+        "sum_abs_residual": "36.52"
       },
-      "other_26": {
+      "other": {
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
+      "residual": {
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.52"
+        "sum_abs_residual": "36.47"
       }
     }
   },

@@ -134,6 +134,10 @@ Current implementations are `ConstantAllocationPolicy`,
 `AllocationPolicyType` enum exposes `CONSTANT`, `GLIDEPATH`, and
 `BUY_AND_HOLD`.
 
+A passive glidepath advances every month. An active one advances only when the nominal
+equity index closes below its highest value since the start of the cohort
+([evidence](ERN_METHODOLOGY.md#active-glidepath-ath)).
+
 ### WithdrawalPolicy
 
 Defines the withdrawal amount (nominal and real). Production execution

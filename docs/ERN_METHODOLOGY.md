@@ -79,11 +79,13 @@ policy is authoritative; no global switch overrides it.
 ### Active-glidepath ATH
 
 ERN's active glidepath increases equity only when the S&P 500 is below its
-all-time high. The ATH basis is the CPI-adjusted real S&P 500 total-return
-index; ATH observations use month-end values, and the nominal index is not the
-ATH basis. The underwater condition compares the current real index level with
-its running real ATH. Canonical historical data use `spx_tr_real.csv`, and the
-running ATH is computed from the real equity level.
+all-time high. In the glidepaths of Parts 19 and 20, the index is the nominal S&P 500
+total return index with month-end values, and the peak is the highest value since the
+start of the retirement, so the first month never advances. The nominal level is the
+real level of `spx_tr_real.csv` multiplied by the CPI.
+
+Part 52 and the state stored in each snapshot (`is_ath`, `is_underwater`, `running_ath`)
+use the CPI-adjusted real index and its peak since 1871.
 
 The published evidence is:
 
@@ -110,13 +112,14 @@ The published evidence is:
 The published tables of Parts 19 and 20 contradict the comment of 2025: active glidepaths fit
 much better with the nominal index and its peak since the retirement
 ([evidence](#parts-19-and-20-with-article-data)).
-So does the chart of active glidepaths of Part 19.
-[Improvement 027](../improvements/027-active-glidepath-peak.md) changes the rule for them.
+So does the chart of active glidepaths of Part 19: 1.5 pixels of mean distance to its
+16 curves, against 48 with the real index and the same peak, and 74 with the real index
+since 1871.
 
-The sources do not explicitly specify projected-period ATH handling. FBF continues the same real
-ATH convention through projected periods, using projected real returns, as an
-implementation choice for consistency. The nominal `spx_tr.csv` series is
-auxiliary and is not used for ATH.
+The sources do not explicitly specify projected-period ATH handling. FBF continues the same
+conventions through projected periods, using projected real returns and the CPI projection,
+which is constant by default. The nominal `spx_tr.csv` series is auxiliary: only
+`compare_published_tables.py` uses it, to check the rule without the engine.
 
 ### CAPE conditioning
 
@@ -370,8 +373,8 @@ Ranges reflect distinct 60→100% variants. Compare at displayed precision; do n
 invent tolerance where unrounded values are unpublished.
 
 Part 19 publishes 24 glidepath configurations and Part 20 publishes 32.
-Hypothesis A, which reverses the sourced withdrawal-before-return order, is rejected. The market-first counterfactual improves 3 classifications, worsens 15,
-and raises aggregate absolute error from `36.55` to `42.45`. Evidence is in
+Hypothesis A, which reverses the sourced withdrawal-before-return order, is rejected. The market-first counterfactual improves 4 classifications, worsens 14,
+and raises aggregate absolute error from `36.52` to `42.42`. Evidence is in
 `tests/fixtures/ern/part20_market_first_counterfactual.json` and the article
 sources cited in Ordering and fees and Active-glidepath ATH.
 
@@ -384,16 +387,17 @@ against a calculation that does not use the engine. One unit is the last digit s
 |---|---|---:|---:|---:|---:|
 | Current data and future returns | Fixed | 506 | 219 | 68 | 219 |
 | | Passive | 960 | 531 | 227 | 202 |
-| | Active | 630 | 182 | 138 | 310 |
+| | Active | 630 | 315 | 121 | 194 |
 | To 2017-07 | Fixed | 506 | 284 | 96 | 126 |
 | | Passive | 960 | 633 | 229 | 98 |
-| | Active | 630 | 177 | 165 | 288 |
-| To 2017-07, nominal peak since the retirement | Active | 630 | 402 | 150 | 78 |
+| | Active | 630 | 402 | 150 | 78 |
+| To 2017-07, real peak since 1871 | Active | 630 | 177 | 165 | 288 |
 
 - **Fixed and passive:** the data of the time removes about half of the differences of more
   than one unit. The rest are small: at most 0.10 points in a withdrawal rate and 3.5 points in a failure rate.
-- **Active:** the data does not explain them. The rule for the peak does: see
-  [Active-glidepath ATH](#active-glidepath-ath).
+- **Active:** they agree as well as the passive ones, but only with the nominal peak since the
+  retirement: see [Active-glidepath ATH](#active-glidepath-ath). Of their 504 withdrawal rates in
+  tables 01 of Part 19 and 02, 03, and 06 of Part 20, 83 % are within 0.01 points before rounding.
 - **Part 19, table 02:** each date is the last day of the first month of retirement. The row "60 to
   100 %, 0.4 %, active" fits a slope of 0.3 % within 0.01 points, except for the cohort of 2000,
   which depends most on the future returns and differs by 0.05.
@@ -404,8 +408,8 @@ the default ones of the project. The result depends on them: with those of Part 
 
 ### Part 19/20 residual differences
 
-The baseline for the 46 anchors of Experiments A–D is `23 REPRODUCED / 3 EXPLAINED /
-20 UNEXPLAINED / 0 CAPABILITY GAP`. The 20 residual anchors are classified
+The baseline for the 46 anchors of Experiments A–D is `22 REPRODUCED / 5 EXPLAINED /
+19 UNEXPLAINED / 0 CAPABILITY GAP`. The 19 residual anchors are classified
 `UNATTRIBUTED`; per-anchor evidence is in the
 `tests/fixtures/ern/part1920_residual_*.json` fixtures.
 
@@ -424,10 +428,10 @@ Known sensitivities, none of which is an attribution:
 
 | Change to the canonical baseline | R/E/U/G over 46 anchors |
 |---|---|
-| None | 23/3/20/0 |
-| Data cutoff 2017-07 | 24/6/16/0 |
-| Data cutoff 2017-07 and recovered 2017 CAPE | 26/4/16/0 |
-| Data cutoff 2017-07 and the Part 3 projection | 23/3/20/0 |
+| None | 22/5/19/0 |
+| Data cutoff 2017-07 | 25/8/13/0 |
+| Data cutoff 2017-07 and recovered 2017 CAPE | 27/6/13/0 |
+| Data cutoff 2017-07 and the Part 3 projection | 23/4/19/0 |
 
 With prior-month CAPE, the canonical series gives 416 HIGH cohorts of 1,739 and the
 recovered 2017 vintages give 415. Replacing only the CAPE series moves Experiment C
@@ -787,8 +791,8 @@ in the second has another cause:
 |---|---:|---:|---:|
 | Part 1, table 01 | 180 | 94 equal, 42 over one point away | 162 equal, the rest one point away |
 | Part 2, table 01 | 450 | 175 equal, 111 over one point away | 425 equal, the rest one point away |
-| Part 19, table 01 | 330 | 92 equal | 151 equal |
-| Part 20, tables 02, 03, 04, and 06 | 1,742 | 839 equal | 942 equal |
+| Part 19, table 01 | 330 | 117 equal | 207 equal |
+| Part 20, tables 02, 03, 04, and 06 | 1,742 | 947 equal | 1,111 equal |
 | Part 42, budgets | 90 | Differences up to 3.67 % | Up to 0.55 % |
 | Part 42, failures | 100 | 70 equal, 24 over 0.1 points away | 74 equal, 18 over 0.1 points away |
 

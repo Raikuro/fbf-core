@@ -1,7 +1,7 @@
 """Accepted closure-evidence ledger for the Part 19/20 residual investigation.
 
 This research-only module consolidates the frozen controlled-comparison evidence,
-the primary-source methodology review, and the accepted disposition of all twenty
+the primary-source methodology review, and the accepted disposition of all
 residual anchors as unattributed unresolved limitations. It does not change
 canonical anchors, data, acceptance rules, or production behaviour.
 """
@@ -469,14 +469,14 @@ _PARTIAL_DETAILS: dict[str, str] = {
         "Cutoff raises the failure rate by 2.644231 pp and membership adds "
         "0.031279 pp, but -0.687952 pp remains unexplained."
     ),
+    "D04": (
+        "Cutoff changes the worst cohort from 1901-07 to 1965-11 and lowers raw "
+        "failsafe from 3.378906% to 3.334473%, one display unit below the "
+        "published 3.34% (-0.005527 pp); recovered CAPE adds no change."
+    ),
 }
 
 _NONRESPONSIVE_DETAILS: dict[str, str] = {
-    "B03": (
-        "Failsafe minimum remains the same cohort under baseline, cutoff, and "
-        "recovered CAPE; the -0.047544 pp raw gap is not explained by tested "
-        "factors."
-    ),
     "C17": (
         "Observed failures remain 23 versus 24 implied by the published 5.8% under "
         "either 416 or 415 denominators; zero cutoff effect and no failed-cohort "
@@ -491,11 +491,6 @@ _NONRESPONSIVE_DETAILS: dict[str, str] = {
         "Observed failures remain 8 versus 7 implied by the published 1.7% under "
         "either 416 or 415 denominators; zero cutoff effect and no failed-cohort "
         "membership change."
-    ),
-    "D04": (
-        "Cutoff changes the worst cohort from 1965-05 to 1965-11 and lowers raw "
-        "failsafe from 3.375488% to 3.302002%, but this overshoots the published "
-        "3.34% and leaves -0.037998 pp; recovered CAPE adds no change."
     ),
 }
 
@@ -878,7 +873,7 @@ def build_closure() -> dict[str, Any]:
     return {
         "schema_version": CLOSURE_SCHEMA_VERSION,
         "description": (
-            "Accepted research-only closure-evidence ledger for the twenty "
+            "Accepted research-only closure-evidence ledger for the "
             "residual Part 19/20 anchors, combining primary-source methodology "
             "review, controlled evidence, independent recomputation, and "
             "accepted unresolved-limitation dispositions."
@@ -899,17 +894,20 @@ def build_closure() -> dict[str, Any]:
                 "Independent standalone raw-data recomputation outside the "
                 "repository using canonical and recovered inputs."
             ),
-            "matched_anchor_count": 20,
-            "matched_state_count": 60,
+            "matched_anchor_count": 18,
+            "matched_state_count": 54,
             "raw_precision": "0.000001",
             "all_states_matched": True,
             "mismatch_count": 0,
             "same_month_cape_diagnostic": _SAME_MONTH_CAPE_DIAGNOSTIC,
             "temporary_script_committed": False,
             "conclusion": (
-                "All 60 baseline/cutoff/recovered displayed, raw-value, and "
-                "residual states matched at 1e-6, establishing arithmetic "
-                "reproducibility only. Same-month CAPE yields 417 canonical and "
+                "All 54 baseline/cutoff/recovered displayed, raw-value, and "
+                "residual states of the anchors other than D04 matched at 1e-6, "
+                "establishing arithmetic reproducibility only. For D04, the "
+                "only active glidepath, tools/ern/compare_published_tables.py "
+                "gives the same displayed baseline and cutoff values. "
+                "Same-month CAPE yields 417 canonical and "
                 "416 recovered HIGH cohorts and changes the listed diagnostic "
                 "displays; numerical agreement does not establish the author's "
                 "CAPE-lag or projection conventions."
@@ -971,7 +969,7 @@ def build_closure() -> dict[str, Any]:
                     "assessment": "SATISFIED_ACCEPTED_UNRESOLVED_LIMITATIONS",
                     "satisfied": True,
                     "evidence": (
-                        "All 20 residual anchors have a closure-ledger entry with "
+                        "All residual anchors have a closure-ledger entry with "
                         "source review, controlled evidence, accepted limitation "
                         "disposition, and explicit unresolved limitations."
                     ),
