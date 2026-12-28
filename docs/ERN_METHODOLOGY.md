@@ -514,7 +514,8 @@ Both articles use the monthly recurrence below, in kernel execution order. Part 
 spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
 `portfolio - loan`.
 
-1. Accrue interest on the prior loan balance.
+1. Accrue interest on the prior loan balance. Charging it at the start of the month is
+   our convention; we have not found that the article specifies it.
 2. Draw: Part 49 uses `initial_wealth * loan_draw_rate / 12`; Part 52 borrows
    `Borrow%` of the monthly budget while drawdown is at or below its threshold.
    The draw pays for consumption and never enters the portfolio.
@@ -525,8 +526,10 @@ spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
 5. Check LTV once per monthly data point. If enforcement is on and LTV exceeds its
    limit, liquidate `(loan - limit * portfolio) / (1 - limit)` to restore the
    limit. A satisfiable liquidation terminates as `margin_call_terminal`.
-6. Check failure. If loan exceeds portfolio, it cannot be covered; sell everything
-   and terminate as `depleted`. A zero portfolio also terminates as `depleted`.
+6. Check failure. A zero portfolio terminates as `depleted`. If enforcement is on and the
+   loan exceeds the portfolio, step 5 has sold everything, so the path also ends as
+   `depleted`. If enforcement is off, a loan larger than the portfolio does not end the
+   path, which can finish as a success.
 7. Apply market growth.
 
 Part 52's last month is valuation only: accrue interest, but do not draw, withdraw,
