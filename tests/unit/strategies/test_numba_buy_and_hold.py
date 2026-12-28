@@ -468,7 +468,7 @@ class TestBuyAndHoldScalarKernel:
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
         wealth, ok, fm, _ = _simulate_trajectory_buy_and_hold(
-            eq, bd, float(_WEALTH), 0.75, 0.04, horizon, 0.0
+            eq, bd, float(_WEALTH), 0.75, float(_WEALTH) * 0.04 / 12.0, horizon
         )
         exp_value, exp_ok, exp_fm, _ = _bh_recurrence(
             eq_dec, bd_dec, _WEALTH, Decimal("0.75"), Decimal("0.04"), horizon
@@ -488,7 +488,7 @@ class TestBuyAndHoldScalarKernel:
             bd,
             float(_WEALTH),
             0.75,
-            0.04,
+            float(_WEALTH) * 0.04 / 12.0,
             horizon,
             0.012,
         )
