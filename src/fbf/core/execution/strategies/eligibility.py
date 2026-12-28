@@ -256,3 +256,27 @@ def _group_key(context: SimulationContext) -> tuple[object, ...]:
         ),
         context.external_cash_flow_schedule,
     )
+
+
+def has_two_asset_coverage(context: SimulationContext) -> bool:
+    """Return whether the context has a covered equity and one other holding."""
+    horizon = context.horizon_months
+    if horizon is None or horizon < 1:
+        return False
+    if context.dataset is None or len(context.dataset.snapshots) < horizon:
+        return False
+    holdings = context.initial_portfolio.holdings
+    return (
+        len(holdings) == 2
+        and sum(1 for holding in holdings if holding.asset_class.id == _EquityId) == 1
+        and all(holding.asset_class in context.dataset[0].index_levels for holding in holdings)
+    )
+
+
+def has_interest_rate_source(context: SimulationContext) -> bool:
+    """Return whether rates cover the horizon or a scalar rate is available."""
+    horizon = context.horizon_months
+    if horizon is None or horizon < 1:
+        return False
+    schedule = context.interest_rate_schedule
+    return (schedule is not None and len(schedule) >= horizon) or context.interest_rate is not None

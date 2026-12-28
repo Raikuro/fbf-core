@@ -1,0 +1,200 @@
+"""Shared orchestration for the Part 49 and Part 52 Numba executors."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from decimal import Decimal
+
+import numpy as np
+from numpy.typing import NDArray
+
+from fbf.core.execution.errors import UnsupportedConfigurationError
+from fbf.core.execution.pipeline.simulation import (
+    ExperimentDefinition,
+    ExperimentRun,
+    SimulationResult,
+)
+from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import Profiler
+from fbf.core.execution.strategies._market_cache import MarketCache
+from fbf.core.execution.strategies._numba_results import (
+    NumbaReport,
+    SimulatedPath,
+    contexts_by_horizon,
+    store_results,
+)
+from fbf.core.execution.strategies.drawdown import FlowTiming
+from fbf.core.execution.strategies.eligibility import (
+    _initial_portfolio_value,
+    _trajectory_clusters,
+)
+
+
+@dataclass(frozen=True)
+class DebtFamily:
+    """What distinguishes one debt executor from another.
+
+    ``prefix`` names the profiler phases and metrics.  ``ensure_growth`` returns
+    whether the growth factors were already cached.  ``simulate`` runs the kernel
+    for one horizon of the cluster representative it receives.
+    """
+
+    prefix: str
+    is_eligible: Callable[[SimulationContext], bool]
+    unsupported_message: Callable[[SimulationContext], str]
+    group_key: Callable[[SimulationContext], tuple[object, ...]]
+    rates_compatible: Callable[[SimulationContext, SimulationContext], bool]
+    ensure_growth: Callable[[MarketCache, SimulationContext, int], bool]
+    simulate: Callable[[MarketCache, SimulationContext, int, bool], SimulatedPath]
+
+
+def initial_value(context: SimulationContext) -> float:
+    """Return the initial portfolio value: the withdrawal and loan-draw base."""
+    return float(_initial_portfolio_value(context))
+
+
+def ltv_limit(context: SimulationContext) -> float:
+    """Return the loan-to-value limit, 0.5 when the context sets none."""
+    return 0.5 if context.ltv_limit is None else float(context.ltv_limit)
+
+
+def simulated_debt_path(
+    kernel_output: tuple[float, bool, int, float, int],
+    values: NDArray[np.float64],
+    loan_balances: NDArray[np.float64],
+    withdrawal: Decimal,
+    *,
+    final_month_withdrawal: bool = True,
+    loan_draw_amount: Decimal = Decimal("0"),
+    loan_draws: NDArray[np.float64] | None = None,
+    is_repayments: NDArray[np.bool_] | None = None,
+    actual_equity_weights: NDArray[np.float64] | None = None,
+) -> SimulatedPath:
+    """Interpret the output of a debt kernel.
+
+    Depletion reports a zero final value; a terminal margin-call liquidation
+    reports the post-liquidation portfolio value.  ``withdrawal`` is taken every
+    month, except in the last month of a surviving path when
+    ``final_month_withdrawal`` is false.
+    """
+    from fbf.core.execution.strategies.numba_kernel import (
+        _PART52_DEPLETED,
+        _PART52_MARGIN_CALL_IMPOSSIBLE,
+        _PART52_MARGIN_CALL_TERMINAL,
+    )
+
+    final_value, _, fail_month, _, reason = kernel_output
+    horizon = len(values)
+    failed = 0 <= fail_month < horizon
+    failure_state = None
+    if failed:
+        failure_state = {
+            _PART52_DEPLETED: "depleted",
+            _PART52_MARGIN_CALL_IMPOSSIBLE: "margin_call_impossible",
+            _PART52_MARGIN_CALL_TERMINAL: "margin_call_terminal",
+        }[reason]
+        if reason != _PART52_MARGIN_CALL_TERMINAL:
+            final_value = 0.0
+    months = fail_month if failed else horizon
+    withdrawals = [withdrawal] * months
+    if not failed and not final_month_withdrawal:
+        withdrawals[-1] = Decimal("0")
+    return SimulatedPath(
+        values=values,
+        final_value=final_value,
+        failure_month=fail_month if failed else None,
+        failure_state=failure_state,
+        months_simulated=months,
+        withdrawal_amounts=withdrawals,
+        flow_timing=FlowTiming.END,
+        loan_balances=loan_balances,
+        loan_draw_amount=loan_draw_amount,
+        loan_draw_amounts=(
+            None
+            if loan_draws is None
+            else [Decimal(str(float(draw))) for draw in loan_draws[:months]]
+        ),
+        is_repayments=is_repayments,
+        actual_equity_weights=actual_equity_weights,
+    )
+
+
+def execute_debt_study(
+    family: DebtFamily,
+    definition: ExperimentDefinition,
+    market: MarketCache,
+    profiler: Profiler,
+    materialize_timeline: bool,
+) -> tuple[ExperimentRun, NumbaReport]:
+    """Execute *definition* with the kernel of *family*.
+
+    Contexts are grouped by the parameters that drive the trajectory and split
+    into clusters whose datasets are identity prefixes of one another and whose
+    monthly rates agree, so every horizon can use the inputs of the cluster's
+    longest member.  Each cluster runs the kernel once per distinct horizon.
+
+    An ineligible context raises ``UnsupportedConfigurationError``: a debt study
+    never falls back to an engine with other fee or ordering conventions.
+    """
+    prefix = family.prefix
+    contexts = definition.simulation_contexts
+    market.retain(contexts)
+    profiler.start(f"{prefix}_grouping")
+    grouped: dict[tuple[object, ...], list[SimulationContext]] = {}
+    for context in contexts:
+        if not family.is_eligible(context):
+            raise UnsupportedConfigurationError(family.unsupported_message(context))
+        grouped.setdefault(family.group_key(context), []).append(context)
+    profiler.stop(f"{prefix}_grouping")
+    memo: dict[tuple[int, int], bool] = {}
+    clusters: list[list[SimulationContext]] = []
+    for group in grouped.values():
+        clusters.extend(_trajectory_clusters(group, memo, family.rates_compatible))
+
+    profiler.start(f"{prefix}_growth_factors")
+    hits = misses = 0
+    for cluster in clusters:
+        representative = cluster[0]
+        months = max(context.horizon_months for context in cluster)
+        if family.ensure_growth(market, representative, months):
+            hits += 1
+        else:
+            misses += 1
+    profiler.stop(f"{prefix}_growth_factors")
+
+    profiler.start(f"{prefix}_kernel_execution")
+    results: dict[int, SimulationResult] = {}
+    derived = month_work = 0
+    for cluster in clusters:
+        for horizon, horizon_contexts in contexts_by_horizon(cluster).items():
+            month_work += horizon
+            path = family.simulate(market, cluster[0], horizon, materialize_timeline)
+            derived += store_results(
+                horizon_contexts,
+                path,
+                materialize_timeline=materialize_timeline,
+                results=results,
+            )
+    profiler.stop(f"{prefix}_kernel_execution")
+    profiler.start(f"{prefix}_assembly")
+    ordered = tuple(results[id(context)] for context in contexts)
+    profiler.stop(f"{prefix}_assembly")
+    longest = sum(len({context.horizon_months for context in cluster}) for cluster in clusters)
+    report = NumbaReport(
+        logical_units=len(contexts),
+        groups=len(clusters),
+        longest_path_evaluations=longest,
+        derived_results=derived - longest,
+        independent_evaluations=0,
+        month_work=month_work,
+        gf_cache_hits=hits,
+        gf_cache_misses=misses,
+    )
+    profiler.record(f"{prefix}_groups", len(clusters))
+    profiler.record(f"{prefix}_derived", derived)
+    profiler.record(f"{prefix}_independent", 0)
+    profiler.record(f"{prefix}_month_work", month_work)
+    profiler.record(f"{prefix}_gf_cache_hits", hits)
+    profiler.record(f"{prefix}_gf_cache_misses", misses)
+    return ExperimentRun(definition=definition, simulation_results=ordered), report

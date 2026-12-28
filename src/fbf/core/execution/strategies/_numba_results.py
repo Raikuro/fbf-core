@@ -1,0 +1,172 @@
+"""Shared result models and assembly for Numba strategy executors."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+
+import numpy as np
+from numpy.typing import NDArray
+
+from fbf.core.domain.model.money import Currency, Money
+from fbf.core.execution.pipeline.simulation import (
+    SimulationResult,
+    SimulationStatistics,
+    SimulationTimeline,
+)
+from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies.drawdown import FlowTiming, flows_from_timeline_net_cash_flows
+from fbf.core.execution.strategies.drawdown_adapter import (
+    compute_optional_drawdown,
+    withdrawals_as_contribution_flows,
+)
+from fbf.core.execution.strategies.trajectory import build_simulation_timeline
+
+
+@dataclass(frozen=True)
+class NumbaReport:
+    """Execution report for one Numba executor run."""
+
+    logical_units: int
+    groups: int
+    longest_path_evaluations: int
+    derived_results: int
+    independent_evaluations: int
+    month_work: int
+    gf_cache_hits: int
+    gf_cache_misses: int
+
+
+@dataclass(frozen=True)
+class SimulatedPath:
+    """One simulated trajectory, before any per-context evaluation.
+
+    ``values`` may be longer than ``months_simulated``; every other sequence
+    covers at least that many months.  The path failed operationally when
+    ``failure_month`` is set.
+    """
+
+    values: NDArray[np.float64]
+    final_value: float
+    failure_month: int | None
+    failure_state: str | None
+    months_simulated: int
+    withdrawal_amounts: Sequence[Decimal]
+    flow_timing: FlowTiming
+    net_cash_flows: Sequence[Money | None] | None = None
+    loan_balances: NDArray[np.float64] | None = None
+    loan_draw_amount: Decimal = Decimal("0")
+    loan_draw_amounts: Sequence[Decimal] | None = None
+    is_repayments: NDArray[np.bool_] | None = None
+    actual_equity_weights: NDArray[np.float64] | None = None
+    target_equity_weights: Sequence[Decimal] | None = None
+
+
+def contexts_by_horizon(
+    contexts: Sequence[SimulationContext],
+) -> dict[int, list[SimulationContext]]:
+    """Group contexts by horizon while preserving first-seen order."""
+    grouped: dict[int, list[SimulationContext]] = {}
+    for context in contexts:
+        grouped.setdefault(context.horizon_months, []).append(context)
+    return grouped
+
+
+def money(value: float) -> Money:
+    """Convert a kernel float to euro money using its decimal string form."""
+    return Money(Decimal(str(value)), Currency.EUR)
+
+
+def apply_fv_check(result: SimulationResult, context: SimulationContext) -> SimulationResult:
+    """Return *result* with the final-value success criterion applied.
+
+    A final-value target miss is an evaluation-criterion failure, not an
+    operational terminal failure: only ``success`` is flipped, while
+    ``failure_month`` and ``failure_state`` remain those of the underlying
+    result (``None`` for a trajectory that survived to the horizon).
+    """
+    if context.final_value_target is None:
+        return result
+    survived = result.statistics.success
+    if survived:
+        threshold = context.final_value_target * context.initial_wealth.amount
+        if result.statistics.final_wealth.amount < threshold:
+            survived = False
+    if survived == result.statistics.success:
+        return result
+    statistics = SimulationStatistics(
+        final_wealth=result.statistics.final_wealth,
+        max_drawdown=result.statistics.max_drawdown,
+        success=survived,
+        failure_month=result.statistics.failure_month,
+        failure_state=result.statistics.failure_state,
+        months_simulated=result.statistics.months_simulated,
+        execution_time_seconds=result.statistics.execution_time_seconds,
+    )
+    return SimulationResult(timeline=result.timeline, statistics=statistics)
+
+
+def store_results(
+    contexts: Sequence[SimulationContext],
+    path: SimulatedPath,
+    *,
+    materialize_timeline: bool,
+    results: dict[int, SimulationResult],
+) -> int:
+    """Store the result of *path* for every context and count the distinct ones.
+
+    The contexts share one trajectory group and horizon, so the drawdown and the
+    timeline are built once.  Only the final-value check depends on the context,
+    through ``initial_wealth`` and ``final_value_target``; contexts that agree in
+    both share one result object.
+    """
+    months = path.months_simulated
+    values = path.values
+    net_worth = values[:months]
+    if path.loan_balances is not None:
+        net_worth = net_worth - path.loan_balances[:months]
+    if path.net_cash_flows is not None:
+        flows = flows_from_timeline_net_cash_flows(path.net_cash_flows)
+    else:
+        flows = withdrawals_as_contribution_flows(path.withdrawal_amounts)
+    drawdown = compute_optional_drawdown(net_worth, flows, flow_timing=path.flow_timing)
+    timeline = None
+    if materialize_timeline:
+        context = contexts[0]
+        timeline = build_simulation_timeline(
+            context,
+            values,
+            n_months=path.months_simulated,
+            withdrawal_reason=type(context.withdrawal_policy).__name__,
+            withdrawal_amounts=path.withdrawal_amounts,
+            net_cash_flows=path.net_cash_flows,
+            loan_draw_amount=path.loan_draw_amount,
+            loan_balances=path.loan_balances,
+            loan_draw_amounts=path.loan_draw_amounts,
+            is_repayments=path.is_repayments,
+            actual_equity_weights=path.actual_equity_weights,
+            target_equity_weights=path.target_equity_weights,
+            drawdowns=drawdown.drawdowns,
+        )
+    base = SimulationResult(
+        timeline=timeline or SimulationTimeline(monthly_results=()),
+        statistics=SimulationStatistics(
+            final_wealth=money(path.final_value),
+            max_drawdown=drawdown.max_drawdown,
+            success=path.failure_month is None,
+            failure_month=path.failure_month,
+            failure_state=path.failure_state,
+            months_simulated=path.months_simulated,
+            execution_time_seconds=0.0,
+        ),
+    )
+    dedup: dict[tuple[object, object], SimulationResult] = {}
+    for context in contexts:
+        key = (context.initial_wealth, context.final_value_target)
+        result = dedup.get(key)
+        if result is None:
+            result = apply_fv_check(base, context)
+            dedup[key] = result
+        results[id(context)] = result
+    return len(dedup)

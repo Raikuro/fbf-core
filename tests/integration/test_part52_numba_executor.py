@@ -604,7 +604,7 @@ class TestPart52DatasetIdentityIsolation:
                 name="t", description="t", simulation_contexts=(ctx,)
             )
         )
-        assert executor._dataset_refs[id(ctx.dataset)] is ctx.dataset
+        assert executor._market.dataset_refs[id(ctx.dataset)] is ctx.dataset
 
 
 class TestPart52DerivationGrouping:

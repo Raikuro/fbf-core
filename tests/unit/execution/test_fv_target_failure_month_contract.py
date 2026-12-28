@@ -30,21 +30,13 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationTimeline,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies import (
-    numba_executor,
-    part49_numba_executor,
-    part52_numba_executor,
-)
+from fbf.core.execution.strategies._numba_results import apply_fv_check
 from fbf.core.study.plan import ResearchPlan
 from tests.unit.execution.conftest import make_context, make_dataset, make_plan
 
 _FV_CHECK = Callable[[SimulationResult, SimulationContext], SimulationResult]
 
-_FV_CHECKS = [
-    pytest.param(numba_executor._apply_fv_check, id="numba"),
-    pytest.param(part52_numba_executor._apply_fv_check, id="part52_numba"),
-    pytest.param(part49_numba_executor._apply_part49_fv_check, id="part49_numba"),
-]
+_FV_CHECKS = [pytest.param(apply_fv_check, id="numba")]
 
 _INITIAL_WEALTH = Decimal("1000")
 _HORIZON = 12

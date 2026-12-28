@@ -746,7 +746,7 @@ class TestPriceFloatCache:
         executor.execute(defn)
         # Same dataset object → one materialised-price cache entry, shared
         # across allocations.
-        assert len(executor._price_float_cache) == 1
+        assert len(executor._market.prices) == 1
 
     def test_different_start_dates_separate_entries(self) -> None:
         executor = NumbaSimulationExecutor()
@@ -774,7 +774,7 @@ class TestPriceFloatCache:
         )
         executor.execute(defn)
         # Different start_dates → two price cache entries
-        assert len(executor._price_float_cache) == 2
+        assert len(executor._market.prices) == 2
 
     def test_different_dataset_lengths_separate_entries(self) -> None:
         executor = NumbaSimulationExecutor()
@@ -803,7 +803,7 @@ class TestPriceFloatCache:
         )
         executor.execute(defn)
         # Different start_dates + different n_prices → two price cache entries
-        assert len(executor._price_float_cache) == 2
+        assert len(executor._market.prices) == 2
 
     def test_cached_prices_not_mutated(self) -> None:
         executor = NumbaSimulationExecutor()
@@ -815,9 +815,9 @@ class TestPriceFloatCache:
         executor.execute(defn)
         # Cache key is the dataset-identity token.
         key = id(ctx.dataset)
-        arr1 = executor._price_float_cache[key].copy()
+        arr1 = executor._market.prices[key].copy()
         executor.execute(defn)
-        arr2 = executor._price_float_cache[key]
+        arr2 = executor._market.prices[key]
         np.testing.assert_array_equal(arr1, arr2)
 
     def test_executor_instances_isolated(self) -> None:
@@ -829,8 +829,8 @@ class TestPriceFloatCache:
             name="t", description="t", simulation_contexts=(ctx,),
         )
         exec_a.execute(defn)
-        assert len(exec_a._price_float_cache) == 1
-        assert len(exec_b._price_float_cache) == 0
+        assert len(exec_a._market.prices) == 1
+        assert len(exec_b._market.prices) == 0
 
     def test_price_cache_growth_factors_match_snapshot_array(self) -> None:
         """Cached price arrays produce the same growth factors as snapshots."""
@@ -845,7 +845,7 @@ class TestPriceFloatCache:
         )
         executor.execute(defn)
 
-        prices_f = executor._price_float_cache[id(ctx.dataset)]
+        prices_f = executor._market.prices[id(ctx.dataset)]
         weights = _weights_by_class(ctx)
         series = _index_series(ctx)
         asset_classes = tuple(series.keys())
@@ -879,7 +879,7 @@ class TestIndexSeriesCache:
         executor.execute(defn)
         # Same dataset object → one index-series cache entry, shared across
         # allocations.
-        assert len(executor._index_series_cache) == 1
+        assert len(executor._market.index_series) == 1
 
     def test_different_start_dates_separate_entries(self) -> None:
         executor = NumbaSimulationExecutor()
@@ -906,7 +906,7 @@ class TestIndexSeriesCache:
         )
         executor.execute(defn)
         # Different start_dates → two cache entries
-        assert len(executor._index_series_cache) == 2
+        assert len(executor._market.index_series) == 2
 
     def test_different_n_prices_separate_entries(self) -> None:
         executor = NumbaSimulationExecutor()
@@ -934,7 +934,7 @@ class TestIndexSeriesCache:
         )
         executor.execute(defn)
         # Different start_dates + different n_prices → two cache entries
-        assert len(executor._index_series_cache) == 2
+        assert len(executor._market.index_series) == 2
 
     def test_cached_series_not_mutated(self) -> None:
         executor = NumbaSimulationExecutor()
@@ -945,11 +945,11 @@ class TestIndexSeriesCache:
         )
         executor.execute(defn)
         key = id(ctx.dataset)
-        series1 = executor._index_series_cache[key]
+        series1 = executor._market.index_series[key]
         # Make a copy of the first value
         first_vals = dict(series1.items())
         executor.execute(defn)
-        series2 = executor._index_series_cache[key]
+        series2 = executor._market.index_series[key]
         for ac in first_vals:
             assert first_vals[ac] == series2[ac]
 
@@ -962,8 +962,8 @@ class TestIndexSeriesCache:
             name="t", description="t", simulation_contexts=(ctx,),
         )
         exec_a.execute(defn)
-        assert len(exec_a._index_series_cache) == 1
-        assert len(exec_b._index_series_cache) == 0
+        assert len(exec_a._market.index_series) == 1
+        assert len(exec_b._market.index_series) == 0
 
     def test_numerical_equivalence_with_uncached(self) -> None:
         """Cached _index_series produces same values as uncached."""
@@ -977,7 +977,7 @@ class TestIndexSeriesCache:
 
         # Get cached series
         key = id(ctx.dataset)
-        cached_series = executor._index_series_cache[key]
+        cached_series = executor._market.index_series[key]
 
         # Compute uncached
         uncached_series = _index_series(ctx)
