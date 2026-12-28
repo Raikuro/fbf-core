@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 008, 010, 013, 022; D030 to D033, D042
+- **Related:** improvements 008, 010, 013; D030 to D033, D042
 
 ## Motivation
 Part 52 publishes optimized values: the highest withdrawal rate, and its share of borrowing,
@@ -38,8 +38,6 @@ Do step 3 before 013, because it removes many of the spreadsheet references.
 - The test-only formulas are an independent check of the Part 52 calculation. Before
   deleting them, confirm that another independent check covers borrowing, repayment, and
   interest against the production kernel, and add what is missing.
-  `tests/integration/ern/test_debt_oracle.py` does not: it never calls production code, has no
-  borrowing or withdrawals, and uses a different monthly order (see 022).
   `tests/unit/execution/debt_recurrence_reference.py` is compared with the kernel, but it
   follows the kernel's own order step by step, so it cannot show that the order is right.
 - `Part52Evaluator` is public API. Changing it needs a decision.

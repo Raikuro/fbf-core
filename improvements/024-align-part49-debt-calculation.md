@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
-- **Related:** improvements 008, 010, 022
+- **Related:** improvements 008, 010
 
 ## Motivation
 On 2026-12-28 the order of the debt simulation was checked against ERN's own monthly
