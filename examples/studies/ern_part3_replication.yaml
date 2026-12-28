@@ -2,7 +2,12 @@
 #
 # Four experiments: 4% SWR depletion, 4% SWR 50% TV, 3.5% SWR 50% TV, 3.25%
 # SWR 50% TV. 30-year and 60-year horizons. Equity allocations 0-100% in 5%
-# increments (21 weights). Based on Shiller data from ie_data.xls.
+# increments (21 weights).
+#
+# Grid: 4 experiments x 21 weights x 2 horizons x 1,739 cohorts = 292,152 units
+#
+# The cohort dates are those of the starting month-end, one month before
+# retirement: they select the retirements from 1871-02 to 2015-12.
 #
 # Canonical data required (in --data-dir):
 #   spx_tr_real.csv   S&P 500 total-return real returns (monthly)
@@ -13,44 +18,56 @@
 #     --no-persist --summary-only
 
 metadata:
-  name: "ERN Part 3 \u2014 Replication"
-  version: '1.0'
-  description: 'Early Retirement Now Part 3 replication: Equity valuation using CAPE
-    regimes. Four experiments: 4% SWR depletion, 4% SWR 50% TV, 3.5% SWR 50% TV, 3.25%
-    SWR 50% TV. 30-year and 60-year horizons. Equity allocations 0-100% in 5% increments
-    (21 weights). CAPE regimes <15, 15-20, 20-30, 30+. Based on Shiller data from ie_data.xls.'
+  name: "ERN Part 3 — Replication"
+  version: "1.0"
+  description: "Part 3 CAPE regime replication with the canonical experiments."
+
 cohorts:
-  horizon_years:
-  - 30
-  - 60
+  start_date: "1871-01-01"
+  end_date: "2015-11-01"
+  horizon_years: [30, 60]
+  cohort_horizon_years: 60
+
 allocation_policy:
   type: ConstantAllocationPolicy
   equity_allocation:
-  - 0.0
-  - 0.05
-  - 0.10
-  - 0.15
-  - 0.20
-  - 0.25
-  - 0.30
-  - 0.35
-  - 0.40
-  - 0.45
-  - 0.50
-  - 0.55
-  - 0.60
-  - 0.65
-  - 0.70
-  - 0.75
-  - 0.80
-  - 0.85
-  - 0.90
-  - 0.95
-  - 1.0
+    - 0.0
+    - 0.05
+    - 0.10
+    - 0.15
+    - 0.20
+    - 0.25
+    - 0.30
+    - 0.35
+    - 0.40
+    - 0.45
+    - 0.50
+    - 0.55
+    - 0.60
+    - 0.65
+    - 0.70
+    - 0.75
+    - 0.80
+    - 0.85
+    - 0.90
+    - 0.95
+    - 1.0
+
 withdrawal_policy:
   type: FixedRealWithdrawalPolicy
-  withdrawal_rate:
-  - 0.04
-  - 0.035
-  - 0.0325
-final_value_target: [0.0, 0.5]
+
+experiments:
+  - id: A
+    withdrawal_rate: 0.04
+    final_value_target: 0.0
+  - id: B
+    withdrawal_rate: 0.04
+    final_value_target: 0.5
+  - id: C
+    withdrawal_rate: 0.035
+    final_value_target: 0.5
+  - id: D
+    withdrawal_rate: 0.0325
+    final_value_target: 0.5
+
+expense_ratio: 0.0005

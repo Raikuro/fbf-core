@@ -831,9 +831,10 @@ class StudyConfiguration:
 
     **Mode B — Explicit parameter combinations:**
     ``allocation_policy.configurations`` lists individual parameter dicts.
-    Each dict specifies one complete policy configuration.  The
-    ``withdrawal_rate`` and ``horizon_years`` axes are still Cartesian-producted
-    with the explicit configurations.
+    Each dict may declare its own ``type`` and otherwise inherits
+    ``allocation_policy.type``.  The ``withdrawal_rate`` and
+    ``horizon_years`` axes are still Cartesian-producted with the explicit
+    configurations.
 
     ``configurations`` and axis-based policy parameters are mutually exclusive.
 
@@ -857,8 +858,9 @@ class StudyConfiguration:
         historical/projection boundary.
     explicit_configurations:
         Explicit policy parameter dicts (Mode B only; ``None`` in Mode A).
-        Each dict maps parameter names to scalar values appropriate for the
-        declared ``allocation_policy_type``.
+        Each dict maps parameter names to scalar values appropriate for its
+        own ``type`` or, when omitted, the declared
+        ``allocation_policy_type``.
     """
 
     name: str
@@ -917,6 +919,17 @@ class StudyConfiguration:
 
     def __post_init__(self) -> None:
         """Validate normalized leverage and expense values at construction."""
+        omy_fields = {
+            "omy_contribution_amount": self.omy_contribution_amount,
+            "omy_equity_weight": self.omy_equity_weight,
+            "omy_bond_weight": self.omy_bond_weight,
+            "omy_original_initial_wealth": self.omy_original_initial_wealth,
+        }
+        missing_omy = [name for name, value in omy_fields.items() if value is None]
+        if missing_omy and len(missing_omy) != len(omy_fields):
+            raise ValueError(
+                "Incomplete omy section; missing " + ", ".join(missing_omy)
+            )
         for index, value in enumerate(self.withdrawal_policy_values):
             validate_non_negative_decimal(
                 value, field=f"withdrawal_policy_values[{index}]"
@@ -1099,6 +1112,35 @@ class _AllocationSection:
     explicit_configurations: tuple[dict[str, Any], ...] | None
 
 
+def _validate_explicit_allocation_entry(
+    entry: dict[str, Any],
+    index: int,
+    default_type: str,
+) -> None:
+    """Validate one explicit policy configuration entry."""
+    path = f"allocation_policy.configurations[{index}]"
+    raw_type = entry.get("type", default_type)
+    if not isinstance(raw_type, str):
+        raise ValueError(f"{path}.type must be a string")
+    try:
+        policy_type = AllocationPolicyType.from_yaml_name(raw_type)
+    except ValueError as exc:
+        raise ValueError(
+            f"{path} has unsupported allocation policy type {raw_type!r}"
+        ) from exc
+    required = (
+        ("start_equity", "end_equity", "slope", "mode")
+        if policy_type is AllocationPolicyType.GLIDEPATH
+        else ("equity_allocation",)
+    )
+    missing = [name for name in required if entry.get(name) is None]
+    if missing:
+        raise ValueError(
+            f"{path} is missing required parameter(s) for {raw_type}: "
+            + ", ".join(missing)
+        )
+
+
 def _parse_allocation_section(data: dict[str, Any]) -> _AllocationSection:
     """Parse and validate the allocation part of the study YAML."""
     allocation_policy = data.get("allocation_policy")
@@ -1191,6 +1233,9 @@ def _parse_allocation_section(data: dict[str, Any]) -> _AllocationSection:
                 raise ValueError(
                     f"allocation_policy.configurations[{i}] must be a mapping"
                 )
+            _validate_explicit_allocation_entry(
+                entry, i, allocation_policy_type
+            )
             parsed_configs.append(entry)
         explicit_configurations = tuple(parsed_configs)
     elif allocation_policy_enum is AllocationPolicyType.GLIDEPATH:
@@ -1327,6 +1372,19 @@ def _parse_omy_section(data: dict[str, Any]) -> _OmySection:
             "original_initial_wealth",
             field="omy.original_initial_wealth",
         )
+        if all(
+            value is None
+            for value in (
+                omy_contribution_amount,
+                omy_equity_weight,
+                omy_bond_weight,
+                omy_original_initial_wealth,
+            )
+        ):
+            raise ValueError(
+                "omy must declare contribution_amount, equity_weight, "
+                "bond_weight, and original_initial_wealth"
+            )
 
     return _OmySection(
         omy_contribution_amount=omy_contribution_amount,
@@ -1650,6 +1708,73 @@ def _make_horizon_resolver(
     return resolve
 
 
+def _resolve_allocation_policy(
+    config: StudyConfiguration,
+    values: Mapping[str, Any],
+    *,
+    cache: dict[tuple[Any, ...], AllocationPolicy] | None = None,
+) -> AllocationPolicy:
+    """Resolve one allocation policy from parameter values and its type."""
+    policy_type = str(values.get("type", config.allocation_policy_type))
+    policy_enum = AllocationPolicyType.from_yaml_name(policy_type)
+    policy: AllocationPolicy
+    cache_key: tuple[Any, ...]
+    if policy_enum is AllocationPolicyType.GLIDEPATH:
+        raw_start = values.get("start_equity", values.get("glidepath_start"))
+        raw_end = values.get("end_equity", values.get("glidepath_end"))
+        raw_slope = values.get("slope", values.get("glidepath_slope"))
+        raw_mode = values.get("mode", values.get("glidepath_mode"))
+        missing = [
+            name
+            for name, raw in (
+                ("start_equity", raw_start),
+                ("end_equity", raw_end),
+                ("slope", raw_slope),
+                ("mode", raw_mode),
+            )
+            if raw is None
+        ]
+        if missing:
+            raise ValueError(
+                f"Missing required parameter(s) for {policy_type}: "
+                + ", ".join(missing)
+            )
+        start = Decimal(str(raw_start))
+        end = Decimal(str(raw_end))
+        slope = Decimal(str(raw_slope))
+        mode = str(raw_mode)
+        cache_key = (policy_type, start, end, slope, mode)
+        if cache is not None and cache_key in cache:
+            return cache[cache_key]
+        policy = build_glidepath_allocation_policy(start, end, slope, mode)
+    elif (
+        config.explicit_configurations is None
+        and config.allocation_weights is not None
+    ):
+        weights = config.allocation_weights
+        cache_key = (policy_type, weights)
+        if cache is not None and cache_key in cache:
+            return cache[cache_key]
+        policy = build_allocation_policy(
+            policy_type, allocations=dict(weights)
+        )
+    else:
+        raw_weight = values.get("equity_allocation")
+        if raw_weight is None:
+            raise ValueError(
+                f"Missing required parameter(s) for {policy_type}: "
+                "equity_allocation"
+            )
+        weight = Decimal(str(raw_weight))
+        cache_key = (policy_type, weight)
+        if cache is not None and cache_key in cache:
+            return cache[cache_key]
+        policy = build_allocation_policy(policy_type, weight)
+    if cache is not None:
+        cache[cache_key] = policy
+    return policy
+
+
 def _make_policy_resolver(
     config: StudyConfiguration,
     *,
@@ -1661,9 +1786,7 @@ def _make_policy_resolver(
     shared per distinct parameter set (nothing mutates a policy after
     construction), keeping plan building memory-bounded.
     """
-    _alloc_by_weight: dict[Decimal, AllocationPolicy] = {}
-    _alloc_explicit: dict[tuple[tuple[str, Decimal], ...], AllocationPolicy] = {}
-    _alloc_glidepath: dict[tuple[Decimal, Decimal, Decimal, str], AllocationPolicy] = {}
+    _alloc_cache: dict[tuple[Any, ...], AllocationPolicy] = {}
     _withdraw_by_params: dict[
         tuple[Decimal, Decimal, Decimal, WithdrawalFrequency], WithdrawalPolicy
     ] = {}
@@ -1671,40 +1794,9 @@ def _make_policy_resolver(
     def resolve(
         param_config: ParameterConfiguration,
     ) -> tuple[AllocationPolicy, WithdrawalPolicy]:
-        if config.allocation_policy_type == "GlidepathAllocationPolicy":
-            if config.explicit_configurations is not None:
-                start = Decimal(str(param_config.get("start_equity")))
-                end = Decimal(str(param_config.get("end_equity")))
-                slope = Decimal(str(param_config.get("slope")))
-                mode = str(param_config.get("mode"))
-            else:
-                start = Decimal(str(param_config.get("glidepath_start")))
-                end = Decimal(str(param_config.get("glidepath_end")))
-                slope = Decimal(str(param_config.get("glidepath_slope")))
-                mode = str(param_config.get("glidepath_mode"))
-            key = (start, end, slope, mode)
-            resolved_alloc = _alloc_glidepath.get(key)
-            if resolved_alloc is None:
-                resolved_alloc = build_glidepath_allocation_policy(start, end, slope, mode)
-                _alloc_glidepath[key] = resolved_alloc
-        else:
-            if config.allocation_weights is not None:
-                weights_key = config.allocation_weights
-                resolved_alloc = _alloc_explicit.get(weights_key)
-                if resolved_alloc is None:
-                    resolved_alloc = build_allocation_policy(
-                        config.allocation_policy_type,
-                        allocations=dict(weights_key),
-                    )
-                    _alloc_explicit[weights_key] = resolved_alloc
-            else:
-                weight = Decimal(str(param_config.get("equity_allocation")))
-                resolved_alloc = _alloc_by_weight.get(weight)
-                if resolved_alloc is None:
-                    resolved_alloc = build_allocation_policy(
-                        config.allocation_policy_type, weight
-                    )
-                    _alloc_by_weight[weight] = resolved_alloc
+        resolved_alloc = _resolve_allocation_policy(
+            config, param_config.values, cache=_alloc_cache
+        )
         rate = Decimal(str(param_config.get("withdrawal_rate")))
         # Read leverage parameters from the parameter configuration (axis values)
         # with fallback to the scalar study-level configuration.  The cache key
@@ -1795,45 +1887,26 @@ def _representative_policies(
     These are the experiment-definition policy snapshot used for persistence;
     per-unit policies always come from each unit's parameter configuration.
     """
-    representative_alloc: AllocationPolicy
-    if config.allocation_policy_type == "GlidepathAllocationPolicy":
-        if config.explicit_configurations is not None:
-            first = config.explicit_configurations[0]
-            representative_alloc = build_glidepath_allocation_policy(
-                start_equity=Decimal(str(first["start_equity"])),
-                end_equity=Decimal(str(first["end_equity"])),
-                slope=Decimal(str(first["slope"])),
-                mode=str(first["mode"]),
-            )
-        else:
-            assert config.glidepath_start_values is not None
-            assert config.glidepath_end_values is not None
-            assert config.glidepath_slope_values is not None
-            assert config.glidepath_mode_values is not None
-            representative_alloc = build_glidepath_allocation_policy(
-                start_equity=config.glidepath_start_values[0],
-                end_equity=config.glidepath_end_values[0],
-                slope=config.glidepath_slope_values[0],
-                mode=config.glidepath_mode_values[0],
-            )
+    alloc_values: Mapping[str, Any]
+    if config.explicit_configurations is not None:
+        alloc_values = config.explicit_configurations[0]
+    elif config.allocation_policy_type == "GlidepathAllocationPolicy":
+        assert config.glidepath_start_values is not None
+        assert config.glidepath_end_values is not None
+        assert config.glidepath_slope_values is not None
+        assert config.glidepath_mode_values is not None
+        alloc_values = {
+            "start_equity": config.glidepath_start_values[0],
+            "end_equity": config.glidepath_end_values[0],
+            "slope": config.glidepath_slope_values[0],
+            "mode": config.glidepath_mode_values[0],
+        }
+    elif config.allocation_weights is not None:
+        alloc_values = {}
     else:
-        if config.explicit_configurations is not None:
-            first = config.explicit_configurations[0]
-            representative_alloc = build_allocation_policy(
-                config.allocation_policy_type,
-                Decimal(str(first["equity_allocation"])),
-            )
-        elif config.allocation_weights is not None:
-            representative_alloc = build_allocation_policy(
-                config.allocation_policy_type,
-                allocations=dict(config.allocation_weights),
-            )
-        else:
-            representative_alloc = build_allocation_policy(
-                config.allocation_policy_type, config.allocation_policy_values[0]
-            )
+        alloc_values = {"equity_allocation": config.allocation_policy_values[0]}
     return (
-        representative_alloc,
+        _resolve_allocation_policy(config, alloc_values),
         build_withdrawal_policy(
             config.withdrawal_policy_type,
             config.withdrawal_policy_values[0],
@@ -1875,7 +1948,41 @@ def build_study_plan(
     ``cohort_filter`` optionally narrows the horizon-feasible cohort universe
     before the experiment and plan are materialized.  It is applied by the
     caller; the default ``None`` preserves the full generated universe.
+
+    A study with an ``omy`` section is an OMY study and delegates to
+    :func:`build_omy_study_plan`.  Its contribution and original
+    wealth use the currency of ``initial_wealth``, and the study's
+    ``omy.original_initial_wealth`` replaces ``initial_wealth`` as the
+    original wealth.
     """
+    if config.omy_contribution_amount is not None:
+        assert config.omy_equity_weight is not None
+        assert config.omy_bond_weight is not None
+        assert config.omy_original_initial_wealth is not None
+        currency = initial_wealth.currency
+        original_wealth = Money(config.omy_original_initial_wealth, currency)
+        fv_target_fraction = (
+            config.final_value_target_values[0]
+            if config.final_value_target_values
+            else Decimal("0")
+        )
+        return build_omy_study_plan(
+            OmyStudyConfiguration(
+                base_config=config,
+                contribution_amount=Money(
+                    config.omy_contribution_amount, currency
+                ),
+                equity_weight=config.omy_equity_weight,
+                bond_weight=config.omy_bond_weight,
+                original_initial_wealth=original_wealth,
+                fv_target_fraction=fv_target_fraction,
+                withdrawal_base=original_wealth,
+            ),
+            data_dir,
+            withdrawal_frequency=withdrawal_frequency,
+            dataset=dataset,
+            cohort_filter=cohort_filter,
+        )
     dataset_metadata: PreparedDatasetMetadata | None = None
     if dataset is None:
         longest_horizon_years = _longest_horizon_years(config)
@@ -2085,6 +2192,10 @@ class OmyStudyConfiguration:
 def build_omy_study_plan(
     config: OmyStudyConfiguration,
     data_dir: str,
+    *,
+    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
+    dataset: Dataset | None = None,
+    cohort_filter: Callable[[CohortSpecification], bool] | None = None,
 ) -> BuiltStudy:
     """Build a research plan with accumulation pre-processing.
 
@@ -2095,30 +2206,70 @@ def build_omy_study_plan(
     The total horizon is fixed: accumulation consumes the first
     ``omy_duration_months`` months and retirement contains the remaining
     months. The accumulation result is cached by cohort start date.
+
+    ``withdrawal_frequency``, ``dataset``, and ``cohort_filter`` have the
+    same meaning as in :func:`build_study_plan`.  OMY studies support one
+    horizon, no separate cohort horizon, no expense ratio, and no debt or FFR
+    settings; those raise ``ValueError``.
     """
     from fbf.core.study.internal.accumulation import run_accumulation_phase
+
+    base_config = config.base_config
+    if len(base_config.horizon_years) != 1:
+        raise ValueError(
+            "OMY studies require exactly one horizon_years value"
+        )
+    if base_config.cohort_horizon_years is not None:
+        raise ValueError("OMY studies do not support cohort_horizon_years")
+    if base_config.expense_ratio is not None:
+        raise ValueError("OMY studies do not support expense_ratio")
+    debt_and_ffr_fields = (
+        ("debt_interest_rate", "debt.interest_rate"),
+        ("debt_interest_rate_values", "debt.interest_rate"),
+        ("debt_ltv_limit", "debt.ltv_limit"),
+        ("debt_loan_draw_rate", "debt.loan_draw_rate"),
+        ("debt_borrow_pct", "debt.borrow_pct"),
+        ("debt_borrow_pct_values", "debt.borrow_pct"),
+        ("debt_drawdown_threshold", "debt.drawdown_threshold"),
+        ("debt_drawdown_threshold_values", "debt.drawdown_threshold"),
+        ("ffr_spread", "ffr_spread"),
+        ("ffr_inflation_adjustment", "ffr_inflation_adjustment"),
+    )
+    unsupported = [
+        label
+        for name, label in debt_and_ffr_fields
+        if getattr(base_config, name) is not None
+    ]
+    if base_config.debt_interest_rate_is_real:
+        unsupported.append("debt.interest_rate_is_real")
+    if base_config.debt_ltv_enforcement is not True:
+        unsupported.append("debt.ltv_enforcement")
+    if unsupported:
+        raise ValueError(
+            "OMY studies do not support: " + ", ".join(sorted(set(unsupported)))
+        )
 
     equity_asset = AssetClass(id="equity", name="", description="")
     bond_asset = AssetClass(id="bond", name="", description="")
 
-    base_config = config.base_config
-    horizon_years = max(base_config.horizon_years)
-    coverage_years = max(horizon_years, base_config.cohort_horizon_years or 0)
-    required_through = (
-        add_months(
-            base_config.cohort_end_date,
-            coverage_years * 12 + config.omy_duration_months,
+    horizon_years = base_config.horizon_years[0]
+    dataset_metadata: PreparedDatasetMetadata | None = None
+    if dataset is None:
+        required_through = (
+            add_months(
+                base_config.cohort_end_date,
+                horizon_years * 12 + config.omy_duration_months,
+            )
+            if base_config.cohort_end_date is not None
+            else None
         )
-        if base_config.cohort_end_date is not None
-        else None
-    )
-    prepared = prepare_ern_dataset(
-        Path(data_dir),
-        config=base_config.projection_config,
-        required_through=required_through,
-    )
-    dataset = prepared.dataset
-    dataset_metadata = prepared.metadata
+        prepared = prepare_ern_dataset(
+            Path(data_dir),
+            config=base_config.projection_config,
+            required_through=required_through,
+        )
+        dataset = prepared.dataset
+        dataset_metadata = prepared.metadata
 
     timeline = resolve_omy_timeline(
         horizon_years=horizon_years,
@@ -2128,15 +2279,19 @@ def build_omy_study_plan(
     cohorts = build_cohort_specs(
         dataset,
         timeline.total_snapshots,
-        start_date=config.base_config.cohort_start_date,
-        end_date=config.base_config.cohort_end_date,
+        start_date=base_config.cohort_start_date,
+        end_date=base_config.cohort_end_date,
     )
     if not cohorts:
         raise ValueError(
             f"Dataset is too small for {horizon_years}-year OMY horizon"
         )
+    if cohort_filter is not None:
+        cohorts = tuple(cohort for cohort in cohorts if cohort_filter(cohort))
+        if not cohorts:
+            raise ValueError("cohort_filter excluded all horizon-feasible cohorts")
 
-    param_configs = _build_unified_parameter_configs(config.base_config)
+    param_configs = _build_unified_parameter_configs(base_config)
 
     # Accumulation: once per cohort, cached by start_date.
     accumulation_cache: dict[date, Portfolio] = {}
@@ -2182,6 +2337,7 @@ def build_omy_study_plan(
         retirement_start_by_cohort=retirement_start_by_cohort,
         timeline=timeline,
         dataset_metadata=dataset_metadata,
+        withdrawal_frequency=withdrawal_frequency,
     )
 
 
@@ -2194,7 +2350,8 @@ def _build_omy_retirement_plan(
     accumulation_cache: dict[date, Portfolio],
     retirement_start_by_cohort: dict[date, date],
     timeline: OmyTimeline,
-    dataset_metadata: PreparedDatasetMetadata,
+    dataset_metadata: PreparedDatasetMetadata | None,
+    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
 ) -> BuiltStudy:
     """Build the retirement phase plan using accumulated portfolios."""
     from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
@@ -2202,7 +2359,7 @@ def _build_omy_retirement_plan(
     retirement_horizon_months = timeline.retirement_snapshots
 
     representative_allocation, representative_withdrawal = _representative_policies(
-        config.base_config
+        config.base_config, withdrawal_frequency=withdrawal_frequency
     )
 
     experiment_def = ExperimentDefinition(
@@ -2220,7 +2377,9 @@ def _build_omy_retirement_plan(
     # is the accumulated result for that cohort.
     dataset_cache: dict[tuple[date, int], Dataset] = {}
     units: list[PlannedSimulationUnit] = []
-    policy_resolver = _make_policy_resolver(config.base_config)
+    policy_resolver = _make_policy_resolver(
+        config.base_config, withdrawal_frequency=withdrawal_frequency
+    )
     target_resolver = _make_target_resolver(config.base_config)
     for cohort in cohorts:
         acc_portfolio = accumulation_cache[cohort.start_date]

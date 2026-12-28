@@ -159,16 +159,19 @@ def test_part3_parse_as_study_configuration() -> None:
     StudyConfiguration.from_yaml(data)
 
 
-def test_part3_replication_has_dual_final_value_targets() -> None:
+def test_part3_replication_declares_the_four_experiments() -> None:
     from decimal import Decimal
 
-    from fbf.core.study.builder import StudyConfiguration, load_yaml
+    from fbf.core.study.builder import StudyConfiguration, StudyExperiment, load_yaml
 
     data = load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
     config = StudyConfiguration.from_yaml(data)
-    assert config.final_value_target_values is not None
-    assert Decimal("0.0") in config.final_value_target_values
-    assert Decimal("0.5") in config.final_value_target_values
+    assert config.experiments == (
+        StudyExperiment("A", Decimal("0.04"), Decimal("0.0")),
+        StudyExperiment("B", Decimal("0.04"), Decimal("0.5")),
+        StudyExperiment("C", Decimal("0.035"), Decimal("0.5")),
+        StudyExperiment("D", Decimal("0.0325"), Decimal("0.5")),
+    )
 
 
 
@@ -373,7 +376,7 @@ class TestExplicitConfigurations:
             StudyConfiguration.from_yaml(data)
 
     def test_from_yaml_empty_dict_configuration_raises(self) -> None:
-        from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
+        from fbf.core.study.builder import StudyConfiguration
 
         data = {
             **self.BASE_YAML,
@@ -382,9 +385,92 @@ class TestExplicitConfigurations:
                 "configurations": [{}],
             },
         }
-        config = StudyConfiguration.from_yaml(data)
-        with pytest.raises(ValueError, match="at least one parameter"):
-            _build_unified_parameter_configs(config)
+        with pytest.raises(
+            ValueError,
+            match=r"allocation_policy\.configurations\[0\].*equity_allocation",
+        ):
+            StudyConfiguration.from_yaml(data)
+
+    @pytest.mark.parametrize(
+        ("entry", "message"),
+        [
+            (
+                {"type": "UnknownPolicy", "equity_allocation": 0.5},
+                r"configurations\[0\].*UnknownPolicy",
+            ),
+            ({"type": "ConstantAllocationPolicy"}, "configurations\\[0\\].*equity_allocation"),
+            (
+                {
+                    "type": "GlidepathAllocationPolicy",
+                    "start_equity": 0.5,
+                    "slope": 0.01,
+                    "mode": "passive",
+                },
+                r"configurations\[0\].*end_equity",
+            ),
+            (
+                {
+                    "type": "GlidepathAllocationPolicy",
+                    "end_equity": 0.5,
+                    "slope": 0.01,
+                    "mode": "passive",
+                },
+                r"configurations\[0\].*start_equity",
+            ),
+            (
+                {
+                    "type": "GlidepathAllocationPolicy",
+                    "start_equity": 0.5,
+                    "end_equity": 0.8,
+                    "mode": "passive",
+                },
+                r"configurations\[0\].*slope",
+            ),
+            (
+                {
+                    "type": "GlidepathAllocationPolicy",
+                    "start_equity": 0.5,
+                    "end_equity": 0.8,
+                    "slope": 0.01,
+                },
+                r"configurations\[0\].*mode",
+            ),
+        ],
+    )
+    def test_from_yaml_rejects_mixed_entry_policy_errors(
+        self, entry: dict[str, Any], message: str
+    ) -> None:
+        from fbf.core.study.builder import StudyConfiguration
+
+        data = {
+            **self.BASE_YAML,
+            "allocation_policy": {
+                "type": "ConstantAllocationPolicy",
+                "configurations": [entry],
+            },
+        }
+        with pytest.raises(ValueError, match=message):
+            StudyConfiguration.from_yaml(data)
+
+    def test_only_a_declared_entry_type_enters_the_parameters(self) -> None:
+        from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
+
+        data = {
+            **self.BASE_YAML,
+            "cohorts": {"horizon_years": [10]},
+            "allocation_policy": {
+                "type": "ConstantAllocationPolicy",
+                "configurations": [
+                    {"equity_allocation": 0.5},
+                    {"type": "GlidepathAllocationPolicy", "start_equity": 0.8,
+                     "end_equity": 0.5, "slope": 0.01, "mode": "passive"},
+                ],
+            },
+        }
+        configs = _build_unified_parameter_configs(StudyConfiguration.from_yaml(data))
+        assert [item.values.get("type") for item in configs] == [
+            None, "GlidepathAllocationPolicy"
+        ]
 
     def test_build_configs_cartesian_unchanged_when_no_explicit(self) -> None:
         """Regression: Cartesian product mode still works as before."""

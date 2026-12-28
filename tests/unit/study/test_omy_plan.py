@@ -9,6 +9,7 @@ Validates that:
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -21,6 +22,7 @@ from fbf.core.study.builder import (
     OmyStudyConfiguration,
     StudyConfiguration,
     build_omy_study_plan,
+    build_study_plan,
 )
 from fbf.core.study.plan import PlannedSimulationUnit
 
@@ -188,3 +190,71 @@ class TestOmyPlanUnitStructure:
         result = build_omy_study_plan(config, data_dir=str(tmp_path))
         assert result.plan.units
         assert all(unit.withdrawal_base is None for unit in result.plan.units)
+
+
+def test_omy_accepts_supplied_dataset_and_cohort_filter(tmp_path: Path) -> None:
+    config = _make_omy_config(horizon_years=2)
+    dataset = _small_dataset(49)
+    seen: list[date] = []
+
+    def keep_first(cohort: object) -> bool:
+        start = cohort.start_date  # type: ignore[attr-defined]
+        seen.append(start)
+        return len(seen) == 1
+
+    built = build_omy_study_plan(
+        config, str(tmp_path), dataset=dataset, cohort_filter=keep_first
+    )
+    assert seen
+    assert len(built.plan.units) == 1
+    assert built.plan.units[0].cohort.start_date == seen[0]
+
+
+@pytest.mark.parametrize(
+    ("field_name", "field_value", "message"),
+    [
+        ("horizon_years", (1, 2), "exactly one horizon_years"),
+        ("cohort_horizon_years", 2, "cohort_horizon_years"),
+        ("expense_ratio", Decimal("0.001"), "expense_ratio"),
+        ("debt_interest_rate", Decimal("0.03"), "debt.interest_rate"),
+        ("ffr_spread", Decimal("0.01"), "ffr_spread"),
+    ],
+)
+def test_omy_rejects_unsupported_configuration(
+    field_name: str, field_value: object, message: str, tmp_path: Path
+) -> None:
+    config = _make_omy_config(horizon_years=2)
+    object.__setattr__(config.base_config, field_name, field_value)
+    with pytest.raises(ValueError, match=message):
+        build_omy_study_plan(config, str(tmp_path), dataset=_small_dataset(49))
+
+
+def test_generic_omy_routes_dataset_and_filter(tmp_path: Path) -> None:
+    config = _make_omy_config(horizon_years=2)
+    base_config = replace(
+        config.base_config,
+        omy_contribution_amount=Decimal("5000"),
+        omy_equity_weight=Decimal("0.75"),
+        omy_bond_weight=Decimal("0.25"),
+        omy_original_initial_wealth=Decimal("2000000"),
+    )
+    dataset = _small_dataset(49)
+    seen: list[date] = []
+
+    def keep_first(cohort: object) -> bool:
+        start = cohort.start_date  # type: ignore[attr-defined]
+        seen.append(start)
+        return len(seen) == 1
+
+    built = build_study_plan(
+        base_config,
+        str(tmp_path),
+        Money(Decimal("1000000"), Currency.EUR),
+        dataset=dataset,
+        cohort_filter=keep_first,
+    )
+    assert len(built.plan.units) == 1
+    assert built.plan.units[0].withdrawal_base == Money(
+        Decimal("2000000"), Currency.EUR
+    )
+    assert seen[0] == built.plan.units[0].cohort.start_date

@@ -13,6 +13,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from fbf.core.study.builder import StudyConfiguration
 
 
@@ -114,6 +116,26 @@ class TestBackwardCompatibility:
         assert config.omy_equity_weight is None
         assert config.omy_bond_weight is None
         assert config.omy_original_initial_wealth is None
+
+    def test_partial_omy_section_reports_all_missing_fields(self) -> None:
+        from fbf.core.study.builder import load_yaml
+
+        data = load_yaml(Path("examples/studies/ern_part42.yaml"))
+        data["omy"] = {"contribution_amount": 5000}
+        with pytest.raises(ValueError) as error:
+            StudyConfiguration.from_yaml(data)
+        message = str(error.value)
+        assert "equity_weight" in message
+        assert "bond_weight" in message
+        assert "original_initial_wealth" in message
+
+    def test_empty_omy_mapping_is_rejected(self) -> None:
+        from fbf.core.study.builder import load_yaml
+
+        data = load_yaml(Path("examples/studies/ern_part42.yaml"))
+        data["omy"] = {}
+        with pytest.raises(ValueError, match="omy must declare"):
+            StudyConfiguration.from_yaml(data)
 
     def test_no_omy_in_yaml(self) -> None:
         from fbf.core.study.builder import load_yaml

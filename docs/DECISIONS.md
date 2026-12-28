@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D043, with the heading
+Cite decisions by number. A new decision takes the next number, D044, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -45,6 +45,7 @@ Cite decisions by number. A new decision takes the next number, D043, with the h
 | D038 | [LibreOffice Is Not a Dependency](#d038-libreoffice-is-not-a-dependency) |
 | D040 | [Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
 | D042 | [Exact Global Optimum of the Recovered Part 52 Instance](#d042-exact-global-optimum-of-the-recovered-part-52-instance) |
+| D043 | [One Public Builder for Every Study](#d043-one-public-builder-for-every-study) |
 ---
 
 ## Semantic Equivalence for Soft-Delete Restoration
@@ -105,8 +106,9 @@ excluded and an all-unavailable aggregate remains `None`.
 
 **Decision:** Parameter arrays form a Cartesian product. Alternatively,
 `allocation_policy.configurations` lists constrained policy tuples, each crossed
-with the remaining study axes. The two forms are mutually exclusive. There is no
-base/fallback configuration or `parameters` section.
+with the remaining study axes. Each tuple may declare its own policy type and
+otherwise inherits `allocation_policy.type`. The two forms are mutually exclusive.
+There is no base/fallback configuration or `parameters` section.
 
 **Why:** Part 19/20 glidepaths require constrained `(start, end, slope, mode)`
 tuples so each slope matches its spread.
@@ -493,3 +495,21 @@ exact minimum.
 Excel's binary doubles, and extending it is not planned: for `B25=4` the branches depend
 on the decision variables, and for `M36=1` the monthly debt rate is irrational. The
 certificate is test-only.
+
+---
+
+## D043. One Public Builder for Every Study
+
+**Decision:** A study declares its kind through its sections, including `omy`;
+there is no kind field. Consumers build all shipped studies through
+`build_study_plan` and never detect the study kind. The Part 3 CAPE manifest is
+used only to aggregate results by regime. Its retirement-month labels are one
+month later than the generic builder's starting-snapshot cohort dates, so the
+equivalent Part 3 bounds passed to the generic builder are one month earlier.
+
+**Why:** Simulation inputs can be derived from the study configuration and
+market data; CAPE regime metadata does not change windows, portfolios, or results.
+
+**Consequence:** An `omy` study uses its own original wealth, also as the withdrawal
+base, instead of the `initial_wealth` argument. A setting that an `omy` study does not
+support, such as debt or an expense ratio, raises `ValueError`.
