@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 3 | CLI 004 | `compare` gives wrong results today; small fix | - |
 | 4 | CLI 006 | Small fix | - |
 | 5 | [Core 009](../improvements/009-build-every-shipped-study.md) | Four of eight studies do not run from the CLI | - |
 | 6 | CLI 005 | Uses the function of the previous step | Core 009 |
