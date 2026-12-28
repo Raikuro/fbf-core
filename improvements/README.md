@@ -17,7 +17,6 @@ reused.
 | [005 - Retry only SQLite lock errors](005-retry-only-lock-errors.md) | approved | low |
 | [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | approved | low |
 | [007 - Profile how splitting a study affects performance](007-profile-split-execution.md) | approved | high |
-| [008 - List Every Experiment of the Eight Articles](008-article-experiment-matrix.md) | done | high |
 | [010 - Test Every Article in Core](010-article-tests-in-core.md) | approved | high |
 | [011 - Run Parts 1, 2, and 3 as One Grid](011-shared-success-grid.md) | approved | medium |
 | [012 - Run Each Article with the Data of Its Time](012-article-era-datasets.md) | approved | high |
