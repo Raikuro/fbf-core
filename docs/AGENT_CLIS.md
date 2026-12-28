@@ -50,6 +50,7 @@ Status, Available again, Source, Last checked, Notes. Statuses are `available`,
 | Gemini API | Daily quotas reset at midnight Pacific time (09:00 in Spain during winter), according to Google's documentation. |
 | OpenRouter | `X-RateLimit-Reset` on 429 responses (epoch milliseconds); the daily counter follows the UTC day. |
 | NVIDIA | None seen. |
+| Groq | The error message gives the wait in seconds. |
 
 ## Available CLIs
 
@@ -63,8 +64,10 @@ Verified 2026-12-27 and 2026-12-28.
 | OpenCode 1.18.35 with its own free models (`opencode/*`) | Working free models: `opencode/flint-v1.1-free`, `opencode/iceman-free`, and `opencode/nemotron-3.5-lightning-free`. `big-pickle`, `deepseek-v4.1-flash-free`, `hy4-flash-free`, `mimo-v2.6-flash-free`, and `muse-ember-1.1-free` had exhausted their free quota on 2026-12-27; these were not timeouts. `deepseek-v4.1-flash-free` has been the main implementer of product code (owner-reported) and its daily allowance is generous. It was still exhausted at 00:01 local time on 2026-12-28, so reset is not local midnight. OpenCode data terms: DeepSeek and Hy4 are zero-retention and not used for training; Flint, Iceman, and Big Pickle may use data to improve the model; Nemotron logs use; Muse Ember retains 30 days without training. Run one OpenCode process at a time; parallel runs can fail with `database is locked`. |
 | OpenCode with NVIDIA (`nvidia/*`, key already configured) | `nvidia/qwen/qwen4-35b-a3b` passed the bug-fix probe in 15 s. `nvidia/poolside/laguna-xs-2.1` exited 0 without fixing the bug; do not use. `nvidia/nvidia/nemotron-3-ultra-550b-a55b` returned `Not Found`. `glm-5.3-flash`, `kimi-k3.1-pro`, `minimax-m3.1-flash`, `step-5-preview`, and `inkling-2-small` gave no answer in 60 to 75 s and showed no error; cause unknown, retry later. |
 | OpenCode with Ollama (`ollama/gemma4:e4b`, local) | Listed but untested. |
-| Gemini API (`gemini-api` 0.8.0) | Key already configured by the owner in the system keyring. Free: `gemini-3.5-flash-lite` answers in about 4 s; it found two of three planted defects in a review test. `gemini-4-hydrogen` answered once, then gave no answer in 100 s even to a one-word prompt. `gemini-4-neon` (command default) and `gemini-4-carbon` need a paid key (free quota 0), so always pass `-m`. `gemini-3.7-flash` and `gemini-3.8-flash` did not answer in 45 s; `gemma-4-31b-it` returned `service_unavailable`. It returns text and cannot edit the worktree or run tests, so it suits reviews, not implementation. To implement with Gemini, the owner would add the key to OpenCode's `google` provider with `opencode auth login`; untested. |
-| OpenRouter (suggested, not configured) | Available through OpenCode's `openrouter` provider after the owner runs `opencode auth login`. Free `:free` models: 20 requests per minute and 50 per day (1,000 per day only after buying 10 credits, excluded by the free-only rule). 429 responses carry `X-RateLimit-Reset` in epoch milliseconds. |
+| Gemini API (`gemini-api` 0.8.0) | Key already configured by the owner in the system keyring. Free: `gemini-3.5-flash-lite` answers in about 4 s; it found two of three planted defects in a review test. `gemini-4-hydrogen` answered once, then gave no answer in 100 s even to a one-word prompt. `gemini-4-neon` (command default) and `gemini-4-carbon` need a paid key (free quota 0), so always pass `-m`. `gemini-3.7-flash` and `gemini-3.8-flash` did not answer in 45 s; `gemma-4-31b-it` returned `service_unavailable`. It returns text and cannot edit the worktree or run tests, so it suits reviews, not implementation. To implement with Gemini, use the next row. |
+| OpenCode with Google (`google/*`, key configured) | `google/gemini-4-hydrogen` passed the bug-fix probe in 68 s. `google/gemini-3.8-flash` gave no answer in 75 s. |
+| OpenCode with OpenRouter (`openrouter/*:free`, key configured) | `z-ai/glm-5.3:free` and `prime-intellect/intellect-4:free` were refused as "temporarily rate-limited upstream" on 2026-12-28; retry later. Free `:free` models: 20 requests per minute and 50 per day (1,000 per day only after buying 10 credits, excluded by the free-only rule). |
+| OpenCode with Groq (`groq/*`, key configured) | Not usable for agent work: `openai/gpt-oss-120b` hit its limit of 10 requests per minute and `qwen/qwen3.8-27b` its limit of 1,000 output tokens per minute during the bug-fix probe. Neither finished in 75 s. |
 
 Small Antigravity runs used about 23 points of the weekly quota in one evening,
 so reserve it for reviews.
@@ -74,7 +77,7 @@ so reserve it for reviews.
 | Worker role | First choice | Fallback |
 |---|---|---|
 | mechanic | Codex `gpt-6-luna`, low | Antigravity `gemini-helium-medium`; OpenCode `opencode/flint-v1.1-free` for one-file edits only |
-| developer | OpenCode `opencode/deepseek-v4.1-flash-free` | Codex `gpt-6-luna`, medium; OpenCode `nvidia/qwen/qwen4-35b-a3b`; Copilot, automatic model selection |
+| developer | OpenCode `opencode/deepseek-v4.1-flash-free` | Codex `gpt-6-luna`, medium; OpenCode `google/gemini-4-hydrogen`; OpenCode `nvidia/qwen/qwen4-35b-a3b`; Copilot, automatic model selection |
 | specialist | Codex `gpt-6-luna`, high | Antigravity `gemini-4-hydrogen-high` |
 | tester | No model needed first: the coordinator runs `tools/check.sh`. For failure triage: OpenCode `opencode/nemotron-3.5-lightning-free` | OpenCode `opencode/iceman-free` |
 | reviewer | Antigravity `gemini-4-hydrogen-high` | Codex `gpt-6-luna`, high; Gemini API `gemini-4-hydrogen` when it answers. `gemini-3.5-flash-lite` may give a quick first pass but is not enough alone. If no different-vendor route is available, or Copilot's automatic model hides the author's vendor, the coordinator reviews. |
