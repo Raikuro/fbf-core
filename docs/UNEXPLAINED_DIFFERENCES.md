@@ -37,7 +37,7 @@ repeat it.
   future returns of the project.
 - **Active glidepaths:** 288 of 630 values are more than one unit away. The cause is known: the
   tables take the peak of the nominal index since the retirement. With that rule 78 remain.
-  Card [027](../improvements/027-active-glidepath-peak.md) proposes it.
+  Card [027](../improvements/027-active-glidepath-peak.md) corrects it.
 - **Fixed shares and passive glidepaths:** 224 of 1,466 values are more than one unit away, by at
   most 0.10 points in a withdrawal rate and 3.5 points in a failure rate. The largest are the
   failures at 4 % over 60 years of the glidepaths from 20 to 60 %.

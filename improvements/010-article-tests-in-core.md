@@ -18,7 +18,9 @@ it, and `AGENTS.md` and `docs/DEVELOPMENT.md` describe that use.
 Implement the tests that the [list of experiments](../docs/ERN_METHODOLOGY.md#4-article-experiments)
 marks as missing, through the public Core API, with the published values of
 `tests/fixtures/ern/article_published_tables.json`. Classify each comparison as reproduced,
-explained difference, or unexplained difference. Add the unexplained ones to the
+explained difference, or unexplained difference. The author rounds, so a difference of up to
+0.01 points or $0.01 before rounding counts as reproduced. A table that shows fewer digits needs half
+of its last digit instead. Add the unexplained ones to the
 [temporary list](../docs/UNEXPLAINED_DIFFERENCES.md).
 
 Correct the published values and cohorts that the tests of Parts 19 and 52 have wrong; that

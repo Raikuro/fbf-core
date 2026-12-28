@@ -110,7 +110,8 @@ The published evidence is:
 The published tables of Parts 19 and 20 contradict the comment of 2025: active glidepaths fit
 much better with the nominal index and its peak since the retirement
 ([evidence](#parts-19-and-20-with-article-data)).
-[Improvement 027](../improvements/027-active-glidepath-peak.md) proposes that rule for them.
+So does the chart of active glidepaths of Part 19.
+[Improvement 027](../improvements/027-active-glidepath-peak.md) changes the rule for them.
 
 The sources do not explicitly specify projected-period ATH handling. FBF continues the same real
 ATH convention through projected periods, using projected real returns, as an
