@@ -958,7 +958,7 @@ def build_closure() -> dict[str, Any]:
             "item": "Attribute residual historical Part 19/20 anchors",
             "repository_status": "Complete",
             "decision_record": (
-                "docs/DECISIONS.md#part-1920-residual-anchor-attribution-closure"
+                "docs/ERN_METHODOLOGY.md#part-1920-residual-differences"
             ),
             "todo_item_retained": False,
             "criteria": [
@@ -984,16 +984,15 @@ def build_closure() -> dict[str, Any]:
                     "assessment": "SATISFIED_TODO_ITEM_REMOVED",
                     "satisfied": True,
                     "evidence": (
-                        "The accepted closure decision is recorded in "
-                        "docs/DECISIONS.md and the TODO item was removed after "
-                        "validation."
+                        "The residual differences and their evidence are recorded in "
+                        "docs/ERN_METHODOLOGY.md."
                     ),
                 },
             ],
             "required_before_removal": [
                 "Explicit user acceptance of the per-anchor categories and "
                 "documented unresolved limitations.",
-                "A durable docs/DECISIONS.md acceptance record.",
+                "A durable docs/ERN_METHODOLOGY.md methodology record.",
                 "Removal of the TODO item only after that acceptance is "
                 "recorded.",
             ],

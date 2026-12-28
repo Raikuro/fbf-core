@@ -1,6 +1,6 @@
 # 021 - Review the Decisions of the Three Repositories
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -60,6 +60,12 @@ Check the prohibitions outside the decisions too: `AGENTS.md`, the rejected appr
 - Links between documents still work.
 
 ## Acceptance criteria
-- [ ] Every row is applied, or waits for the improvement that it names
-- [ ] No decision names code that does not exist
-- [ ] No two decisions contradict each other, or contradict an example study
+- [x] Every row is applied, or waits for the improvement that it names
+- [x] No decision names code that does not exist
+- [x] No two decisions contradict each other, or contradict an example study, except D023,
+      which waits for 008
+
+## Resolution
+The rows that need new code are now acceptance criteria of the cards that bring it: 008
+(D023), 013 (D015, D038), 014 (D001), 022 (D034), 023 (D030 to D033, D042), `fbf-cli` 008, and
+`fbf-ui` 007.

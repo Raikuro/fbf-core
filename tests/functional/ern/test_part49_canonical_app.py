@@ -310,7 +310,7 @@ def test_part49_canonical_app_current_data(
         label = f"equity={eq_val:.0%} interest={ir_val:.1%}"
         print(f"  {label}: {rate * 100:.2f}%")
     print("Documented limitations:")
-    print("  - LTV enforcement OFF (DECISIONS.md S4-LTV)")
+    print("  - LTV enforcement OFF (Part 49 LTV enforcement)")
     print("  - 1929 depletion anchor NOT validated")
     print("  - Leverage cells: directional assertions only")
     print("=" * 62)

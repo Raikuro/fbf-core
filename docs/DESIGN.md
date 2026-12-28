@@ -15,8 +15,8 @@ All design decisions are evaluated against this ordering:
 4. **Extensibility** — clean seams for new policies and strategies.
 5. **Performance** — never at the cost of the above.
 
-Performance is explicitly last. Optimisations are opt-in, empirically
-validated, and never alter default behaviour.
+Performance is explicitly last. Optimisations are empirically validated and
+never change simulation results.
 
 ---
 
@@ -29,7 +29,7 @@ ERN acceptance matrix, rather than by maintaining a second production engine.
 This design exists because:
 
 * SWR research requires exact expected values. The oracles are expressed as
-  `Decimal`, and any discrepancy is a defect rather than a tolerance issue.
+  `Decimal`; a discrepancy between production and an independent oracle is a defect.
 * A single production engine eliminates divergent recurrence implementations,
   fee/timing differences, and permanent fallback ambiguity.
 * Independent oracles make conformance verifiable without routing production
@@ -179,8 +179,7 @@ encoding are specified in
 
 * Profile before optimising; measure benchmarks and change one thing at a time.
 * Correctness is never traded for speed.
-* Optimisations are opt-in and empirically validated; explicit performance
-  modes never alter default financial semantics.
+* Optimisations are empirically validated and never change simulation results.
 * Memory is bounded by slice sizing; whole-plan materialization is prohibited
   when extrapolation exceeds available RAM.
 
@@ -224,9 +223,9 @@ without notice. Stability and import tiers are defined in
   oracles define expected results.
 * **Whole-plan materialization:** Rejected due to ~110 GiB memory
   extrapolation. Slice-based dispatch is mandatory.
-* **Base/fallback policy scalar duality:** Rejected in favour of a
-  universal arrays-only model. The Cartesian product of three value arrays
-  is the sole materialization path.
+* **Base/fallback policy scalar duality:** Rejected. Parameter arrays form a
+  Cartesian product; `allocation_policy.configurations` is an alternative for
+  constrained tuples, crossed with the remaining axes.
 * **`parameters` section in study config:** Rejected. The arrays-only model
   eliminates base/fallback redundancy and precedence ambiguity.
 * **Grid-ness inferred from shape:** Rejected. Exactly one

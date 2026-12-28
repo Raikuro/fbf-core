@@ -202,7 +202,7 @@ Only after explicit authorization:
 
 1. Extract to a temporary directory and review CSV/provenance output.
 2. Build the runtime effective manifest to a temporary path and review it.
-3. Replace only approved artifacts. Do not delete research artifacts.
+3. Replace only approved artifacts.
 4. Re-derive structural populations and review published-anchor differences.
    Part 49.1 needs no recheck: it uses no canonical dataset.
 5. Run focused unit, integration, contract, and functional tests.

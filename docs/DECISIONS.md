@@ -26,28 +26,15 @@ Cite decisions by number. A new decision takes the next number, D043, with the h
 | D004 | [Arrays-Only Configuration Model](#arrays-only-configuration-model) |
 | D005 | [Multi-Horizon Execution](#multi-horizon-execution) |
 | D006 | [Policy Instance Sharing](#policy-instance-sharing) |
-| D007 | [Frozen Layers](#frozen-layers) |
+| D007 | [Changes in Results Need Approval and Evidence](#changes-in-results-need-approval-and-evidence) |
 | D008 | [ERN Oracle as Canonical Ground Truth](#ern-oracle-as-canonical-ground-truth) |
 | D009 | [Evaluation Dimensions vs Simulation Dimensions](#evaluation-dimensions-vs-simulation-dimensions) |
-| D010 | [Explicit Configuration Mode for Constrained Parameter Tuples](#explicit-configuration-mode-for-constrained-parameter-tuples) |
 | D011 | [Binary CAPE Classification for Part 20](#binary-cape-classification-for-part-20) |
-| D012 | [Experiment E Presets Remain Research-Adapter Only](#experiment-e-presets-remain-research-adapter-only) |
-| D013 | [Experiment E Case Study Uses the Fee-Free Table Convention](#experiment-e-case-study-uses-the-fee-free-table-convention) |
-| D014 | [Experiment E Withdrawal-Source Anchors Are Net Asset-Funding Shares](#experiment-e-withdrawal-source-anchors-are-net-asset-funding-shares) |
 | D015 | [Experiment E Excel Verification Is an On-Demand Shared-Source Calculation Cross-Check](#experiment-e-excel-verification-is-an-on-demand-shared-source-calculation-cross-check) |
-| D016 | [Part 19/20 Difference-Attribution Variants Are Internal Audit Hypotheses](#part-1920-difference-attribution-variants-are-internal-audit-hypotheses) |
-| D017 | [Part 19/20 Residual Anchor Attribution Closure](#part-1920-residual-anchor-attribution-closure) |
-| D018 | [Part 3 Historical Provenance Limitations](#part-3-historical-provenance-limitations) |
-| D019 | [Historical FFR Provenance Limitation](#historical-ffr-provenance-limitation) |
-| D020 | [Part 42 Accumulation Temporal Semantics](#part-42-accumulation-temporal-semantics) |
-| D022 | [Part 49 Debt Temporal Semantics](#part-49-debt-temporal-semantics) |
+| D016 | [Differences from Published Values Are Expected and Classified](#d016-differences-from-published-values-are-expected-and-classified) |
 | D023 | [Part 49 LTV Enforcement](#part-49-ltv-enforcement) |
-| D024 | [Part 49.1 Analytical Reproduction Is Not Canonical Validation](#part-491-analytical-reproduction-is-not-canonical-validation) |
 | D025 | [Part 52: Index-Level Drawdown and Repayment Triggers](#part-52-index-level-drawdown-and-repayment-triggers) |
-| D026 | [Part 52: Loan Repayment as Explicit Pipeline Step](#part-52-loan-repayment-as-explicit-pipeline-step) |
-| D027 | [Part 52: Periodic LTV Evaluation](#part-52-periodic-ltv-evaluation) |
 | D028 | [Part 52: Borrow% Budget Base](#part-52-borrow-budget-base) |
-| D029 | [Part 52: Full-Universe Eligibility Is Diagnostic-Only](#part-52-full-universe-eligibility-is-diagnostic-only) |
 | D030 | [Part 52 Solver Reproduction Scope and Boundaries](#part-52-solver-reproduction-scope-and-boundaries) |
 | D031 | [Part 52 Workbook Evidence Recovery](#part-52-workbook-evidence-recovery) |
 | D032 | [Part 52 GRG-Style Solver Fidelity](#part-52-grg-style-solver-fidelity) |
@@ -55,11 +42,10 @@ Cite decisions by number. A new decision takes the next number, D043, with the h
 | D034 | [Simulation Contract Ownership](#simulation-contract-ownership) |
 | D035 | [Debt Known-Answer Cases Live in the Oracle Suite](#debt-known-answer-cases-live-in-the-oracle-suite) |
 | D036 | [Execution Engine: Numba-only](#execution-engine-numba-only) |
-| D037 | [D037. Adopt the Shared Agent Workflow](#d037-adopt-the-shared-agent-workflow) |
-| D038 | [D038. LibreOffice Is Not a Dependency](#d038-libreoffice-is-not-a-dependency) |
-| D040 | [D040. Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
-| D042 | [D042. Exact Global Optimum of the Recovered Part 52 Instance](#d042-exact-global-optimum-of-the-recovered-part-52-instance) |
-
+| D037 | [Adopt the Shared Agent Workflow](#d037-adopt-the-shared-agent-workflow) |
+| D038 | [LibreOffice Is Not a Dependency](#d038-libreoffice-is-not-a-dependency) |
+| D040 | [Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
+| D042 | [Exact Global Optimum of the Recovered Part 52 Instance](#d042-exact-global-optimum-of-the-recovered-part-52-instance) |
 ---
 
 ## Semantic Equivalence for Soft-Delete Restoration
@@ -117,17 +103,16 @@ from averages and an all-unavailable aggregate remains `None`.
 
 ## Arrays-Only Configuration Model
 
-**Decision:** Study configurations use arrays of values for parameterized
-studies. There is no base/fallback/override duality and no `parameters`
-section. The sole materialization path is the Cartesian product of
-`nominal_rates`, `real_rates`, and `inflation_rates`. `StudyConfiguration` has
-a singular `dataset:` field and a mandatory `policy.type`.
+**Decision:** Parameter arrays form a Cartesian product. Alternatively,
+`allocation_policy.configurations` lists constrained policy tuples, each crossed
+with the remaining study axes. The two forms are mutually exclusive. There is no
+base/fallback configuration or `parameters` section.
 
-**Why:** Base scalars with array overrides make precedence ambiguous. Arrays
-are simpler: `equity_allocation: [0.60, 0.75, 0.90]` crosses every value.
+**Why:** Part 19/20 glidepaths require constrained `(start, end, slope, mode)`
+tuples so each slope matches its spread.
 
-**Consequence:** Single-value studies use one-element arrays. `optimize`
-requires exactly one value per array.
+**Consequence:** Single-value axes use one-element arrays; `optimize` requires
+exactly one value per axis.
 
 **Public API:** The parameter-configuration and sweep surface exposed at Tier 1
 is `StudyConfiguration`, `ParameterConfiguration`, `ParameterAxis`, and
@@ -149,8 +134,8 @@ month-work by about 3× without changing semantics. Whole-plan materialization
 would hold about 0.37 MiB per unit, roughly 110 GiB for a full ERN grid; sliced
 dispatch bounds peak memory.
 
-**Consequence:** Numba execution uses slice-based dispatch. Cohorts are never
-split. Process-parallel execution is not a production strategy.
+**Consequence:** Each Core call executes sequentially in one process. A consumer
+may run multiple calls in separate processes.
 
 ---
 
@@ -167,17 +152,11 @@ about 46%.
 
 ---
 
-## Frozen Layers
+## Changes in Results Need Approval and Evidence
 
-**Decision:** Core simulation semantics are frozen. New behaviour is added
-through policy interfaces, strategy protocols, persistence codecs, and
-consumer layers, not by ad hoc changes to the simulation pipeline.
-
-**Why:** This prevents accidental coupling between simulation semantics and
-presentation or I/O concerns.
-
-**Consequence:** A new capability must fit a defined seam or require an
-explicit architectural decision.
+**Decision:** Code may be cleaned up and corrected freely while simulation
+results stay equal. A change that alters results needs the owner's approval and
+evidence from an oracle, a source, or a test showing why the new result is right.
 
 ---
 
@@ -188,10 +167,9 @@ truth for their respective methodologies. Production conformance is validated
 against independent `Decimal` or hand-calculated oracles, not by routing
 production through a second engine.
 
-**Why:** SWR research requires exact expected values. Oracle comparison uses
-exact `Decimal` equality; a discrepancy is a defect, not a tolerance issue.
-Independent oracles make correctness verifiable without a parallel production
-engine.
+**Why:** SWR research requires exact expected values. A discrepancy between
+production and an independent oracle is a defect. A difference from a published
+article value is classified under [D016](#d016-differences-from-published-values-are-expected-and-classified).
 
 **Consequence:** ERN E2E gates are opt-in. Float boundary divergences are
 documented and pinned. A comparison based on T+1 terms and a multiplicative fee
@@ -224,21 +202,15 @@ every context regardless of target.
 
 ---
 
-## Explicit Configuration Mode for Constrained Parameter Tuples
+## D016. Differences from Published Values Are Expected and Classified
 
-**Decision:** The study builder supports `allocation_policy.configurations` for
-declaring constrained parameter tuples as an alternative to the Cartesian
-product of independent axes.
-
-**Why:** Part 19/20 glidepath studies require specific `(start, end, slope,
-mode)` combinations. A Cartesian product would generate invalid combinations,
-such as slope 0.5 for a 20pp spread that should use slope 0.2.
-
-**Consequence:** `configurations` and axis-based policy parameters are mutually
-exclusive. Each explicit configuration is crossed with the remaining study
-axes. The implementation is confined to the builder layer.
-
----
+**Decision:** Different data, cutoffs, and unstated conventions give different
+results in every article, so a difference is expected. Classify each difference
+with its evidence; `unattributed` is a valid class. Never change an anchor, a
+threshold, or data to remove a difference. A controlled comparison does not
+prove cause. A closed difference may be investigated again at any time. Values
+from a small analytical reconstruction or diagnostic run are not acceptance.
+See [ERN methodology](ERN_METHODOLOGY.md#part-1920-residual-differences).
 
 ## Binary CAPE Classification for Part 20
 
@@ -252,65 +224,6 @@ classifies it as LOW. The difference is intentional.
 **Consequence:** `CapeBinary`/`classify_cape_binary()` and
 `CapeRegime`/`classify_cape_regime()` coexist independently. Missing CAPE
 values fail fast rather than defaulting to a regime.
-
----
-
-## Experiment E Presets Remain Research-Adapter Only
-
-**Decision:** The four Experiment E Bear→Bull/Bull→Bear cases are Tier 3
-research-adapter trajectories. No canonical CSV selector, CLI option, or
-`StudyConfiguration` preset exists for them. Consumer-facing Experiment E presets
-and arbitrary synthetic input sequences are outside Core product scope.
-
-**Why:** The article presents Experiment E as a deterministic 10-year case study
-with fixed inputs, not as a dataset selector or workflow. The canonical Part 20
-CLI study is the 320-cell glidepath grid. Programmatic construction is available
-through the public prescribed-dataset APIs.
-
-**Consequence:** Experiment E is exercised only by the research adapter and the
-audit matrix. A consumer-facing preset or synthetic-sequence generator needs a
-separately approved scope and design decision.
-
----
-
-## Experiment E Case Study Uses the Fee-Free Table Convention
-
-**Decision:** Experiment E uses a zero expense ratio to reproduce the published
-Table 01/05 case study. The general `0.05% p.a.` ratio applies only to the Part 20
-historical planner. There is no Experiment E fee variant.
-
-**Why:** The published Year 0 post-withdrawal balances and Year 1 opening values
-reconcile exactly without a fee (Table 01: `675,500 × 0.70 + 289,500 × 1.08 =
-785,510`). Applying `0.05%` would not reproduce them. The author's `0.05%`
-reference (comment of 2019-05-22) concerns the article's calculations in general.
-
-**Consequence:** The year-end realization convention reproduces the annual table
-only; it does not establish a historical monthly return path.
-
----
-
-## Experiment E Withdrawal-Source Anchors Are Net Asset-Funding Shares
-
-**Decision:** The eight published Experiment E withdrawal-source percentages are
-cumulative net pre-withdrawal minus post-withdrawal stock/bond funding shares,
-including rebalancing trades. They are neither allocation weights nor gross-sale
-shares.
-
-**Why:**
-
-- The article labels the columns `Withdrawals at the beginning of the Year —
-  Stocks / Bonds` and states that rebalancing happens with the withdrawal, so the
-  post-withdrawal portfolio holds the target weights. Net funding is therefore
-  invariant to the order of gross sales and purchases.
-- Table 01 Year 1 shows a negative stock withdrawal (`-67,013`) that only
-  rebalancing purchases explain.
-- Allocation-weight and gross-sale candidates fail all eight share anchors, while
-  the net interpretation matches all 18 Experiment E anchors at display precision.
-
-**Consequence:** Negative shares and shares above 100% are valid and must not be
-clipped. The evidence is in
-`tests/fixtures/ern/part20_experiment_e_primary_source.json` and is tested by
-`tests/unit/research/test_part20_experiment_e.py`.
 
 ---
 
@@ -333,273 +246,6 @@ validation, and [D038](#d038-libreoffice-is-not-a-dependency) for recalculation.
 
 ---
 
-## Part 19/20 Difference-Attribution Variants Are Internal Audit Hypotheses
-
-**Decision:** Three internal audit hypotheses about the Part 19/20 differences are
-not ERN methodology and are not explanations of the remaining differences:
-
-- **A — execution ordering** (`return → withdrawal → rebalance`): rejected.
-  Primary sources establish withdrawal before return; see
-  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#ordering-and-fees).
-- **B — nominal ATH:** rejected. The author states that the ATH basis is the
-  CPI-adjusted total-return index at the last monthly close; see
-  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#active-glidepath-ath).
-- **C — A plus B:** rejected with its components.
-
-**Why:** Besides contradicting the sources, ordering A does not help: a market-first
-counterfactual on the 46 Experiments A–D anchors improves 3 classifications,
-worsens 15, and raises the aggregate absolute error from `36.55` to `42.45`. It is
-sensitivity evidence only, frozen under `tests/fixtures/ern/` and regenerated by
-`tools/ern/build_part20_market_first_counterfactual.py`.
-
-**Consequence:** Do not reopen A, B, or C without new primary-source evidence or a
-newly specified independent hypothesis.
-
----
-
-## Part 19/20 Residual Anchor Attribution Closure
-
-**Decision:** The 20 Part 19/20 anchors that the canonical audit classifies
-`UNEXPLAINED DIFFERENCE` are accepted as unresolved limitations with the attribution
-`UNATTRIBUTED`. No complete causal explanation is established for any of them.
-
-**Why:** Numerical reproduction is necessary but not sufficient for attribution.
-A July 2017 data cutoff explains part of the Experiment C drift, and some variants
-reproduce individual displays exactly, but only with conventions that the articles
-do not state: the forward projection, the CAPE lag, the return/CPI vintage, and the
-percentile and rounding rules. The author ran these simulations in Matlab and does
-not share the code, so those conventions cannot be verified.
-
-**Consequence:** Anchors, data, thresholds, classification rules, and production
-behaviour stay as they are. Do not promote a controlled comparison to a causal
-attribution, and do not reopen the investigation, without new primary-source
-evidence. The recovered 2017 CAPE vintages are research-only.
-
-**Evidence:** The per-anchor values, variants, and dispositions live only in the
-fixtures `tests/fixtures/ern/part1920_residual_*.json`, of which
-`part1920_residual_closure_ledger.json` holds the outcome. The findings that
-matter for the methodology are in
-[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-1920-residual-differences).
-
----
-
-## Part 3 Historical Provenance Limitations
-
-**Decision:** Three provenance limits are accepted; none is an implementation
-defect: the exact 2016 Shiller CAPE vintage cannot be established, the workbook's
-1871-1880 CAPE values cannot be derived independently, and equivalence with the
-original GNU Octave source cannot be proven.
-
-**Why:** Part 3 gives no download date, file version, or vintage. The archived
-snapshot is contemporaneous but not proven identical to the author's file, and
-Shiller's files omit pre-1881 CAPE, which cannot be reconstructed without
-undocumented earnings history. The Octave code is unavailable.
-
-**Consequence:** Canonical CAPE is the workbook-only extraction. Do not substitute
-the archived snapshot, build a replacement series, or claim source-code
-equivalence. The effect on published anchors is bounded in
-[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#historical-cape-provenance-and-2016-vintage).
-Revisit only if new primary-source evidence appears, such as the author's exact file.
-
----
-
-## Historical FFR Provenance Limitation
-
-**Decision:** The workbook's pre-1954 FFR segment is accepted as a recorded fidelity
-limitation. It is the workbook's splice fallback and has no documented upstream
-vintage.
-
-**Why:** No validated source for that period exists within the dataset policy.
-Undocumented external reconstruction would introduce unvalidated rate behaviour
-into the Part 52 diagnostics.
-
-**Consequence:** `data/inputs/ern/ffr.csv` is frozen, and external FFH/T-bill
-reconstruction must not replace the segment. Revisit only if an authoritative source
-meets the dataset policy and an approved scope accepts its impact. Provenance is in
-[`DATASETS.md`](../DATASETS.md#ffr-frozen-exception).
-
----
-
-## Part 42 Accumulation Temporal Semantics
-
-**Decision:** The Part 42 OMY study uses research-layer pre-processing. The OMY
-accumulation consumes the first months of one fixed total horizon; it does not
-extend the study by an additional OMY period. The handoff snapshot is counted
-once and is not a retirement return/withdrawal month.
-
-### Timing
-
-The total horizon is `horizon_years * 12` return transitions. The canonical
-counts are:
-
-| Study | Total snapshots | Accumulation snapshots | Retirement snapshots | Retirement transitions |
-|---|---:|---:|---:|---:|
-| 30Y no OMY | 361 | 1 | 361 | 360 |
-| 30Y + 12m OMY | 361 | 13 | 349 | 348 |
-| 50Y no OMY | 601 | 1 | 601 | 600 |
-| 50Y + 12m OMY | 601 | 13 | 589 | 588 |
-| 50Y + 24m OMY | 601 | 25 | 577 | 576 |
-
-When OMY is disabled, the configured OMY duration is ignored and the
-effective accumulation duration is zero; retirement spans the full fixed
-horizon.
-
-For a 30-year study the unique snapshot indices are:
-
-| Phase | Snapshot indices | Months | Snapshots | Transitions |
-|---|---:|---:|---:|---:|
-| Accumulation | 0-12 | 12 | 13 | 12 |
-| Retirement | 12-360 | 348 | 349 | 348 |
-| Total | 0-360 | 360 | 361 | 360 |
-
-`Dataset.slice(start, N)` returns N snapshots. The canonical relations are:
-
-- `total_snapshots = horizon_years * 12 + 1`
-- `accumulation_snapshots = omy_months + 1`
-- `retirement_snapshots = total_snapshots - accumulation_snapshots + 1`
-- `retirement_transitions = retirement_snapshots - 1`
-- `PlannedSimulationUnit.horizon_months = retirement_snapshots`
-
-Accumulation executes for `omy_months` transitions over
-`accumulation_snapshots`. The retirement dataset starts at
-`acc_dataset.snapshots[-1].date`; do not index it as
-`dataset.snapshots[omy_months]`, because cohort start dates vary per cohort.
-Retirement contexts use local period indices starting at 0. The engine is not
-modified to preserve global study-level indices.
-
-### Units and contributions
-
-The simulation is currency-neutral. The ERN study is specified in US dollars,
-but FBF canonicalizes monetary values as `Money(amount, Currency.EUR)`; all
-values are proportional, so the currency label does not change results.
-
-The `$5,000/month` contribution is constant in real terms and is not deflated.
-Each accumulation month: value the portfolio at current prices, add the
-contribution split by target weights, rebalance, then apply the market return.
-
-### Handoff, bases, and targets
-
-Each cohort's accumulation starts from an initial portfolio worth the original
-study wealth at that cohort's first snapshot. The accumulation phase ends at
-the handoff snapshot, and that portfolio becomes `initial_portfolio` for
-retirement.
-
-- `original_initial_wealth` / `SimulationContext.initial_wealth`: study-level
-  wealth (`$2M` for Part 42), used as the final-value target base.
-- `initial_portfolio`: post-OMY accumulation output at the retirement start.
-- `SimulationContext.withdrawal_base`: fixed-real withdrawal basis. Part 42 sets
-  it explicitly to `$2M`; generic OMY studies leave it unset and preserve each
-  execution family's existing default.
-
-The Part 42 final-value target is 25% of the original `$2M`, not 25% of the
-post-OMY portfolio. Success is the trajectory verdict AND the final-value
-criterion; a final-value miss may only downgrade success, never upgrade a
-depleted trajectory.
-
-### Accumulation uniqueness
-
-Accumulation depends only on `(cohort_start_date, contribution_amount,
-allocation_policy, initial_portfolio, dataset)`, not on retirement SWR, final
-target, or horizon. The initial portfolio is built from the original wealth at
-the cohort's accumulation start. Accumulation is computed once per unique
-cohort and reused across retirement configurations. Total Part 42 time must not
-exceed 2× the measured retirement-only baseline on the same machine and output
-configuration.
-
-**Public API:** `OmyStudyConfiguration` and `build_omy_study_plan()` (in
-`fbf.core.study.builder`) build a Part 42 OMY research plan: accumulation runs
-once per cohort (cached by start date), and the accumulated portfolio becomes
-the `initial_portfolio` for the retirement units.
-
----
-
-## Part 49 Debt Temporal Semantics
-
-**Decision:** The Part 49 leverage study uses an engine-level debt state model.
-The margin loan balance, interest accrual, LTV evaluation, and forced
-liquidation are managed by dedicated pipeline steps operating on
-`SimulationState`. Policies observe an immutable `DebtInfo` snapshot in
-`DecisionContext` but never mutate debt.
-
-**Why:** Debt evolves during retirement, so it is execution state rather than
-pre-processing or policy configuration. Engine management keeps mechanical
-operations deterministic and preserves policy statelessness.
-
-**Alternatives rejected:** Research-layer debt models, policy-owned debt state,
-debt as configuration, and negative holdings. Each either misplaces runtime
-state or violates the non-negative portfolio invariant.
-
-### Monthly ordering
-
-1. **Beginning-of-period state:** compute portfolio value from holdings and
-   prices, carry the prior loan balance, compute LTV and net worth.
-2. **Withdrawal decision:** observe beginning-of-period state. Portfolio
-   withdrawal is `initial_wealth × withdrawal_rate / 12`; loan draw is
-   `initial_wealth × loan_draw_rate / 12`. Part 49 uses 3% portfolio
-   withdrawal plus a 1% loan draw for 4% total spending.
-3. **Withdrawal execution:** sell at dataset[M] prices. A shortfall is recorded
-   but not yet a failure; borrowing may cover it.
-4. **Loan draw:** increase the loan balance and add borrowed cash to the
-   portfolio. Debt is active immediately and participates in this period's
-   returns, but borrowed funds are not used for the current withdrawal.
-5. **Allocation decision:** observe beginning-of-period state, including debt.
-6. **Rebalance:** rebalance at dataset[M] prices; debt is unaffected.
-7. **Market evolution:** apply dataset[M] → dataset[M+1] returns.
-8. **Interest accrual:** `interest = loan_balance × annual_rate / 12`;
-   capitalize it at period end.
-9. **LTV evaluation:** value the portfolio at dataset[M+1] prices. If LTV
-   exceeds the limit, liquidate.
-10. **Net worth:** `net_worth = portfolio_value - loan_balance` (derived).
-11. **Failure detection:** stop on insolvency, depletion, or an unsatisfiable
-    margin call.
-
-### Liquidation
-
-```text
-liquidation_amount = (loan_balance - ltv_limit × portfolio_value) / (1 - ltv_limit)
-```
-
-After selling `x` and repaying the loan, `(L - x) / (P - x) <= λ`, so
-`x >= (L - λP) / (1 - λ)`. Using only the numerator would leave LTV above the
-limit because the denominator also shrinks.
-
-Liquidation reduces portfolio value and debt by the same amount. A margin call
-is unsatisfiable exactly when `loan_balance > portfolio_value`; the entire
-portfolio is sold, debt is partially repaid, and the result is
-`margin_call_impossible`.
-
-When `loan_balance = portfolio_value`, liquidation sells the entire portfolio,
-repays the loan, and leaves zero net worth. `loan_balance = 0` with
-`portfolio_value = 0` is clean depletion. `loan_balance > 0` with zero
-portfolio is an unsatisfiable margin call.
-
-### Policy snapshot
-
-`DecisionContext` exposes immutable `DebtInfo(loan_balance, interest_rate,
-ltv_limit, net_worth)`. Policies may observe it but never mutate debt.
-
-### Failure and invariants
-
-Failure stops the simulation at the first condition:
-
-- `"depleted"`: portfolio value is non-positive, with or without debt.
-- `"margin_call_impossible"`: debt exceeds a portfolio that cannot satisfy the
-  required liquidation.
-
-Invariants:
-
-1. `loan_balance >= 0` always.
-2. All holding units remain non-negative.
-3. A loan draw increases portfolio cash and debt by the same amount.
-4. Interest capitalization follows `loan_balance += loan_balance × monthly_rate`.
-5. Liquidation reduces portfolio value and debt equally and never creates
-   wealth.
-6. `net_worth = portfolio_value - loan_balance`.
-7. Margin-call mechanics and pipeline ordering are deterministic.
-8. Liquidation restores LTV to exactly the limit when the portfolio can pay.
-
----
-
 ## Part 49 LTV Enforcement
 
 **Decision:** The ERN Part 49 canonical replication enforces the 75% LTV
@@ -612,25 +258,11 @@ terminal measurements at margin-call failure, not steady-state observations.
 Observation-only LTV is a different, legitimate study model, not the canonical
 replication.
 
-**Consequence:** `LTVEvaluationStep` enforces only when `ltv_enforcement=True`.
-If liquidation is unsatisfiable, the portfolio is sold and the trajectory ends
-with an appropriate margin-call failure state.
-
----
-
-## Part 49.1 Analytical Reproduction Is Not Canonical Validation
-
-**Decision:** Part 49.1 is an analytical reconstruction of the published Table 01
-within its `0.01` percentage-point display precision. It is not canonical
-market-data validation or a dataset certification target.
-
-**Why:** It reproduces a small set of annual spending cells rather than validating
-the full market path. `fbf.core.research.part49_preliminary` uses hardcoded
-analytical parameters and no canonical dataset.
-
-**Consequence:** Regenerating canonical data requires no Part 49.1 recheck. Do not
-promote chart or visual estimates to exact oracles, and do not use Part 49.1 as
-production acceptance.
+**Consequence:** LTV is enforced only when `ltv_enforcement=True`. If the
+portfolio cannot cover the loan, it is sold and the trajectory ends as `depleted`.
+`examples/studies/ern_part49.yaml`
+observes the limit without enforcing it; which setting is canonical is open in
+[improvement 008](../improvements/008-article-experiment-matrix.md).
 
 ---
 
@@ -640,38 +272,11 @@ production acceptance.
 the S&P 500 TR index, not the simulated portfolio.
 
 **Why:** ERN defines the triggers against the real S&P 500 TR ATH.
-`MarketSnapshot.running_ath` and `is_ath` are index-level fields.
 
-**Consequence:** No portfolio-peak state is needed. Drawdown comes from index
-levels plus `running_ath`; repayment uses `is_ath`.
-
----
-
-## Part 52: Loan Repayment as Explicit Pipeline Step
-
-**Decision:** Repayment is a dedicated `LoanRepaymentStep` at sequence order 32,
-not a negative loan draw or part of withdrawal execution.
-
-**Why:** Repayment is a distinct debt-reducing transition. `LoanDrawStep`
-rejects negative draws, and embedding repayment in withdrawal execution would
-couple unrelated concerns.
-
-**Consequence:** The step reads `WithdrawalDecision.is_repayment` and reduces
-`loan_balance` by the excess withdrawal.
-
----
-
-## Part 52: Periodic LTV Evaluation
-
-**Decision:** LTV is evaluated once per month at end-of-month (step 66), after
-interest accrual (step 65).
-
-**Why:** The dataset is monthly. "Continuous" in the ERN decision context means
-at every evaluation point within the simulation's temporal resolution. Interest
-must be capitalized before the LTV check.
-
-**Consequence:** The step enforces the 50% LTV constraint. A breach caused by
-interest accrual triggers liquidation immediately.
+**Consequence:** No portfolio-peak state is needed. The kernel compounds the drawdown
+from the equity index levels, starting at zero in the first month of each trajectory, and
+repays when it returns to zero. It does not read `MarketSnapshot.running_ath` or `is_ath`,
+so a peak before retirement does not count.
 
 ---
 
@@ -689,37 +294,6 @@ value, so it stays constant across periods.
 
 ---
 
-## Part 52: Full-Universe Eligibility Is Diagnostic-Only
-
-**Decision:** Part 52 canonical acceptance is the published-anchor
-fixed-parameter feasibility surface for A2 (`1965-11`), A3 (`1965-11`), and A10
-(`1929-09`). Full-universe runs are diagnostics.
-
-| Layer | Cohorts | Role |
-|---|---:|---|
-| Historical market/CPI with observed FFR | 1,506 | Primary historical diagnostic |
-| Workbook-native FFR sensitivity | 1,453 | Mandatory sensitivity |
-| Distribution/projection | 1,739 | Projection-only diagnostic |
-
-**Why:** The article publishes only the case studies; neither the article nor
-the Timing workbook defines a complete Part 52 universe. The 1,739 distribution
-sheet is an SWR Toolbox artifact, not a Part 52 target. Without a source-defined
-universe or independent published target, a full-universe count cannot be
-canonical acceptance.
-
-The 1,506 layer is preferred because every input is observed, not because it is
-larger. Its 53 post-2021 cohorts use the frozen FRED extension permitted only in
-the historical diagnostic, where market/CPI are observed, the FFR is within the
-artifact endpoint, same-measure provenance and workbook overlap are retained,
-and the artifact is not refreshed during the run. The 1,453 sensitivity bounds
-the extension's effect.
-
-**Consequence:** Full-universe reports must state the layer and dataset vintage,
-report 1,506 alongside the 1,453 sensitivity, and never present either as
-canonical acceptance.
-
----
-
 ## Part 52 Solver Reproduction Scope and Boundaries
 
 **Decision:** The Part 52 Solver reproduction is test-only evidence for the
@@ -731,10 +305,10 @@ loan alternatives, and unnamed Store Results blocks are cached results without
 independent Solver configuration, so treating them as targets would add unvalidated
 scope.
 
-**Consequence:** Canonical acceptance is only the A2/A3/A10 feasibility surface
-([D029](#part-52-full-universe-eligibility-is-diagnostic-only)). A public API for the
-solvers, or their integration into production, needs its own scope and design
-decision. The model and results are in
+**Consequence:** Canonical acceptance is only the A2/A3/A10 feasibility surface described in
+[ERN methodology](ERN_METHODOLOGY.md#part-52--timing-leverage-in-retirement). A
+public API for the solvers, or their integration into production, needs its own
+scope and design decision. The model and results are in
 [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52-workbook-solver-model).
 
 ---
@@ -836,7 +410,8 @@ independently and is never derived from production code.
 ## Execution Engine: Numba-only
 
 **Decision:** Numba is the sole production execution engine. There is no `Decimal`
-engine, backend or strategy selector, worker-count option, or parallel executor.
+engine, backend or strategy selector, worker-count option, or parallel executor
+inside Core. Consumers may run separate processes over cohort batches.
 
 **Why:** Two engines mean divergent recurrences, different fee and timing semantics,
 and ambiguous fallbacks. Numba plus independent oracles avoids that and makes

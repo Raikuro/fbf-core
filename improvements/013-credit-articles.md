@@ -32,3 +32,4 @@ Decide what happens to the extraction and comparison tools that read those files
 - [ ] No tracked file names or cites the spreadsheets
 - [ ] `docs/REFERENCES.md` credits the author and links the eight articles
 - [ ] Data integrity is still checked by hash
+- [ ] D015 and D038, which are about the spreadsheets, are rewritten or deleted

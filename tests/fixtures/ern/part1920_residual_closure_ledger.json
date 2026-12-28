@@ -2257,16 +2257,16 @@
       {
         "assessment": "SATISFIED_TODO_ITEM_REMOVED",
         "criterion": "Remove this item only after the accepted outcome is recorded.",
-        "evidence": "The accepted closure decision is recorded in docs/DECISIONS.md and the TODO item was removed after validation.",
+        "evidence": "The residual differences and their evidence are recorded in docs/ERN_METHODOLOGY.md.",
         "satisfied": true
       }
     ],
-    "decision_record": "docs/DECISIONS.md#part-1920-residual-anchor-attribution-closure",
+    "decision_record": "docs/ERN_METHODOLOGY.md#part-1920-residual-differences",
     "item": "Attribute residual historical Part 19/20 anchors",
     "repository_status": "Complete",
     "required_before_removal": [
       "Explicit user acceptance of the per-anchor categories and documented unresolved limitations.",
-      "A durable docs/DECISIONS.md acceptance record.",
+      "A durable docs/ERN_METHODOLOGY.md methodology record.",
       "Removal of the TODO item only after that acceptance is recorded."
     ],
     "todo_item_retained": false

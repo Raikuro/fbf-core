@@ -38,4 +38,4 @@ Refuse to store what the definition cannot represent, such as a cohort filter fu
 - [ ] Every article study round-trips and rebuilds the same plan
 - [ ] A result identifies its definition, data, and Core version
 - [ ] Automated test
-- [ ] Decision recorded
+- [ ] Decision recorded; it replaces D001, which is tied to the SQLite storage

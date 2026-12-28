@@ -55,8 +55,8 @@ and no monorepo layer.
 * **Workbook-aligned recurrence** — withdrawals precede growth, the fee model
   is additive, and horizon derivation shares trajectory prefixes where the
   supported kernels define identical semantics.
-* **Sequential execution** — Numba workloads execute sequentially. Parallel
-  execution is rejected because it was measured as counterproductive.
+* **Sequential execution** — each Core call executes sequentially in one process.
+  Consumers may run multiple calls in separate processes.
 * **Simulation executor** — application-layer coordinator only. No financial
   model and no statistics. One public operation:
   `execute(definition: ExperimentDefinition) -> ExperimentRun`.
@@ -224,10 +224,10 @@ validation, and release builds are documented in
 5. ERN oracle acceptance matrix passes with exact `Decimal` equality (no float tolerance).
 6. External consumers import exclusively through the public Core API (Tier 1 and Tier 2).
 7. The published Git history of the FBF repositories is not rewritten.
-8. **Execution determinism:** the production Numba path is single-process and
-   deterministic. `execute_plan()` is the per-slice execution primitive; the
-   public slice-based streaming orchestration path is
-   `iter_execute_study_plan()`.
+8. **Execution determinism:** each Core call is deterministic and executes
+   sequentially in one process. Consumers may run separate processes over cohort batches.
+   `execute_plan()` is the per-slice execution primitive; the public slice-based
+   streaming orchestration path is `iter_execute_study_plan()`.
 9. **Domain purity:** `fbf.core.domain` never imports from execution, study, optimization, persistence, or CLI.
 10. **Policy determinism:** Same `DecisionContext` produces identical `PolicyDecision`.
 11. **Portfolio invariant:** Total wealth equals sum of asset holdings; no negative holdings; allocation sums to 100%.

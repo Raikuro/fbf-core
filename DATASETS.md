@@ -153,8 +153,10 @@ column `O` (`O6:O1871`; 1,866 observations; `1871-01..2026-06`). Raw Shiller
 files and merged series are not canonical CAPE sources.
 
 The exact 2016 Shiller vintage and the origin of the `1871-1880` values cannot be
-established; see
-[`docs/DECISIONS.md`](docs/DECISIONS.md#part-3-historical-provenance-limitations).
+established. The archived 2016 snapshot is not proven identical to the author's
+file; Shiller's files omit pre-1881 CAPE, which cannot be reconstructed without
+undocumented earnings history. The workbook
+extraction remains canonical.
 
 Each workbook-generated canonical output has a sibling
 `<name>.provenance.json` recording source workbook, sheet, column/cells,
@@ -181,9 +183,8 @@ during a run.
 `98591457d5d03867bd81992d43b57a6cabc4ce967f3ec9324676216abbf2f5f1`.
 Workbook `M` matches the raw FRED series after `/100` for all 810 overlapping
 months (`1954-07..2021-12`). The workbook's pre-1954 short-term-yield fallback
-column `N` has no documented upstream vintage; accepting it is a recorded
-fidelity limitation that external reconstruction must not replace.
-See [`docs/DECISIONS.md`](docs/DECISIONS.md#historical-ffr-provenance-limitation).
+column `N` has no documented upstream vintage. This is a fidelity limitation;
+external reconstruction must not replace it.
 
 The SWR workbook's cash-return index (`Asset Returns!I`) is a T-bill
 total-return series, not a federal funds rate. It must not be used as an FFR

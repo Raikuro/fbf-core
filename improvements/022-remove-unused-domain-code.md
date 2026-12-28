@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvement 021; Frozen Layers (D007); Simulation Contract Ownership (D034)
+- **Related:** Changes in Results Need Approval and Evidence (D007); Simulation Contract Ownership (D034)
 
 ## Motivation
 Numba replaced the step-by-step engine, but parts of that engine remain. Verified on
@@ -14,11 +14,15 @@ Numba replaced the step-by-step engine, but parts of that engine remain. Verifie
   `PortfolioWithdrawalService` in `domain/services/` (453 lines). Only tests use them.
 - `SimulationState` in `execution/pipeline/simulation.py`. Only its package exports it, and
   one test uses it.
+- The `margin_call_impossible` state of the debt kernels. When the loan exceeds the portfolio,
+  the liquidation sells everything first, so the path always ends as `depleted`.
+
+Docstrings and comments in `src/` also name steps that do not exist, such as
+`LTVEvaluationStep`, `InterestAccrualStep`, and `LoanRepaymentStep`.
 
 The last simplification left the three services in place because `docs/DOMAIN.md` documents
-them as part of the model. D007 also declares the simulation semantics frozen, and D034
-protects `SimulationState`. None of these is a reason to keep code that nothing runs: the
-document must follow the code.
+them as part of the model. D034 also protects `SimulationState`. Neither is a reason to keep
+code that nothing runs: the document must follow the code.
 
 ## Proposal
 The owner's rule: code that production does not use has no tests, and obsolete parts of the
@@ -45,4 +49,4 @@ pass, so that the two are not confused.
       public API with a written reason
 - [ ] No test covers code that production does not use
 - [ ] No independent check of the kernels is lost
-- [ ] `docs/DOMAIN.md`, D007, and D034 no longer describe or protect unused code
+- [ ] `docs/DOMAIN.md` no longer describes unused code, and D034 is deleted

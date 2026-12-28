@@ -154,9 +154,9 @@ def _ordering_evidence() -> str:
         "no-op and did not execute market-first ordering; the separate market-first "
         "counterfactual is sensitivity evidence only; FBF: withdrawal → rebalance "
         "→ market return shares the same withdrawal-before-return timing "
-        "(docs/DECISIONS.md Part 49 'Monthly ordering'; ERN evidence: "
-        "docs/DECISIONS.md 'Part 19/20 Difference-Attribution Variants Are "
-        "Internal Audit Hypotheses' and docs/ERN_METHODOLOGY.md §1 "
+        "(docs/ERN_METHODOLOGY.md 'Part 49/52 Debt Recurrence'; ERN evidence: "
+        "docs/ERN_METHODOLOGY.md 'Part 19/20 residual differences' and "
+        "docs/ERN_METHODOLOGY.md §1 "
         "'Ordering and fees')"
     )
 

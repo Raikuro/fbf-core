@@ -47,3 +47,5 @@ Include the published tables of Part 42.
 - [ ] Every experiment of the eight articles has a row, or a written reason to leave it out
 - [ ] Every row names its run, its cutoff, and its test, or says that they are missing
 - [ ] Part 42 is compared with its published tables
+- [ ] D023 and `examples/studies/ern_part49.yaml` agree on whether the canonical Part 49
+      enforces the loan limit

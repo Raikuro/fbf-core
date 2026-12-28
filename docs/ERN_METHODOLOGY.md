@@ -342,9 +342,10 @@ cohort regime classifications, which moves these anchors:
 | C/60Y/CAPE20-30 | `318/358` (88.83%) | `317/358` (88.55%) | -0.28 |
 | D/60Y/CAPE20-30 | `348/358` (97.21%) | `347/358` (96.93%) | -0.28 |
 
-The other three do not change, and all six stay within tolerance. These provenance
-limits are accepted in
-[`DECISIONS.md`](DECISIONS.md#part-3-historical-provenance-limitations).
+The other three do not change, and all six stay within tolerance. The exact 2016
+Shiller vintage, the workbook's 1871-1880 values, and equivalence to the unavailable
+GNU Octave source cannot be established. The bounded anchor
+effect is shown above; the workbook CAPE extraction remains canonical.
 
 ### Part 19 — Equity Glidepaths
 
@@ -360,17 +361,20 @@ Published Experiment B evidence (CAPE > 20):
 Ranges reflect distinct 60→100% variants. Compare at displayed precision; do not
 invent tolerance where unrounded values are unpublished.
 
-Part 19 publishes 24 glidepath configurations and Part 20 publishes 32. Internal audit
-hypotheses A/B/C are not ERN methodology; see
-[`DECISIONS.md`](DECISIONS.md#part-1920-difference-attribution-variants-are-internal-audit-hypotheses).
+Part 19 publishes 24 glidepath configurations and Part 20 publishes 32.
+Internal hypotheses A, B, and C are rejected findings. A reverses the sourced
+withdrawal-before-return order; B uses nominal rather than real ATH; C combines
+A and B. The market-first counterfactual improves 3 classifications, worsens 15,
+and raises aggregate absolute error from `36.55` to `42.45`. Evidence is in
+`tests/fixtures/ern/part20_market_first_counterfactual.json` and the article
+sources cited in Ordering and fees and Active-glidepath ATH.
 
 ### Part 19/20 residual differences
 
 The baseline for the 46 anchors of Experiments A–D is `23 REPRODUCED / 3 EXPLAINED /
-20 UNEXPLAINED / 0 CAPABILITY GAP`. The 20 residual anchors are accepted as
-`UNATTRIBUTED`; see
-[`DECISIONS.md`](DECISIONS.md#part-1920-residual-anchor-attribution-closure).
-Per-anchor evidence is in the `tests/fixtures/ern/part1920_residual_*.json` fixtures.
+20 UNEXPLAINED / 0 CAPABILITY GAP`. The 20 residual anchors are classified
+`UNATTRIBUTED`; per-anchor evidence is in the
+`tests/fixtures/ern/part1920_residual_*.json` fixtures.
 
 What the primary sources establish:
 
@@ -450,17 +454,20 @@ valid and must not be clipped. Portfolio and total-withdrawal values use `$1`
 quantum; shares use `0.1` percentage-point quantum. No relative tolerance is
 introduced.
 
-The published-table evidence (image hashes, exact cells, subtotals, quotes) is in
-[`part20_experiment_e_primary_source.json`](../tests/fixtures/ern/part20_experiment_e_primary_source.json),
-and the reasons for this interpretation are in
-[`DECISIONS.md`](DECISIONS.md#experiment-e-withdrawal-source-anchors-are-net-asset-funding-shares).
+The fee-free case reconciles exactly: `675,500 × 0.70 + 289,500 × 1.08 =
+785,510`. The author's `0.05%` reference (comment of 2019-05-22) concerns
+the article's calculations in general. Table 01 shows a Year 1 stock withdrawal of
+`-67,013`, which only rebalancing purchases explain. Only the net
+asset-funding interpretation matches all eight share anchors (and all 18
+Experiment E anchors at display precision). Published-table evidence (image
+hashes, exact cells, subtotals, quotes) is in
+[`part20_experiment_e_primary_source.json`](../tests/fixtures/ern/part20_experiment_e_primary_source.json).
 The canonical audit accepts all 18 anchors as `REPRODUCED`. An independent annual
 recurrence matches them with maximum raw residuals of `$0.4227` and `0.0364 pp`, within
 the half-quanta of `$0.50` and `0.05 pp`. The on-demand
 [Excel workbook](EXPERIMENT_E_WORKBOOK.md) is a second calculation engine for the same
-article-derived inputs, not independent evidence. Only the four prescribed cases are
-supported; see
-[`DECISIONS.md`](DECISIONS.md#experiment-e-presets-remain-research-adapter-only).
+article-derived inputs, not independent evidence. Only the four prescribed cases
+are supported by this adapter.
 
 ### Part 42 — One More Year Syndrome
 
@@ -471,9 +478,19 @@ The article's approximate baseline failsafe (`~3.6%`) and OMY improvement
 
 The canonical fixed-horizon timeline counts are 361 snapshots for 30Y + 12m
 (13 accumulation, 349 retirement, 348 retirement transitions), 601 for 50Y +
-12m (13/589/588), and 601 for 50Y + 24m (25/577/576). The 30Y cohort count is
+12m (13/589/588), and 601 for 50Y + 24m (25/577/576). The relations are
+`total_snapshots = horizon_years * 12 + 1`,
+`accumulation_snapshots = omy_months + 1`,
+`retirement_snapshots = total_snapshots - accumulation_snapshots + 1`, and
+`retirement_transitions = retirement_snapshots - 1`. The handoff snapshot is
+counted once in the total and is the first retirement snapshot. The 30Y cohort count is
 2,099 and the 45-cell grid has 94,455 units. Fixed-real withdrawals use the
-original `$2M` base, not the post-OMY portfolio. Social Security is modeled as
+original `$2M` base, not the post-OMY portfolio, and the final-value target is 25% of
+that same `$2M` for 30 years and zero for 50 years. Missing the target can only turn a success into a failure. The
+`$5,000` monthly contribution is constant in real terms: each accumulation month adds
+it by target weights, rebalances, and then applies the market return. Amounts are
+proportional, so storing the article's dollars under another currency label changes no
+result. Social Security is modeled as
 a signed external cash-flow schedule: a real `$3,000` monthly inflow starting
 in total simulation month 361 and continuing through the original 50-year
 horizon end. In retirement-transition space the payment interval is
@@ -491,6 +508,32 @@ canonical market-data validation.
 Parts 49 B-F retain their pinned anchors and tolerances. Published chart values
 are diagnostic evidence; do not promote visual estimates to exact oracles.
 
+### Part 49/52 Debt Recurrence
+
+Both articles use the monthly recurrence below, in kernel execution order. Part 49
+spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
+`portfolio - loan`.
+
+1. Accrue interest on the prior loan balance.
+2. Draw: Part 49 uses `initial_wealth * loan_draw_rate / 12`; Part 52 borrows
+   `Borrow%` of the monthly budget while drawdown is at or below its threshold.
+   The draw pays for consumption and never enters the portfolio.
+3. Withdraw from the portfolio for the remainder of consumption.
+4. Part 52 only: when the index is back at its high since the start of the trajectory
+   and there is debt, repay `min(loan, monthly budget)`
+   from the portfolio, in addition to consumption.
+5. Check LTV once per monthly data point. If enforcement is on and LTV exceeds its
+   limit, liquidate `(loan - limit * portfolio) / (1 - limit)` to restore the
+   limit. A satisfiable liquidation terminates as `margin_call_terminal`.
+6. Check failure. If loan exceeds portfolio, it cannot be covered; sell everything
+   and terminate as `depleted`. A zero portfolio also terminates as `depleted`.
+7. Apply market growth.
+
+Part 52's last month is valuation only: accrue interest, but do not draw, withdraw,
+or repay. The implementation and independent recurrence reference are
+`src/fbf/core/execution/strategies/numba_kernel.py` and
+`tests/unit/execution/debt_recurrence_reference.py`.
+
 ### Part 52 — Timing Leverage in Retirement
 
 Canonical acceptance is the published-anchor fixed-parameter feasibility surface:
@@ -505,8 +548,10 @@ Published optimized WR/Borrow% values are Solver outputs, reproduced only by the
 test-only [workbook model](#part-52-workbook-solver-model).
 
 Full-universe results are diagnostics, not canonical acceptance. No article or workbook
-defines a complete Part 52 universe. The layers and reporting rules are in
-[`DECISIONS.md`](DECISIONS.md#part-52-full-universe-eligibility-is-diagnostic-only).
+defines a complete Part 52 universe. Report the 1,506 historical market/CPI with
+observed FFR cohort layer alongside the 1,453 workbook-native FFR sensitivity and
+the 1,739 distribution/projection layer. State the layer and dataset vintage;
+none is canonical acceptance.
 
 ### Part 52 Workbook Solver Model
 
@@ -556,8 +601,8 @@ Limits:
 - Fixed-WR growth feasibility is not monotonic in Borrow%. At WR `0.0463` it holds at
   Borrow% `0.975` and `0.98` but fails at `0.99` and `1.0`. The scan keeps disconnected
   regions, but can miss one narrower than its step (Borrow% `0.025`, WR `0.0005`).
-- The scope and accepted limitations of each layer are in `DECISIONS.md`:
-  [reproduction](DECISIONS.md#part-52-solver-reproduction-scope-and-boundaries),
+- The scope and accepted limitations of each layer are in
+  [DECISIONS.md](DECISIONS.md): [reproduction](DECISIONS.md#part-52-solver-reproduction-scope-and-boundaries),
   [GRG](DECISIONS.md#part-52-grg-style-solver-fidelity), and
   [certified bounds](DECISIONS.md#part-52-certified-optimization). Implementation
   contracts are in the module docstrings, and commands in
