@@ -4,12 +4,19 @@ Where things stand, newest entry first. The coordinator updates this file at the
 end of each block and always before stopping. The entry format is in
 `../superagente-web/docs/TEMPLATES.md`.
 
+## 2026-12-28: completed improvement cards deleted
+
+- **Done:** the cards for improvements 001 and 002 are deleted; both were done. The
+  result of 001 is in D042. No product code changed.
+- **In progress:** nothing.
+- **Waiting for the owner:** nothing.
+- **Environment notes:** as in the entries below.
+- **Next step:** the owner chooses new work or prepares release 0.1.
+
 ## 2026-12-28: no open improvements
 
 - **Done:** the exact global optimum of the recovered Part 52 instance is proved
-  (D042), which closes
-  [improvement 001](improvements/001-general-global-optimality.md). No product code
-  changed. The full suite passes.
+  (D042), which closes improvement 001. No product code changed. The full suite passes.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing.
 - **Environment notes:** the notes in the entries below still apply. The new test file
@@ -31,8 +38,7 @@ end of each block and always before stopping. The entry format is in
   commands, and limits are in `../superagente-web/docs/AGENT_CLIS.md`. GitHub
   Discussions are enabled. No product code changed.
 - **In progress:** nothing.
-- **Waiting for the owner:** whether to approve
-  [improvement 001](improvements/001-general-global-optimality.md).
+- **Waiting for the owner:** whether to approve improvement 001.
 - **Environment notes:** quotas are in `../AGENT_AVAILABILITY.md`, outside Git.
   Read it before calling any implementer. The notes in the entry below still
   apply.
@@ -41,14 +47,12 @@ end of each block and always before stopping. The entry format is in
 ## 2026-12-27: workflow adopted, gate passing on `main`
 
 - **Done:** the shared agent workflow (D037), the Part 19/20 closure test
-  ([improvement 002](improvements/002-residual-closure-test-wording.md)), and the
-  Part 52 stage 0 research records in `research/part52_global_optimality/`. No
+  (improvement 002), and the Part 52 stage 0 research records in `research/part52_global_optimality/`. No
   product code changed. LibreOffice is no longer needed (D038). The full gate
   passes.
 - **CI:** runs only for releases (D040). The version is `0.1.0.dev0`.
 - **In progress:** nothing.
-- **Waiting for the owner:** whether to approve
-  [improvement 001](improvements/001-general-global-optimality.md).
+- **Waiting for the owner:** whether to approve improvement 001.
 - **Environment notes:**
   - Git still lists the worktree `fbf-core_wt_orquestacion-agnostica`, but its
     directory no longer exists. The local branch `orquestacion-agnostica` has no

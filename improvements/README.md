@@ -7,7 +7,5 @@ Statuses: `proposed`, `approved`, `in progress`, `done`, `discarded`. Anyone may
 propose a card; the owner approves it. A discarded card links to the decision
 that explains why.
 
-| No. | Improvement | Status | Priority | Version |
-|---|---|---|---|---|
-| 001 | [General global optimality](001-general-global-optimality.md) | done | not set | 0.1 |
-| 002 | [Reconcile the Part 19/20 closure test](002-residual-closure-test-wording.md) | done | high (suggested) | 0.1 |
+No open cards. The next number is 003: 001 and 002 are done and were deleted; their
+text is in the Git history.
