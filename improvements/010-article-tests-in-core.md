@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 011, 012
+- **Related:** improvement 011
 
 ## Motivation
 The consumers are only ways in and out of Core. The end-to-end proof that an article is

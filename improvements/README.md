@@ -19,7 +19,6 @@ reused.
 | [007 - Profile how splitting a study affects performance](007-profile-split-execution.md) | approved | high |
 | [010 - Test Every Article in Core](010-article-tests-in-core.md) | approved | high |
 | [011 - Run Parts 1, 2, and 3 as One Grid](011-shared-success-grid.md) | approved | medium |
-| [012 - Run Each Article with the Data of Its Time](012-article-era-datasets.md) | done | high |
 | [013 - Credit the Articles and Remove Spreadsheet References](013-credit-articles.md) | approved | medium |
 | [014 - Define a Study That Can Be Stored and Repeated](014-study-definition-identity.md) | approved | high |
 | [015 - Run a Study in Independent Cohort Batches](015-cohort-batches.md) | approved | high |

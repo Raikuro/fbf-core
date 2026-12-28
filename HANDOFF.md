@@ -3,19 +3,21 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** cards 008, 026, and 024. The
-  [list of experiments](docs/ERN_METHODOLOGY.md#4-article-experiments) of the eight articles says
-  what each one publishes, which run covers it, and which test compares it. Parts 42 and 49 agree
-  with their published values.
+- **Done last:** card 012. Parts 1, 2, 3, 19, 20, and 42 have a
+  [study with the data of their time](docs/ERN_METHODOLOGY.md#studies-with-the-data-of-each-article),
+  and all the published tables of Parts 19 and 20 are compared.
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing. Every open card is approved. The owner will review
+- **Waiting for the owner:** approval of cards
+  [027](improvements/027-active-glidepath-peak.md) (peak of the active glidepaths) and
+  [028](improvements/028-fee-parts-19-20.md) (fee of two studies), and their place in the order of
+  work. Both should go before 010, which tests those articles. The owner will review
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) later; add to it any
   difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 9 of the [order of work](docs/ROADMAP.md#order-of-work), card
-  [012](improvements/012-article-era-datasets.md). Do not fix cards
+- **Next step:** step 10 of the [order of work](docs/ROADMAP.md#order-of-work), card
+  [023](improvements/023-part52-production-optimizer.md). Do not fix cards
   003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
