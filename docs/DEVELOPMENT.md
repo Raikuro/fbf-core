@@ -135,8 +135,9 @@ matrix from `workbook_returns.csv` in `tests/fixtures/ern/`:
 
 ### Published tables
 
-`tools/ern/compare_published_tables.py` compares the published tables of Parts 1, 2, 42, and 49
-with a calculation that does not use the engine. It takes about 3 seconds:
+`tools/ern/compare_published_tables.py` compares the published tables of Parts 1, 2, 19, 20, 42, and
+49 with a calculation that does not use the engine, with current data and with the data of each
+article. It takes about 10 seconds:
 
 ```bash
 .venv/bin/python tools/ern/compare_published_tables.py

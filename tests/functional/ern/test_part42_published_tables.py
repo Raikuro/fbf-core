@@ -3,17 +3,12 @@
 from __future__ import annotations
 
 import json
-from datetime import date
 from decimal import Decimal
 from typing import Any
 
 import pytest
 
-from fbf.core.datasets.ern import (
-    InflationProjectionPolicy,
-    ProjectionConfig,
-    prepare_ern_dataset,
-)
+from fbf.core.datasets.ern import prepare_ern_dataset
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.concrete import FixedRealWithdrawalPolicy
@@ -25,7 +20,7 @@ from fbf.core.research.part42_pipeline import (
     get_experiment_configs,
 )
 from fbf.core.research.part42_plan import build_part42_study_plan
-from fbf.core.study.builder import StudyConfiguration
+from fbf.core.study.builder import StudyConfiguration, load_yaml
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.plan import PlannedSimulationUnit
 from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
@@ -62,15 +57,8 @@ def _published_tables() -> dict[str, Any]:
 
 
 def _article_dataset() -> Dataset:
-    projection = ProjectionConfig(
-        historical_data_cutoff=date(2020, 12, 1),
-        phase_months=120,
-        equity_annual=Decimal("0.035"),
-        equity_annual_after=Decimal("0.05"),
-        bond_annual=Decimal("0"),
-        bond_annual_after=Decimal("0.015"),
-        inflation=InflationProjectionPolicy(mode="zero"),
-    )
+    study = load_yaml(CANONICAL_DATA_DIR.parents[2] / "examples/studies/ern_part42_2020.yaml")
+    projection = StudyConfiguration.from_yaml(study).projection_config
     return prepare_ern_dataset(
         CANONICAL_DATA_DIR,
         config=projection,

@@ -31,16 +31,23 @@ repeat it.
 - **Repeat:** `python tools/ern/compare_published_tables.py`, with `--part42-cutoff YYYY-MM` for
   another cutoff.
 
-## 2. Parts 19 and 20: 20 of 46 published values
+## 2. Parts 19 and 20: small differences that the data of the time does not remove
 
-- **Case:** experiments A to D. Of 46 values, 23 are reproduced, 3 differ for a known reason,
-  and 20 differ without one.
-- **Known so far:** ending the data in July 2017 leaves 16 of the 20.
-- **Not stated by the articles:** the numerical forward returns, the CAPE lag, the data version,
-  and the interpolation and rounding rules.
-- **Details:** [Part 19/20 residual differences](ERN_METHODOLOGY.md#part-1920-residual-differences)
-  and the `tests/fixtures/ern/part1920_residual_*.json` fixtures. Card
-  [012](../improvements/012-article-era-datasets.md) works on the data.
+- **Case:** the 2,096 values of the tables of both articles, with data to 2017-07 and the default
+  future returns of the project.
+- **Active glidepaths:** 273 of 630 values are more than one unit away. The cause is known: the
+  tables take the peak of the nominal index since the retirement. With that rule 78 remain.
+  Card [027](../improvements/027-active-glidepath-peak.md) proposes it.
+- **Fixed shares and passive glidepaths:** 224 of 1,466 values are more than one unit away, by at
+  most 0.10 points in a withdrawal rate and 3.5 points in a failure rate. The largest are the
+  failures at 4 % over 60 years of the glidepaths from 20 to 60 %.
+- **Possible causes, not confirmed:** the future returns, which the article only calls
+  "conservative", and later revisions of the data.
+- **Older study:** 20 of 46 values chosen from the same tables are classified as unexplained with
+  current data, in
+  [Part 19/20 residual differences](ERN_METHODOLOGY.md#part-1920-residual-differences).
+- **Repeat:** `python tools/ern/compare_published_tables.py`. The conclusions are in
+  [Parts 19 and 20 with article data](ERN_METHODOLOGY.md#parts-19-and-20-with-article-data).
 
 ## 3. Part 63: worst real drawdown of the 75/25 portfolio
 

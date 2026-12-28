@@ -107,8 +107,12 @@ The published evidence is:
   equity index with CPI inflation to determine the real drawdowns… I base the
   all-time high on the month-end values only."
 
-These sources explicitly establish the historical ATH basis. They do not
-explicitly specify projected-period ATH handling. FBF continues the same real
+The published tables of Parts 19 and 20 contradict the comment of 2025: active glidepaths fit
+much better with the nominal index and its peak since the retirement
+([evidence](#parts-19-and-20-with-article-data)).
+[Improvement 027](../improvements/027-active-glidepath-peak.md) proposes that rule for them.
+
+The sources do not explicitly specify projected-period ATH handling. FBF continues the same real
 ATH convention through projected periods, using projected real returns, as an
 implementation choice for consistency. The nominal `spx_tr.csv` series is
 auxiliary and is not used for ATH.
@@ -365,12 +369,37 @@ Ranges reflect distinct 60→100% variants. Compare at displayed precision; do n
 invent tolerance where unrounded values are unpublished.
 
 Part 19 publishes 24 glidepath configurations and Part 20 publishes 32.
-Internal hypotheses A, B, and C are rejected findings. A reverses the sourced
-withdrawal-before-return order; B uses nominal rather than real ATH; C combines
-A and B. The market-first counterfactual improves 3 classifications, worsens 15,
+Hypothesis A, which reverses the sourced withdrawal-before-return order, is rejected. The market-first counterfactual improves 3 classifications, worsens 15,
 and raises aggregate absolute error from `36.55` to `42.45`. Evidence is in
 `tests/fixtures/ern/part20_market_first_counterfactual.json` and the article
 sources cited in Ordering and fees and Active-glidepath ATH.
+
+### Parts 19 and 20 with article data
+
+All 2,096 published values of tables 01 and 02 of Part 19 and 02, 03, 04, and 06 of Part 20,
+against a calculation that does not use the engine. One unit is the last digit shown:
+
+| Data | Strategies | Values | Equal | One unit away | Further |
+|---|---|---:|---:|---:|---:|
+| Current data and future returns | Fixed | 506 | 219 | 68 | 219 |
+| | Passive | 960 | 531 | 227 | 202 |
+| | Active | 630 | 185 | 147 | 298 |
+| To 2017-07 | Fixed | 506 | 284 | 96 | 126 |
+| | Passive | 960 | 633 | 229 | 98 |
+| | Active | 630 | 182 | 175 | 273 |
+| To 2017-07, nominal peak since the retirement | Active | 630 | 402 | 150 | 78 |
+
+- **Fixed and passive:** the data of the time removes about half of the differences of more
+  than one unit. The rest are small: at most 0.10 points in a withdrawal rate and 3.5 points in a failure rate.
+- **Active:** the data does not explain them. The rule for the peak does: see
+  [Active-glidepath ATH](#active-glidepath-ath).
+- **Part 19, table 02:** each date is the last day of the first month of retirement. The row "60 to
+  100 %, 0.4 %, active" fits a slope of 0.3 % within 0.01 points, except for the cohort of 2000,
+  which depends most on the future returns and differs by 0.05.
+
+The future returns are an assumption, because the article only calls them "conservative". We use
+the default ones of the project. The result depends on them: with those of Part 1, 232 fixed and
+560 passive values are equal, and with those of Part 42, 198 and 587.
 
 ### Part 19/20 residual differences
 
@@ -721,9 +750,7 @@ Values read from a chart without printed numbers are approximate and marked `≈
 - All use real monthly returns, a 0.05 % annual fee, and cohorts from 1871-02 to 2015-12,
   unless the row says otherwise.
 
-[Improvement 010](../improvements/010-article-tests-in-core.md) writes the missing tests, and
-[improvement 012](../improvements/012-article-era-datasets.md) the runs with the data of each
-article.
+[Improvement 010](../improvements/010-article-tests-in-core.md) writes the missing tests.
 
 ### Data cutoff and future returns
 
@@ -737,11 +764,47 @@ article.
 | 49 | Not stated; no effect: the last path ends in 2020-12 | Not needed |
 | 52 | Not stated; no effect: paths end in 1959 and 1995 | Not needed |
 
+### Studies with the data of each article
+
+Each one is the study with current data plus the cutoff and future returns of the article. Later
+revisions of the older data remain, so none restores the original data.
+
+| Part | Study | Assumed |
+|---|---|---|
+| 1 | `ern_grid_2016.yaml` | Nothing |
+| 2 | `ern_part2_2016.yaml` | Cutoff and future returns, those of Part 1 |
+| 3 | [`part3_2016.yaml`](#2016-historical-replication-configuration) | The same |
+| 19, 20 | `ern_part19_2017.yaml`, `ern_part20_2017.yaml` | [Future returns](#parts-19-and-20-with-article-data) |
+| 42 | `ern_part42_2020.yaml` | Cutoff, 2020-12 |
+| 49, 52 | None | The cutoff has no effect on the cohorts of the article |
+
+This is how many published values agree with each set of data, in the calculation that does not use
+the engine. The change from the first column to the second is the effect of the data; what is left
+in the second has another cause:
+
+| Table | Values | Current data | Data of the article |
+|---|---:|---:|---:|
+| Part 1, table 01 | 180 | 94 equal, 42 over one point away | 162 equal, the rest one point away |
+| Part 2, table 01 | 450 | 175 equal, 111 over one point away | 425 equal, the rest one point away |
+| Part 19, table 01 | 330 | 94 equal | 156 equal |
+| Part 20, tables 02, 03, 04, and 06 | 1,742 | 840 equal | 942 equal |
+| Part 42, budgets | 90 | Differences up to 3.67 % | Up to 0.55 % |
+| Part 42, failures | 100 | 70 equal, 24 over 0.1 points away | 74 equal, 18 over 0.1 points away |
+
+For Part 3, see the [decomposition](#controlled-decomposition-of-the-canonical-2026-c-divergence).
+
+Effect of the assumed cutoffs: in Part 2, one month earlier gives 412 equal values, and one month
+later 352. In Part 3, any cutoff from 2016-07 to 2016-11 gives the same percentages, except 0.06
+points in one. In Part 42, others fit [worse](UNEXPLAINED_DIFFERENCES.md).
+
+`test_article_data_published_tables.py` compares the engine with Parts 1, 2, and 20, and
+`test_part42_published_tables.py` with Part 42.
+
 ### Part 1
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 1.1 Success table | 5 equity shares, 9 rates from 3 to 5 %, 30 to 60 years, target 0 | 180 values | `ern_grid.yaml` | Missing: `test_full_swr_grid.py` compares with a calculated table. Checked: 162 equal, 18 one point away |
+| 1.1 Success table | 5 equity shares, 9 rates from 3 to 5 %, 30 to 60 years, target 0 | 180 values | `ern_grid.yaml`, `ern_grid_2016.yaml` | `test_article_data_published_tables.py`, within one point. Checked: 162 equal, 18 one point away |
 | 1.2 Rate of each cohort (two charts) | 80/20, 30 and 60 years, target 0 | ≈; the 60-year rate is on average over 1 point lower, and about 0.5 when rates are low | Missing | Missing |
 
 ### Part 2
@@ -749,7 +812,7 @@ article.
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 2.1 Constant return | 4 % real return, 30 and 60 years, targets 0, 50, and 100 % | 5.66, 4.79, 4.33, 4.12, 3.92 %; at 4.79 % the money lasts 520 months | Synthetic dataset | `test_part2_warmup.py`; the 520 months are missing |
-| 2.2 Success table | As 1.1, 30 and 60 years, targets 0 to 100 % in steps of 25 | 450 values | `ern_part2.yaml` | `test_ern_part2.py`, 4 values. Checked: 425 equal, 25 one point away |
+| 2.2 Success table | As 1.1, 30 and 60 years, targets 0 to 100 % in steps of 25 | 450 values | `ern_part2.yaml`, `ern_part2_2016.yaml` | `test_article_data_published_tables.py`, within one point. Checked: 425 equal, 25 one point away |
 | 2.3 Success by equity share (two charts) | 3.5 and 4 %, 21 shares, 30 and 60 years, targets 0 and 100 % | ≈; the values at 5 shares are in 2.2 | Missing: 2.2 has 5 of the 21 shares | Missing |
 | 2.4 Depletion against preservation (two charts) | 80/20, rate of each cohort, targets 0 and 100 %, 30 and 60 years | Median distance: about 1.25 points in 30 years and 0.19 in 60 | Missing | Missing |
 | 2.5 Updated table | As 1.1, data to 2023-05 | 20 failsafe rates and 180 success rates | Missing | Missing. The failsafe rates are equal with any of our future returns; the success rates depend on them |
@@ -785,7 +848,7 @@ Same data as Part 19. 9 static shares and 32 glidepaths.
 | 20.1 Ten-year case (tables 01 and 05) | Annual, two orders of returns, no fee | 18 chosen values | `part20_experiment_e.py` | `test_part20_e2e_audit.py`, all equal |
 | 20.2 Rate percentiles, 60 years (table 02) | CAPE above and below 20, target 0 | 410 values | `part20_pipeline.py` | Same file, 10 values |
 | 20.3 Rate percentiles, 30 years (table 03) | Same | 410 values | Same | Same file, 11 values |
-| 20.4 Failure rates (table 04) | 3 to 4 %, 30 and 60 years, CAPE > 20, 11 static shares | 430 values | Same | Same file, 42 values |
+| 20.4 Failure rates (table 04) | 3 to 4 %, 30 and 60 years, CAPE > 20, 11 static shares | 430 values | Same, and `ern_part20_2017.yaml` | Same file, 42 values, and `test_article_data_published_tables.py`, the 200 of passive glidepaths |
 | 20.5 Final targets (table 06) | 60 years, CAPE > 20, targets 0, 50, and 100 % | 492 values | Same | Same file, 6 values |
 
 ### Part 42

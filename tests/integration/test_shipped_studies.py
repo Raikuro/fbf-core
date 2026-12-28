@@ -25,11 +25,16 @@ from fbf.core.study.builder import (
 DATA_DIR = "data/inputs/ern"
 EXPECTED_UNITS = {
     "ern_part2.yaml": (1739, 450, 782550),
+    "ern_part2_2016.yaml": (1739, 450, 782550),
     "ern_part3_replication.yaml": (1739, 168, 292152),
     "ern_grid.yaml": (1739, 180, 313020),
+    "ern_grid_2016.yaml": (1739, 180, 313020),
     "ern_part19.yaml": (1739, 135, 234765),
+    "ern_part19_2017.yaml": (1739, 135, 234765),
     "ern_part20.yaml": (1739, 320, 556480),
+    "ern_part20_2017.yaml": (1739, 320, 556480),
     "ern_part42.yaml": (2099, 45, 94455),
+    "ern_part42_2020.yaml": (1739, 45, 78255),
     "ern_part49.yaml": (1739, 6, 10434),
     "ern_part52.yaml": (1739, 6, 10434),
 }

@@ -1,6 +1,6 @@
 # 012 - Run Each Article with the Data of Its Time
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -36,6 +36,6 @@ between those with the returns of Part 1 and those of Part 42, and neither fits.
 - Published values are compared with the article-era run.
 
 ## Acceptance criteria
-- [ ] Each article has a configuration, or a note that the cutoff does not affect it
-- [ ] Each assumed cutoff is recorded as an assumption
-- [ ] Automated test
+- [x] Each article has a configuration, or a note that the cutoff does not affect it
+- [x] Each assumed cutoff is recorded as an assumption
+- [x] Automated test
