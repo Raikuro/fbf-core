@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
-- **Related:** improvements 010, 012, 015
+- **Related:** improvements 010, 015
 
 ## Motivation
 The three articles read success rates from the same simulations. Part 2 omits the 40- and
