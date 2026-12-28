@@ -74,3 +74,5 @@ withdrawal_policy:
   withdrawal_rate: [0.03, 0.0325, 0.035, 0.0375, 0.04]
 
 final_value_target: [0.0]
+
+expense_ratio: 0.0005

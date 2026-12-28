@@ -1,6 +1,5 @@
 # ERN Part 19 with the data of its time: the study of ern_part19.yaml, with historical
 # data up to 2017-07 and the real future returns of the article.
-# It also charges the 0.05 % annual fee of the articles.
 #
 # The article states the cutoff. Assumed: it only calls its future returns
 # "conservative", so these are the default ones of this project.

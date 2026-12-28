@@ -19,7 +19,6 @@ from tools.ern import compare_published_tables as comparison
 
 STUDIES = Path("examples/studies")
 DATA_DIR = Path("data/inputs/ern")
-FEE = {"expense_ratio": 0.0005}
 
 
 @dataclass(frozen=True)
@@ -46,12 +45,8 @@ ARTICLE_STUDIES = (
             }
         },
     ),
-    ArticleStudy(
-        STUDIES / "ern_part19_2017.yaml", "ern_part19.yaml", comparison.PART19, FEE
-    ),
-    ArticleStudy(
-        STUDIES / "ern_part20_2017.yaml", "ern_part20.yaml", comparison.PART19, FEE
-    ),
+    ArticleStudy(STUDIES / "ern_part19_2017.yaml", "ern_part19.yaml", comparison.PART19),
+    ArticleStudy(STUDIES / "ern_part20_2017.yaml", "ern_part20.yaml", comparison.PART19),
     ArticleStudy(
         STUDIES / "ern_part42_2020.yaml",
         "ern_part42.yaml",
@@ -82,6 +77,15 @@ def test_article_study_only_changes_the_data(study: ArticleStudy) -> None:
     article.pop("dataset")
     assert "dataset" not in current
     assert article == current | study.changes
+
+
+@pytest.mark.parametrize("study", ARTICLE_STUDIES, ids=lambda study: study.path.stem)
+def test_current_and_article_studies_charge_the_fee_of_the_articles(
+    study: ArticleStudy,
+) -> None:
+    for path in (STUDIES / study.current, study.path):
+        config = StudyConfiguration.from_yaml(load_yaml(path))
+        assert config.expense_ratio == Decimal("0.0005"), path
 
 
 @pytest.mark.parametrize("study", ARTICLE_STUDIES, ids=lambda study: study.path.stem)

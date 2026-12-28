@@ -91,6 +91,8 @@ withdrawal_policy:
 
 final_value_target: [0.0, 0.5, 1.0]
 
+expense_ratio: 0.0005
+
 # Experiment B: Failsafe/Percentile SWR configuration (for reference)
 # The Experiment B runner uses the Python API directly with run_percentile_search().
 # Configuration:

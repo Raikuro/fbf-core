@@ -180,8 +180,8 @@ def _cohort_evidence() -> str:
 
 def _fee_evidence() -> str:
     return (
-        "ERN 0.05%/yr fee omitted from the canonical baseline study YAML "
-        "(expense_ratio defaults to 0)"
+        "ERN and FBF both charge a 0.05%/yr fee, taken monthly "
+        "(docs/ERN_METHODOLOGY.md §1 'Ordering and fees')"
     )
 
 

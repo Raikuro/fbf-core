@@ -1,6 +1,6 @@
 # 028 - Charge the Fee in the Current-Data Studies of Parts 19 and 20
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
@@ -31,5 +31,9 @@ Add `expense_ratio: 0.0005` to both files, and correct the evidence text in
 - `test_article_data_studies.py` no longer needs the fee as an exception.
 
 ## Acceptance criteria
-- [ ] Both studies charge the fee
-- [ ] Automated test
+- [x] Both studies charge the fee
+- [x] Automated test
+
+## Resolution
+Both studies charge the fee. `test_article_data_studies.py` checks it in every current and article
+study, and compares Parts 19 and 20 without exceptions. The evidence text says that both sides charge it.
