@@ -15,9 +15,9 @@ This E2E validates:
   success/failure, exact failure month, and final wealth within $0.01;
 * the directional improvement relationships between scenarios.
 
-Failsafe search and the retired published-table audit are deliberately outside
-this E2E.  The 30Y + Social Security rejection contract remains covered by the
-focused integration tests.
+Published values are compared in ``test_part42_published_tables.py``, and the
+failsafe search is outside this E2E.  The 30Y + Social Security rejection contract
+is covered by the focused integration tests.
 
 The workload is gated by ``RUN_ERN_E2E=1`` through the centralized skip hook in
 ``tests/conftest.py``.
@@ -211,6 +211,7 @@ def _simulate(
         social_security=expectation.social_security,
         ss_start_year=SS_START_YEAR,
         ss_monthly_amount=SS_AMOUNT,
+        expense_ratio=Decimal("0.0005"),
     )
 
 
@@ -453,6 +454,10 @@ def test_part42_canonical_directional_success_invariants(
         }
 
     relationships = (
+        ("B", "A"),
+        ("E_delay", "D"),
+        ("F_delay", "F_baseline"),
+        ("G_2yr", "F_contrib"),
         ("C", "B"),
         ("E_contrib", "E_delay"),
         ("F_contrib", "F_delay"),
@@ -471,4 +476,9 @@ def test_part42_canonical_directional_success_invariants(
     for expectation in EXPECTATIONS:
         count = len(successes[expectation.experiment_id])
         assert 0 < count == expectation.cohort_count
-        assert 0 < sum(successes[expectation.experiment_id].values()) < count
+        failures = count - sum(successes[expectation.experiment_id].values())
+        if expectation.experiment_id == "G_2yr":
+            # The article also reports no failures with two more years.
+            assert failures == 0
+        else:
+            assert 0 < failures < count

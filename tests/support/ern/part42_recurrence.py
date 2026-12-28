@@ -6,10 +6,9 @@ value objects and ``decimal.Decimal``.
 
 The recurrence deliberately mirrors the documented methodology:
 
-* the initial portfolio is split equally across the assets in the cohort's
-  first snapshot;
-* contributions are applied, the portfolio is rebalanced to the target
-  weights, and market evolution is applied for each accumulation month;
+* accumulation adds each contribution before target-weighted market growth and
+  deducts monthly expenses from the resulting value;
+* retirement uses the same net market growth after withdrawals and expenses;
 * retirement withdrawals use the original pre-OMY wealth as the fixed-real
   base, are applied before growth, and are combined with the scheduled Social
   Security inflow;
@@ -64,6 +63,7 @@ def simulate_part42_cohort(
     social_security: bool,
     ss_start_year: int,
     ss_monthly_amount: Decimal,
+    expense_ratio: Decimal,
 ) -> Part42RecurrenceResult:
     """Run the independent Part 42 recurrence for one cohort.
 
@@ -87,34 +87,24 @@ def simulate_part42_cohort(
     equity_asset = _asset_by_id(dataset, cohort_index, "equity")
     bond_asset = _asset_by_id(dataset, cohort_index, "bond")
 
-    first = dataset.snapshots[cohort_index]
-    asset_count = len(first.index_levels)
-    equal_weight = Decimal("1") / Decimal(asset_count)
-    eq_units = initial_wealth * equal_weight / first.index_levels[equity_asset]
-    bd_units = initial_wealth * equal_weight / first.index_levels[bond_asset]
+    value = initial_wealth
+    monthly_fee = expense_ratio / Decimal("12")
 
     for month in range(omy_months):
         snapshot = dataset.snapshots[cohort_index + month]
         next_snapshot = dataset.snapshots[cohort_index + month + 1]
-        eq_price = snapshot.index_levels[equity_asset]
-        bd_price = snapshot.index_levels[bond_asset]
-
-        eq_units += contribution_monthly * equity_weight / eq_price
-        bd_units += contribution_monthly * bond_weight / bd_price
-
-        total_value = eq_units * eq_price + bd_units * bd_price
-        eq_units = total_value * equity_weight / eq_price
-        bd_units = total_value * bond_weight / bd_price
-
-        eq_units *= next_snapshot.index_levels[equity_asset] / eq_price
-        bd_units *= next_snapshot.index_levels[bond_asset] / bd_price
+        growth = (
+            equity_weight
+            * next_snapshot.index_levels[equity_asset]
+            / snapshot.index_levels[equity_asset]
+            + bond_weight
+            * next_snapshot.index_levels[bond_asset]
+            / snapshot.index_levels[bond_asset]
+        )
+        value = (value + contribution_monthly) * (growth - monthly_fee)
 
     retirement_index = cohort_index + omy_months
-    retirement_snapshot = dataset.snapshots[retirement_index]
-    handoff_wealth = (
-        eq_units * retirement_snapshot.index_levels[equity_asset]
-        + bd_units * retirement_snapshot.index_levels[bond_asset]
-    )
+    handoff_wealth = value
 
     periods = total_horizon_months - omy_months
     monthly_withdrawal = initial_wealth * withdrawal_rate / Decimal("12")
@@ -161,7 +151,7 @@ def simulate_part42_cohort(
                 ss_payments_applied=ss_payments_applied,
             )
 
-        value = (value - net_cash_flow) * growth
+        value = (value - net_cash_flow) * (growth - monthly_fee)
         if external:
             ss_payments_applied += 1
 

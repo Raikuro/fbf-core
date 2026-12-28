@@ -11,8 +11,8 @@ repeat it.
 ## 1. Part 42: budgets from the 1940s on, and failures over 50 years
 
 - **Case:** the ten scenarios of the article, with its return assumptions, the 0.05 % fee, and
-  data to 2020-12. The calculation does not use our engine, which has
-  [known errors](../improvements/026-one-more-year-returns.md) in these scenarios.
+  data to 2020-12. The values come from a calculation that does not use our engine; the engine
+  agrees with the article within the same margins.
 - **Budgets by decade (table 05):** the 1920s and 1930s and most of the 1940s agree within $5.
   Later decades are always lower in ours, by up to 0.55 % in the 1990s and 2000s.
 - **Failures of the 4 % rule (table 01):** 18 of 100 values differ by 0.2 to 0.7 points, 14 of

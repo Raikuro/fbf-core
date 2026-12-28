@@ -21,7 +21,10 @@ from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 
 @dataclass(frozen=True)
 class AccumulationResult:
-    """Result of the accumulation phase."""
+    """Result of the accumulation phase.
+
+    ``month_by_month[m]`` is the portfolio at dataset snapshot ``m + 1``.
+    """
 
     final_portfolio: Portfolio
     month_by_month: tuple[Portfolio, ...]
@@ -53,6 +56,7 @@ def run_accumulation_phase(
     equity_asset: AssetClass,
     bond_asset: AssetClass,
     months: int = 12,
+    expense_ratio: Decimal = Decimal("0"),
 ) -> AccumulationResult:
     """Run accumulation phase for a given number of months.
 
@@ -72,11 +76,16 @@ def run_accumulation_phase(
         Bond AssetClass identifier.
     months :
         Number of accumulation months (default 12).
+    expense_ratio :
+        Annual expense ratio deducted monthly from the portfolio value.
+        Each month, the fee reduces the target-weighted market growth by
+        ``expense_ratio / 12``.
 
     Returns
     -------
     AccumulationResult
-        Final portfolio and month-by-month snapshots.
+        Final portfolio and monthly portfolios, with month ``m`` valued at
+        dataset snapshot ``m + 1``.
 
     Raises
     ------
@@ -114,8 +123,16 @@ def run_accumulation_phase(
         # 3. Market evolution (current snapshot → next snapshot)
         eq_price_next = dataset.snapshots[m + 1].index_levels[equity_asset]
         bd_price_next = dataset.snapshots[m + 1].index_levels[bond_asset]
-        eq_units *= eq_price_next / eq_price_m
-        bd_units *= bd_price_next / bd_price_m
+        # The units stay the same: the new prices already contain the return.
+        # Only the fee, a share of the value before the return, sells units.
+        if expense_ratio != 0:
+            growth = (
+                target_weights[equity_asset] * eq_price_next / eq_price_m
+                + target_weights[bond_asset] * bd_price_next / bd_price_m
+            )
+            after_fee = (growth - expense_ratio / Decimal("12")) / growth
+            eq_units *= after_fee
+            bd_units *= after_fee
 
         month_portfolios.append(
             _build_portfolio({equity_asset: eq_units, bond_asset: bd_units})

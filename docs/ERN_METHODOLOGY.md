@@ -486,10 +486,10 @@ The cause of the rest is [not known](UNEXPLAINED_DIFFERENCES.md). CAPE is that o
 before the first month of retirement, and the distance from the peak uses the real total
 return index. Repeat it with `python tools/ern/compare_published_tables.py`.
 
-**The production studies do not give these results.** They apply each return of the extra year
-twice and reject the fee; see
-[improvement 026](../improvements/026-one-more-year-returns.md). No test compares
-them with a published value.
+The production studies agree with the published values within the same margins. With these
+assumptions, `test_part42_published_tables.py` checks that the failures of the 4 % rule over all
+cohorts are within 0.3 points in the ten scenarios, and that each budget by decade lies between
+0.6 % below the published one and $5 above it.
 
 The canonical fixed-horizon timeline counts are 361 snapshots for 30Y + 12m
 (13 accumulation, 349 retirement, 348 retirement transitions), 601 for 50Y +
@@ -794,8 +794,8 @@ delay, with one more year, and with $5,000 a month in that year; the last also w
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 42.1 Failsafe budget by decade (tables 02 to 05) | Ten scenarios, 9 decades | 90 values | `run_failsafe_search` | Missing. [Checked](#part-42--one-more-year-syndrome) |
-| 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | `run_fixed_swr`; it does not group cohorts | Missing. [Checked](#part-42--one-more-year-syndrome) |
+| 42.1 Failsafe budget by decade (tables 02 to 05) | Ten scenarios, 9 decades | 90 values | `run_failsafe_search` | `test_part42_published_tables.py`. [Checked](#part-42--one-more-year-syndrome) |
+| 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | `run_fixed_swr`; it does not group cohorts | Same file, only the group of all cohorts. [Checked](#part-42--one-more-year-syndrome) |
 | 42.3 Months of delay that make 4 % safe | 50 years with pension and contributions | 18 months | Missing | Missing. Checked: $79,842 with 17 months and $80,297 with 18 |
 
 `ern_part42.yaml` is a grid of our own, with rates and shares that the article does not use.

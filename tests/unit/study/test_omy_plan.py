@@ -215,7 +215,6 @@ def test_omy_accepts_supplied_dataset_and_cohort_filter(tmp_path: Path) -> None:
     [
         ("horizon_years", (1, 2), "exactly one horizon_years"),
         ("cohort_horizon_years", 2, "cohort_horizon_years"),
-        ("expense_ratio", Decimal("0.001"), "expense_ratio"),
         ("debt_interest_rate", Decimal("0.03"), "debt.interest_rate"),
         ("ffr_spread", Decimal("0.01"), "ffr_spread"),
     ],
@@ -227,6 +226,52 @@ def test_omy_rejects_unsupported_configuration(
     object.__setattr__(config.base_config, field_name, field_value)
     with pytest.raises(ValueError, match=message):
         build_omy_study_plan(config, str(tmp_path), dataset=_small_dataset(49))
+
+
+def test_omy_passes_expense_ratio_and_charges_accumulation() -> None:
+    dataset = _small_dataset(49)
+    config = _make_omy_config(horizon_years=2)
+    config_with_fee = replace(
+        config,
+        base_config=replace(
+            config.base_config,
+            expense_ratio=Decimal("0.012"),
+        ),
+    )
+
+    without_fee = build_omy_study_plan(
+        config,
+        "unused",
+        dataset=dataset,
+        cohort_filter=lambda _cohort: True,
+    )
+    with_fee = build_omy_study_plan(
+        config_with_fee,
+        "unused",
+        dataset=dataset,
+        cohort_filter=lambda _cohort: True,
+    )
+
+    no_fee_unit = without_fee.plan.units[0]
+    fee_unit = with_fee.plan.units[0]
+    assert fee_unit.expense_ratio == Decimal("0.012")
+    no_fee_value = sum(
+        (
+            holding.units
+            * no_fee_unit.dataset[0].index_levels[holding.asset_class]
+            for holding in no_fee_unit.initial_portfolio.holdings
+        ),
+        Decimal("0"),
+    )
+    fee_value = sum(
+        (
+            holding.units
+            * fee_unit.dataset[0].index_levels[holding.asset_class]
+            for holding in fee_unit.initial_portfolio.holdings
+        ),
+        Decimal("0"),
+    )
+    assert fee_value < no_fee_value
 
 
 def test_generic_omy_routes_dataset_and_filter(tmp_path: Path) -> None:

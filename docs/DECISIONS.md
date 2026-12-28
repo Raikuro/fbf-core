@@ -512,4 +512,4 @@ market data; CAPE regime metadata does not change windows, portfolios, or result
 
 **Consequence:** An `omy` study uses its own original wealth, also as the withdrawal
 base, instead of the `initial_wealth` argument. A setting that an `omy` study does not
-support, such as debt or an expense ratio, raises `ValueError`.
+support, such as debt, raises `ValueError`.

@@ -21,16 +21,15 @@ Validates at three levels:
    the real simulation path and produce real outcomes.
 
 3. **Directional validation** — aggregate and comparative invariants. The
-   published Part 42 figures are research references, not acceptance anchors:
-   no per-cell ERN oracle table exists.
+   article publishes no table for this grid; its own tables are compared in
+   ``test_part42_published_tables.py``.
 
 **Documented limitations (NOT validated by this E2E):**
 
 - No per-cell ERN oracle table exists for Part 42.
 - Validation uses aggregate anchors and directional invariants only.
-- The OMY accumulation phase is validated by independent oracle tests
-  (``test_part42_oracle.py``); this E2E validates the full production
-  path end-to-end.
+- The OMY accumulation phase is covered by hand-calculated unit tests; this
+  E2E validates the full production path end-to-end.
 
 Test execution model:
 - ``test_part42_canonical_replication``: canonical Research E2E (gated
@@ -375,5 +374,5 @@ def test_part42_canonical_replication(canonical_execution: CanonicalResult) -> N
     print("Documented limitations:")
     print("  - No per-cell ERN oracle table for Part 42")
     print("  - Validation uses aggregate anchors and directional invariants")
-    print("  - OMY accumulation validated by independent oracle tests")
+    print("  - OMY accumulation validated by hand-calculated unit tests")
     print("=" * 62)

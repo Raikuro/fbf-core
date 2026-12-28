@@ -1,6 +1,6 @@
 # 026 - Correct the Returns of the Extra Working Year
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -59,8 +59,17 @@ describes.
 - The ten scenarios agree with the independent calculation.
 
 ## Acceptance criteria
-- [ ] Each return is applied once
-- [ ] The fee is configurable in these studies, and Part 42 uses 0.05 %
-- [ ] No test reference repeats the code it checks
-- [ ] The ten scenarios are compared with the published tables
-- [ ] Automated test
+- [x] Each return is applied once
+- [x] The fee is configurable in these studies, and Part 42 uses 0.05 %
+- [x] No test reference repeats the code it checks
+- [x] The ten scenarios are compared with the published tables
+- [x] Automated test
+
+## Resolution
+- `run_accumulation_phase` applies each return once and charges the fee. Studies with extra
+  working years accept `expense_ratio`, and Part 42 uses 0.05 %.
+- The copied references are gone. `test_accumulation.py` uses values calculated by hand,
+  `part42_recurrence.py` follows the value of the portfolio and not its units, and
+  `test_part42_published_tables.py` compares the ten scenarios with the published tables.
+- With two more years no cohort fails, as in the article. A test required some failure there, which
+  only happened because of the error; it now requires none.

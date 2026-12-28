@@ -42,6 +42,7 @@ __all__ = [
     "PART42_EQUITY_WEIGHT",
     "PART42_BOND_WEIGHT",
     "PART42_OMY_CONTRIBUTION",
+    "PART42_EXPENSE_RATIO",
     "PART42_SS_AMOUNT",
     "PART42_SS_START_YEAR",
     "PART42_FV_30Y",
@@ -63,6 +64,7 @@ __all__ = [
 PART42_EQUITY_WEIGHT = Decimal("0.75")
 PART42_BOND_WEIGHT = Decimal("0.25")
 PART42_OMY_CONTRIBUTION = Money(Decimal("5000"), Currency.EUR)
+PART42_EXPENSE_RATIO = Decimal("0.0005")
 PART42_FV_30Y = Decimal("0.25")
 PART42_FV_50Y = Decimal("0.0")
 
@@ -296,6 +298,7 @@ class Part42ExecutionContext:
                 equity_asset=equity_asset,
                 bond_asset=bond_asset,
                 months=acc_months,
+                expense_ratio=PART42_EXPENSE_RATIO,
             )
             cached = result.final_portfolio
             self._accumulation_cache[cache_key] = cached
@@ -368,6 +371,7 @@ def _build_omy_evaluate(
                 withdrawal_policy_values=(rate,),
                 horizon_years=(experiment.horizon_years,),
                 final_value_target_values=(experiment.fv_target,),
+                expense_ratio=PART42_EXPENSE_RATIO,
                 omy_contribution_amount=(
                     experiment.omy_contribution.amount if experiment.omy else None
                 ),
@@ -492,6 +496,7 @@ def run_fixed_swr(
         withdrawal_policy_values=(experiment.fixed_swr,),
         horizon_years=(experiment.horizon_years,),
         final_value_target_values=(experiment.fv_target,),
+        expense_ratio=PART42_EXPENSE_RATIO,
         omy_contribution_amount=experiment.omy_contribution.amount if experiment.omy else None,
         omy_equity_weight=PART42_EQUITY_WEIGHT if experiment.omy else None,
         omy_bond_weight=PART42_BOND_WEIGHT if experiment.omy else None,

@@ -246,6 +246,11 @@ def build_part42_study_plan(
                 equity_asset=equity_asset,
                 bond_asset=bond_asset,
                 months=timeline.accumulation_transitions,
+                expense_ratio=(
+                    base_config.expense_ratio
+                    if base_config.expense_ratio is not None
+                    else Decimal("0")
+                ),
             )
             accumulation_cache[start] = result.final_portfolio
             retirement_start_by_cohort[start] = acc_dataset.snapshots[-1].date
@@ -300,6 +305,7 @@ def build_part42_study_plan(
                     final_value_target=final_value_target,
                     withdrawal_base=original_wealth,
                     external_cash_flow_schedule=social_security_schedule,
+                    expense_ratio=base_config.expense_ratio,
                 )
             )
 

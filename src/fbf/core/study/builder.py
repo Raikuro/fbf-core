@@ -2202,9 +2202,10 @@ def build_omy_study_plan(
     months. The accumulation result is cached by cohort start date.
 
     ``withdrawal_frequency``, ``dataset``, and ``cohort_filter`` have the
-    same meaning as in :func:`build_study_plan`.  OMY studies support one
-    horizon, no separate cohort horizon, no expense ratio, and no debt or FFR
-    settings; those raise ``ValueError``.
+    same meaning as in :func:`build_study_plan`.  The expense ratio is charged
+    in the accumulation and in retirement.  OMY studies support one horizon, no
+    separate cohort horizon, and no debt or FFR settings; those raise
+    ``ValueError``.
     """
     from fbf.core.study.internal.accumulation import run_accumulation_phase
 
@@ -2215,8 +2216,6 @@ def build_omy_study_plan(
         )
     if base_config.cohort_horizon_years is not None:
         raise ValueError("OMY studies do not support cohort_horizon_years")
-    if base_config.expense_ratio is not None:
-        raise ValueError("OMY studies do not support expense_ratio")
     debt_and_ffr_fields = (
         ("debt_interest_rate", "debt.interest_rate"),
         ("debt_interest_rate_values", "debt.interest_rate"),
@@ -2315,6 +2314,11 @@ def build_omy_study_plan(
                 equity_asset=equity_asset,
                 bond_asset=bond_asset,
                 months=timeline.accumulation_transitions,
+                expense_ratio=(
+                    base_config.expense_ratio
+                    if base_config.expense_ratio is not None
+                    else Decimal("0")
+                ),
             )
             accumulation_cache[start] = result.final_portfolio
             retirement_start_by_cohort[start] = acc_dataset.snapshots[-1].date
@@ -2405,6 +2409,7 @@ def _build_omy_retirement_plan(
                     horizon_months=horizon_months,
                     final_value_target=final_value_target,
                     withdrawal_base=config.withdrawal_base,
+                    expense_ratio=config.base_config.expense_ratio,
                 )
             )
 
