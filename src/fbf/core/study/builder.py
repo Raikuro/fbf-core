@@ -488,32 +488,26 @@ def build_cohort_specs(
 ) -> tuple[CohortSpecification, ...]:
     """Generate horizon-feasible cohorts, optionally within an inclusive range.
 
-    With no bounds, this preserves the full rolling-monthly universe.  When one
-    bound is omitted, the corresponding dataset boundary is used, so a single
-    bound narrows the existing universe from that side.
-    """
-    first_return_date = dataset.snapshots[1].date if len(dataset) > 1 else None
-    if start_date is None and end_date is None:
-        if first_return_date is None:
-            return ()
-        return CohortGenerator.generate_range(
-            dataset,
-            horizon_months,
-            first_return_date,
-            dataset.end_date,
-        )
+    A retirement in month ``W`` starts at the snapshot of month ``W-1``.  The
+    default range covers every ``W`` for which the dataset holds
+    ``horizon_months`` snapshots counted from ``W`` itself, the rule of the
+    Part 3 manifest.  So it starts at the first snapshot and ends one snapshot
+    before the last feasible window.  An omitted bound takes its default; an
+    explicit one may select any feasible window.
 
-    effective_start = (
-        start_date
-        if start_date is not None
-        else (first_return_date or dataset.start_date)
-    )
-    effective_end = end_date if end_date is not None else dataset.end_date
+    Returns an empty tuple when ``end_date`` is omitted and the dataset is too
+    short for one default cohort.
+    """
+    if end_date is None:
+        last_index = len(dataset) - horizon_months - 1
+        if last_index < 0:
+            return ()
+        end_date = dataset.snapshots[last_index].date
     return CohortGenerator.generate_range(
         dataset,
         horizon_months,
-        effective_start,
-        effective_end,
+        start_date if start_date is not None else dataset.start_date,
+        end_date,
     )
 
 

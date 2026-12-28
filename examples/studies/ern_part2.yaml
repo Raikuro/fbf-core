@@ -4,8 +4,7 @@
 #   5 equity weights x 9 withdrawal rates x 2 horizons x 5 final-value targets
 #   x 1,739 shared cohorts = 782,550 simulation units.
 #
-# The cohort window is locked to the canonical rolling-universe boundaries.
-# The 30-year and 60-year horizons share the same 1,739 cohort start dates.
+# The 30-year and 60-year horizons share the default 1,739 cohort start dates.
 
 metadata:
   name: "ERN Part 2 — Capital Preservation vs. Capital Depletion"
@@ -15,8 +14,6 @@ metadata:
 cohorts:
   horizon_years: [30, 60]
   cohort_horizon_years: 60
-  start_date: "1871-01"
-  end_date: "2015-11"
 
 allocation_policy:
   type: "ConstantAllocationPolicy"

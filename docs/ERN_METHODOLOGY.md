@@ -16,6 +16,9 @@ Retirement label `W` maps to runtime start `W-1`: the initial withdrawal is
 taken at the previous month's closing price. A horizon of `T` months therefore
 consumes `T+1` market snapshots and `T` return intervals. The canonical
 `1,739`-cohort universe runs from `1871-02` through `2015-12`.
+Without explicit cohort bounds, the study builder covers every `W` for which the
+dataset holds `T+1` snapshots counted from `W`: with a 60-year cohort horizon, exactly
+this universe.
 
 ### Ordering and fees
 

@@ -220,16 +220,15 @@ def _expected_cohort_dates(
 ) -> tuple[date, ...]:
     """Derive the feasible cohort dates for the scenario's production path.
 
-    Non-Social-Security scenarios use ``build_cohort_specs``, which starts at
-    the first return (1871-02-01) rather than the inflation-only anchor snapshot
-    (1871-01-31).  Social Security scenarios use the Part 42 plan's rolling
-    generator over the full prepared dataset.
+    Every scenario starts at the first snapshot (1871-01-31).  Social Security
+    scenarios use the Part 42 plan's rolling generator, which keeps the last
+    feasible window.  The others use ``build_cohort_specs``, which ends one
+    snapshot earlier.
     """
-    first_index = 0 if expectation.social_security else 1
-    end_index = len(dataset.snapshots) - expectation.total_snapshots + 1
-    return tuple(
-        snapshot.date for snapshot in dataset.snapshots[first_index:end_index]
-    )
+    end_index = len(dataset.snapshots) - expectation.total_snapshots
+    if expectation.social_security:
+        end_index += 1
+    return tuple(snapshot.date for snapshot in dataset.snapshots[:end_index])
 
 
 def _build_scenario_contract(

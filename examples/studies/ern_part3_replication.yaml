@@ -6,8 +6,8 @@
 #
 # Grid: 4 experiments x 21 weights x 2 horizons x 1,739 cohorts = 292,152 units
 #
-# The cohort dates are those of the starting month-end, one month before
-# retirement: they select the retirements from 1871-02 to 2015-12.
+# The default cohort starts are the month before the ERN retirement labels,
+# selecting retirements from 1871-02 to 2015-12.
 #
 # Canonical data required (in --data-dir):
 #   spx_tr_real.csv   S&P 500 total-return real returns (monthly)
@@ -23,8 +23,6 @@ metadata:
   description: "Part 3 CAPE regime replication with the canonical experiments."
 
 cohorts:
-  start_date: "1871-01-01"
-  end_date: "2015-11-01"
   horizon_years: [30, 60]
   cohort_horizon_years: 60
 

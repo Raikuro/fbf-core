@@ -503,9 +503,9 @@ certificate is test-only.
 **Decision:** A study declares its kind through its sections, including `omy`;
 there is no kind field. Consumers build all shipped studies through
 `build_study_plan` and never detect the study kind. The Part 3 CAPE manifest is
-used only to aggregate results by regime. Its retirement-month labels are one
-month later than the generic builder's starting-snapshot cohort dates, so the
-equivalent Part 3 bounds passed to the generic builder are one month earlier.
+used only to aggregate results by regime. It labels a cohort with its retirement
+month, one month after the start date that the builder gives to the same cohort.
+Without explicit bounds, both cover the same retirements.
 
 **Why:** Simulation inputs can be derived from the study configuration and
 market data; CAPE regime metadata does not change windows, portfolios, or results.

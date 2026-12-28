@@ -203,21 +203,10 @@ def test_part3_example_matches_canonical_configuration_and_windows() -> None:
     assert shipped.allocation_policy_values == canonical.allocation_policy_values
     assert shipped.horizon_years == canonical.horizon_years
     assert shipped.expense_ratio == canonical.expense_ratio
-    assert shipped.cohort_start_date is not None
-    assert shipped.cohort_end_date is not None
-    assert canonical.cohort_start_date is not None
-    assert canonical.cohort_end_date is not None
-    assert shipped.cohort_start_date.month == 1
-    assert shipped.cohort_end_date.month == 11
-    assert shipped.cohort_start_date.year == canonical.cohort_start_date.year
-    assert shipped.cohort_end_date.year == canonical.cohort_end_date.year
-    assert shipped.cohort_start_date.month == canonical.cohort_start_date.month - 1
-    assert shipped.cohort_end_date.month == canonical.cohort_end_date.month - 1
-
     narrow = replace(
         shipped,
-        cohort_start_date=shipped.cohort_start_date.replace(year=2015, month=9),
-        cohort_end_date=shipped.cohort_end_date.replace(year=2015, month=11),
+        cohort_start_date=date(2015, 9, 1),
+        cohort_end_date=date(2015, 11, 1),
     )
     generic = build_study_plan(
         narrow,
@@ -227,8 +216,8 @@ def test_part3_example_matches_canonical_configuration_and_windows() -> None:
     )
     part3_config = replace(
         canonical,
-        cohort_start_date=canonical.cohort_start_date.replace(year=2015, month=10),
-        cohort_end_date=canonical.cohort_end_date.replace(year=2015, month=12),
+        cohort_start_date=date(2015, 10, 1),
+        cohort_end_date=date(2015, 12, 1),
     )
     specialized = build_part3_plan_from_configuration(
         Path(DATA_DIR), wealth, configuration=part3_config
@@ -252,3 +241,59 @@ def test_part3_example_matches_canonical_configuration_and_windows() -> None:
     generic_results = _statistics(generic)
     specialized_results = _statistics(adapt_part3_to_builtin(specialized))
     assert generic_results == specialized_results
+
+
+def test_default_60_year_cohorts_match_part3_retirement_universe() -> None:
+    from fbf.core.research import build_part3_plan_from_configuration
+
+    wealth = Money(Decimal("1000000"), Currency.EUR)
+    canonical = StudyConfiguration.from_yaml(
+        load_yaml(Path("src/fbf/core/research/config/part3_canonical.yaml"))
+    )
+    assert canonical.experiments is not None
+    experiment = canonical.experiments[0]
+    part3_config = replace(
+        canonical,
+        horizon_years=(60,),
+        allocation_policy_values=(Decimal("0.5"),),
+        experiments=(experiment,),
+    )
+    generic_config = StudyConfiguration(
+        name="default-ern-window",
+        description="",
+        version="1.0",
+        allocation_policy_type="ConstantAllocationPolicy",
+        allocation_policy_values=(Decimal("0.5"),),
+        withdrawal_policy_type="FixedRealWithdrawalPolicy",
+        withdrawal_policy_values=(experiment.withdrawal_rate,),
+        horizon_years=(60,),
+        cohort_horizon_years=60,
+        expense_ratio=part3_config.expense_ratio,
+    )
+    generic = build_study_plan(generic_config, DATA_DIR, wealth)
+    part3 = build_part3_plan_from_configuration(
+        Path(DATA_DIR), wealth, configuration=part3_config
+    )
+
+    assert len(generic.cohorts) == len(part3.cohorts) == 1739
+    assert generic.cohorts[0].start_date == date(1871, 1, 31)
+    assert generic.cohorts[-1].start_date == date(2015, 11, 1)
+    assert part3.cohorts[0].start_date == date(1871, 2, 1)
+    assert part3.cohorts[-1].start_date == date(2015, 12, 1)
+    generic_units = generic.plan.units
+    part3_units = part3.plan.units
+    assert len(generic_units) == len(part3_units) == 1739
+    for generic_unit, part3_unit in zip(generic_units, part3_units, strict=True):
+        generic_month = (
+            generic_unit.cohort.start_date.year * 12
+            + generic_unit.cohort.start_date.month
+        )
+        retirement_month = (
+            part3_unit.cohort.start_date.year * 12
+            + part3_unit.cohort.start_date.month
+        )
+        assert retirement_month - generic_month == 1
+        assert generic_unit.dataset[0].date == generic_unit.cohort.start_date
+        assert generic_unit.dataset[0].date == part3_unit.dataset[0].date
+        assert generic_unit.dataset[-1].date == part3_unit.dataset[-1].date
+        assert len(generic_unit.dataset) == len(part3_unit.dataset)

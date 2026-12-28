@@ -1521,8 +1521,8 @@ class TestCohortFilter:
             cohort_filter=lambda cohort: cohort.start_date.year == 2000,
         )
 
-        assert len(built.cohorts) == 11
-        assert len(built.plan.units) == 11
+        assert len(built.cohorts) == 12
+        assert len(built.plan.units) == 12
         assert built.experiment_definition.cohorts == built.cohorts
         assert all(cohort.start_date.year == 2000 for cohort in built.cohorts)
 
@@ -1532,7 +1532,7 @@ class TestCohortFilter:
         from fbf.core.study.internal.cohort.generator import CohortGenerator
 
         dataset = _make_monthly_dataset()
-        expected = CohortGenerator.generate_rolling_monthly(dataset, 61)[1:]
+        expected = CohortGenerator.generate_rolling_monthly(dataset, 61)[:-1]
         built = build_study_plan(
             _make_filter_config(),
             "data/inputs/ern",
@@ -1569,7 +1569,7 @@ class TestCohortFilter:
             cohort_filter=lambda cohort: cohort.start_date.year == 2000,
         )
 
-        assert len(result.experiment_result.simulation_results) == 11
+        assert len(result.experiment_result.simulation_results) == 12
 
 
 class TestCohortDateConfiguration:
@@ -1677,7 +1677,7 @@ class TestCohortDateConfiguration:
         from fbf.core.study.internal.cohort.generator import CohortGenerator
 
         dataset = _make_monthly_dataset()
-        expected = CohortGenerator.generate_rolling_monthly(dataset, 61)[1:]
+        expected = CohortGenerator.generate_rolling_monthly(dataset, 61)[:-1]
         built = build_study_plan(
             self._config(),
             "data/inputs/ern",
@@ -1700,7 +1700,7 @@ class TestCohortDateConfiguration:
         )
 
         assert built.cohorts[0].start_date == date(2000, 6, 1)
-        assert built.cohorts[-1].start_date == date(2004, 12, 1)
+        assert built.cohorts[-1].start_date == date(2004, 11, 1)
 
     def test_end_bound_without_start_uses_dataset_start(self) -> None:
         from fbf.core.domain.model.money import Currency, Money
@@ -1713,9 +1713,9 @@ class TestCohortDateConfiguration:
             dataset=_make_monthly_dataset(),
         )
 
-        assert built.cohorts[0].start_date == date(2000, 2, 1)
+        assert built.cohorts[0].start_date == date(2000, 1, 1)
         assert built.cohorts[-1].start_date == date(2000, 6, 1)
-        assert len(built.cohorts) == 5
+        assert len(built.cohorts) == 6
 
     def test_explicit_end_does_not_override_horizon_feasibility(self) -> None:
         from fbf.core.domain.model.money import Currency, Money
@@ -1729,7 +1729,7 @@ class TestCohortDateConfiguration:
         )
 
         assert built.cohorts[-1].start_date == date(2004, 12, 1)
-        assert len(built.cohorts) == 59
+        assert len(built.cohorts) == 60
 
     def test_infeasible_range_raises(self) -> None:
         from fbf.core.domain.model.money import Currency, Money
