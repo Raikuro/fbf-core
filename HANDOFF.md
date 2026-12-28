@@ -3,14 +3,13 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** simplification of Core without changing results: unused Numba kernels
-  removed, the study builder split by section, and the four Numba executors unified on
-  shared modules (`_numba_results.py`, `_market_cache.py`, `_debt_execution.py`).
+- **Done last:** review of the decisions (card 021). Decisions that need new code are
+  acceptance criteria of the cards that bring it.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing. Every open card is approved.
 - **Decided:** PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 1 of the [order of work](docs/ROADMAP.md#order-of-work), card 021. Do not fix cards 003 to 005
+- **Next step:** step 2 of the [order of work](docs/ROADMAP.md#order-of-work), card 022. Do not fix cards 003 to 005
   on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`

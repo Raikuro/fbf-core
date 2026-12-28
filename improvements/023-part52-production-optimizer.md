@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 008, 010, 013, 021; D030 to D033, D042
+- **Related:** improvements 008, 010, 013; D030 to D033, D042
 
 ## Motivation
 Part 52 publishes optimized values: the highest withdrawal rate, and its share of borrowing,

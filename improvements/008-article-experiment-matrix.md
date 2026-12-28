@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 010 to 012, 021
+- **Related:** improvements 010 to 012
 
 ## Motivation
 The project aims to reproduce Parts 1, 2, 3, 19, 20, 42, 49, and 52 of the Early Retirement
