@@ -3,9 +3,10 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** card 008. The [list of experiments](docs/ERN_METHODOLOGY.md#4-article-experiments)
-  of the eight articles says what each one publishes, which run covers it, and which test
-  compares it.
+- **Done last:** cards 008 and 026. The
+  [list of experiments](docs/ERN_METHODOLOGY.md#4-article-experiments) of the eight articles says
+  what each one publishes, which run covers it, and which test compares it. Part 42 agrees with
+  its published tables.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing. Every open card is approved. The owner will review
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) later; add to it any
@@ -13,8 +14,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). Not in the code yet: card 024 does it. PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 7 of the [order of work](docs/ROADMAP.md#order-of-work), card
-  [026](improvements/026-one-more-year-returns.md), and then
+- **Next step:** step 8 of the [order of work](docs/ROADMAP.md#order-of-work), card
   [024](improvements/024-align-part49-debt-calculation.md). Do not fix cards
   003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
