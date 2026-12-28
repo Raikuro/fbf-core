@@ -38,8 +38,9 @@ Include the published tables of Part 42.
 
 ### When a run with debt fails
 
-The owner decides this, because it changes results. The decision goes into
-`docs/DECISIONS.md` (D023) before any code changes.
+Decided by the owner on 2026-12-28 and recorded in
+[D023](../docs/DECISIONS.md#maximum-ltv-and-debt-failure). Card 024 implements it, so that
+Part 49 results change only once. This is the evidence.
 
 **What the articles say**, read on 2026-12-28 in
 [Part 49](https://earlyretirementnow.com/2021/11/16/leverage-in-retirement-swr-series-part-49/)
@@ -52,23 +53,26 @@ and [Part 52](https://earlyretirementnow.com/2022/03/21/timing-leverage-in-retir
   market rally is irrelevant."
 - The calculation does not sell anything at a loan limit. The charts continue for 30 years after
   the crossing. The 93 % and 84 % ratios of the 1965 cohort are values at month 201 of a path
-  that continues; they "would have likely triggered a margin call". D023 calls them terminal,
-  which the article does not support.
+  that continues; they "would have likely triggered a margin call". They are not final
+  values.
 - The limit is a constraint on the plan: 75 % is an example from one broker in Part 49, and
   50 % is a bound for the solver in Part 52.
 
-**Recommendation:**
+**What must change in the code:**
 
-1. Debt above the portfolio in any month is a failure, with or without the loan limit. The
-   failure month is the first one in which it happens.
-2. Without enforcement, the path is still calculated to the end, but it stays a failure. The
-   published charts and the month 238 anchor of the 1929 cohort need the later months.
-3. The canonical Part 49 does not enforce the 75 % limit, as in `ern_part49.yaml`. D023 is
-   rewritten to say so. Enforcement remains available as a stricter study.
+1. The maximum LTV defaults to 100 %. Today it has no default, and 100 % is rejected because
+   the liquidation formula divides by `1 - ltv_limit` (`docs/DOMAIN.md`).
+2. Exceeding it in any month marks the run as failed at the first such month. Without
+   enforcement the path is still calculated to the end: the published charts and the month
+   238 anchor of the 1929 cohort need the later months.
+3. `ern_part49.yaml` sets 75 % without enforcing it. Under the new rule that would fail 142 runs,
+   so it must use the default. `ern_part52.yaml` sets 50 % in the same way, and needs the same
+   check. The 50 % bound of the Part 52 solver is separate and does not change.
+4. `docs/ERN_METHODOLOGY.md` and `docs/DOMAIN.md` describe the new rule.
 
 **Effect**, measured on 2026-12-28 by running the current kernels with a limit of 99.9999 %:
 
-| Runs | Total | Failures now | With the recommendation | With the 75 % limit enforced |
+| Runs | Total | Failures now | With a 100 % maximum | With the 75 % limit enforced |
 |---|---|---|---|---|
 | Shipped Part 49 study | 10,434 | 3 | 32 | 142 |
 | 3 % + 1 % loan, buy and hold, 1925 to 1990 | 4,752 | 3 | 12 | 30 |
@@ -76,14 +80,12 @@ and [Part 52](https://earlyretirementnow.com/2022/03/21/timing-leverage-in-retir
 | Shipped Part 52 study | 10,434 | 0 | 0 | Not measured |
 
 - The article says that 3 % + 1 % "would have never failed". With 75 % equity, 1925 to 1990, the
-  recommendation gives no failures; enforcing 75 % gives 2. The 12 failures have 100 % equity,
+  100 % maximum gives no failures; enforcing 75 % gives 2. The 12 failures have 100 % equity,
   a case the article does not show, and retire between April and September 1929.
 - With the loan alone, the 1965 cohort crosses at months 189 to 200, and 1929 with 100 % equity
   at months 149 and 150 (3 % and 1.5 % interest). The article says 180 to 200, and 12 years.
-- One case differs. For September 1929 with 75 % equity and 3 % interest, the article keeps
-  $100,000 above the loan at its lowest point, month 238. Ours falls $10,730 below it at months
-  236 and 237. Compounding the interest (card 024) leaves it $6,001 below, so that does not
-  explain it: our portfolio is smaller. The article calls this case a margin call blowup too.
+- One case differs, September 1929 with 75 % equity and 3 % interest. It is in the
+  [list of unexplained differences](../docs/UNEXPLAINED_DIFFERENCES.md).
 
 ## Risks
 - Values read from an image or a chart are approximate. Mark them and do not treat them as exact.
@@ -96,9 +98,5 @@ and [Part 52](https://earlyretirementnow.com/2022/03/21/timing-leverage-in-retir
 - [ ] Every experiment of the eight articles has a row, or a written reason to leave it out
 - [ ] Every row names its run, its cutoff, and its test, or says that they are missing
 - [ ] Part 42 is compared with its published tables
-- [ ] D023 and `examples/studies/ern_part49.yaml` agree on whether the canonical Part 49
-      enforces the loan limit
-- [ ] The owner has decided whether debt above the portfolio is always a failure, and the
-      decision is recorded
-- [ ] If it is, `test_experiment_f_historical_4pct_universe` expects the new failures, with the
-      owner's approval, and the September 1929 difference is classified
+- [x] The owner has decided when a run with debt fails, and D023 records it
+- [ ] Every difference without an explanation is in `docs/UNEXPLAINED_DIFFERENCES.md`

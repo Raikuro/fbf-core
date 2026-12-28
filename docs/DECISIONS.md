@@ -32,7 +32,7 @@ Cite decisions by number. A new decision takes the next number, D043, with the h
 | D011 | [Binary CAPE Classification for Part 20](#binary-cape-classification-for-part-20) |
 | D015 | [Experiment E Excel Verification Is an On-Demand Shared-Source Calculation Cross-Check](#experiment-e-excel-verification-is-an-on-demand-shared-source-calculation-cross-check) |
 | D016 | [Differences from Published Values Are Expected and Classified](#d016-differences-from-published-values-are-expected-and-classified) |
-| D023 | [Part 49 LTV Enforcement](#part-49-ltv-enforcement) |
+| D023 | [Maximum LTV and Debt Failure](#maximum-ltv-and-debt-failure) |
 | D025 | [Part 52: Index-Level Drawdown and Repayment Triggers](#part-52-index-level-drawdown-and-repayment-triggers) |
 | D028 | [Part 52: Borrow% Budget Base](#part-52-borrow-budget-base) |
 | D030 | [Part 52 Solver Reproduction Scope and Boundaries](#part-52-solver-reproduction-scope-and-boundaries) |
@@ -245,23 +245,23 @@ validation, and [D038](#d038-libreoffice-is-not-a-dependency) for recalculation.
 
 ---
 
-## Part 49 LTV Enforcement
+## Maximum LTV and Debt Failure
 
-**Decision:** The ERN Part 49 canonical replication enforces the 75% LTV
-margin-call constraint. A breach triggers terminal forced liquidation; the
-trajectory does not continue or recover. LTV observation and enforcement are
-both enabled.
+**Decision:** The maximum LTV (loan divided by portfolio) is configurable and defaults to
+100%. A path that exceeds it in any month is a failure, dated at the first such month, even
+if the portfolio recovers later. With the default, that means debt above the portfolio.
+Without enforcement, the path is still calculated to the end but stays a failure. The
+canonical Part 49 uses the default and does not enforce a 75% limit.
 
-**Why:** The article's published 84–93% LTV values for the 1965 cohort are
-terminal measurements at margin-call failure, not steady-state observations.
-Observation-only LTV is a different, legitimate study model, not the canonical
-replication.
+**Why:** Part 49 says of a loan that passes the portfolio that "you would have wiped out your
+portfolio" and that the later recovery "is irrelevant". It simulates no forced sale: its
+charts continue for 30 years, and 75% is only the example of one broker. A lower limit is a
+legitimate, stricter study.
 
-**Consequence:** LTV is enforced only when `ltv_enforcement=True`. If the
-portfolio cannot cover the loan, it is sold and the trajectory ends as `depleted`.
-`examples/studies/ern_part49.yaml` observes the limit without enforcing it. Which
-setting is canonical, and whether debt above the portfolio is always a failure, are open in
-[improvement 008](../improvements/008-article-experiment-matrix.md).
+**Consequence:** Results change: failures in the shipped Part 49 study go from 3 to 32 of
+10,434 runs. The code does not do this yet;
+[improvement 008](../improvements/008-article-experiment-matrix.md) lists what must change,
+and [improvement 024](../improvements/024-align-part49-debt-calculation.md) implements it.
 
 ---
 

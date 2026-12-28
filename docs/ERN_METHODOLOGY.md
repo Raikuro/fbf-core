@@ -530,7 +530,8 @@ spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
 6. Check failure. A zero portfolio terminates as `depleted`. If enforcement is on and the
    loan exceeds the portfolio, step 5 has sold everything, so the path also ends as
    `depleted`. If enforcement is off, a loan larger than the portfolio does not end the
-   path, which can finish as a success.
+   path, which can finish as a success. This last point will change: see
+   [D023](DECISIONS.md#maximum-ltv-and-debt-failure).
 7. Apply market growth.
 
 Part 52's last month is valuation only: accrue interest, but do not draw, withdraw,

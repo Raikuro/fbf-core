@@ -16,7 +16,8 @@ it, and `AGENTS.md` and `docs/DEVELOPMENT.md` describe that use.
 
 ## Proposal
 Implement the tests that the matrix of 008 lists, through the public Core API. Classify
-each comparison as reproduced, explained difference, or unexplained difference.
+each comparison as reproduced, explained difference, or unexplained difference. Add the
+unexplained ones to the [temporary list](../docs/UNEXPLAINED_DIFFERENCES.md).
 
 Remove the CLI harness and the rules that allow it. Run each study once and let every test
 that needs its result read it.
