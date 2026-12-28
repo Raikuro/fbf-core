@@ -383,10 +383,10 @@ against a calculation that does not use the engine. One unit is the last digit s
 |---|---|---:|---:|---:|---:|
 | Current data and future returns | Fixed | 506 | 219 | 68 | 219 |
 | | Passive | 960 | 531 | 227 | 202 |
-| | Active | 630 | 185 | 147 | 298 |
+| | Active | 630 | 182 | 138 | 310 |
 | To 2017-07 | Fixed | 506 | 284 | 96 | 126 |
 | | Passive | 960 | 633 | 229 | 98 |
-| | Active | 630 | 182 | 175 | 273 |
+| | Active | 630 | 177 | 165 | 288 |
 | To 2017-07, nominal peak since the retirement | Active | 630 | 402 | 150 | 78 |
 
 - **Fixed and passive:** the data of the time removes about half of the differences of more
@@ -786,8 +786,8 @@ in the second has another cause:
 |---|---:|---:|---:|
 | Part 1, table 01 | 180 | 94 equal, 42 over one point away | 162 equal, the rest one point away |
 | Part 2, table 01 | 450 | 175 equal, 111 over one point away | 425 equal, the rest one point away |
-| Part 19, table 01 | 330 | 94 equal | 156 equal |
-| Part 20, tables 02, 03, 04, and 06 | 1,742 | 840 equal | 942 equal |
+| Part 19, table 01 | 330 | 92 equal | 151 equal |
+| Part 20, tables 02, 03, 04, and 06 | 1,742 | 839 equal | 942 equal |
 | Part 42, budgets | 90 | Differences up to 3.67 % | Up to 0.55 % |
 | Part 42, failures | 100 | 70 equal, 24 over 0.1 points away | 74 equal, 18 over 0.1 points away |
 
@@ -848,7 +848,7 @@ Same data as Part 19. 9 static shares and 32 glidepaths.
 | 20.1 Ten-year case (tables 01 and 05) | Annual, two orders of returns, no fee | 18 chosen values | `part20_experiment_e.py` | `test_part20_e2e_audit.py`, all equal |
 | 20.2 Rate percentiles, 60 years (table 02) | CAPE above and below 20, target 0 | 410 values | `part20_pipeline.py` | Same file, 10 values |
 | 20.3 Rate percentiles, 30 years (table 03) | Same | 410 values | Same | Same file, 11 values |
-| 20.4 Failure rates (table 04) | 3 to 4 %, 30 and 60 years, CAPE > 20, 11 static shares | 430 values | Same, and `ern_part20_2017.yaml` | Same file, 42 values, and `test_article_data_published_tables.py`, the 200 of passive glidepaths |
+| 20.4 Failure rates (table 04) | 3 to 4 %, 30 and 60 years, CAPE > 20, 11 static shares | 430 values | Same, and `ern_part20_2017.yaml` | Same file, 42 values, and `test_article_data_published_tables.py`, the 200 of passive glidepaths; it also checks that all 320 cells equal the independent calculation |
 | 20.5 Final targets (table 06) | 60 years, CAPE > 20, targets 0, 50, and 100 % | 492 values | Same | Same file, 6 values |
 
 ### Part 42

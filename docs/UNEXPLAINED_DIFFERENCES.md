@@ -35,7 +35,7 @@ repeat it.
 
 - **Case:** the 2,096 values of the tables of both articles, with data to 2017-07 and the default
   future returns of the project.
-- **Active glidepaths:** 273 of 630 values are more than one unit away. The cause is known: the
+- **Active glidepaths:** 288 of 630 values are more than one unit away. The cause is known: the
   tables take the peak of the nominal index since the retirement. With that rule 78 remain.
   Card [027](../improvements/027-active-glidepath-peak.md) proposes it.
 - **Fixed shares and passive glidepaths:** 224 of 1,466 values are more than one unit away, by at

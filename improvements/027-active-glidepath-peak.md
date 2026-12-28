@@ -13,7 +13,7 @@ and its peak since 1871. The tables of Parts 19 and 20 fit another rule much bet
 
 | Rule for the peak | Equal | One unit away | Further | Values |
 |---|---:|---:|---:|---:|
-| Real, since 1871 (ours) | 182 | 175 | 273 | 630 |
+| Real, since 1871 (ours) | 177 | 165 | 288 | 630 |
 | Nominal, since the retirement | 402 | 150 | 78 | 630 |
 
 With the second rule, active glidepaths agree as well as the passive ones, which have no peak.

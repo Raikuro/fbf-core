@@ -327,9 +327,9 @@ class Glidepaths:
         for month in range(720):
             now = cohorts + month
             peak = np.maximum(peak, self.level[now])
-            if month:
-                advance = self.level[now] < peak * (1 - 1e-12) if active else True
-                weight = np.minimum(end, weight + slope * advance)
+            # An active glidepath can advance in the first month, a passive one cannot.
+            advance = self.level[now] < peak * (1 - 1e-12) if active else month > 0
+            weight = np.minimum(end, weight + slope * advance)
             equity, bond = self.returns[now, 0], self.returns[now, 1]
             growth = 1 + weight * equity + (1 - weight) * bond - FEE / 12
             wealth = wealth * growth
