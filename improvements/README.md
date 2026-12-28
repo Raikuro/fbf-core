@@ -18,7 +18,6 @@ reused.
 | [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | approved | low |
 | [007 - Profile how splitting a study affects performance](007-profile-split-execution.md) | approved | high |
 | [008 - List Every Experiment of the Eight Articles](008-article-experiment-matrix.md) | approved | high |
-| [009 - Build Every Shipped Study](009-build-every-shipped-study.md) | approved | high |
 | [010 - Test Every Article in Core](010-article-tests-in-core.md) | approved | high |
 | [011 - Run Parts 1, 2, and 3 as One Grid](011-shared-success-grid.md) | approved | medium |
 | [012 - Run Each Article with the Data of Its Time](012-article-era-datasets.md) | approved | high |
@@ -32,8 +31,9 @@ reused.
 | [020 - Split the Study Builder](020-split-study-builder.md) | approved | low |
 | [023 - Optimize Part 52 in Production and Remove the Test-Only Optimizers](023-part52-production-optimizer.md) | approved | high |
 | [024 - Align the Part 49 Loan Calculation with ERN](024-align-part49-debt-calculation.md) | approved | medium |
+| [025 - Start the Default Cohorts at the Same Month as ERN](025-default-cohort-window.md) | proposed | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work). Cards 003 to
 005 are not fixed on their own: 014, 018, and 019 replace the code they describe.
 
-The next number is 025.
+The next number is 026.

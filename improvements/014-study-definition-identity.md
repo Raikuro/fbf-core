@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 003, 004, 009; Semantic Equivalence for Soft-Delete Restoration
+- **Related:** improvements 003, 004; D043; Semantic Equivalence for Soft-Delete Restoration
 
 ## Motivation
 Today persistence stores a planned study piece by piece and loses data (003, 004). Three

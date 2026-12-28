@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-28
-- **Related:** improvements 009, 014
+- **Related:** improvement 014; D043
 
 ## Motivation
 `study/builder.py` has 2,265 lines. It reads configurations, resolves policies, builds

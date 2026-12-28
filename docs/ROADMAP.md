@@ -16,13 +16,12 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 5 | [Core 009](../improvements/009-build-every-shipped-study.md) | Four of eight studies do not run from the CLI | - |
-| 6 | CLI 005 | Uses the function of the previous step | Core 009 |
+| 6 | CLI 005 | Uses `build_study_plan` for every study | - |
 | 7 | [Core 008](../improvements/008-article-experiment-matrix.md) | Defines what to reproduce | - |
 | 8 | [Core 024](../improvements/024-align-part49-debt-calculation.md) | Changes Part 49 results before their tests are written | 008 |
 | 9 | [Core 012](../improvements/012-article-era-datasets.md) | Data for a fair comparison | 008 |
 | 10 | [Core 023](../improvements/023-part52-production-optimizer.md) | Part 52 needs it, and it removes much code | 008 |
-| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | 008, 009, 012, 023, 024 |
+| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | 008, 012, 023, 024 |
 | 12 | [Core 013](../improvements/013-credit-articles.md) | Fewer files to clean after 023 | 023 |
 
 ### Block 2: Prepare
@@ -30,7 +29,7 @@ different repositories that do not depend on each other can run at the same time
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
 | 13 | [Core 007](../improvements/007-profile-split-execution.md) | Sets the split and the batch size | - |
-| 14 | [Core 014](../improvements/014-study-definition-identity.md) | The service stores and repeats this | 009 |
+| 14 | [Core 014](../improvements/014-study-definition-identity.md) | The service stores and repeats this | - |
 | 15 | [Core 015](../improvements/015-cohort-batches.md) | Allows a run to stop and resume | 007, 014 |
 | 16 | [Core 016](../improvements/016-estimate-memory.md) | Sets batches and workers | 007, 015 |
 | 17 | [Core 011](../improvements/011-shared-success-grid.md) | First real test of the batches | 010, 015 |
@@ -59,8 +58,11 @@ different repositories that do not depend on each other can run at the same time
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
 | 27 | [Core 019](../improvements/019-remove-core-persistence.md) | Closes 003 to 005 | CLI 008, UI 007 |
-| 28 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | 009, 014 |
+| 28 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | 014 |
 | 29 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | 013 |
+
+[Core 025](../improvements/025-default-cohort-window.md) has no step until the owner approves it. It
+changes results, so it should go before step 11.
 
 Steps 18 and 19 are done together: creating the repository is the first part of 017.
 

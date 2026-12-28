@@ -3,17 +3,19 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** step 4b, `fbf-cli` card 009: each `StrategyComparator` metric declares a mean
-  or worst aggregation, and `compare` shows the worst and the mean drawdown.
+- **Done last:** step 5, card 009: the eight shipped studies build through `build_study_plan`
+  (D043). No manifest or new field was needed.
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing. Every open card is approved. The owner will review
+- **Waiting for the owner:** approve card
+  [025](improvements/025-default-cohort-window.md), which changes results: the studies without
+  explicit cohort bounds start one month later than ERN. The other open cards are approved.
+  The owner will review
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) later; add to it any
   difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). Not in the code yet: card 024 does it. PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 5 of the [order of work](docs/ROADMAP.md#order-of-work), card
-  [009](improvements/009-build-every-shipped-study.md) of this repository. Do not fix cards
+- **Next step:** step 6 of the [order of work](docs/ROADMAP.md#order-of-work), `fbf-cli` card 005. Do not fix cards
   003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
