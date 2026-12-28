@@ -37,7 +37,9 @@ _BOND = AssetClass(id="bond", name="", description="")
 _SLOPE = Decimal("0.005")
 
 
-def _snap(equity_price: str, is_underwater: bool, d: date) -> MarketSnapshot:
+def _snap(
+    equity_price: str, is_underwater: bool, d: date, cpi: str = "0"
+) -> MarketSnapshot:
     return MarketSnapshot(
         date=d,
         index_levels={
@@ -45,19 +47,31 @@ def _snap(equity_price: str, is_underwater: bool, d: date) -> MarketSnapshot:
             _BOND: Decimal("50.00"),
         },
         inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        inflation_cumulative=Decimal(cpi),
         is_ath=not is_underwater,
         is_underwater=is_underwater,
         running_ath=Decimal(equity_price) if not is_underwater else Decimal("100"),
     )
 
 
-def _build_plan(mode: str, underwater_flags: list[bool]) -> tuple[Dataset, ResearchPlan]:
+def _build_plan(
+    mode: str,
+    underwater_flags: list[bool],
+    *,
+    prices: list[str] | None = None,
+    cpi_levels: list[str] | None = None,
+) -> tuple[Dataset, ResearchPlan]:
     """Build a single-cohort plan with the given underwater pattern."""
     base = date(2000, 1, 1)
-    prices = ["80" if uw else "100" for uw in underwater_flags]
+    prices = prices or ["80" if uw else "100" for uw in underwater_flags]
+    cpi_levels = cpi_levels or ["0"] * len(underwater_flags)
     snapshots = [
-        _snap(prices[i], underwater_flags[i], date(2000 + (i // 12), (i % 12) + 1, 1))
+        _snap(
+            prices[i],
+            underwater_flags[i],
+            date(2000 + (i // 12), (i % 12) + 1, 1),
+            cpi_levels[i],
+        )
         for i in range(len(underwater_flags))
     ]
     dataset = Dataset(snapshots=snapshots, frequency="monthly")
@@ -85,8 +99,11 @@ def _build_plan(mode: str, underwater_flags: list[bool]) -> tuple[Dataset, Resea
     # Initial prices are 80 (equity) and 50 (bond); the holdings must value
     # exactly to the initial wealth so the Numba admission check can run.
     portfolio = Portfolio(holdings=(
-        AssetHolding(asset_class=_EQUITY, units=Decimal("6250")),
-        AssetHolding(asset_class=_BOND, units=Decimal("10000")),
+        AssetHolding(
+            asset_class=_EQUITY,
+            units=Decimal("600000") / Decimal(prices[0]),
+        ),
+        AssetHolding(asset_class=_BOND, units=Decimal("8000")),
     ))
 
     sliced = dataset.slice(base, horizon_months)
@@ -104,15 +121,20 @@ def _build_plan(mode: str, underwater_flags: list[bool]) -> tuple[Dataset, Resea
 
 
 def _compute_expected_equity_weights(
-    underwater_flags: list[bool],
+    prices: list[str],
+    cpi_levels: list[str],
     start_equity: Decimal,
     slope: Decimal,
 ) -> list[Decimal]:
     """Independently compute expected equity weights for the active glidepath."""
     weights = []
     advancement = 0
-    for uw in underwater_flags:
-        if uw:
+    peak: Decimal | None = None
+    use_cpi = any(Decimal(level) != 0 for level in cpi_levels)
+    for price, cpi in zip(prices, cpi_levels, strict=True):
+        nominal = Decimal(price) * Decimal(cpi) if use_cpi else Decimal(price)
+        peak = nominal if peak is None else max(peak, nominal)
+        if nominal < peak:
             advancement += 1
         raw = start_equity + slope * advancement
         weights.append(min(raw, Decimal("1")))
@@ -134,7 +156,10 @@ def test_active_glidepath_controlled_trajectory() -> None:
     timeline = result.results[0].timeline
 
     expected_weights = _compute_expected_equity_weights(
-        uw, Decimal("0.6"), _SLOPE
+        ["80" if flag else "100" for flag in uw],
+        ["0"] * len(uw),
+        Decimal("0.6"),
+        _SLOPE,
     )
     assert len(timeline.monthly_results) == len(uw)
 
@@ -177,3 +202,25 @@ def test_passive_glidepath_controlled_trajectory() -> None:
             assert actual == expected, (
                 f"Period {i}: expected={expected}, got={actual}"
             )
+
+
+def test_numba_active_glidepath_uses_varying_cpi_for_nominal_peak() -> None:
+    prices = ["100", "110", "105"]
+    cpi_levels = ["1", "1", "1.1"]
+    _, plan = _build_plan(
+        "active", [False, False, True], prices=prices, cpi_levels=cpi_levels
+    )
+    result = execute_plan(
+        plan,
+        summary_only=False,
+        simulation_executor=NumbaSimulationExecutor(materialize_timeline=True),
+    )
+    expected_weights = _compute_expected_equity_weights(
+        prices, cpi_levels, Decimal("0.6"), _SLOPE
+    )
+    timeline = result.results[0].timeline
+    assert [
+        monthly.allocation_target.weights[_EQUITY]
+        for monthly in timeline.monthly_results
+        if monthly.allocation_target is not None
+    ] == [expected_weights[0], *expected_weights[:2]]

@@ -11,9 +11,9 @@ The context horizon therefore contains ``horizon - 1`` withdrawal / growth
 periods.
 
 The glidepath weight sequence itself is the simulator extension: the workbook
-uses a fixed 120-month linear transition, while ERN advances relative to the
-beginning-of-period underwater state.  These tests keep that extension and
-validate only the shared recurrence against an independent Decimal model.
+uses a fixed 120-month linear transition, while active ERN glidepaths use the
+nominal index peak since the cohort's first snapshot. These tests validate the
+shared recurrence against an independent Decimal model.
 """
 
 from __future__ import annotations
@@ -165,7 +165,19 @@ def _workbook_recurrence(
     ``failure_month`` uses the base-row convention (first period is month 1).
     """
     periods = len(dataset.snapshots) - 1
-    underwater_flags = [snap.is_underwater for snap in dataset.snapshots]
+    peak: Decimal | None = None
+    underwater_flags: list[bool] = []
+    cpi_values = [snap.inflation_cumulative for snap in dataset.snapshots]
+    use_cpi = any(cpi != 0 for cpi in cpi_values)
+    for snap, cpi in zip(dataset.snapshots, cpi_values, strict=True):
+        equity = next(
+            level
+            for asset, level in snap.index_levels.items()
+            if asset.id == "equity"
+        )
+        nominal = equity * cpi if use_cpi else equity
+        peak = nominal if peak is None else max(peak, nominal)
+        underwater_flags.append(nominal < peak)
     weights = _weights(policy, underwater_flags, periods)
     withdrawal = _WEALTH * withdrawal_rate / Decimal("12")
     fee_monthly = fee / Decimal("12")

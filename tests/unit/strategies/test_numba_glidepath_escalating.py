@@ -172,7 +172,19 @@ def _recurrence(
 ) -> tuple[Decimal, bool, int | None]:
     """Independent Decimal recurrence for the combined contract."""
     horizon = len(dataset.snapshots)
-    underwater_flags = [snap.is_underwater for snap in dataset.snapshots]
+    peak: Decimal | None = None
+    underwater_flags: list[bool] = []
+    cpi_values = [snap.inflation_cumulative for snap in dataset.snapshots]
+    use_cpi = any(cpi != 0 for cpi in cpi_values)
+    for snap, cpi in zip(dataset.snapshots, cpi_values, strict=True):
+        equity = next(
+            level
+            for asset, level in snap.index_levels.items()
+            if asset.id == "equity"
+        )
+        nominal = equity * cpi if use_cpi else equity
+        peak = nominal if peak is None else max(peak, nominal)
+        underwater_flags.append(nominal < peak)
     weights = _weights(policy, underwater_flags, horizon)
     annual = frequency is ANNUAL
     fee_monthly = fee / Decimal("12")

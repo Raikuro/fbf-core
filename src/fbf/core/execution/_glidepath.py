@@ -3,7 +3,32 @@
 from collections.abc import Sequence
 from decimal import Decimal
 
+from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
+
+
+def active_glidepath_underwater_flags(dataset: Dataset, months: int) -> list[bool]:
+    """Tell which of the first *months* months close below the peak of an active glidepath.
+
+    The peak is the highest nominal equity level since the first snapshot, which is the
+    start of the cohort. The nominal level is the real level multiplied by the CPI. When
+    every CPI level is zero, the dataset has no CPI and its index levels are used as they are.
+    """
+    snapshots = dataset.snapshots[:months]
+    has_cpi = any(snapshot.inflation_cumulative != 0 for snapshot in snapshots)
+    peak = Decimal("0")
+    flags: list[bool] = []
+    for snapshot in snapshots:
+        level = next(
+            value for asset, value in snapshot.index_levels.items() if asset.id == "equity"
+        )
+        if has_cpi:
+            if snapshot.inflation_cumulative <= 0:
+                raise ValueError(f"Invalid CPI level at {snapshot.date.isoformat()}")
+            level *= snapshot.inflation_cumulative
+        peak = max(peak, level)
+        flags.append(level < peak)
+    return flags
 
 
 def equity_weight_sequence(

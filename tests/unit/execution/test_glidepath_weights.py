@@ -1,11 +1,45 @@
 """Shared glidepath equity-weight sequence tests."""
 
 from collections.abc import Sequence
+from datetime import date
 from decimal import Decimal
 from typing import overload
 
+import pytest
+
+from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.asset import AssetClass
+from fbf.core.domain.model.dataset import Dataset
+from fbf.core.domain.model.market_snapshot import MarketSnapshot
+from fbf.core.domain.model.money import Currency, Money
+from fbf.core.domain.policies.concrete import FixedRealWithdrawalPolicy
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
-from fbf.core.execution._glidepath import equity_weight_sequence
+from fbf.core.execution._glidepath import (
+    active_glidepath_underwater_flags,
+    equity_weight_sequence,
+)
+from fbf.core.execution.deterministic import DeterministicTrajectory, _target_equity_weights
+
+_EQUITY = AssetClass(id="equity", name="", description="")
+_BOND = AssetClass(id="bond", name="", description="")
+
+
+def _dataset(prices: list[str], cpi: list[str]) -> Dataset:
+    return Dataset(
+        snapshots=[
+            MarketSnapshot(
+                date=date(2000 + i // 12, i % 12 + 1, 1),
+                index_levels={_EQUITY: Decimal(price), _BOND: Decimal("50")},
+                inflation=Decimal("0"),
+                inflation_cumulative=Decimal(level),
+                is_ath=False,
+                is_underwater=True,
+                running_ath=Decimal("1000"),
+            )
+            for i, (price, level) in enumerate(zip(prices, cpi, strict=True))
+        ],
+        frequency="monthly",
+    )
 
 
 class _ReadCount(Sequence[bool]):
@@ -74,3 +108,70 @@ def test_active_reads_underwater_flags_at_most_horizon_times() -> None:
     flags = _ReadCount([True, False, True, False])
     equity_weight_sequence(policy, flags, 4)
     assert flags.reads <= 4
+
+
+def test_active_flags_use_nominal_peak_since_first_snapshot() -> None:
+    # Real price falls, but rising CPI keeps the nominal index at a new peak.
+    dataset = _dataset(["100", "110", "105"], ["1", "1", "1.1"])
+    flags = active_glidepath_underwater_flags(dataset, 3)
+    assert flags == [False, False, False]
+
+    policy = GlidepathAllocationPolicy(
+        Decimal("0.40"), Decimal("0.90"), Decimal("0.10"), "active"
+    )
+    assert equity_weight_sequence(policy, flags, 3) == [
+        Decimal("0.40"), Decimal("0.40"), Decimal("0.40")
+    ]
+
+
+def test_active_flags_start_peak_at_cohort_snapshot_and_use_exact_decimal() -> None:
+    # The historical peak is above this slice, but only a decline from the
+    # slice's own 95 nominal peak advances it.
+    dataset = _dataset(["90", "95", "94.999"], ["1", "1", "1"])
+    flags = active_glidepath_underwater_flags(dataset, 3)
+    assert flags == [False, False, True]
+    policy = GlidepathAllocationPolicy(
+        Decimal("0.40"), Decimal("0.90"), Decimal("0.10"), "active"
+    )
+    assert equity_weight_sequence(policy, flags, 3) == [
+        Decimal("0.40"), Decimal("0.40"), Decimal("0.50")
+    ]
+
+
+def test_deterministic_target_weights_match_nominal_active_sequence() -> None:
+    dataset = _dataset(["100", "110", "105"], ["1", "1", "1.1"])
+    policy = GlidepathAllocationPolicy(
+        Decimal("0.40"), Decimal("0.90"), Decimal("0.10"), "active"
+    )
+    trajectory = DeterministicTrajectory(
+        name="nominal-active",
+        initial_wealth=Money(Decimal("100"), Currency.EUR),
+        initial_allocation=AllocationTarget(
+            {_EQUITY: Decimal("0.5"), _BOND: Decimal("0.5")}
+        ),
+        dataset=dataset,
+        allocation_policy=policy,
+        withdrawal_policy=FixedRealWithdrawalPolicy(Decimal("0")),
+        horizon_months=3,
+    )
+    assert _target_equity_weights(trajectory) == (
+        Decimal("0.40"), Decimal("0.40"), Decimal("0.40")
+    )
+
+
+def test_deflation_creates_a_fall_of_the_nominal_index() -> None:
+    dataset = _dataset(["100", "101", "102"], ["1", "0.98", "1"])
+    assert active_glidepath_underwater_flags(dataset, 3) == [False, True, False]
+
+
+def test_active_flags_without_cpi_use_the_index_levels() -> None:
+    dataset = _dataset(["100", "90"], ["0", "0"])
+    assert active_glidepath_underwater_flags(dataset, 2) == [False, True]
+
+
+@pytest.mark.parametrize(
+    ("cpi", "month"), [(["0", "1"], "2000-01-01"), (["1", "-1"], "2000-02-01")]
+)
+def test_active_flags_reject_partial_cpi(cpi: list[str], month: str) -> None:
+    with pytest.raises(ValueError, match=month):
+        active_glidepath_underwater_flags(_dataset(["100", "90"], cpi), 2)

@@ -10,6 +10,7 @@ Verifies end-to-end execution across multiple rolling cohorts:
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -17,8 +18,13 @@ from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.domain.policies import ConstantAllocationPolicy, FixedRealWithdrawalPolicy
+from fbf.core.domain.policies import (
+    ConstantAllocationPolicy,
+    FixedRealWithdrawalPolicy,
+    GlidepathAllocationPolicy,
+)
 from fbf.core.execution.executor import ResearchExecutor
+from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.execution.plan_executor import execute_plan
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -137,6 +143,60 @@ class TestMultiCohortExecution:
         for res in result.results:
             assert res.statistics.success is True
             assert res.statistics.months_simulated == 12
+
+    def test_active_glidepath_cohorts_match_individual_numba_runs(self) -> None:
+        base = make_multi_cohort_experiment(horizon_months=12)
+        nominal_prices = [
+            "100", "110", "105", "115", "100", "120",
+            "115", "125", "110", "130", "125", "135",
+        ]
+        snapshots = [
+            replace(
+                snapshot,
+                index_levels={_EQUITY: Decimal(nominal_prices[i % 12]), _BOND: Decimal("100")},
+                inflation_cumulative=Decimal("1"),
+                is_ath=False,
+                is_underwater=False,
+                running_ath=Decimal("1000"),
+            )
+            for i, snapshot in enumerate(base.dataset.snapshots)
+        ]
+        dataset = Dataset(snapshots=snapshots, frequency="monthly")
+        exp = replace(
+            base,
+            dataset=dataset,
+            allocation_policies=(
+                GlidepathAllocationPolicy(
+                    Decimal("0.60"), Decimal("0.90"), Decimal("0.01"), "active"
+                ),
+            ),
+        )
+        configs = (ParameterConfiguration(values={"rate": 0.04}),)
+        combined_plan = self._make_plan(exp, configs)
+        combined = execute_plan(
+            combined_plan,
+            simulation_executor=NumbaSimulationExecutor(materialize_timeline=True),
+            summary_only=False,
+        )
+
+        def weights(result: SimulationResult) -> list[Decimal]:
+            timeline = result.timeline
+            return [
+                monthly.allocation_target.weights[_EQUITY]
+                for monthly in timeline.monthly_results
+                if monthly.allocation_target is not None
+            ]
+
+        for cohort, combined_result in zip(exp.cohorts, combined.results, strict=True):
+            solo_exp = replace(exp, cohorts=(cohort,))
+            solo_plan = self._make_plan(solo_exp, configs)
+            solo = execute_plan(
+                solo_plan,
+                simulation_executor=NumbaSimulationExecutor(materialize_timeline=True),
+                summary_only=False,
+            )
+            assert weights(combined_result) == weights(solo.results[0])
+        assert len({tuple(weights(result)) for result in combined.results}) > 1
 
     def test_plan_executor_multi_cohort_execution(self) -> None:
         exp = make_multi_cohort_experiment(horizon_months=12)

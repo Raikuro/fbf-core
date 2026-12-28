@@ -59,10 +59,11 @@ across the validated source series, not the final physical row of any file.
 The canonical loader validates its own invariants after construction:
 historical return dates are strictly increasing and monthly-contiguous through
 the cutoff; projected dates are monthly-contiguous through the effective end;
-every historical return month has a CPI observation; ATH/underwater fields after
-the synthetic `1871-01-31` base snapshot match the real equity running maximum;
-and the asset universe is exactly `equity` and `bond`. The synthetic base
-snapshot is exempt from CPI and ATH consistency checks. These canonical asset,
+every historical return month has a CPI observation; the synthetic `1871-01-31`
+base snapshot has the CPI observation dated `1871-01-01`; ATH/underwater fields
+after the base snapshot match the real equity running maximum; and the asset
+universe is exactly `equity` and `bond`. The base snapshot remains outside the
+ATH consistency check. These canonical asset,
 CPI, and ATH checks are not applied by `Dataset`, `MarketSnapshot`, or the
 prescribed builder. Monthly calendar contiguity is enforced by both the canonical
 loader and `build_prescribed_dataset`; generic `Dataset` construction and custom

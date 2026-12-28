@@ -65,7 +65,6 @@ from typing import Literal, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies import (
     BuyAndHoldAllocationPolicy,
@@ -79,7 +78,10 @@ from fbf.core.domain.policies.glidepath import (
     GlidepathAllocationPolicy,
     GlidepathCadence,
 )
-from fbf.core.execution._glidepath import equity_weight_sequence
+from fbf.core.execution._glidepath import (
+    active_glidepath_underwater_flags,
+    equity_weight_sequence,
+)
 from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.executor import SimulationExecutor
 from fbf.core.execution.pipeline.simulation import (
@@ -478,11 +480,6 @@ def _glidepath_gf_cache_key(context: SimulationContext) -> GlidepathGFKey:
     )
 
 
-def _extract_is_underwater(dataset: Dataset, horizon: int) -> list[bool]:
-    """Extract is_underwater flags from dataset snapshots."""
-    return [snap.is_underwater for snap in dataset.snapshots[:horizon]]
-
-
 class NumbaSimulationExecutor(SimulationExecutor):
     """Numba-accelerated executor with horizon derivation and GF cache.
 
@@ -703,10 +700,8 @@ class NumbaSimulationExecutor(SimulationExecutor):
     def _simulate_glidepath(self, context: SimulationContext, horizon: int) -> SimulatedPath:
         """Simulate a glidepath with fixed-real withdrawals.
 
-        The weight sequence is the simulator's extension of the workbook: the
-        workbook's own glidepath is a fixed 120-month linear transition, whereas
-        ERN uses a passive or active slope relative to the beginning-of-period
-        underwater state.
+        Active advancement uses the nominal equity index and its peak since the
+        cohort's first snapshot. Passive advancement follows its cadence.
         """
         path = _workbook_path(
             self._glidepath_gf_cache[_glidepath_gf_cache_key(context)],
@@ -790,9 +785,12 @@ class NumbaSimulationExecutor(SimulationExecutor):
 
 def _glidepath_weights(context: SimulationContext, months: int) -> list[Decimal]:
     """Return the target equity weights of the first *months* months."""
+    policy = cast(GlidepathAllocationPolicy, context.allocation_policy)
     return equity_weight_sequence(
-        cast(GlidepathAllocationPolicy, context.allocation_policy),
-        _extract_is_underwater(context.dataset, months),
+        policy,
+        active_glidepath_underwater_flags(context.dataset, months)
+        if policy.mode == "active"
+        else (),
         months,
     )
 

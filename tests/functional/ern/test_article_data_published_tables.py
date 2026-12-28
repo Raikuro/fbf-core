@@ -88,11 +88,7 @@ def test_success_tables_are_within_one_point(study: str, table: str) -> None:
 
 @pytest.mark.ern_e2e
 def test_glidepath_failure_rates_match_part20_and_the_independent_calculation() -> None:
-    """Cohorts of CAPE above 20, target 0.
-
-    Active glidepaths are compared only with the independent calculation: the published ones
-    follow another rule for the peak of the index (see improvement 027).
-    """
+    """Cohorts of CAPE above 20, target 0; compare all glidepaths independently."""
     with (CANONICAL_DATA_DIR / "cape_shiller.csv").open(newline="") as handle:
         # A run starts the month before the first month of retirement, whose CAPE counts.
         high = {row["date"][:7] for row in csv.DictReader(handle) if float(row["value"]) > 20}
@@ -113,7 +109,7 @@ def test_glidepath_failure_rates_match_part20_and_the_independent_calculation() 
     )
     published = _table("part20_table04")
     glidepaths = comparison.Glidepaths.load(
-        comparison.Market.load(), comparison.PART19, nominal_peak=False
+        comparison.Market.load(), comparison.PART19, nominal_peak=True
     )
     in_group = np.array(
         [

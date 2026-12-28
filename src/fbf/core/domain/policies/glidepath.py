@@ -42,9 +42,9 @@ class GlidepathAllocationPolicy(AllocationPolicy):
 
     Passive mode with MONTHLY cadence: every month qualifies.
     Passive mode with ANNUAL cadence: advances at period_index // 12.
-    Active mode: only months where ``dataset[period_index].is_underwater``
-    qualifies (monthly cadence only; annual cadence with active mode
-    is not supported and will raise an error).
+    Active mode: only months when the nominal equity index is below its highest
+    value since the cohort's first snapshot qualify (monthly cadence only;
+    annual cadence with active mode is not supported and will raise an error).
 
     Parameters
     ----------
@@ -58,9 +58,9 @@ class GlidepathAllocationPolicy(AllocationPolicy):
         layer converts percentage-point values to fractions.
     mode:
         ``"passive"`` — advancement on every qualifying period.
-        ``"active"`` — advancement only when the S&P 500 is below its
-        all-time high (``is_underwater == True``).  Only valid with
-        MONTHLY cadence.
+        ``"active"`` — advancement only when the nominal equity index is below
+        its peak since the cohort's first snapshot. Only valid with MONTHLY
+        cadence.
     cadence:
         ``GlidepathCadence.MONTHLY`` (default) — advances monthly.
         ``GlidepathCadence.ANNUAL`` — advances annually at period boundaries.

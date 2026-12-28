@@ -35,7 +35,10 @@ from fbf.core.domain.policies.escalating_withdrawal import EscalatingWithdrawalP
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
 from fbf.core.domain.validation import validate_non_negative_decimal
-from fbf.core.execution._glidepath import equity_weight_sequence
+from fbf.core.execution._glidepath import (
+    active_glidepath_underwater_flags,
+    equity_weight_sequence,
+)
 from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.schedule import ExecutionSchedule, StepCadence
 from fbf.core.execution.strategies.drawdown import FlowTiming
@@ -305,7 +308,9 @@ def _target_equity_weights(
         return (equity_weight,) * trajectory.horizon_months
     if isinstance(policy, GlidepathAllocationPolicy):
         underwater = (
-            tuple(trajectory.dataset[m].is_underwater for m in range(trajectory.horizon_months))
+            active_glidepath_underwater_flags(
+                trajectory.dataset, trajectory.horizon_months
+            )
             if policy.cadence is not GlidepathCadence.ANNUAL and policy.mode != "passive"
             else ()
         )

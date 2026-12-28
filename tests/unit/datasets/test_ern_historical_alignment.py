@@ -21,6 +21,11 @@ import pytest
 from fbf.core.datasets.ern import load_ern_dataset
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
+from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy
+from fbf.core.execution._glidepath import (
+    active_glidepath_underwater_flags,
+    equity_weight_sequence,
+)
 from tools.ern import workbook_oracle as wo
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -94,6 +99,18 @@ def test_base_snapshot_is_raw_february_implied_level(dataset: Dataset) -> None:
         _interval_return(dataset, "1871-01-31", "1871-02-01", "bond"),
         _FEBRUARY_BOND_RETURN,
     )
+    assert base.inflation_cumulative > 0
+
+
+def test_canonical_first_cohort_supports_active_glidepath(dataset: Dataset) -> None:
+    """The first canonical cohort has valid CPI and month zero does not advance."""
+    flags = active_glidepath_underwater_flags(dataset, 12)
+    policy = GlidepathAllocationPolicy(
+        Decimal("0.60"), Decimal("0.90"), Decimal("0.01"), "active"
+    )
+    weights = equity_weight_sequence(policy, flags, 12)
+    assert weights[0] == Decimal("0.60")
+    assert len(weights) == 12
 
 
 def test_first_historical_intervals_use_same_month_returns(dataset: Dataset) -> None:

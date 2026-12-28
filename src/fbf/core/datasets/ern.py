@@ -15,8 +15,8 @@ rules, and derived market state (ATH, underwater).  The dataset contains
 raw ERN market/index data with no fee embedding; the 0.05% p.a. ERN
 portfolio fee is applied at the portfolio/study level (expense_ratio).
 
-The ATH/underwater state is computed from the CPI-adjusted real
-total-return equity index per ERN's active-glidepath methodology. The
+The ATH/underwater state is computed from the real total-return equity index.
+Active glidepaths calculate a cohort-relative peak from the nominal index. The
 real-return equity levels are also used for portfolio simulation returns.
 """
 
@@ -520,6 +520,7 @@ def _build_ern_dataset(
     the workbook value exactly.  Historical returns are consumed through the
     month before ``historical_end``; projection begins at ``historical_end``.
 
+    The synthetic base snapshot uses the CPI observation dated 1871-01-01.
     Historical snapshots store ``inflation=0`` because the canonical equity and
     bond inputs are real returns; ``inflation_cumulative`` carries the observed
     CPI level used for nominal-rate deflation.  Projected snapshots store the
@@ -593,6 +594,7 @@ def _build_ern_dataset(
         equity_base_snapshot,
         False,
         True,
+        inflation_cumulative_value=cpi_map.get("1871-01-01", Decimal("0")),
     )
 
     # First data point (index 1, 1871-02-01)
