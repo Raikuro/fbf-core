@@ -43,3 +43,29 @@ repeat it.
 - **Details:** [Part 19/20 residual differences](ERN_METHODOLOGY.md#part-1920-residual-differences)
   and the `tests/fixtures/ern/part1920_residual_*.json` fixtures. Card
   [012](../improvements/012-article-era-datasets.md) works on the data.
+
+## 3. Part 63: worst real drawdown of the 75/25 portfolio
+
+No study reproduces Part 63. This is only a check of the data and of the drawdown calculation.
+
+- **Case:** 75 % equity and 25 % bonds, rebalanced every month, without withdrawals. The article
+  covers 1871 to 2025; our data ends in June 2026, but every equity and 75/25 low is in 1932.
+- **Values, on 2026-12-28:**
+
+  | Portfolio | Returns | Article | Ours |
+  |---|---|---:|---:|
+  | 100 % equity | nominal | -83.67 % | -83.66 % |
+  | 100 % equity | real | -79.37 % | -79.35 % |
+  | 75/25 | nominal | -72.32 % | -72.29 % |
+  | 75/25 | real | **-61.72 %** | **-64.99 %** |
+
+- **Possible cause, not confirmed:** a mistake in the article's table. It gives the same -61.72 %
+  for the 70/20/10 portfolio with gold, although the two differ in nominal terms (-72.32 % and
+  -69.68 %).
+- **Ruled out:** our drawdown code. A separate calculation from the CSV files gives the same value.
+- **Not checked:** the real bond returns. The worst real drawdown of bonds alone also differs:
+  -60.66 % in the article and -58.21 % in ours.
+- **Repeat:** compound `0.75 * equity + 0.25 * bond` from `spx_tr_real.csv` and
+  `bond_10y_tr_real.csv` in `data/inputs/ern/`, and take the largest fall from a previous peak.
+  The article's table is "Simulated return stats: 1871 to 2025" in
+  [Part 63](https://earlyretirementnow.com/2025/11/12/momentum-trend-following-swr-series-part-63/).
