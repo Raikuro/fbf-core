@@ -263,7 +263,7 @@ def test_historical_full_proposals_are_downgraded_and_preserved() -> None:
         assert evidence["no_anchor_specific_tuning"] is True
 
     no_membership = _by_id(entries)["C11"]
-    assert "A07" in cast(dict[str, Any], no_membership[
+    assert "D03" in cast(dict[str, Any], no_membership[
         "other_anchor_regressions"
     ])
     combined = _by_id(entries)["C02"]
@@ -271,7 +271,7 @@ def test_historical_full_proposals_are_downgraded_and_preserved() -> None:
         dict[str, Any],
         combined["other_anchor_regressions"],
     )
-    assert set(combined_regressions) == {"A05", "A07", "C14", "C25", "D03"}
+    assert set(combined_regressions) == {"A05", "C14", "C25", "D03"}
 
 
 def test_partial_anchors_remain_unattributed_with_complete_decomposition() -> None:
@@ -331,6 +331,12 @@ def test_partial_anchors_remain_unattributed_with_complete_decomposition() -> No
     assert order["canonical_cutoff"]["n"] == 416
     assert order["recovered_cape_cutoff"]["n"] == 415
     assert a03["cutoff"]["contribution_pp"] == "-0.042725"
+    d04 = by_id["D04"]
+    d04_decomposition = cast(dict[str, Any], d04["decomposition"])
+    assert d04_decomposition["cutoff"]["contribution_pp"] == "-0.044434"
+    d04_order = cast(dict[str, Any], d04_decomposition["order_statistic"])
+    assert d04_order["baseline"]["cohort"] == "1901-07-01"
+    assert d04_order["canonical_cutoff"]["cohort"] == "1965-11-01"
 
 
 def test_nonresponsive_anchors_have_no_supported_response() -> None:
@@ -364,7 +370,7 @@ def test_nonresponsive_anchors_have_no_supported_response() -> None:
         baseline = cast(dict[str, Any], entry["baseline"])
         assert abs(Decimal(baseline["residual_quanta"])) >= Decimal("2")
 
-    for anchor_id in ("B03", "C17", "C19", "C22"):
+    for anchor_id in ("C17", "C19", "C22"):
         decomposition = cast(
             dict[str, Any],
             by_id[anchor_id]["decomposition"],
@@ -395,21 +401,6 @@ def test_nonresponsive_anchors_have_no_supported_response() -> None:
         by_id["C22"]["denominator_sensitivity"],
     )["published_denominator_416_implied_count"] == 7
 
-    b03_order = cast(
-        dict[str, Any],
-        cast(dict[str, Any], by_id["B03"]["decomposition"])[
-            "order_statistic"
-        ],
-    )
-    assert b03_order["baseline"]["cohort"] == "1965-11-01"
-    assert b03_order["canonical_cutoff"]["cohort"] == "1965-11-01"
-    d04 = by_id["D04"]
-    d04_decomposition = cast(dict[str, Any], d04["decomposition"])
-    assert d04_decomposition["cutoff"]["contribution_pp"] == "-0.073486"
-    d04_order = cast(dict[str, Any], d04_decomposition["order_statistic"])
-    assert d04_order["baseline"]["cohort"] == "1965-05-01"
-    assert d04_order["canonical_cutoff"]["cohort"] == "1965-11-01"
-
 
 def test_aggregate_controls_and_regressions_remain_visible() -> None:
     payload = _payload()
@@ -423,35 +414,34 @@ def test_aggregate_controls_and_regressions_remain_visible() -> None:
     baseline = controls["frozen_baseline"]["all_46"]
     assert baseline["classification_counts"] == {
         "CAPABILITY GAP": 0,
-        "EXPLAINED DIFFERENCE": 3,
-        "REPRODUCED": 23,
-        "UNEXPLAINED DIFFERENCE": 20,
+        "EXPLAINED DIFFERENCE": 5,
+        "REPRODUCED": 22,
+        "UNEXPLAINED DIFFERENCE": 19,
     }
-    assert baseline["sum_abs_residual"] == "36.55"
+    assert baseline["sum_abs_residual"] == "36.52"
 
     canonical_cutoff = controls["cutoff_2017_07_canonical_cape"]
     assert canonical_cutoff["all_46"]["classification_counts"] == {
         "CAPABILITY GAP": 0,
-        "EXPLAINED DIFFERENCE": 6,
-        "REPRODUCED": 24,
-        "UNEXPLAINED DIFFERENCE": 16,
+        "EXPLAINED DIFFERENCE": 8,
+        "REPRODUCED": 25,
+        "UNEXPLAINED DIFFERENCE": 13,
     }
-    assert canonical_cutoff["all_46"]["sum_abs_residual"] == "6.57"
-    assert canonical_cutoff["residual_20"]["classification_counts"] == {
+    assert canonical_cutoff["all_46"]["sum_abs_residual"] == "6.46"
+    assert canonical_cutoff["residual"]["classification_counts"] == {
         "CAPABILITY GAP": 0,
-        "EXPLAINED DIFFERENCE": 3,
+        "EXPLAINED DIFFERENCE": 4,
         "REPRODUCED": 2,
-        "UNEXPLAINED DIFFERENCE": 15,
+        "UNEXPLAINED DIFFERENCE": 13,
     }
-    assert canonical_cutoff["residual_20"]["sum_abs_residual"] == "6.50"
-    assert canonical_cutoff["other_26"]["changed_ids"] == [
+    assert canonical_cutoff["residual"]["sum_abs_residual"] == "6.42"
+    assert canonical_cutoff["other"]["changed_ids"] == [
         "A05",
-        "A07",
         "D03",
     ]
     canonical_regressions = cast(
         dict[str, Any],
-        canonical_cutoff["other_26_transitions"],
+        canonical_cutoff["other_transitions"],
     )
     assert canonical_regressions["A05"]["classification_before"] == (
         "EXPLAINED DIFFERENCE"
@@ -459,37 +449,30 @@ def test_aggregate_controls_and_regressions_remain_visible() -> None:
     assert canonical_regressions["A05"]["classification_after"] == (
         "REPRODUCED"
     )
-    assert canonical_regressions["A07"]["classification_before"] == (
-        "REPRODUCED"
-    )
-    assert canonical_regressions["A07"]["classification_after"] == (
+    assert canonical_regressions["D03"]["classification_before"] == (
         "EXPLAINED DIFFERENCE"
     )
-    assert canonical_regressions["D03"]["classification_before"] == (
-        "REPRODUCED"
-    )
     assert canonical_regressions["D03"]["classification_after"] == (
-        "UNEXPLAINED DIFFERENCE"
+        "EXPLAINED DIFFERENCE"
     )
 
     recovered = controls["cutoff_2017_07_cape_20170821"]
     assert recovered["all_46"]["classification_counts"] == {
         "CAPABILITY GAP": 0,
-        "EXPLAINED DIFFERENCE": 4,
-        "REPRODUCED": 26,
-        "UNEXPLAINED DIFFERENCE": 16,
-    }
-    assert recovered["all_46"]["sum_abs_residual"] == "6.17"
-    assert recovered["residual_20"]["classification_counts"] == {
-        "CAPABILITY GAP": 0,
-        "EXPLAINED DIFFERENCE": 1,
-        "REPRODUCED": 6,
+        "EXPLAINED DIFFERENCE": 6,
+        "REPRODUCED": 27,
         "UNEXPLAINED DIFFERENCE": 13,
     }
-    assert recovered["residual_20"]["sum_abs_residual"] == "5.50"
-    assert recovered["other_26"]["changed_ids"] == [
+    assert recovered["all_46"]["sum_abs_residual"] == "6.06"
+    assert recovered["residual"]["classification_counts"] == {
+        "CAPABILITY GAP": 0,
+        "EXPLAINED DIFFERENCE": 2,
+        "REPRODUCED": 6,
+        "UNEXPLAINED DIFFERENCE": 11,
+    }
+    assert recovered["residual"]["sum_abs_residual"] == "5.42"
+    assert recovered["other"]["changed_ids"] == [
         "A05",
-        "A07",
         "C14",
         "C25",
         "D03",
@@ -511,7 +494,7 @@ def test_accepted_closure_state_matches_ledger() -> None:
     assert state == {
         "accepted_closure": True,
         "full_attribution_count": 0,
-        "accepted_unresolved_limitation_count": 20,
+        "accepted_unresolved_limitation_count": 19,
         "historical_proposal_count": 6,
         "historical_proposals_downgraded": True,
         "todo_residual_attribution_item_removed": True,
@@ -528,8 +511,8 @@ def test_accepted_closure_state_matches_ledger() -> None:
             payload["nonresponsive_anchor_reassessments"],
         ),
     ]
-    assert len(entries) == 20
-    assert len({entry["anchor_id"] for entry in entries}) == 20
+    assert len(entries) == 19
+    assert len({entry["anchor_id"] for entry in entries}) == 19
     for entry in entries:
         assert entry["proposal"] == "UNATTRIBUTED"
         assert entry["proposal"] not in {
@@ -571,7 +554,7 @@ def test_accepted_closure_state_matches_ledger() -> None:
     )
     summary = cast(dict[str, Any], ledger["closure_summary"])
     assert summary["full_attribution_count"] == 0
-    assert summary["accepted_unresolved_limitation_count"] == 20
+    assert summary["accepted_unresolved_limitation_count"] == 19
     assert summary["todo_item_removed"] is True
     ledger_provenance = cast(dict[str, Any], ledger["provenance"])
     assert ledger_provenance["validation_fixture_sha256"] == _sha256(

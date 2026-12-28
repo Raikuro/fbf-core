@@ -7,35 +7,35 @@
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.55"
+        "sum_abs_residual": "36.52"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.52"
+        "sum_abs_residual": "36.47"
       },
       "residual_ledger_effects": {}
     },
@@ -46,35 +46,35 @@
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.55"
+        "sum_abs_residual": "36.52"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.52"
+        "sum_abs_residual": "36.47"
       },
       "residual_ledger_effects": {}
     },
@@ -87,26 +87,26 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.56"
+        "sum_abs_residual": "36.53"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 1,
         "changed_ids": [
           "A03"
@@ -115,9 +115,9 @@
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.53"
+        "sum_abs_residual": "36.48"
       },
       "residual_ledger_effects": {}
     },
@@ -128,35 +128,35 @@
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.55"
+        "sum_abs_residual": "36.52"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.52"
+        "sum_abs_residual": "36.47"
       },
       "residual_ledger_effects": {}
     },
@@ -167,46 +167,45 @@
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.55"
+        "sum_abs_residual": "36.52"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.52"
+        "sum_abs_residual": "36.47"
       },
       "residual_ledger_effects": {}
     },
     "cutoff_2016_09_canonical_cape": {
       "all_46": {
         "anchor_count": 46,
-        "changed_anchors": 23,
+        "changed_anchors": 22,
         "changed_ids": [
           "A03",
           "A05",
-          "A07",
           "C01",
           "C02",
           "C03",
@@ -230,18 +229,17 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 4,
-          "REPRODUCED": 18,
-          "UNEXPLAINED DIFFERENCE": 24
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 19,
+          "UNEXPLAINED DIFFERENCE": 22
         },
-        "sum_abs_residual": "19.74"
+        "sum_abs_residual": "19.62"
       },
-      "other_26": {
-        "anchor_count": 26,
-        "changed_anchors": 7,
+      "other": {
+        "anchor_count": 27,
+        "changed_anchors": 6,
         "changed_ids": [
           "A05",
-          "A07",
           "C03",
           "C06",
           "D01",
@@ -250,14 +248,14 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 4,
-          "REPRODUCED": 17,
-          "UNEXPLAINED DIFFERENCE": 5
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 18,
+          "UNEXPLAINED DIFFERENCE": 4
         },
-        "sum_abs_residual": "1.38"
+        "sum_abs_residual": "1.34"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 16,
         "changed_ids": [
           "A03",
@@ -281,20 +279,19 @@
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 1,
-          "UNEXPLAINED DIFFERENCE": 19
+          "UNEXPLAINED DIFFERENCE": 18
         },
-        "sum_abs_residual": "18.36"
+        "sum_abs_residual": "18.28"
       },
       "residual_ledger_effects": {}
     },
     "cutoff_2017_07_canonical_cape": {
       "all_46": {
         "anchor_count": 46,
-        "changed_anchors": 19,
+        "changed_anchors": 18,
         "changed_ids": [
           "A03",
           "A05",
-          "A07",
           "C01",
           "C02",
           "C04",
@@ -314,30 +311,29 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 6,
-          "REPRODUCED": 24,
-          "UNEXPLAINED DIFFERENCE": 16
+          "EXPLAINED DIFFERENCE": 8,
+          "REPRODUCED": 25,
+          "UNEXPLAINED DIFFERENCE": 13
         },
-        "sum_abs_residual": "6.57"
+        "sum_abs_residual": "6.46"
       },
-      "other_26": {
-        "anchor_count": 26,
-        "changed_anchors": 3,
+      "other": {
+        "anchor_count": 27,
+        "changed_anchors": 2,
         "changed_ids": [
           "A05",
-          "A07",
           "D03"
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 22,
-          "UNEXPLAINED DIFFERENCE": 1
+          "EXPLAINED DIFFERENCE": 4,
+          "REPRODUCED": 23,
+          "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.07"
+        "sum_abs_residual": "0.04"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 16,
         "changed_ids": [
           "A03",
@@ -359,22 +355,21 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
+          "EXPLAINED DIFFERENCE": 4,
           "REPRODUCED": 2,
-          "UNEXPLAINED DIFFERENCE": 15
+          "UNEXPLAINED DIFFERENCE": 13
         },
-        "sum_abs_residual": "6.50"
+        "sum_abs_residual": "6.42"
       },
       "residual_ledger_effects": {}
     },
     "cutoff_2017_07_cape_20170821": {
       "all_46": {
         "anchor_count": 46,
-        "changed_anchors": 21,
+        "changed_anchors": 20,
         "changed_ids": [
           "A03",
           "A05",
-          "A07",
           "C01",
           "C02",
           "C04",
@@ -396,32 +391,31 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 4,
-          "REPRODUCED": 26,
-          "UNEXPLAINED DIFFERENCE": 16
+          "EXPLAINED DIFFERENCE": 6,
+          "REPRODUCED": 27,
+          "UNEXPLAINED DIFFERENCE": 13
         },
-        "sum_abs_residual": "6.17"
+        "sum_abs_residual": "6.06"
       },
-      "other_26": {
-        "anchor_count": 26,
-        "changed_anchors": 5,
+      "other": {
+        "anchor_count": 27,
+        "changed_anchors": 4,
         "changed_ids": [
           "A05",
-          "A07",
           "C14",
           "C25",
           "D03"
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 20,
-          "UNEXPLAINED DIFFERENCE": 3
+          "EXPLAINED DIFFERENCE": 4,
+          "REPRODUCED": 21,
+          "UNEXPLAINED DIFFERENCE": 2
         },
-        "sum_abs_residual": "0.67"
+        "sum_abs_residual": "0.64"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 16,
         "changed_ids": [
           "A03",
@@ -443,22 +437,21 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 1,
+          "EXPLAINED DIFFERENCE": 2,
           "REPRODUCED": 6,
-          "UNEXPLAINED DIFFERENCE": 13
+          "UNEXPLAINED DIFFERENCE": 11
         },
-        "sum_abs_residual": "5.50"
+        "sum_abs_residual": "5.42"
       },
       "residual_ledger_effects": {}
     },
     "cutoff_2017_07_cape_20171013": {
       "all_46": {
         "anchor_count": 46,
-        "changed_anchors": 21,
+        "changed_anchors": 20,
         "changed_ids": [
           "A03",
           "A05",
-          "A07",
           "C01",
           "C02",
           "C04",
@@ -480,32 +473,31 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 4,
-          "REPRODUCED": 26,
-          "UNEXPLAINED DIFFERENCE": 16
+          "EXPLAINED DIFFERENCE": 6,
+          "REPRODUCED": 27,
+          "UNEXPLAINED DIFFERENCE": 13
         },
-        "sum_abs_residual": "6.17"
+        "sum_abs_residual": "6.06"
       },
-      "other_26": {
-        "anchor_count": 26,
-        "changed_anchors": 5,
+      "other": {
+        "anchor_count": 27,
+        "changed_anchors": 4,
         "changed_ids": [
           "A05",
-          "A07",
           "C14",
           "C25",
           "D03"
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 20,
-          "UNEXPLAINED DIFFERENCE": 3
+          "EXPLAINED DIFFERENCE": 4,
+          "REPRODUCED": 21,
+          "UNEXPLAINED DIFFERENCE": 2
         },
-        "sum_abs_residual": "0.67"
+        "sum_abs_residual": "0.64"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 16,
         "changed_ids": [
           "A03",
@@ -527,11 +519,11 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 1,
+          "EXPLAINED DIFFERENCE": 2,
           "REPRODUCED": 6,
-          "UNEXPLAINED DIFFERENCE": 13
+          "UNEXPLAINED DIFFERENCE": 11
         },
-        "sum_abs_residual": "5.50"
+        "sum_abs_residual": "5.42"
       },
       "residual_ledger_effects": {}
     },
@@ -542,40 +534,40 @@
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.55"
+        "sum_abs_residual": "36.52"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.52"
+        "sum_abs_residual": "36.47"
       },
       "residual_ledger_effects": {
         "full_explanation": 6,
-        "no_meaningful_source_explanation": 5,
-        "partial_explanation": 9
+        "no_meaningful_source_explanation": 3,
+        "partial_explanation": 10
       }
     },
     "population_cape_observable_1881_plus": {
@@ -585,35 +577,35 @@
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.55"
+        "sum_abs_residual": "36.52"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "36.52"
+        "sum_abs_residual": "36.47"
       },
       "residual_ledger_effects": {}
     },
@@ -651,14 +643,14 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 15,
-          "UNEXPLAINED DIFFERENCE": 28
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 14,
+          "UNEXPLAINED DIFFERENCE": 27
         },
-        "sum_abs_residual": "275.78"
+        "sum_abs_residual": "275.75"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 8,
         "changed_ids": [
           "C03",
@@ -672,14 +664,14 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 15,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 14,
           "UNEXPLAINED DIFFERENCE": 8
         },
-        "sum_abs_residual": "49.03"
+        "sum_abs_residual": "49.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 18,
         "changed_ids": [
           "A03",
@@ -705,19 +697,18 @@
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "226.75"
+        "sum_abs_residual": "226.70"
       },
       "residual_ledger_effects": {}
     },
     "projection_part3_2016_at_2017_cutoff": {
       "all_46": {
         "anchor_count": 46,
-        "changed_anchors": 15,
+        "changed_anchors": 13,
         "changed_ids": [
           "A05",
-          "A07",
           "C01",
           "C02",
           "C04",
@@ -729,35 +720,32 @@
           "C15",
           "C16",
           "C24",
-          "D03",
           "D04"
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
+          "EXPLAINED DIFFERENCE": 4,
           "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "25.23"
+        "sum_abs_residual": "25.20"
       },
-      "other_26": {
-        "anchor_count": 26,
-        "changed_anchors": 3,
+      "other": {
+        "anchor_count": 27,
+        "changed_anchors": 1,
         "changed_ids": [
-          "A05",
-          "A07",
-          "D03"
+          "A05"
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 22,
-          "UNEXPLAINED DIFFERENCE": 1
+          "EXPLAINED DIFFERENCE": 4,
+          "REPRODUCED": 23,
+          "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.05"
+        "sum_abs_residual": "0.04"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 12,
         "changed_ids": [
           "C01",
@@ -776,10 +764,10 @@
         "classification_counts": {
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
-          "REPRODUCED": 1,
+          "REPRODUCED": 0,
           "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "25.18"
+        "sum_abs_residual": "25.16"
       },
       "residual_ledger_effects": {}
     },
@@ -797,26 +785,26 @@
         ],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
-          "UNEXPLAINED DIFFERENCE": 20
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "39.45"
+        "sum_abs_residual": "39.42"
       },
-      "other_26": {
-        "anchor_count": 26,
+      "other": {
+        "anchor_count": 27,
         "changed_anchors": 0,
         "changed_ids": [],
         "classification_counts": {
           "CAPABILITY GAP": 0,
-          "EXPLAINED DIFFERENCE": 3,
-          "REPRODUCED": 23,
+          "EXPLAINED DIFFERENCE": 5,
+          "REPRODUCED": 22,
           "UNEXPLAINED DIFFERENCE": 0
         },
-        "sum_abs_residual": "0.03"
+        "sum_abs_residual": "0.05"
       },
-      "residual_20": {
-        "anchor_count": 20,
+      "residual": {
+        "anchor_count": 19,
         "changed_anchors": 6,
         "changed_ids": [
           "C02",
@@ -830,9 +818,9 @@
           "CAPABILITY GAP": 0,
           "EXPLAINED DIFFERENCE": 0,
           "REPRODUCED": 0,
-          "UNEXPLAINED DIFFERENCE": 20
+          "UNEXPLAINED DIFFERENCE": 19
         },
-        "sum_abs_residual": "39.42"
+        "sum_abs_residual": "39.37"
       },
       "residual_ledger_effects": {}
     }
@@ -896,7 +884,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -906,7 +894,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -960,14 +948,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -976,7 +964,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -1280,14 +1268,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -1296,7 +1284,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     },
@@ -1358,7 +1346,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -1368,7 +1356,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -1422,14 +1410,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -1438,7 +1426,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -1742,14 +1730,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -1758,7 +1746,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     },
@@ -1820,7 +1808,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -1830,7 +1818,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -1884,14 +1872,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -1900,7 +1888,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -2204,14 +2192,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -2220,7 +2208,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     },
@@ -2282,7 +2270,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -2292,7 +2280,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -2346,14 +2334,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -2362,7 +2350,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -2666,14 +2654,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -2682,7 +2670,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     },
@@ -2744,7 +2732,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -2754,7 +2742,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -2808,14 +2796,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -2824,7 +2812,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -3128,14 +3116,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -3144,7 +3132,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     },
@@ -3206,18 +3194,18 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
-        "abs_residual": "0.02",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.00",
+        "classification": "REPRODUCED",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.02",
-        "displayed": "3.45",
+        "delta_vs_baseline": "0.00",
+        "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.452393",
-        "residual": "-0.02"
+        "raw_percent": "3.473755",
+        "residual": "0.00"
       },
       "A08": {
         "abs_residual": "0.00",
@@ -3270,14 +3258,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -3286,7 +3274,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -3590,24 +3578,24 @@
         "residual": "-0.07"
       },
       "D03": {
-        "abs_residual": "0.05",
+        "abs_residual": "0.02",
         "classification": "UNEXPLAINED DIFFERENCE",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.05",
-        "displayed": "3.37",
+        "delta_vs_baseline": "-0.03",
+        "displayed": "3.40",
         "missing_outcomes": 0,
-        "raw_percent": "3.366089",
-        "residual": "-0.05"
+        "raw_percent": "3.397705",
+        "residual": "-0.02"
       },
       "D04": {
-        "abs_residual": "0.06",
+        "abs_residual": "0.03",
         "classification": "UNEXPLAINED DIFFERENCE",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.10",
-        "displayed": "3.28",
+        "delta_vs_baseline": "-0.07",
+        "displayed": "3.31",
         "missing_outcomes": 0,
-        "raw_percent": "3.279785",
-        "residual": "-0.06"
+        "raw_percent": "3.312256",
+        "residual": "-0.03"
       }
     },
     "cutoff_2017_07_canonical_cape": {
@@ -3668,18 +3656,18 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
-        "abs_residual": "0.01",
-        "classification": "EXPLAINED DIFFERENCE",
+        "abs_residual": "0.00",
+        "classification": "REPRODUCED",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.01",
-        "displayed": "3.46",
+        "delta_vs_baseline": "0.00",
+        "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.458374",
-        "residual": "-0.01"
+        "raw_percent": "3.473755",
+        "residual": "0.00"
       },
       "A08": {
         "abs_residual": "0.00",
@@ -3732,14 +3720,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -3748,7 +3736,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -4052,24 +4040,24 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.04",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.04",
-        "displayed": "3.38",
+        "delta_vs_baseline": "-0.02",
+        "displayed": "3.41",
         "missing_outcomes": 0,
-        "raw_percent": "3.380615",
-        "residual": "-0.04"
+        "raw_percent": "3.412231",
+        "residual": "-0.01"
       },
       "D04": {
-        "abs_residual": "0.04",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.08",
-        "displayed": "3.30",
+        "delta_vs_baseline": "-0.05",
+        "displayed": "3.33",
         "missing_outcomes": 0,
-        "raw_percent": "3.302002",
-        "residual": "-0.04"
+        "raw_percent": "3.334473",
+        "residual": "-0.01"
       }
     },
     "cutoff_2017_07_cape_20170821": {
@@ -4130,18 +4118,18 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
-        "abs_residual": "0.01",
-        "classification": "EXPLAINED DIFFERENCE",
+        "abs_residual": "0.00",
+        "classification": "REPRODUCED",
         "cohort_count": 415,
-        "delta_vs_baseline": "-0.01",
-        "displayed": "3.46",
+        "delta_vs_baseline": "0.00",
+        "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.458374",
-        "residual": "-0.01"
+        "raw_percent": "3.473755",
+        "residual": "0.00"
       },
       "A08": {
         "abs_residual": "0.00",
@@ -4194,14 +4182,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 415,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -4210,7 +4198,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -4514,24 +4502,24 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.04",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 415,
-        "delta_vs_baseline": "-0.04",
-        "displayed": "3.38",
+        "delta_vs_baseline": "-0.02",
+        "displayed": "3.41",
         "missing_outcomes": 0,
-        "raw_percent": "3.380615",
-        "residual": "-0.04"
+        "raw_percent": "3.412231",
+        "residual": "-0.01"
       },
       "D04": {
-        "abs_residual": "0.04",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 415,
-        "delta_vs_baseline": "-0.08",
-        "displayed": "3.30",
+        "delta_vs_baseline": "-0.05",
+        "displayed": "3.33",
         "missing_outcomes": 0,
-        "raw_percent": "3.302002",
-        "residual": "-0.04"
+        "raw_percent": "3.334473",
+        "residual": "-0.01"
       }
     },
     "cutoff_2017_07_cape_20171013": {
@@ -4592,18 +4580,18 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
-        "abs_residual": "0.01",
-        "classification": "EXPLAINED DIFFERENCE",
+        "abs_residual": "0.00",
+        "classification": "REPRODUCED",
         "cohort_count": 415,
-        "delta_vs_baseline": "-0.01",
-        "displayed": "3.46",
+        "delta_vs_baseline": "0.00",
+        "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.458374",
-        "residual": "-0.01"
+        "raw_percent": "3.473755",
+        "residual": "0.00"
       },
       "A08": {
         "abs_residual": "0.00",
@@ -4656,14 +4644,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 415,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -4672,7 +4660,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -4976,24 +4964,24 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.04",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 415,
-        "delta_vs_baseline": "-0.04",
-        "displayed": "3.38",
+        "delta_vs_baseline": "-0.02",
+        "displayed": "3.41",
         "missing_outcomes": 0,
-        "raw_percent": "3.380615",
-        "residual": "-0.04"
+        "raw_percent": "3.412231",
+        "residual": "-0.01"
       },
       "D04": {
-        "abs_residual": "0.04",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 415,
-        "delta_vs_baseline": "-0.08",
-        "displayed": "3.30",
+        "delta_vs_baseline": "-0.05",
+        "displayed": "3.33",
         "missing_outcomes": 0,
-        "raw_percent": "3.302002",
-        "residual": "-0.04"
+        "raw_percent": "3.334473",
+        "residual": "-0.01"
       }
     },
     "frozen_baseline": {
@@ -5054,7 +5042,7 @@
         "delta_vs_baseline": null,
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -5064,7 +5052,7 @@
         "delta_vs_baseline": null,
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -5118,14 +5106,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": null,
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -5134,7 +5122,7 @@
         "delta_vs_baseline": null,
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -5438,14 +5426,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": null,
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -5454,7 +5442,7 @@
         "delta_vs_baseline": null,
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     },
@@ -5516,7 +5504,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -5526,7 +5514,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -5580,14 +5568,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -5596,7 +5584,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -5900,14 +5888,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -5916,7 +5904,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     },
@@ -5978,7 +5966,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -5988,7 +5976,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -6042,14 +6030,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 203,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -6058,7 +6046,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -6362,14 +6350,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 130,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -6378,7 +6366,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     },
@@ -6440,18 +6428,18 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
-        "abs_residual": "0.01",
-        "classification": "EXPLAINED DIFFERENCE",
+        "abs_residual": "0.00",
+        "classification": "REPRODUCED",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.01",
-        "displayed": "3.46",
+        "delta_vs_baseline": "0.00",
+        "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.463501",
-        "residual": "-0.01"
+        "raw_percent": "3.473755",
+        "residual": "0.00"
       },
       "A08": {
         "abs_residual": "0.00",
@@ -6504,14 +6492,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -6520,7 +6508,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -6824,24 +6812,24 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.02",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.02",
-        "displayed": "3.40",
+        "delta_vs_baseline": "0.00",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.399414",
-        "residual": "-0.02"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.03",
+        "classification": "UNEXPLAINED DIFFERENCE",
         "cohort_count": 416,
-        "delta_vs_baseline": "-0.04",
-        "displayed": "3.34",
+        "delta_vs_baseline": "-0.01",
+        "displayed": "3.37",
         "missing_outcomes": 0,
-        "raw_percent": "3.335327",
-        "residual": "0.00"
+        "raw_percent": "3.366943",
+        "residual": "0.03"
       }
     },
     "projection_part3_2016_at_2026_cutoff": {
@@ -6902,7 +6890,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.42",
         "missing_outcomes": 0,
-        "raw_percent": "3.420776",
+        "raw_percent": "3.422485",
         "residual": "0.00"
       },
       "A07": {
@@ -6912,7 +6900,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.47",
         "missing_outcomes": 0,
-        "raw_percent": "3.467773",
+        "raw_percent": "3.473755",
         "residual": "0.00"
       },
       "A08": {
@@ -6966,14 +6954,14 @@
         "residual": "0.00"
       },
       "B03": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.89",
+        "displayed": "3.93",
         "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
+        "raw_percent": "3.926636",
+        "residual": "-0.01"
       },
       "B04": {
         "abs_residual": "0.00",
@@ -6982,7 +6970,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.97",
         "missing_outcomes": 0,
-        "raw_percent": "3.972778",
+        "raw_percent": "3.965088",
         "residual": "0.00"
       },
       "B05": {
@@ -7286,14 +7274,14 @@
         "residual": "0.00"
       },
       "D03": {
-        "abs_residual": "0.00",
-        "classification": "REPRODUCED",
+        "abs_residual": "0.01",
+        "classification": "EXPLAINED DIFFERENCE",
         "cohort_count": 416,
         "delta_vs_baseline": "0.00",
-        "displayed": "3.42",
+        "displayed": "3.43",
         "missing_outcomes": 0,
-        "raw_percent": "3.422485",
-        "residual": "0.00"
+        "raw_percent": "3.425903",
+        "residual": "0.01"
       },
       "D04": {
         "abs_residual": "0.04",
@@ -7302,7 +7290,7 @@
         "delta_vs_baseline": "0.00",
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       }
     }
@@ -7487,16 +7475,15 @@
   "meta": {
     "baseline_counts": {
       "CAPABILITY GAP": 0,
-      "EXPLAINED DIFFERENCE": 3,
-      "REPRODUCED": 23,
-      "UNEXPLAINED DIFFERENCE": 20
+      "EXPLAINED DIFFERENCE": 5,
+      "REPRODUCED": 22,
+      "UNEXPLAINED DIFFERENCE": 19
     },
     "canonical_changes": false,
     "name": "Part 19/20 residual-attribution controlled comparison batch",
     "research_only": true,
     "residual_anchor_ids": [
       "A03",
-      "B03",
       "C01",
       "C02",
       "C04",
@@ -7532,9 +7519,9 @@
       "spx_tr_real.csv": "b3e9054e2744f2db773476058fa7d94d2dbc075a573328bbe8ae55bfe158d04e",
       "spx_tr_real.provenance.json": "9870cc722cfc4cfe7e184c3fdf28d298c1765e91683f5c832a4945bfd9bda519"
     },
-    "market_first_artifact_sha256": "0a6fe0762d0556b684b0c201d755f08fc1d3205be049c9a1cdd1fd972941f4b3",
-    "market_first_cohorts_sha256": "95f439d70c3783bb8932b8f72cf09f82f306710e77b2a378e2b9f818ce36de81",
-    "matrix_fixture_sha256": "27d7ca4455ef42c0b8db4ee2d797939dc1878510fa16257f89b5953d28343c29",
+    "market_first_artifact_sha256": "832de4b4bc2d471dc5a2d350e9fdbf19e21c36d2c99918ce777f1dba73efa626",
+    "market_first_cohorts_sha256": "6e0e4c4955f8ad9ed1ecfe0c9d8030bbe75670bfceb20289e22ef7c146bce9c0",
+    "matrix_fixture_sha256": "9f59e88727cafe82bb1944ea96c1fd8be640dbbd3046427f88ec1eab41f1790e",
     "selector_fixture_sha256": "6e3510e932850eee03f1188f71813f5aa4cceb641004c0b361ec464b29b188b0"
   },
   "residual_ledger": [
@@ -7762,229 +7749,6 @@
           "missing_outcomes": 0,
           "raw_percent": "3.503662",
           "residual": "0.03"
-        }
-      }
-    },
-    {
-      "baseline": {
-        "abs_residual": "0.05",
-        "classification": "UNEXPLAINED DIFFERENCE",
-        "cohort_count": 416,
-        "delta_vs_baseline": null,
-        "displayed": "3.89",
-        "missing_outcomes": 0,
-        "raw_percent": "3.892456",
-        "residual": "-0.05"
-      },
-      "effect": "no_meaningful_source_explanation",
-      "horizon_years": 30,
-      "id": "B03",
-      "metric": "failsafe",
-      "proposed_attribution": "UNATTRIBUTED",
-      "published": "3.94",
-      "source_supported_full_variants": [],
-      "source_supported_partial_variants": [],
-      "source_table": "Table 03",
-      "strategy": "gp_060_100_0.004_active",
-      "unit": "percent",
-      "unsupported_closer_variants": [],
-      "variant_assessments": {
-        "aggregation_display_half_up": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "aggregation_drop_missing_outcomes": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "aggregation_percentile_linear_inc": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "aggregation_percentile_nearest_rank": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "aggregation_reverse_cohort_order": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "cutoff_2016_09_canonical_cape": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "cutoff_2017_07_canonical_cape": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": true
-        },
-        "cutoff_2017_07_cape_20170821": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": true
-        },
-        "cutoff_2017_07_cape_20171013": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": true
-        },
-        "population_cape_observable_1881_plus": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "population_historical_complete": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "projection_part3_2016_at_2017_cutoff": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        },
-        "projection_part3_2016_at_2026_cutoff": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
-          "source_supported": false
-        }
-      },
-      "variants": {
-        "aggregation_display_half_up": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "aggregation_drop_missing_outcomes": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "aggregation_percentile_linear_inc": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "aggregation_percentile_nearest_rank": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "aggregation_reverse_cohort_order": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "cutoff_2016_09_canonical_cape": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "cutoff_2017_07_canonical_cape": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "cutoff_2017_07_cape_20170821": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 415,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "cutoff_2017_07_cape_20171013": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 415,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "population_cape_observable_1881_plus": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "population_historical_complete": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 203,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "projection_part3_2016_at_2017_cutoff": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
-        },
-        "projection_part3_2016_at_2026_cutoff": {
-          "abs_residual": "0.05",
-          "classification": "UNEXPLAINED DIFFERENCE",
-          "cohort_count": 416,
-          "delta_vs_baseline": "0.00",
-          "displayed": "3.89",
-          "missing_outcomes": 0,
-          "raw_percent": "3.892456",
-          "residual": "-0.05"
         }
       }
     },
@@ -11882,21 +11646,26 @@
         "delta_vs_baseline": null,
         "displayed": "3.38",
         "missing_outcomes": 0,
-        "raw_percent": "3.375488",
+        "raw_percent": "3.378906",
         "residual": "0.04"
       },
-      "effect": "no_meaningful_source_explanation",
+      "effect": "partial_explanation",
       "horizon_years": 60,
       "id": "D04",
       "metric": "failsafe",
       "proposed_attribution": "UNATTRIBUTED",
       "published": "3.34",
       "source_supported_full_variants": [],
-      "source_supported_partial_variants": [],
+      "source_supported_partial_variants": [
+        "cutoff_2017_07_canonical_cape",
+        "cutoff_2017_07_cape_20170821",
+        "cutoff_2017_07_cape_20171013"
+      ],
       "source_table": "Table 06",
       "strategy": "gp_060_100_0.004_active",
       "unit": "percent",
       "unsupported_closer_variants": [
+        "cutoff_2016_09_canonical_cape",
         "projection_part3_2016_at_2017_cutoff"
       ],
       "variant_assessments": {
@@ -11926,23 +11695,23 @@
           "source_supported": false
         },
         "cutoff_2016_09_canonical_cape": {
-          "absolute_residual_reduction": "-0.02",
-          "empirical_effect": "no_meaningful_residual_reduction",
+          "absolute_residual_reduction": "0.01",
+          "empirical_effect": "partial_residual_reduction",
           "source_supported": false
         },
         "cutoff_2017_07_canonical_cape": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
+          "absolute_residual_reduction": "0.03",
+          "empirical_effect": "within_one_display_ulp",
           "source_supported": true
         },
         "cutoff_2017_07_cape_20170821": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
+          "absolute_residual_reduction": "0.03",
+          "empirical_effect": "within_one_display_ulp",
           "source_supported": true
         },
         "cutoff_2017_07_cape_20171013": {
-          "absolute_residual_reduction": "0.00",
-          "empirical_effect": "no_meaningful_residual_reduction",
+          "absolute_residual_reduction": "0.03",
+          "empirical_effect": "within_one_display_ulp",
           "source_supported": true
         },
         "population_cape_observable_1881_plus": {
@@ -11956,8 +11725,8 @@
           "source_supported": false
         },
         "projection_part3_2016_at_2017_cutoff": {
-          "absolute_residual_reduction": "0.04",
-          "empirical_effect": "exact_match",
+          "absolute_residual_reduction": "0.01",
+          "empirical_effect": "partial_residual_reduction",
           "source_supported": false
         },
         "projection_part3_2016_at_2026_cutoff": {
@@ -11974,7 +11743,7 @@
           "delta_vs_baseline": "0.00",
           "displayed": "3.38",
           "missing_outcomes": 0,
-          "raw_percent": "3.375488",
+          "raw_percent": "3.378906",
           "residual": "0.04"
         },
         "aggregation_drop_missing_outcomes": {
@@ -11984,7 +11753,7 @@
           "delta_vs_baseline": "0.00",
           "displayed": "3.38",
           "missing_outcomes": 0,
-          "raw_percent": "3.375488",
+          "raw_percent": "3.378906",
           "residual": "0.04"
         },
         "aggregation_percentile_linear_inc": {
@@ -11994,7 +11763,7 @@
           "delta_vs_baseline": "0.00",
           "displayed": "3.38",
           "missing_outcomes": 0,
-          "raw_percent": "3.375488",
+          "raw_percent": "3.378906",
           "residual": "0.04"
         },
         "aggregation_percentile_nearest_rank": {
@@ -12004,7 +11773,7 @@
           "delta_vs_baseline": "0.00",
           "displayed": "3.38",
           "missing_outcomes": 0,
-          "raw_percent": "3.375488",
+          "raw_percent": "3.378906",
           "residual": "0.04"
         },
         "aggregation_reverse_cohort_order": {
@@ -12014,48 +11783,48 @@
           "delta_vs_baseline": "0.00",
           "displayed": "3.38",
           "missing_outcomes": 0,
-          "raw_percent": "3.375488",
+          "raw_percent": "3.378906",
           "residual": "0.04"
         },
         "cutoff_2016_09_canonical_cape": {
-          "abs_residual": "0.06",
+          "abs_residual": "0.03",
           "classification": "UNEXPLAINED DIFFERENCE",
           "cohort_count": 416,
-          "delta_vs_baseline": "-0.10",
-          "displayed": "3.28",
+          "delta_vs_baseline": "-0.07",
+          "displayed": "3.31",
           "missing_outcomes": 0,
-          "raw_percent": "3.279785",
-          "residual": "-0.06"
+          "raw_percent": "3.312256",
+          "residual": "-0.03"
         },
         "cutoff_2017_07_canonical_cape": {
-          "abs_residual": "0.04",
-          "classification": "UNEXPLAINED DIFFERENCE",
+          "abs_residual": "0.01",
+          "classification": "EXPLAINED DIFFERENCE",
           "cohort_count": 416,
-          "delta_vs_baseline": "-0.08",
-          "displayed": "3.30",
+          "delta_vs_baseline": "-0.05",
+          "displayed": "3.33",
           "missing_outcomes": 0,
-          "raw_percent": "3.302002",
-          "residual": "-0.04"
+          "raw_percent": "3.334473",
+          "residual": "-0.01"
         },
         "cutoff_2017_07_cape_20170821": {
-          "abs_residual": "0.04",
-          "classification": "UNEXPLAINED DIFFERENCE",
+          "abs_residual": "0.01",
+          "classification": "EXPLAINED DIFFERENCE",
           "cohort_count": 415,
-          "delta_vs_baseline": "-0.08",
-          "displayed": "3.30",
+          "delta_vs_baseline": "-0.05",
+          "displayed": "3.33",
           "missing_outcomes": 0,
-          "raw_percent": "3.302002",
-          "residual": "-0.04"
+          "raw_percent": "3.334473",
+          "residual": "-0.01"
         },
         "cutoff_2017_07_cape_20171013": {
-          "abs_residual": "0.04",
-          "classification": "UNEXPLAINED DIFFERENCE",
+          "abs_residual": "0.01",
+          "classification": "EXPLAINED DIFFERENCE",
           "cohort_count": 415,
-          "delta_vs_baseline": "-0.08",
-          "displayed": "3.30",
+          "delta_vs_baseline": "-0.05",
+          "displayed": "3.33",
           "missing_outcomes": 0,
-          "raw_percent": "3.302002",
-          "residual": "-0.04"
+          "raw_percent": "3.334473",
+          "residual": "-0.01"
         },
         "population_cape_observable_1881_plus": {
           "abs_residual": "0.04",
@@ -12064,7 +11833,7 @@
           "delta_vs_baseline": "0.00",
           "displayed": "3.38",
           "missing_outcomes": 0,
-          "raw_percent": "3.375488",
+          "raw_percent": "3.378906",
           "residual": "0.04"
         },
         "population_historical_complete": {
@@ -12074,18 +11843,18 @@
           "delta_vs_baseline": "0.00",
           "displayed": "3.38",
           "missing_outcomes": 0,
-          "raw_percent": "3.375488",
+          "raw_percent": "3.378906",
           "residual": "0.04"
         },
         "projection_part3_2016_at_2017_cutoff": {
-          "abs_residual": "0.00",
-          "classification": "REPRODUCED",
+          "abs_residual": "0.03",
+          "classification": "UNEXPLAINED DIFFERENCE",
           "cohort_count": 416,
-          "delta_vs_baseline": "-0.04",
-          "displayed": "3.34",
+          "delta_vs_baseline": "-0.01",
+          "displayed": "3.37",
           "missing_outcomes": 0,
-          "raw_percent": "3.335327",
-          "residual": "0.00"
+          "raw_percent": "3.366943",
+          "residual": "0.03"
         },
         "projection_part3_2016_at_2026_cutoff": {
           "abs_residual": "0.04",
@@ -12094,7 +11863,7 @@
           "delta_vs_baseline": "0.00",
           "displayed": "3.38",
           "missing_outcomes": 0,
-          "raw_percent": "3.375488",
+          "raw_percent": "3.378906",
           "residual": "0.04"
         }
       }

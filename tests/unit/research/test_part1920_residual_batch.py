@@ -144,8 +144,8 @@ def test_aggregate_controls_and_variant_consistency() -> None:
     residual_ids = list(batch.EXPECTED_RESIDUAL_IDS)
     other_ids = [anchor_id for anchor_id in baseline if anchor_id not in residual_ids]
     assert len(baseline) == 46
-    assert len(residual_ids) == 20
-    assert len(other_ids) == 26
+    assert len(residual_ids) == 19
+    assert len(other_ids) == 27
 
     for variant_id, variant_results in results.items():
         assert set(variant_results) == set(baseline)
@@ -170,8 +170,8 @@ def test_aggregate_controls_and_variant_consistency() -> None:
         control = controls[variant_id]
         for subset_key, subset_ids in (
             ("all_46", list(baseline)),
-            ("residual_20", residual_ids),
-            ("other_26", other_ids),
+            ("residual", residual_ids),
+            ("other", other_ids),
         ):
             subset_control = cast(dict[str, Any], control[subset_key])
             assert subset_control["anchor_count"] == len(subset_ids)

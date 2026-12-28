@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Research-only freeze of the corrected 46-anchor Part 19/20 baseline and controlled factor-comparison matrix. The fixture records the existing 23/3/20 classification baseline, per-residual evidence ledger fields, and which investigation factors have prior controlled evidence versus which remain outstanding. It changes no canonical anchor, classification, acceptance rule, dataset, or production behavior.",
+  "description": "Research-only freeze of the corrected 46-anchor Part 19/20 baseline and controlled factor-comparison matrix. The fixture records the existing 22/5/19 classification baseline, per-residual evidence ledger fields, and which investigation factors have prior controlled evidence versus which remain outstanding. It changes no canonical anchor, classification, acceptance rule, dataset, or production behavior.",
   "scope": {
     "population": "46 historical Part 19/20 Experiment A-D selectors (A 10, B 7, C 25, D 4)",
     "baseline_status": "frozen corrected 46-anchor baseline; residual attribution remains in progress",
@@ -22,11 +22,11 @@
     },
     "counterfactual_artifact": {
       "path": "tests/fixtures/ern/part20_market_first_counterfactual.json",
-      "sha256": "0a6fe0762d0556b684b0c201d755f08fc1d3205be049c9a1cdd1fd972941f4b3"
+      "sha256": "832de4b4bc2d471dc5a2d350e9fdbf19e21c36d2c99918ce777f1dba73efa626"
     },
     "counterfactual_cohorts": {
       "path": "tests/fixtures/ern/part20_market_first_counterfactual_cohorts.csv.gz",
-      "sha256": "95f439d70c3783bb8932b8f72cf09f82f306710e77b2a378e2b9f818ce36de81"
+      "sha256": "6e0e4c4955f8ad9ed1ecfe0c9d8030bbe75670bfceb20289e22ef7c146bce9c0"
     },
     "manifest_sha256": "e78b7562fb82c6b87749cb2173dd44c3e71ea45da41d0d6ad025504ddfcda962",
     "dataset_dir": "data/inputs/ern",
@@ -46,14 +46,13 @@
   "baseline": {
     "total_anchors": 46,
     "classification_counts": {
-      "REPRODUCED": 23,
-      "EXPLAINED DIFFERENCE": 3,
-      "UNEXPLAINED DIFFERENCE": 20,
+      "REPRODUCED": 22,
+      "EXPLAINED DIFFERENCE": 5,
+      "UNEXPLAINED DIFFERENCE": 19,
       "CAPABILITY GAP": 0
     },
     "residual_anchor_ids": [
       "A03",
-      "B03",
       "C01",
       "C02",
       "C04",
@@ -118,31 +117,14 @@
         "unit": "percent",
         "published": "3.47",
         "observed_displayed": "3.50",
-        "observed_raw": {"failures": null, "cohort_count": 416, "raw_percent": "3.503662"},
+        "observed_raw": {
+          "failures": null,
+          "cohort_count": 416,
+          "raw_percent": "3.503662"
+        },
         "signed_residual_display_units": "0.03",
         "absolute_error_display_units": "0.03",
         "relative_error_percent": "0.9",
-        "classification": "UNEXPLAINED DIFFERENCE",
-        "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
-      },
-      {
-        "id": "B03",
-        "experiment": "B",
-        "source_table": "Table 03",
-        "strategy": "gp_060_100_0.004_active",
-        "metric": "failsafe",
-        "horizon_years": 30,
-        "final_value_target": "0",
-        "withdrawal_rate": null,
-        "cape_regime": "HIGH",
-        "unit": "percent",
-        "published": "3.94",
-        "observed_displayed": "3.89",
-        "observed_raw": {"failures": null, "cohort_count": 416, "raw_percent": "3.892456"},
-        "signed_residual_display_units": "-0.05",
-        "absolute_error_display_units": "0.05",
-        "relative_error_percent": "1.3",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
         "dataset_vintage": "canonical_ern_workbook_2026_06"
@@ -160,7 +142,11 @@
         "unit": "percent_1dp",
         "published": "8.4",
         "observed_displayed": "6.5",
-        "observed_raw": {"failures": 27, "cohort_count": 416, "raw_percent": "6.490385"},
+        "observed_raw": {
+          "failures": 27,
+          "cohort_count": 416,
+          "raw_percent": "6.490385"
+        },
         "signed_residual_display_units": "-1.9",
         "absolute_error_display_units": "1.9",
         "relative_error_percent": "22.6",
@@ -181,7 +167,11 @@
         "unit": "percent_1dp",
         "published": "26.5",
         "observed_displayed": "21.2",
-        "observed_raw": {"failures": 88, "cohort_count": 416, "raw_percent": "21.153846"},
+        "observed_raw": {
+          "failures": 88,
+          "cohort_count": 416,
+          "raw_percent": "21.153846"
+        },
         "signed_residual_display_units": "-5.3",
         "absolute_error_display_units": "5.3",
         "relative_error_percent": "20.0",
@@ -202,7 +192,11 @@
         "unit": "percent_1dp",
         "published": "7.2",
         "observed_displayed": "4.8",
-        "observed_raw": {"failures": 20, "cohort_count": 416, "raw_percent": "4.807692"},
+        "observed_raw": {
+          "failures": 20,
+          "cohort_count": 416,
+          "raw_percent": "4.807692"
+        },
         "signed_residual_display_units": "-2.4",
         "absolute_error_display_units": "2.4",
         "relative_error_percent": "33.3",
@@ -223,7 +217,11 @@
         "unit": "percent_1dp",
         "published": "26.5",
         "observed_displayed": "21.4",
-        "observed_raw": {"failures": 89, "cohort_count": 416, "raw_percent": "21.394231"},
+        "observed_raw": {
+          "failures": 89,
+          "cohort_count": 416,
+          "raw_percent": "21.394231"
+        },
         "signed_residual_display_units": "-5.1",
         "absolute_error_display_units": "5.1",
         "relative_error_percent": "19.2",
@@ -244,7 +242,11 @@
         "unit": "percent_1dp",
         "published": "4.1",
         "observed_displayed": "2.6",
-        "observed_raw": {"failures": 11, "cohort_count": 416, "raw_percent": "2.644231"},
+        "observed_raw": {
+          "failures": 11,
+          "cohort_count": 416,
+          "raw_percent": "2.644231"
+        },
         "signed_residual_display_units": "-1.5",
         "absolute_error_display_units": "1.5",
         "relative_error_percent": "36.6",
@@ -265,7 +267,11 @@
         "unit": "percent_1dp",
         "published": "11.6",
         "observed_displayed": "6.7",
-        "observed_raw": {"failures": 28, "cohort_count": 416, "raw_percent": "6.730769"},
+        "observed_raw": {
+          "failures": 28,
+          "cohort_count": 416,
+          "raw_percent": "6.730769"
+        },
         "signed_residual_display_units": "-4.9",
         "absolute_error_display_units": "4.9",
         "relative_error_percent": "42.2",
@@ -286,7 +292,11 @@
         "unit": "percent_1dp",
         "published": "23.4",
         "observed_displayed": "20.2",
-        "observed_raw": {"failures": 84, "cohort_count": 416, "raw_percent": "20.192308"},
+        "observed_raw": {
+          "failures": 84,
+          "cohort_count": 416,
+          "raw_percent": "20.192308"
+        },
         "signed_residual_display_units": "-3.2",
         "absolute_error_display_units": "3.2",
         "relative_error_percent": "13.7",
@@ -307,7 +317,11 @@
         "unit": "percent_1dp",
         "published": "33.5",
         "observed_displayed": "30.5",
-        "observed_raw": {"failures": 127, "cohort_count": 416, "raw_percent": "30.528846"},
+        "observed_raw": {
+          "failures": 127,
+          "cohort_count": 416,
+          "raw_percent": "30.528846"
+        },
         "signed_residual_display_units": "-3.0",
         "absolute_error_display_units": "3.0",
         "relative_error_percent": "9.0",
@@ -328,7 +342,11 @@
         "unit": "percent_1dp",
         "published": "1.0",
         "observed_displayed": "0.7",
-        "observed_raw": {"failures": 3, "cohort_count": 416, "raw_percent": "0.721154"},
+        "observed_raw": {
+          "failures": 3,
+          "cohort_count": 416,
+          "raw_percent": "0.721154"
+        },
         "signed_residual_display_units": "-0.3",
         "absolute_error_display_units": "0.3",
         "relative_error_percent": "30.0",
@@ -349,7 +367,11 @@
         "unit": "percent_1dp",
         "published": "14.0",
         "observed_displayed": "13.0",
-        "observed_raw": {"failures": 54, "cohort_count": 416, "raw_percent": "12.980769"},
+        "observed_raw": {
+          "failures": 54,
+          "cohort_count": 416,
+          "raw_percent": "12.980769"
+        },
         "signed_residual_display_units": "-1.0",
         "absolute_error_display_units": "1.0",
         "relative_error_percent": "7.1",
@@ -370,7 +392,11 @@
         "unit": "percent_1dp",
         "published": "27.0",
         "observed_displayed": "26.7",
-        "observed_raw": {"failures": 111, "cohort_count": 416, "raw_percent": "26.682692"},
+        "observed_raw": {
+          "failures": 111,
+          "cohort_count": 416,
+          "raw_percent": "26.682692"
+        },
         "signed_residual_display_units": "-0.3",
         "absolute_error_display_units": "0.3",
         "relative_error_percent": "1.1",
@@ -391,7 +417,11 @@
         "unit": "percent_1dp",
         "published": "32.5",
         "observed_displayed": "35.1",
-        "observed_raw": {"failures": 146, "cohort_count": 416, "raw_percent": "35.096154"},
+        "observed_raw": {
+          "failures": 146,
+          "cohort_count": 416,
+          "raw_percent": "35.096154"
+        },
         "signed_residual_display_units": "2.6",
         "absolute_error_display_units": "2.6",
         "relative_error_percent": "8.0",
@@ -412,7 +442,11 @@
         "unit": "percent_1dp",
         "published": "5.8",
         "observed_displayed": "5.5",
-        "observed_raw": {"failures": 23, "cohort_count": 416, "raw_percent": "5.528846"},
+        "observed_raw": {
+          "failures": 23,
+          "cohort_count": 416,
+          "raw_percent": "5.528846"
+        },
         "signed_residual_display_units": "-0.3",
         "absolute_error_display_units": "0.3",
         "relative_error_percent": "5.2",
@@ -433,7 +467,11 @@
         "unit": "percent_1dp",
         "published": "5.5",
         "observed_displayed": "5.3",
-        "observed_raw": {"failures": 22, "cohort_count": 416, "raw_percent": "5.288462"},
+        "observed_raw": {
+          "failures": 22,
+          "cohort_count": 416,
+          "raw_percent": "5.288462"
+        },
         "signed_residual_display_units": "-0.2",
         "absolute_error_display_units": "0.2",
         "relative_error_percent": "3.6",
@@ -454,7 +492,11 @@
         "unit": "percent_1dp",
         "published": "1.7",
         "observed_displayed": "1.9",
-        "observed_raw": {"failures": 8, "cohort_count": 416, "raw_percent": "1.923077"},
+        "observed_raw": {
+          "failures": 8,
+          "cohort_count": 416,
+          "raw_percent": "1.923077"
+        },
         "signed_residual_display_units": "0.2",
         "absolute_error_display_units": "0.2",
         "relative_error_percent": "11.8",
@@ -475,7 +517,11 @@
         "unit": "percent_1dp",
         "published": "4.6",
         "observed_displayed": "3.8",
-        "observed_raw": {"failures": 16, "cohort_count": 416, "raw_percent": "3.846154"},
+        "observed_raw": {
+          "failures": 16,
+          "cohort_count": 416,
+          "raw_percent": "3.846154"
+        },
         "signed_residual_display_units": "-0.8",
         "absolute_error_display_units": "0.8",
         "relative_error_percent": "17.4",
@@ -496,7 +542,11 @@
         "unit": "percent_1dp",
         "published": "13.7",
         "observed_displayed": "10.3",
-        "observed_raw": {"failures": 43, "cohort_count": 416, "raw_percent": "10.336538"},
+        "observed_raw": {
+          "failures": 43,
+          "cohort_count": 416,
+          "raw_percent": "10.336538"
+        },
         "signed_residual_display_units": "-3.4",
         "absolute_error_display_units": "3.4",
         "relative_error_percent": "24.8",
@@ -517,7 +567,11 @@
         "unit": "percent",
         "published": "3.34",
         "observed_displayed": "3.38",
-        "observed_raw": {"failures": null, "cohort_count": 416, "raw_percent": "3.375488"},
+        "observed_raw": {
+          "failures": null,
+          "cohort_count": 416,
+          "raw_percent": "3.378906"
+        },
         "signed_residual_display_units": "0.04",
         "absolute_error_display_units": "0.04",
         "relative_error_percent": "1.2",
@@ -644,7 +698,7 @@
         "previously_tested": true,
         "prior_evidence": [
           "Primary sources establish withdrawal-first monthly ordering: withdrawal at the prior month's close, then the cohort-month return, with monthly rebalancing; Part 39 confirms the ordering and monthly rebalancing for Part 19/20.",
-          "The market-first counterfactual on the same 46 anchors changed 33/46 anchors (3 improvements, 15 worsenings), shifted classifications from 23/3/20 to 12/11/23, and raised aggregate absolute error from 36.55 to 42.45.",
+          "The market-first counterfactual on the same 46 anchors changed 33/46 anchors (4 improvements, 14 worsenings), shifted classifications from 22/5/19 to 14/9/23, and raised aggregate absolute error from 36.52 to 42.42.",
           "Variants A and B are rejected/resolved and C is withdrawn; Experiment E established that annual net asset-funding shares are invariant to gross-sale ordering after rebalancing to target."
         ],
         "outstanding": [
@@ -671,16 +725,16 @@
       {
         "id": "ath_definition",
         "todo_group": "ath_definition",
-        "status": "resolved_by_primary_source",
-        "previously_tested": false,
+        "status": "partially_tested",
+        "previously_tested": true,
         "prior_evidence": [
-          "Author clarification and the Part 52/58 sources establish the ATH basis as the CPI-adjusted real S&P 500 total-return index using month-end values; the nominal index is not the ATH basis.",
-          "Variant B (nominal ATH) is superseded, and Variant C (ordering plus nominal ATH) is withdrawn; neither is an attribution."
+          "With data to 2017-07, 419 of 504 active-glidepath withdrawal rates of the published tables are within 0.01 points when the peak is that of the nominal total return index since the retirement, and 192 with the real index since 1871 (docs/ERN_METHODOLOGY.md, Active-glidepath ATH). The chart of active glidepaths of Part 19 agrees.",
+          "The baseline uses the nominal peak since the retirement. An author comment of 2025-01-10 describes a CPI-adjusted peak, which does not fit the tables published in 2017."
         ],
         "outstanding": [
-          "No controlled nominal-ATH rerun is justified because the primary source resolves the convention; projected-period ATH continuation is a documented implementation choice."
+          "The articles only say \"below its all-time high\", so the rule rests on the published values and not on a stated definition."
         ],
-        "controlled_comparison": "Keep CPI-adjusted real total-return month-end ATH fixed as a baseline input; revisit only if new primary-source evidence changes the stated convention."
+        "controlled_comparison": "Keep the nominal month-end peak since the retirement fixed as a baseline input; tools/ern/compare_published_tables.py compares both rules."
       },
       {
         "id": "aggregation_conventions",
@@ -716,31 +770,42 @@
     "next_investigation_batch": [
       {
         "order": 1,
-        "factor_ids": ["historical_cutoff_effects", "return_cpi_coverage"],
+        "factor_ids": [
+          "historical_cutoff_effects",
+          "return_cpi_coverage"
+        ],
         "goal": "Extend the existing controlled 2017-07-01 cutoff comparison from Experiment C to all 46 selectors with canonical CAPE and then with recovered 2017 CAPE.",
         "evidence_to_record": "Per-anchor published/observed/residual values, raw cohort outcomes, classification transitions, and residual remaining after cutoff; no production or canonical changes."
       },
       {
         "order": 2,
-        "factor_ids": ["cohort_population_definitions"],
+        "factor_ids": [
+          "cohort_population_definitions"
+        ],
         "goal": "Evaluate documented-cohort-window and availability-definition variants one factor at a time at fixed cutoff and CAPE.",
         "evidence_to_record": "Population counts and membership changes, per-anchor deltas, and whether any residual is fully or partially explained."
       },
       {
         "order": 3,
-        "factor_ids": ["aggregation_conventions"],
+        "factor_ids": [
+          "aggregation_conventions"
+        ],
         "goal": "Evaluate documented aggregation/interpolation boundary candidates and display-quantization behavior on the existing per-cohort evidence.",
         "evidence_to_record": "Per-anchor aggregation sensitivity and whether any A/B/D or remaining C residual is a quantization/order-statistic effect rather than a methodology defect."
       },
       {
         "order": 4,
-        "factor_ids": ["projection_construction"],
+        "factor_ids": [
+          "projection_construction"
+        ],
         "goal": "Report projection-construction sensitivity across all 46 anchors using canonical and documented Part 3 2016 assumptions at fixed cutoff.",
         "evidence_to_record": "Per-anchor range and direction; treat unstated Part 19/20 projection assumptions as unresolved rather than adopting them."
       },
       {
         "order": 5,
-        "factor_ids": ["return_cpi_construction_vintage"],
+        "factor_ids": [
+          "return_cpi_construction_vintage"
+        ],
         "goal": "Substitute a provenance-backed 2017 return/CPI vintage only if one is recovered; otherwise record the evidence gap.",
         "evidence_to_record": "Provenance hashes and per-anchor comparison if available; explicit limitation if unavailable."
       }
