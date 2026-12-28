@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 011, 012, 024
+- **Related:** improvements 011, 012
 
 ## Motivation
 The consumers are only ways in and out of Core. The end-to-end proof that an article is
@@ -22,7 +22,7 @@ explained difference, or unexplained difference. Add the unexplained ones to the
 [temporary list](../docs/UNEXPLAINED_DIFFERENCES.md).
 
 Correct the published values and cohorts that the tests of Parts 19 and 52 have wrong; that
-list identifies them. Those of Part 49 belong to card 024.
+list identifies them.
 
 `ern_part20_e2e_audit.yaml` has 69 published values for experiments A to D, all equal to the
 article, but the study of residual differences covers 46. Find out why, and classify all of them.

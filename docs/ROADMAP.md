@@ -16,10 +16,9 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 8 | [Core 024](../improvements/024-align-part49-debt-calculation.md) | Changes Part 49 results before their tests are written | - |
 | 9 | [Core 012](../improvements/012-article-era-datasets.md) | Data for a fair comparison | - |
 | 10 | [Core 023](../improvements/023-part52-production-optimizer.md) | Part 52 needs it, and it removes much code | - |
-| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | 012, 023, 024 |
+| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | 012, 023 |
 | 12 | [Core 013](../improvements/013-credit-articles.md) | Fewer files to clean after 023 | 023 |
 
 ### Block 2: Prepare
