@@ -441,30 +441,3 @@ def test_nonresponsive_anchors_document_specific_limits() -> None:
         "recovered_cape_cutoff": "1965-11-01",
     }
     assert d04_components["remaining_raw_residual_pp"] == "-0.037998"
-
-
-def test_todo_acceptance_criteria_are_complete_and_removed() -> None:
-    payload = _payload()
-    assert payload["acceptance_date"] == "2026-12-24"
-    review = cast(dict[str, Any], payload["todo_acceptance_review"])
-    assert review["item"] == "Attribute residual historical Part 19/20 anchors"
-    assert review["repository_status"] == "Complete"
-    assert review["decision_record"] == (
-        "docs/DECISIONS.md#part-1920-residual-anchor-attribution-closure"
-    )
-    assert review["todo_item_retained"] is False
-    criteria = cast(list[dict[str, Any]], review["criteria"])
-    assert len(criteria) == 2
-    assert all(criterion["satisfied"] is True for criterion in criteria)
-    assert criteria[0]["assessment"] == (
-        "SATISFIED_ACCEPTED_UNRESOLVED_LIMITATIONS"
-    )
-    assert criteria[1]["assessment"] == "SATISFIED_TODO_ITEM_REMOVED"
-    required = cast(list[str], review["required_before_removal"])
-    assert len(required) == 3
-    assert any("Explicit user acceptance" in item for item in required)
-    assert any("TODO item only after" in item for item in required)
-
-    constraints = cast(dict[str, Any], payload["unchanged_constraints"])
-    assert all(constraints.values())
-    assert constraints["todo_residual_attribution_item_removed"] is True

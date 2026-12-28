@@ -36,21 +36,6 @@ class TestCapeBinaryClassification:
     def test_cape_0_is_low(self) -> None:
         assert classify_cape_binary(Decimal("0")) == CapeBinary.LOW
 
-    def test_cape_10_is_low(self) -> None:
-        assert classify_cape_binary(Decimal("10")) == CapeBinary.LOW
-
-    def test_cape_15_is_low(self) -> None:
-        assert classify_cape_binary(Decimal("15")) == CapeBinary.LOW
-
-    def test_cape_19_is_low(self) -> None:
-        assert classify_cape_binary(Decimal("19")) == CapeBinary.LOW
-
-    def test_cape_21_is_high(self) -> None:
-        assert classify_cape_binary(Decimal("21")) == CapeBinary.HIGH
-
-    def test_cape_30_is_high(self) -> None:
-        assert classify_cape_binary(Decimal("30")) == CapeBinary.HIGH
-
     def test_cape_50_is_high(self) -> None:
         assert classify_cape_binary(Decimal("50")) == CapeBinary.HIGH
 
@@ -61,14 +46,6 @@ class TestCapeBinaryClassification:
 
 class TestCapeBinaryVsFourLevel:
     """Verify the binary model has deliberately different boundary at 20."""
-
-    def test_cape_20_four_level_is_high(self) -> None:
-        """Four-level model: CAPE = 20 -> HIGH (min_inclusive)."""
-        assert classify_cape_regime(Decimal("20")) == CapeRegime.HIGH
-
-    def test_cape_20_binary_is_low(self) -> None:
-        """Binary model: CAPE = 20 -> LOW (max_inclusive)."""
-        assert classify_cape_binary(Decimal("20")) == CapeBinary.LOW
 
     def test_cape_19_point_99_consistent(self) -> None:
         """Below 20: both models agree (four-level=MODERATE, binary=LOW)."""

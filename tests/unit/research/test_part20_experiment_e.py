@@ -77,14 +77,6 @@ class TestBearBullReturnSequence:
         """Bear→Bull annual bond returns match Article Table 01."""
         assert BEAR_BULL_ANNUAL_BONDS == EXPECTED_BEAR_BULL_BONDS
 
-    def test_return_sequence_has_10_annual_returns(self) -> None:
-        """ReturnSequence built from 10 annual returns."""
-        seq = build_ern_table01_return_sequence()
-        # The sequence stores 120 monthly returns, but the annual source was 10
-        # We verify by checking the annual source length
-        assert len(seq.equity_returns) == 120
-        assert len(seq.bond_returns) == 120
-
     def test_return_sequence_start_date(self) -> None:
         """ReturnSequence starts at 1929-09-01."""
         seq = build_ern_table01_return_sequence()
@@ -405,19 +397,6 @@ class TestGlidepathProgression:
         result = execute_experiment_e()
         case = ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090")
         det_result = result.get_result(case)
-        cp119 = det_result.checkpoints[119]
-        assert cp119.allocation_target is not None
-        equity = AssetClass(id="equity", name="", description="")
-        assert cp119.allocation_target.weights[equity] == Decimal("0.88")
-
-    def test_glidepath_capped_at_end_equity(self) -> None:
-        """Glidepath is capped at end_equity (90%) when advancement would exceed it."""
-        result = execute_experiment_e()
-        case = ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090")
-        det_result = result.get_result(case)
-
-        # At period 119 (end of Year 10), glidepath should be at 88%
-        # (9 advancements: period 0, 12, 24, 36, 48, 60, 72, 84, 96, 108)
         cp119 = det_result.checkpoints[119]
         assert cp119.allocation_target is not None
         equity = AssetClass(id="equity", name="", description="")

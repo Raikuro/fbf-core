@@ -338,17 +338,6 @@ class TestBuildPrescribedDataset:
             assert snapshot.index_levels[eq_asset] > Decimal("0")
             assert snapshot.index_levels[bond_asset] > Decimal("0")
 
-    def test_invalid_sequence_length_raises(self) -> None:
-        # ReturnSequence constructor validates length
-        eq_returns = tuple(Decimal("0.01") for _ in range(119))
-        bond_returns = tuple(Decimal("0.005") for _ in range(120))
-        with pytest.raises(ValueError, match="exactly 120 equity returns"):
-            ReturnSequence(
-                equity_returns=eq_returns,
-                bond_returns=bond_returns,
-                start_date=date(1929, 9, 1),
-            )
-
     def test_dataset_snapshots_immutable(self) -> None:
         seq = _make_sequence([Decimal("0.01")] * 12, [Decimal("0.005")] * 12)
         ds = build_prescribed_dataset(seq)

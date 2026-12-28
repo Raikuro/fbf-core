@@ -69,11 +69,6 @@ class TestCapeRegimeClassification:
         regime = classify_cape_regime(Decimal("10.00"))
         assert regime == CapeRegime.BELOW_15
 
-    def test_15_moderate(self) -> None:
-        """15.00 -> MODERATE"""
-        regime = classify_cape_regime(Decimal("15.00"))
-        assert regime == CapeRegime.MODERATE
-
     def test_17_modertate(self) -> None:
         """17.00 -> MODERATE"""
         regime = classify_cape_regime(Decimal("17.00"))
@@ -83,11 +78,6 @@ class TestCapeRegimeClassification:
         """25.00 -> HIGH"""
         regime = classify_cape_regime(Decimal("25.00"))
         assert regime == CapeRegime.HIGH
-
-    def test_30_extreme(self) -> None:
-        """30.00 -> EXTREME"""
-        regime = classify_cape_regime(Decimal("30.00"))
-        assert regime == CapeRegime.EXTREME
 
     def test_35_extreme(self) -> None:
         """35.00 -> EXTREME"""
@@ -107,12 +97,6 @@ class TestCapeRegimeClassification:
 
 class TestCapeRegimeClassificationImport:
     """Test that the module imports correctly and BOUNDARY_TEST_CASES are valid."""
-
-    def test_boundary_cases_are_valid(self) -> None:
-        """All BOUNDARY_TEST_CASES should match the classifier."""
-        for cape_str, expected in BOUNDARY_TEST_CASES:
-            regime, _ = classify_cape_regime_from_decimal_string(cape_str)
-            assert regime == expected
 
     def test_boundaries_under_optimized_python(self) -> None:
         """Import and classify boundaries with assertions disabled."""

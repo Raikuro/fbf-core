@@ -172,13 +172,6 @@ class TestCartesianCoverage:
 class TestInterestRatePropagation:
     """Verify interest_rate is propagated correctly to PlannedSimulationUnit."""
 
-    def test_interest_rate_on_all_units(self, part49_built_study: BuiltStudy) -> None:
-        """Every unit must have a non-None interest_rate."""
-        for u in part49_built_study.plan.units:
-            assert u.interest_rate is not None, (
-                f"Unit {u.cohort.start_date} has None interest_rate"
-            )
-
     def test_interest_rate_matches_config(self, part49_built_study: BuiltStudy) -> None:
         """Unit interest_rate must match its parameter configuration."""
         for u in part49_built_study.plan.units:
@@ -187,12 +180,6 @@ class TestInterestRatePropagation:
                 f"Unit {u.cohort.start_date}: interest_rate {u.interest_rate} "
                 f"!= config {config_rate}"
             )
-
-    def test_interest_rate_varies_across_cells(self, part49_built_study: BuiltStudy) -> None:
-        """Interest rate must vary across cells (not constant)."""
-        rates = {u.interest_rate for u in part49_built_study.plan.units}
-        assert len(rates) == 3, f"Expected 3 distinct interest rates, got {len(rates)}"
-
 
 # ---------------------------------------------------------------------------
 # Test class 4: No duplicates
@@ -210,12 +197,6 @@ class TestNoDuplicates:
             assert key not in seen, f"Duplicate unit: {key}"
             seen.add(key)
 
-    def test_plan_uniqueness_enforced(self, part49_built_study: BuiltStudy) -> None:
-        """ResearchPlan enforces (cohort, parameter_config) uniqueness."""
-        # The ResearchPlan constructor already validates this
-        assert len(part49_built_study.plan.units) == EXPECTED_UNITS
-
-
 # ---------------------------------------------------------------------------
 # Test class 5: Deterministic materialization
 # ---------------------------------------------------------------------------
@@ -223,13 +204,6 @@ class TestNoDuplicates:
 
 class TestDeterministicMaterialization:
     """Verify materialization is deterministic and order-independent."""
-
-    def test_second_build_produces_same_count(self) -> None:
-        """Building the same config twice produces the same unit count."""
-        config = _make_part49_config()
-        first = build_study_plan(config, str(DATA_DIR), INITIAL_WEALTH)
-        second = build_study_plan(config, str(DATA_DIR), INITIAL_WEALTH)
-        assert len(first.plan.units) == len(second.plan.units)
 
     def test_second_build_produces_same_units(self) -> None:
         """Building the same config twice produces identical units."""

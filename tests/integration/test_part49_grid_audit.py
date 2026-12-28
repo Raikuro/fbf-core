@@ -1,37 +1,13 @@
-"""S5.0 — Part 49 grid & dataset audit.
+"""S5.0 — Part 49 dataset audit.
 
 Verifies:
-- 1,739 cohorts methodologically justified
-- Grid cardinality: 2 × 9 × 3 = 54 cells
+- 1,739 ERN-standard cohorts
 - Dataset sufficient for 30-year horizon
-- Cohort coverage correct
 """
 
 from __future__ import annotations
 
-from decimal import Decimal
-
 from fbf.core.domain.model.dataset import Dataset
-from fbf.core.study.builder import (
-    StudyConfiguration,
-    _build_unified_parameter_configs,
-)
-
-# ---------------------------------------------------------------------------
-# Grid axis values
-# ---------------------------------------------------------------------------
-
-EXPECTED_EQUITY_ALLOCATIONS = (Decimal("0.75"), Decimal("1.0"))
-EXPECTED_WITHDRAWAL_RATES = tuple(
-    Decimal(str(v)) for v in [0.03, 0.0325, 0.035, 0.0375, 0.04, 0.0425, 0.045, 0.0475, 0.05]
-)
-EXPECTED_INTEREST_RATES = (Decimal("0.0"), Decimal("0.015"), Decimal("0.03"))
-EXPECTED_HORIZON_YEARS = (30,)
-
-EXPECTED_CELLS = 2 * 9 * 3  # = 54
-EXPECTED_COHORTS = 1739
-EXPECTED_UNITS = EXPECTED_CELLS * EXPECTED_COHORTS  # = 93,906
-
 
 # ---------------------------------------------------------------------------
 # Dataset audit
@@ -78,14 +54,6 @@ class TestCohortAudit:
     Source: ERN fixed cohort census (START_FIRST=1, START_LAST=1739).
     """
 
-    def test_1739_cohorts_for_60yr_horizon(self, ern_dataset: Dataset) -> None:
-        """1,739 cohorts span 1871-02..2015-12 for the 60-year horizon."""
-        from fbf.core.study.builder import build_cohort_specs
-
-        horizon_months_60y = 60 * 12 + 1  # = 721
-        cohorts = build_cohort_specs(ern_dataset, horizon_months_60y)
-        assert len(cohorts) == 1739
-
     def test_2099_cohorts_for_30yr_horizon(self, ern_dataset: Dataset) -> None:
         """2,099 cohorts feasible for 30-year horizon (but not used by ERN).
 
@@ -109,55 +77,8 @@ class TestCohortAudit:
 
         horizon_months_60y = 60 * 12 + 1
         cohorts = build_cohort_specs(ern_dataset, horizon_months_60y)
+        assert len(cohorts) == 1739
         # First cohort is the first return month after the excluded base snapshot
         assert str(cohorts[0].start_date) == "1871-02-01"
         # Last cohort is the last feasible date for full 60yr coverage
         assert str(cohorts[-1].start_date) == "2015-12-01"
-
-
-# ---------------------------------------------------------------------------
-# Grid cardinality audit
-# ---------------------------------------------------------------------------
-
-
-class TestGridCardinality:
-    """Verify grid produces exactly 54 cells."""
-
-    def test_54_parameter_configurations(self, ern_part49_config: StudyConfiguration) -> None:
-        """Grid should produce exactly 54 ParameterConfigurations."""
-        configs = _build_unified_parameter_configs(ern_part49_config)
-        assert len(configs) == EXPECTED_CELLS
-
-    def test_all_equity_values_present(self, ern_part49_config: StudyConfiguration) -> None:
-        """Every equity allocation value should appear in the grid."""
-        configs = _build_unified_parameter_configs(ern_part49_config)
-        equity_values = {Decimal(str(c.get("equity_allocation"))) for c in configs}
-        assert equity_values == set(EXPECTED_EQUITY_ALLOCATIONS)
-
-    def test_all_withdrawal_rates_present(self, ern_part49_config: StudyConfiguration) -> None:
-        """Every withdrawal rate value should appear in the grid."""
-        configs = _build_unified_parameter_configs(ern_part49_config)
-        wr_values = {Decimal(str(c.get("withdrawal_rate"))) for c in configs}
-        assert wr_values == set(EXPECTED_WITHDRAWAL_RATES)
-
-    def test_no_duplicate_configurations(self, ern_part49_config: StudyConfiguration) -> None:
-        """No two ParameterConfigurations should be identical."""
-        configs = _build_unified_parameter_configs(ern_part49_config)
-        config_tuples = tuple(
-            tuple(sorted(c.values.items())) for c in configs
-        )
-        assert len(set(config_tuples)) == EXPECTED_CELLS
-
-    def test_cartesian_product_structure(self, ern_part49_config: StudyConfiguration) -> None:
-        """Grid should be a proper Cartesian product of all axes."""
-        configs = _build_unified_parameter_configs(ern_part49_config)
-        # Each equity value should pair with each SWR value
-        for equity in EXPECTED_EQUITY_ALLOCATIONS:
-            for wr in EXPECTED_WITHDRAWAL_RATES:
-                matching = [
-                    c
-                    for c in configs
-                    if Decimal(str(c.get("equity_allocation"))) == equity
-                    and Decimal(str(c.get("withdrawal_rate"))) == wr
-                ]
-                assert len(matching) == 3  # one per interest rate

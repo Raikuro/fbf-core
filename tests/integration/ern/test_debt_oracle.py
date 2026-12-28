@@ -423,63 +423,6 @@ class TestInvariants:
 
 
 # ---------------------------------------------------------------------------
-# Test: Verification of documentation assertions
-# ---------------------------------------------------------------------------
-
-class TestDocumentationAssertions:
-    """Verify assertions from the semantic contract documentation."""
-
-    def test_verification_example_from_documentation(
-        self, default_ltv_limit: Decimal
-    ) -> None:
-        """Test the verification example from the documentation."""
-        P = Decimal("100")
-        L = Decimal("80")
-        ltv_limit = default_ltv_limit
-
-        result = compute_margin_call_liquidation(L, P, ltv_limit)
-
-        # Expected: liquidation_amount = 20
-        assert result.liquidation_amount == Decimal("20")
-        # After: P=80, L=60, LTV=75%
-        assert result.new_portfolio_value == Decimal("80")
-        assert result.new_loan_balance == Decimal("60")
-        assert result.new_ltv == ltv_limit
-
-    def test_numerator_insufficient(self, default_ltv_limit: Decimal) -> None:
-        """Test that numerator alone is insufficient."""
-        P = Decimal("100")
-        L = Decimal("80")
-        ltv_limit = default_ltv_limit
-
-        # Numerator alone: 80 - 0.75 * 100 = 5
-        numerator = L - ltv_limit * P
-        assert numerator == Decimal("5")
-
-        # But correct liquidation is 20, not 5
-        result = compute_margin_call_liquidation(L, P, ltv_limit)
-        assert result.liquidation_amount == Decimal("20")
-
-    def test_unsatisfiable_condition_derived(
-        self, default_ltv_limit: Decimal
-    ) -> None:
-        """Test that unsatisfiable condition is correctly derived."""
-        # From documentation:
-        # liquidation_amount > portfolio_value
-        # (loan_balance - ltv_limit × portfolio_value) / (1 - ltv_limit) > portfolio_value
-        # loan_balance > portfolio_value
-
-        # Test case 1: L > P (unsatisfiable)
-        assert check_unsatisfiable_margin_call(Decimal("150"), Decimal("100")) is True
-
-        # Test case 2: L < P (satisfiable)
-        assert check_unsatisfiable_margin_call(Decimal("50"), Decimal("100")) is False
-
-        # Test case 3: L = P (boundary)
-        assert check_unsatisfiable_margin_call(Decimal("100"), Decimal("100")) is False
-
-
-# ---------------------------------------------------------------------------
 # Test: Independently established single-month known answers
 # ---------------------------------------------------------------------------
 

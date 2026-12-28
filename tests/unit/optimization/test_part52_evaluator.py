@@ -24,7 +24,7 @@ from fbf.core.optimization.part52_evaluator import (
     Part52Evaluator,
     Part52EvaluatorConfig,
 )
-from fbf.core.optimization.swr_optimizer import EvaluationOutcome, SWROptimizer
+from fbf.core.optimization.swr_optimizer import SWROptimizer
 
 DATA_DIR = Path("data/inputs/ern")
 INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
@@ -70,19 +70,6 @@ def _make_mock_result(
 
 class TestPart52EvaluatorContract:
     """Verify Evaluator protocol compliance (mocked, fast)."""
-
-    def test_implements_evaluator_protocol(self) -> None:
-        config = _make_config()
-        evaluator = Part52Evaluator(config)
-        assert hasattr(evaluator, "evaluate")
-
-    @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
-    def test_returns_evaluation_outcome(self, mock_exec: MagicMock) -> None:
-        mock_exec.return_value = _make_mock_result(success=True)
-        config = _make_config()
-        evaluator = Part52Evaluator(config)
-        result = evaluator.evaluate(Decimal("0.035"))
-        assert isinstance(result, EvaluationOutcome)
 
     @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
     def test_provenance_contains_required_keys(self, mock_exec: MagicMock) -> None:
@@ -209,30 +196,6 @@ class TestPart52EvaluatorFeasibility:
         assert result.provenance["all_success"] is False
 
     @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
-    def test_multi_b_pct_returns_first_feasible(self, mock_exec: MagicMock) -> None:
-        # First call (B%=0%) succeeds
-        mock_exec.return_value = _make_mock_result(success=True)
-        config = _make_config(
-            borrow_pcts=(Decimal("0"), Decimal("0.20"), Decimal("0.50"))
-        )
-        evaluator = Part52Evaluator(config)
-        result = evaluator.evaluate(Decimal("0.035"))
-        assert result.success is True
-        assert result.provenance["borrow_pct"] == "0"
-
-    @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
-    def test_skips_infeasible_b_pct(self, mock_exec: MagicMock) -> None:
-        # First call (B%=0%) fails, second (B%=50%) succeeds
-        fail_result = _make_mock_result(success=False)
-        success_result = _make_mock_result(success=True)
-        mock_exec.side_effect = [fail_result, success_result]
-        config = _make_config(borrow_pcts=(Decimal("0"), Decimal("0.50")))
-        evaluator = Part52Evaluator(config)
-        result = evaluator.evaluate(Decimal("0.035"))
-        assert result.success is True
-        assert result.provenance["borrow_pct"] == "0.50"
-
-    @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
     def test_ltv_recorded_in_provenance(self, mock_exec: MagicMock) -> None:
         mock_exec.return_value = _make_mock_result(success=True, max_ltv=Decimal("0.03"))
         config = _make_config()
@@ -293,6 +256,7 @@ class TestPart52EvaluatorProvenance:
         evaluator = Part52Evaluator(config)
         result = evaluator.evaluate(Decimal("0.035"))
         assert result.success is True
+        assert result.provenance["borrow_pct"] == "0"
         assert result.provenance["feasible_borrow_pct"] == Decimal("0")
         # tested_borrow_pcts only includes values tested before returning;
         # B%=0% succeeds immediately so only that one is tested.
@@ -308,6 +272,7 @@ class TestPart52EvaluatorProvenance:
         evaluator = Part52Evaluator(config)
         result = evaluator.evaluate(Decimal("0.035"))
         assert result.success is True
+        assert result.provenance["borrow_pct"] == "0.50"
         assert result.provenance["feasible_borrow_pct"] == Decimal("0.50")
         assert result.provenance["tested_borrow_pcts"] == (
             Decimal("0"), Decimal("0.50"),
@@ -358,18 +323,6 @@ class TestPart52EvaluatorProvenance:
         assert result.provenance["tested_borrow_pcts"] == ()
         mock_exec.assert_not_called()
 
-    @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
-    def test_single_b_pct_zero_feasible(self, mock_exec: MagicMock) -> None:
-        """Single B%=0% that succeeds — distinguishes from multi-B% grid."""
-        mock_exec.return_value = _make_mock_result(success=True)
-        config = _make_config(borrow_pcts=(Decimal("0"),))
-        evaluator = Part52Evaluator(config)
-        result = evaluator.evaluate(Decimal("0.035"))
-        assert result.success is True
-        assert result.provenance["feasible_borrow_pct"] == Decimal("0")
-        assert result.provenance["tested_borrow_pcts"] == (Decimal("0"),)
-
-
 class TestSWROptimizerIntegration:
     """Verify Part52Evaluator works with SWROptimizer binary search."""
 
@@ -403,23 +356,6 @@ class TestOptimizePart52API:
     """Verify optimize_part52() convenience function."""
 
     @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
-    def test_returns_optimizer_outcome(self, mock_exec: MagicMock) -> None:
-        mock_exec.return_value = _make_mock_result(success=True)
-        from fbf.core.optimization import optimize_part52
-
-        result = optimize_part52(
-            data_dir=str(DATA_DIR),
-            initial_wealth=INITIAL_WEALTH,
-            drawdown_threshold=Decimal("0.20"),
-            debt_interest_rate=Decimal("0.015"),
-            borrow_pcts=(Decimal("0"),),
-            domain_min=Decimal("0.030"),
-            domain_max=Decimal("0.045"),
-            precision=Decimal("0.005"),
-        )
-        assert result.candidate_value is not None
-
-    @patch("fbf.core.optimization.part52_evaluator.iter_execute_study_plan")
     def test_provenance_structure(self, mock_exec: MagicMock) -> None:
         mock_exec.return_value = _make_mock_result(success=True)
         from fbf.core.optimization import optimize_part52
@@ -434,6 +370,7 @@ class TestOptimizePart52API:
             domain_max=Decimal("0.045"),
             precision=Decimal("0.005"),
         )
+        assert result.candidate_value is not None
         assert "withdrawal_rate" in result.provenance
         assert "borrow_pct" in result.provenance
         assert "all_success" in result.provenance

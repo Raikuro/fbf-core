@@ -879,7 +879,7 @@ def test_high_borrow_region_preserves_non_monotone_growth_behavior() -> None:
 
     This mirrors ``test_observed_nonmonotonicity_near_high_borrow``,
     ``test_fixed_wr_high_borrow_growth_regression``, and
-    ``docs/ERN_METHODOLOGY.md:758-766``.  The four-point behavior is local
+    ``docs/ERN_METHODOLOGY.md`` ("Part 52 Workbook Solver Model").  The four-point behavior is local
     evidence: the Borrow% scan keeps the represented growth-feasible region at
     ``0.975``/``0.98`` instead of rejecting it from the infeasible ``1.0``
     endpoint, and does not claim global monotonicity.

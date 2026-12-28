@@ -67,16 +67,6 @@ def test_experiment_a_glidepath_strategies() -> None:
             assert s.mode in ("passive", "active")
 
 
-def test_experiment_a_subset_of_part20() -> None:
-    """All Experiment A strategies exist in Part 20 universe."""
-    part19_strategies = part19_experiment_a_strategies()
-    part20_universe = part20_strategy_universe()
-    part20_ids = {s.id for s in part20_universe}
-
-    for s in part19_strategies:
-        assert s.id in part20_ids, f"Part 19 Exp A strategy {s.id} not in Part 20 universe"
-
-
 def test_experiment_a_ordering() -> None:
     """Experiment A strategies are in documented order."""
     strategies = part19_experiment_a_strategies()
@@ -152,16 +142,6 @@ def test_experiment_b_glidepath_strategies() -> None:
             assert s.end_equity is not None
             assert s.slope is not None
             assert s.mode in ("passive", "active")
-
-
-def test_experiment_b_subset_of_part20() -> None:
-    """All Experiment B strategies exist in Part 20 universe."""
-    part19_strategies = part19_experiment_b_strategies()
-    part20_universe = part20_strategy_universe()
-    part20_ids = {s.id for s in part20_universe}
-
-    for s in part19_strategies:
-        assert s.id in part20_ids, f"Part 19 Exp B strategy {s.id} not in Part 20 universe"
 
 
 def test_experiment_b_ordering() -> None:

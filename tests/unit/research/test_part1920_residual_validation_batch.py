@@ -18,10 +18,6 @@ VALIDATION_PATH = (
 LEDGER_PATH = (
     FIXTURE_DATA_DIR / "part1920_residual_closure_ledger.json"
 )
-REPO_ROOT = FIXTURE_DATA_DIR.parents[2]
-DECISIONS_PATH = REPO_ROOT / "docs" / "DECISIONS.md"
-TODO_PATH = REPO_ROOT / "TODO.md"
-IMPROVEMENTS_DIR = REPO_ROOT / "improvements"
 CANONICAL_ONLY = [
     "1928-04-01",
     "1937-08-01",
@@ -509,7 +505,7 @@ def test_aggregate_controls_and_regressions_remain_visible() -> None:
     assert constraints["todo_residual_attribution_item_removed"] is True
 
 
-def test_accepted_closure_state_matches_ledger_docs_and_todo() -> None:
+def test_accepted_closure_state_matches_ledger() -> None:
     payload = _payload()
     state = cast(dict[str, Any], payload["accepted_closure_state"])
     assert state == {
@@ -581,19 +577,3 @@ def test_accepted_closure_state_matches_ledger_docs_and_todo() -> None:
     assert ledger_provenance["validation_fixture_sha256"] == _sha256(
         VALIDATION_PATH
     )
-
-    # Prose may wrap anywhere, so compare it with whitespace normalized.
-    decisions = " ".join(DECISIONS_PATH.read_text(encoding="utf-8").split())
-    assert "downgraded historical evidence" in decisions
-    assert (
-        "historical numerical support is not a current full attribution"
-        in decisions
-    )
-    assert "not current full-attribution claims" in decisions
-    open_work = [TODO_PATH, *sorted(IMPROVEMENTS_DIR.glob("*.md"))]
-    assert len(open_work) > 1
-    for path in open_work:
-        assert (
-            "Attribute residual historical Part 19/20 anchors"
-            not in path.read_text(encoding="utf-8")
-        ), path

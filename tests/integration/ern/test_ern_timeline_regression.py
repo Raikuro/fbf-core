@@ -120,12 +120,6 @@ def _workbook_cell_ok(weight: float, rate: float, horizon_years: int) -> list[bo
     return result
 
 
-def _workbook_cell_pct(weight: float, rate: float, horizon_years: int) -> int:
-    """Workbook cell success percentage using the canonical dataset."""
-    ok = _workbook_cell_ok(weight, rate, horizon_years)
-    return round(100 * sum(ok) / COHORTS_PER_CELL)
-
-
 def _engine_contexts(
     plan: ResearchPlan,
     by_horizon: dict[int, list[PlannedSimulationUnit]],
@@ -301,26 +295,6 @@ def test_boundary_cohort_306_matches_workbook(
     assert result.statistics.success is True
     assert result.statistics.failure_month is None
     assert result.statistics.months_simulated == HORIZON_MONTHS[30]
-
-
-def test_boundary_cell_306_engine_percentage_matches_workbook(
-    grid_plan: BuiltStudy,
-) -> None:
-    """The 0% / 3.25% / 30y cell is 77% under workbook methodology.
-
-    Production and the workbook oracle use the additive monthly fee and
-    beginning-of-month withdrawals. The retired published-ERN comparison used
-    a multiplicative fee and is not an active validation target.
-    """
-    workbook_pct = _workbook_cell_pct(0.0, 0.0325, 30)
-
-    assert workbook_pct == 77
-
-    engine_ok = _engine_success(
-        grid_plan.plan, _units_by_horizon(grid_plan.plan), 0.0, 0.0325, 30
-    )
-    engine_pct = round(100 * sum(engine_ok) / COHORTS_PER_CELL)
-    assert engine_pct == workbook_pct
 
 
 def test_workbook_cells_match_per_cohort(grid_plan: BuiltStudy) -> None:

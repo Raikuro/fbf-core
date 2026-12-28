@@ -1,7 +1,7 @@
 """Part 20 grid structure tests.
 
 Validates that the Part 20 study definition produces exactly the expected
-parameter space: 32 glidepaths x 9 SWR x 2 horizons = 576 grid cells.
+parameter space: 32 glidepaths x 5 SWR x 2 horizons = 320 grid cells.
 """
 
 from __future__ import annotations

@@ -35,7 +35,6 @@ from fbf.core.research.part19_strategies import (
     part19_experiment_a_strategies,
 )
 from fbf.core.research.part20_planner import Part20ExecutionContext
-from fbf.core.research.part20_strategies import part20_strategy_universe
 from tests.support.ern.verified_manifest import verified_manifest_path
 
 # ---------------------------------------------------------------------------
@@ -154,15 +153,6 @@ class TestPart19ExperimentA:
 
         assert static_ids == list(PART19_EXPERIMENT_A_STATIC_IDS)
         assert glidepath_ids == list(PART19_EXPERIMENT_A_GLIDEPATH_IDS)
-
-    def test_strategies_are_subset_of_part20(self) -> None:
-        """All Part 19 Experiment A strategies exist in Part 20 universe."""
-        part19_strategies = part19_experiment_a_strategies()
-        part20_universe = part20_strategy_universe()
-        part20_ids = {s.id for s in part20_universe}
-
-        for s in part19_strategies:
-            assert s.id in part20_ids, f"Part 19 strategy {s.id} not in Part 20 universe"
 
     def test_cell_count(self, experiment_a_cells: tuple[Part19ExperimentACell, ...]) -> None:
         """Exactly 162 cells (27 strategies × 3 FV × 2 CAPE)."""

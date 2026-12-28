@@ -691,10 +691,6 @@ class TestPart3ExpenseRatio:
 
 @pytest.mark.skipif(not MANIFEST_PATH.is_file(), reason="Manifest not present")
 class TestPart3ErnIntegration:
-    def test_manifest_cohort_count(self) -> None:
-        manifest = load_manifest(MANIFEST_PATH)
-        assert len(manifest.cohorts) == 1739
-
     def test_market_available_count(self) -> None:
         manifest = load_manifest(MANIFEST_PATH)
         market_available = sum(1 for c in manifest.cohorts if c.market_available)

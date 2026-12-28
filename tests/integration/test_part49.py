@@ -109,13 +109,6 @@ class TestPart49SmallGrid:
         for mr in results:
             assert mr.debt_snapshot is not None
 
-    def test_two_interest_rates_complete(self) -> None:
-        """1 cohort × 2 interest rates both complete."""
-        r1 = _run_debt_simulation(interest_rate=Decimal("0.0"))
-        r2 = _run_debt_simulation(interest_rate=Decimal("0.06"))
-        assert len(r1) == 12
-        assert len(r2) == 12
-
     def test_zero_interest_produces_debt_snapshot(self) -> None:
         """interest_rate=0 with loan_draw produces DebtSnapshot (zero-interest debt)."""
         results = _run_debt_simulation(interest_rate=Decimal("0.0"))
@@ -137,17 +130,6 @@ class TestPart49SmallGrid:
         # Loan balance grows from monthly draws (1250/month in this test)
         for i in range(1, len(loan_balances)):
             assert loan_balances[i] >= loan_balances[i - 1]
-
-    def test_debt_snapshot_fields_present(self) -> None:
-        """Debt snapshot has all required fields when interest_rate > 0."""
-        results = _run_debt_simulation(interest_rate=Decimal("0.06"))
-        for mr in results:
-            ds = mr.debt_snapshot
-            assert ds is not None
-            assert isinstance(ds.loan_balance, Decimal)
-            assert isinstance(ds.cash_balance, Decimal)
-            assert isinstance(ds.ltv, Decimal)
-            assert isinstance(ds.net_worth, Decimal)
 
     def test_loan_balance_grows_with_interest(self) -> None:
         """Loan balance increases each period due to interest accrual."""

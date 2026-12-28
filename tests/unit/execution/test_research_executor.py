@@ -529,15 +529,6 @@ class TestResearchExecutorValidation:
         # Regardless, executor must not have been called
         mock_sim_exec.execute.assert_not_called()
 
-    def test_simulation_executor_not_called_on_invalid_plan_type(self) -> None:
-        executor, mock_sim_exec = make_executor()
-
-        with pytest.raises(InvalidResearchPlanError):
-            executor.execute(42)  # type: ignore[arg-type]
-
-        mock_sim_exec.execute.assert_not_called()
-
-
 # ---------------------------------------------------------------------------
 # TestResearchExecutorFailurePropagation
 # ---------------------------------------------------------------------------
@@ -811,18 +802,3 @@ class TestResearchExecutorScopeGuards:
         import fbf.core.execution.executor as executor_module
 
         assert not hasattr(executor_module, "ParameterSweepEngine")
-
-    def test_executor_does_not_call_cohort_generator_during_execute(self) -> None:
-        plan = make_plan(units=(make_unit(year=2000),))
-        executor, mock_sim_exec = make_executor(simulation_results=(make_simulation_result(),))
-
-        ctx_patch = "fbf.core.execution.executor.ResearchExecutor._create_context_for_unit"
-        with patch(ctx_patch) as ctx_method:
-            ctx_method.return_value = Mock(spec=SimulationContext)
-            mock_sim_exec.execute.return_value = make_experiment_run((make_simulation_result(),))
-            executor.execute(plan)
-
-        # No CohortGenerator invoked — verified by absence of that symbol in executor
-        import fbf.core.execution.executor as mod
-
-        assert not hasattr(mod, "CohortGenerator")

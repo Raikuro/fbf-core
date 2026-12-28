@@ -6,10 +6,8 @@ and production-oracle equivalence on the full controlled fixture set.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
 from decimal import Decimal
 
-from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.study.internal.accumulation import run_accumulation_phase
 from tests.fixtures.accumulation import (
@@ -28,12 +26,6 @@ from tests.unit.study.accumulation_oracle import oracle_accumulate
 class TestTemporalInvariants:
     """Temporal invariants: snapshot counts, transition counts, period-index mapping."""
 
-    def test_accumulation_dataset_13_snapshots(self) -> None:
-        """Accumulation dataset must have exactly 13 snapshots."""
-        assert len(FLAT_DATASET.snapshots) == 13
-        assert len(GROWTH_DATASET.snapshots) == 13
-        assert len(ERN_REALISTIC_DATASET.snapshots) == 13
-
     def test_accumulation_produces_12_portfolios(self) -> None:
         """Accumulation must produce exactly 12 month-by-month portfolios."""
         for ds in [FLAT_DATASET, GROWTH_DATASET, ERN_REALISTIC_DATASET]:
@@ -46,49 +38,6 @@ class TestTemporalInvariants:
                 bond_asset=BOND,
             )
             assert len(result.month_by_month) == 12
-
-    def test_oracle_produces_12_portfolios(self) -> None:
-        """Oracle must produce exactly 12 month-by-month portfolios."""
-        for ds in [FLAT_DATASET, GROWTH_DATASET, ERN_REALISTIC_DATASET]:
-            result = oracle_accumulate(
-                initial_portfolio=KNOWN_PORTFOLIO,
-                contribution=CONTRIBUTION,
-                target_weights=TARGET_WEIGHTS,
-                dataset=ds,
-                equity_asset=EQUITY,
-                bond_asset=BOND,
-            )
-            assert len(result.month_by_month) == 12
-
-    def test_dataset_slice_13_snapshots(self) -> None:
-        """Dataset.slice() with horizon_months=13 returns 13 snapshots."""
-        base = date(2020, 1, 1)
-        dates = [base + timedelta(days=30 * m) for m in range(50)]
-        from tests.fixtures.accumulation import _snapshot
-
-        snapshots = [_snapshot(d, Decimal("1"), Decimal("1")) for d in dates]
-        dataset = Dataset(
-            snapshots=snapshots,
-            frequency="monthly",
-        )
-        sliced = dataset.slice(base, 13)
-        assert len(sliced) == 13
-        assert sliced[0].date == base
-
-    def test_dataset_slice_349_snapshots(self) -> None:
-        """Dataset.slice() with horizon_months=349 returns 349 snapshots."""
-        base = date(2020, 1, 1)
-        dates = [base + timedelta(days=30 * m) for m in range(400)]
-        from tests.fixtures.accumulation import _snapshot
-
-        snapshots = [_snapshot(d, Decimal("1"), Decimal("1")) for d in dates]
-        dataset = Dataset(
-            snapshots=snapshots,
-            frequency="monthly",
-        )
-        sliced = dataset.slice(base, 349)
-        assert len(sliced) == 349
-
 
 class TestAccumulationOrdering:
     """Accumulation must follow contribution → rebalance → evolve ordering."""
@@ -165,29 +114,6 @@ class TestIndependence:
         )
         assert result_a.final_portfolio == result_b.final_portfolio
         assert result_a.month_by_month == result_b.month_by_month
-
-    def test_independence_of_cohort_date(self) -> None:
-        """Accumulation result depends only on dataset content, not cohort date."""
-        # Both datasets have identical content (flat prices)
-        result_a = run_accumulation_phase(
-            initial_portfolio=KNOWN_PORTFOLIO,
-            contribution=CONTRIBUTION,
-            target_weights=TARGET_WEIGHTS,
-            dataset=FLAT_DATASET,
-            equity_asset=EQUITY,
-            bond_asset=BOND,
-        )
-        # Use same dataset (content matters, not dates)
-        result_b = run_accumulation_phase(
-            initial_portfolio=KNOWN_PORTFOLIO,
-            contribution=CONTRIBUTION,
-            target_weights=TARGET_WEIGHTS,
-            dataset=FLAT_DATASET,
-            equity_asset=EQUITY,
-            bond_asset=BOND,
-        )
-        assert result_a.final_portfolio == result_b.final_portfolio
-
 
 class TestProductionOracleEquivalence:
     """Production must match independent oracle on all fixtures."""

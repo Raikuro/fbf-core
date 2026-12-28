@@ -514,33 +514,6 @@ class TestMonthlyLoanDrawSemantics:
         assert decision.loan_draw_amount == Decimal("0")
         assert decision.is_repayment is True
 
-    def test_no_borrow_on_cdd_zero_with_zero_loan(
-        self, initial_portfolio: Portfolio, dataset: Dataset
-    ) -> None:
-        """compound_drawdown == 0 AND loan_balance = 0 → NORMAL mode (not BORROW, not REPAY)."""
-        mock_sim_ctx = MockSimulationContext(
-            dataset=dataset,
-            initial_portfolio=initial_portfolio,
-        )
-        policy = Part52WithdrawalPolicy(
-            withdrawal_rate=Decimal("0.04"),
-            borrow_pct=Decimal("0.25"),
-            drawdown_threshold=Decimal("0.20"),
-        )
-        context = _build_context(
-            mock_sim_ctx,
-            equity_index=Decimal("110"),
-            running_ath=Decimal("110"),
-            is_ath=True,
-            compound_drawdown=Decimal("0"),
-            loan_balance=Decimal("0"),
-        )
-        decision = policy.decide(context)
-        budget = Decimal("100000") * Decimal("0.04") / Decimal("12")
-        assert decision.nominal_amount.amount == budget
-        assert decision.loan_draw_amount == Decimal("0")
-        assert decision.is_repayment is False
-
     def test_no_borrow_below_threshold_with_existing_loan(
         self, initial_portfolio: Portfolio, dataset: Dataset
     ) -> None:

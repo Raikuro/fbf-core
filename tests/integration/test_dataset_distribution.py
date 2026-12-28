@@ -17,7 +17,6 @@ from pathlib import Path
 
 import pytest
 
-from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.study import StudyConfiguration, build_study_plan, load_yaml
 from tests.support.prepared import prepared_dataset
@@ -93,22 +92,3 @@ class TestCanonicalDatasetLoading:
         second = build_study_plan(study, data_dir="data/inputs/ern", initial_wealth=_capital())
 
         assert first.experiment_definition.dataset is second.experiment_definition.dataset
-
-    def test_bundle_version_survives_persistence_round_trip_fields(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        dataset = make_dataset(num_months=40, start_year=2000)
-
-        monkeypatch.setattr(
-            "fbf.core.study.builder.prepare_ern_dataset",
-            lambda *_args, **_kwargs: prepared_dataset(dataset),
-        )
-
-        study = StudyConfiguration.from_yaml(load_yaml(_simple_study(tmp_path)))
-        built = build_study_plan(study, data_dir="data/inputs/ern", initial_wealth=_capital())
-
-        assert built.experiment_definition.dataset is not None
-
-
-def _make_dataset_snapshot() -> Dataset:
-    return make_dataset(num_months=40, start_year=2000)

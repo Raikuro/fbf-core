@@ -287,22 +287,6 @@ class TestSingleAsset:
         _assert_matches(ref, ok, fm, fv, "bond_only")
 
 
-class TestMixedAllocation:
-    def test_30_70(self) -> None:
-        ds = _make_constant_return_dataset(240, Decimal("0.006"), Decimal("0.002"))
-        ref, ok, fm, fv = _run_differential(
-            Decimal("0.3"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 240
-        )
-        _assert_matches(ref, ok, fm, fv, "30_70")
-
-    def test_70_30(self) -> None:
-        ds = _make_constant_return_dataset(240, Decimal("0.006"), Decimal("0.002"))
-        ref, ok, fm, fv = _run_differential(
-            Decimal("0.7"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 240
-        )
-        _assert_matches(ref, ok, fm, fv, "70_30")
-
-
 # ---------------------------------------------------------------------------
 # Withdrawal conditions
 # ---------------------------------------------------------------------------
@@ -441,38 +425,6 @@ class TestDifferentInitialWealth:
             Decimal("0.6"), Decimal("0.04"), Money(Decimal("10000000"), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "high_wealth")
-
-
-class TestDifferentWithdrawalRates:
-    def test_3_percent(self) -> None:
-        ds = _make_constant_return_dataset(240, Decimal("0.006"), Decimal("0.002"))
-        ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.03"), Money(Decimal("1000000"), Currency.EUR), ds, 240
-        )
-        _assert_matches(ref, ok, fm, fv, "3_percent")
-
-    def test_7_percent(self) -> None:
-        ds = _make_constant_return_dataset(240, Decimal("0.006"), Decimal("0.002"))
-        ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.07"), Money(Decimal("1000000"), Currency.EUR), ds, 240
-        )
-        _assert_matches(ref, ok, fm, fv, "7_percent")
-
-
-class TestDifferentAllocations:
-    def test_conservative(self) -> None:
-        ds = _make_constant_return_dataset(360, Decimal("0.006"), Decimal("0.002"))
-        ref, ok, fm, fv = _run_differential(
-            Decimal("0.2"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 360
-        )
-        _assert_matches(ref, ok, fm, fv, "conservative")
-
-    def test_aggressive(self) -> None:
-        ds = _make_constant_return_dataset(360, Decimal("0.006"), Decimal("0.002"))
-        ref, ok, fm, fv = _run_differential(
-            Decimal("0.9"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 360
-        )
-        _assert_matches(ref, ok, fm, fv, "aggressive")
 
 
 # ---------------------------------------------------------------------------

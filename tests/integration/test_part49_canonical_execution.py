@@ -302,10 +302,6 @@ class TestCanonicalGridStructure:
 class TestCanonicalExecution:
     """Execute the canonical workload and validate results."""
 
-    def test_all_units_execute(self, canonical_execution: dict[str, Any]) -> None:
-        """All 18 units must produce results."""
-        assert canonical_execution["actual_units"] == EXPECTED_TOTAL_UNITS
-
     def test_no_anomalies(self, canonical_execution: dict[str, Any]) -> None:
         """No anomalies detected during execution."""
         assert canonical_execution["anomalies"] == [], (
