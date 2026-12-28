@@ -10,8 +10,7 @@ end of each block and always before stopping. The entry format is in
   commands, and limits are in [`docs/AGENT_CLIS.md`](docs/AGENT_CLIS.md). GitHub
   Discussions are enabled. No product code changed.
 - **In progress:** nothing.
-- **Waiting for the owner:** trust the `rtk` hook in an interactive
-  `codex` session. Also: whether to approve
+- **Waiting for the owner:** whether to approve
   [improvement 001](improvements/001-general-global-optimality.md).
 - **Environment notes:** quotas are in `../AGENT_AVAILABILITY.md`, outside Git.
   Read it before calling any implementer. The notes in the entry below still

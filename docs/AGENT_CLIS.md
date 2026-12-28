@@ -134,7 +134,7 @@ must also work without them.
   |---|---|
   | Claude Code, OpenCode | Installed earlier by the owner |
   | Antigravity | Works; `git status` arrives condensed |
-  | Codex | Installed, but Codex ignores the hook until the owner trusts it in an interactive `codex` session. Do not use `--dangerously-bypass-hook-trust`. |
+  | Codex | Works; the owner trusted the hook. If `hooks.json` changes, Codex may ignore it until the owner trusts it again in an interactive `codex` session. Do not use `--dangerously-bypass-hook-trust`. |
   | Copilot | Installed, but in non-interactive runs it rewrites commands such as `git status` to `rtk git status`, which the `--allow-tool` rules then deny |
 
   Run Copilot with `--no-custom-instructions`, so that the global `rtk`
