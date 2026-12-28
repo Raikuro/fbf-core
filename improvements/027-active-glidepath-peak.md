@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 010, 028; [methodology](../docs/ERN_METHODOLOGY.md#active-glidepath-ath)
+- **Related:** improvement 010; [methodology](../docs/ERN_METHODOLOGY.md#active-glidepath-ath)
 
 ## Motivation
 An active glidepath buys equity only while the index is below its peak. We use the real index

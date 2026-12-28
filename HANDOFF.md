@@ -3,9 +3,8 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** card 012. Parts 1, 2, 3, 19, 20, and 42 have a
-  [study with the data of their time](docs/ERN_METHODOLOGY.md#studies-with-the-data-of-each-article),
-  and all the published tables of Parts 19 and 20 are compared.
+- **Done last:** card 028. The studies of Parts 19 and 20 with current data charge the 0.05 % fee of
+  the articles, like all the others.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing. Every open card is approved. The owner will review
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) later; add to it any
@@ -13,9 +12,8 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 9 of the [order of work](docs/ROADMAP.md#order-of-work): cards
-  [028](improvements/028-fee-parts-19-20.md) and then
-  [027](improvements/027-active-glidepath-peak.md), both confirmed in the articles. Do not fix cards
+- **Next step:** step 9 of the [order of work](docs/ROADMAP.md#order-of-work): card
+  [027](improvements/027-active-glidepath-peak.md), confirmed in the articles. Do not fix cards
   003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
