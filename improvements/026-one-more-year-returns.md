@@ -1,6 +1,6 @@
 # 026 - Correct the Returns of the Extra Working Year
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28

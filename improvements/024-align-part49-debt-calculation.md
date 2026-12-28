@@ -1,18 +1,14 @@
 # 024 - Align the Part 49 Loan Calculation with ERN
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
 - **Related:** improvement 010
 
-The owner approved an earlier text on 2026-12-28. It needs approval again because the comparison
-with the published values changed its first point.
-
 ## Motivation
-**The interest is already right.** The earlier text proposed `(1 + r)^(1/12) - 1` for a fixed
-real rate, as in ERN's calculation for Part 52. The published loan and ratios of Part 49 fit
-`r / 12`, which the code uses, and not the compounded rate. See
+**The interest is already right.** The published loan and ratios of Part 49 fit `r / 12`, which
+the code uses, and not `(1 + r)^(1/12) - 1`, which ERN's calculation for Part 52 uses. See
 [the methodology](../docs/ERN_METHODOLOGY.md#part-49--using-leverage-in-retirement).
 
 **What differs from the article:**
