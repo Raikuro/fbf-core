@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from decimal import Decimal, localcontext
 from fractions import Fraction
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -43,8 +43,7 @@ class _Solved:
         self.spec = spec
         self.rows = rows
         self.instance = exact.load_instance(spec, rows)
-        self.replay_cache: dict[Fraction, exact.ReplayState] = {}
-        self.certificate = exact.solve(self.instance, cache=self.replay_cache)
+        self.certificate = exact.solve(self.instance)
         self._opt_state: exact.ReplayState | None = None
         self._opt_loads: dict[exact.Constraint, Fraction] | None = None
 
@@ -72,7 +71,6 @@ def solved() -> _Solved:
 
 
 def test_certificate_verifies(solved: _Solved) -> None:
-    # No cache: the checker must rebuild every state itself.
     exact.verify_certificate(solved.instance, solved.certificate)
 
 
@@ -188,13 +186,13 @@ def test_scalar_evaluation_matches_workbook_formula(solved: _Solved) -> None:
 def test_tampering_w_raises_certificate_error(solved: _Solved) -> None:
     tampered = replace(solved.certificate, w=solved.certificate.w + Fraction(1, 10**12))
     with pytest.raises(exact.CertificateError):
-        exact.verify_certificate(solved.instance, tampered, cache=solved.replay_cache)
+        exact.verify_certificate(solved.instance, tampered)
 
 
 def test_tampering_b_raises_certificate_error(solved: _Solved) -> None:
     tampered = replace(solved.certificate, b=solved.certificate.b + _DELTA_B)
     with pytest.raises(exact.CertificateError):
-        exact.verify_certificate(solved.instance, tampered, cache=solved.replay_cache)
+        exact.verify_certificate(solved.instance, tampered)
 
 
 def test_tampering_multiplier_raises_certificate_error(solved: _Solved) -> None:
@@ -205,7 +203,22 @@ def test_tampering_multiplier_raises_certificate_error(solved: _Solved) -> None:
     cells[0] = replace(cell, witnesses=(bad_first,) + cell.witnesses[1:])
     tampered = replace(solved.certificate, cells=tuple(cells))
     with pytest.raises(exact.CertificateError):
-        exact.verify_certificate(solved.instance, tampered, cache=solved.replay_cache)
+        exact.verify_certificate(solved.instance, tampered)
+
+
+def test_inexact_values_raise_certificate_error(solved: _Solved) -> None:
+    certificate = solved.certificate
+    cell = certificate.cells[0]
+    inexact: Any = float(cell.hi)
+    witness = replace(cell.witnesses[0], multiplier=cast(Any, 1.0))
+    for tampered in (
+        replace(certificate, w=cast(Any, float(certificate.w))),
+        replace(certificate, b=cast(Any, float(certificate.b))),
+        replace(certificate, cells=(replace(cell, hi=inexact), *certificate.cells[1:])),
+        replace(certificate, cells=(replace(cell, witnesses=(witness,)), *certificate.cells[1:])),
+    ):
+        with pytest.raises(exact.CertificateError, match="exact fractions"):
+            exact.verify_certificate(solved.instance, tampered)
 
 
 def test_removing_cell_raises_certificate_error(solved: _Solved) -> None:
@@ -213,7 +226,7 @@ def test_removing_cell_raises_certificate_error(solved: _Solved) -> None:
     del cells[len(cells) // 2]
     tampered = replace(solved.certificate, cells=tuple(cells))
     with pytest.raises(exact.CertificateError):
-        exact.verify_certificate(solved.instance, tampered, cache=solved.replay_cache)
+        exact.verify_certificate(solved.instance, tampered)
 
 
 def test_moving_breakpoint_raises_affinity_error(solved: _Solved) -> None:
@@ -223,7 +236,7 @@ def test_moving_breakpoint_raises_affinity_error(solved: _Solved) -> None:
     cells[1] = replace(cells[1], lo=moved)
     tampered = replace(solved.certificate, cells=tuple(cells))
     with pytest.raises(exact.CertificateError, match="affine"):
-        exact.verify_certificate(solved.instance, tampered, cache=solved.replay_cache)
+        exact.verify_certificate(solved.instance, tampered)
 
 
 def test_replaced_witness_raises_certificate_error(solved: _Solved) -> None:
@@ -234,7 +247,7 @@ def test_replaced_witness_raises_certificate_error(solved: _Solved) -> None:
     )
     tampered = replace(solved.certificate, cells=tuple(cells))
     with pytest.raises(exact.CertificateError):
-        exact.verify_certificate(solved.instance, tampered, cache=solved.replay_cache)
+        exact.verify_certificate(solved.instance, tampered)
 
 
 def test_merging_adjacent_cells_fails_affinity(solved: _Solved) -> None:
@@ -249,7 +262,7 @@ def test_merging_adjacent_cells_fails_affinity(solved: _Solved) -> None:
         cells=(merged,) + tuple(cells[2:]),
     )
     with pytest.raises(exact.CertificateError, match="affine"):
-        exact.verify_certificate(solved.instance, tampered, cache=solved.replay_cache)
+        exact.verify_certificate(solved.instance, tampered)
 
 
 def test_unsupported_specs_fail_closed() -> None:

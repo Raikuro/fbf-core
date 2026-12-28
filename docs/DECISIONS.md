@@ -59,6 +59,7 @@ existing links still work.
 | D039 | [D039. Delegate Implementation to Free-Tier Agent CLIs](#d039-delegate-implementation-to-free-tier-agent-clis) |
 | D040 | [D040. Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
 | D041 | [D041. Reference the General Instructions from a Separate Repository](#d041-reference-the-general-instructions-from-a-separate-repository) |
+| D042 | [D042. Exact Global Optimum of the Recovered Part 52 Instance](#d042-exact-global-optimum-of-the-recovered-part-52-instance) |
 
 ---
 
@@ -1443,9 +1444,9 @@ non-authoritative cached evidence and are not promoted to current-model
 acceptance targets. Those are accepted limitations, not conditional TODO tasks.
 The approved expanded certification scope and AF35 interval construction are
 documented in
-[Part 52 Certified Optimization](#part-52-certified-optimization); general
-global optimality remains separate unfinished work tracked in
-[improvement 001](../improvements/001-general-global-optimality.md).
+[Part 52 Certified Optimization](#part-52-certified-optimization); the exact
+global optimum of the active instance is covered by
+[D042](#d042-exact-global-optimum-of-the-recovered-part-52-instance).
 
 ---
 
@@ -1734,10 +1735,9 @@ the reported tolerance. The primary cohort evidence is `1965-10`; `1929-08` is
 containment/branching evidence only. It does not certify behavior outside the
 configured domain, production behavior, public API behavior, canonical
 acceptance, exact GRG iteration replay, or general global optimality. Exact
-Frontline GRG iteration-by-iteration replay is an accepted limitation. General
-global-optimality proof remains separate unfinished work tracked in
-[improvement 001](../improvements/001-general-global-optimality.md);
-it is not an accepted current limitation of the project.
+Frontline GRG iteration-by-iteration replay is an accepted limitation. The exact global
+optimum of the active `1965-10`, `B25=3`, `M36=0` instance is proved separately in
+[D042](#d042-exact-global-optimum-of-the-recovered-part-52-instance).
 
 **Consequence:** Consumers must read statuses literally:
 `UNRESOLVED`, `CERTIFIED_UPPER_ONLY`, `CONTAINMENT_FAILURE`, and `UNSUPPORTED`
@@ -1936,3 +1936,36 @@ its own. The reference is not pinned: a change there applies to every project at
 once.
 
 **Tests:** None. This decision changes process, not product behaviour.
+
+---
+
+## D042. Exact Global Optimum of the Recovered Part 52 Instance
+
+**Context:** D033 certifies only epsilon-optimality inside a configured domain.
+Improvement 001 asked for a formal proof or a globally valid exhaustive method, with
+a defined model and scope.
+
+**Decision:** The scope is the instance frozen in
+`research/part52_global_optimality/stage0/`: cohort `1965-10..1995-10`, `B25=3`,
+`M36=0`, in exact rational arithmetic over the recovered decimal strings. Within it, a
+certificate proves the unique global maximum over every real WR and every Borrow% up
+to 1. This is wider than the stage 0 domain (`WR <= 0.06`, `Borrow% >= 0`). Floats only
+propose witnesses; a checker that never calls the solver proves them with exact
+fractions. The result and proof are in
+[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52-exact-global-optimum).
+
+**Alternatives rejected:** Tightening the D033 interval search, because it never
+reaches a zero gap and still needs a bounded domain. Numerical sampling, because it
+proves nothing between points. Minimizing every cell exactly, because it takes about
+two minutes and only the best cell needs its exact minimum.
+
+**Consequences and limits:** The proof does not cover other `B25` or `M36` values,
+other cohorts, or Excel's binary-double execution; extending it is not planned. For
+`B25=4` the branches depend on the decision variables, and for `M36=1` the monthly
+debt rate is irrational, so this method does not apply as it is. D033 remains the
+evidence for those models on the `1965-10` cohort. The certificate is test-only and
+changes no production behaviour, anchor, or acceptance criterion.
+
+**Tests:** `tests/integration/ern/test_part52_workbook_exact_optimizer.py` (certificate,
+uniqueness, active constraints, agreement with an independent exact calculation and
+with the workbook evaluator, and rejection of altered certificates).

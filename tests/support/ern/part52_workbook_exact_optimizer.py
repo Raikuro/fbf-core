@@ -57,7 +57,7 @@ limit turns each LTV inequality into the linear load used below.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
@@ -644,19 +644,28 @@ def _negative_borrow_check(instance: ExactInstance, w: Fraction) -> None:
         raise CertificateError("negative-borrow terminal load at zero is not above threshold")
 
 
-def verify_certificate(
-    instance: ExactInstance,
-    certificate: Certificate,
-    *,
-    cache: MutableMapping[Fraction, ReplayState] | None = None,
-) -> None:
-    """Verify an exact global optimality certificate, never calling the solver."""
+def _check_exact_types(certificate: Certificate) -> None:
+    values: list[object] = [certificate.w, certificate.b]
+    for cell in certificate.cells:
+        values += [cell.lo, cell.hi, *(witness.multiplier for witness in cell.witnesses)]
+    if not all(isinstance(value, Fraction) for value in values):
+        raise CertificateError("certificate values must be exact fractions")
+
+
+def verify_certificate(instance: ExactInstance, certificate: Certificate) -> None:
+    """Verify an exact global optimality certificate, never calling the solver.
+
+    Every state is replayed here; nothing computed by the solver is trusted.
+    """
+    _check_exact_types(certificate)
     if certificate.w <= ZERO:
         raise CertificateError("withdrawal rate must be positive")
     if not ZERO <= certificate.b <= ONE:
         raise CertificateError("optimal borrow fraction must lie in [0, 1]")
     _check_cells(certificate)
-    states: MutableMapping[Fraction, ReplayState] = cache if cache is not None else {}
+    if not is_feasible_exact(instance, certificate.w, certificate.b):
+        raise CertificateError("claimed optimum violates an original workbook constraint")
+    states: dict[Fraction, ReplayState] = {}
 
     def state_at(b: Fraction) -> ReplayState:
         state = states.get(b)
@@ -666,8 +675,6 @@ def verify_certificate(
         return state
 
     threshold = ONE / certificate.w
-    for cell in certificate.cells:
-        _affine_check(instance, cell, state_at(cell.lo), state_at(cell.hi))
     for cell in certificate.cells:
         witnesses = cell.witnesses
         if len(witnesses) not in (1, 2):
@@ -682,6 +689,7 @@ def verify_certificate(
             raise CertificateError("witness multipliers must sum to one")
         state_lo = state_at(cell.lo)
         state_hi = state_at(cell.hi)
+        _affine_check(instance, cell, state_lo, state_hi)
         loads_lo: list[Fraction] = []
         loads_hi: list[Fraction] = []
         for witness in witnesses:
@@ -728,8 +736,6 @@ def verify_certificate(
                     raise CertificateError("single witness does not increase into cell")
             elif not loads_lo[0] > threshold:
                 raise CertificateError("single witness does not increase into cell")
-    if not is_feasible_exact(instance, certificate.w, certificate.b):
-        raise CertificateError("claimed optimum violates an original workbook constraint")
     _negative_borrow_check(instance, certificate.w)
 
 
@@ -867,22 +873,16 @@ def _build_non_optimal_cell(
     return pair
 
 
-def solve(
-    instance: ExactInstance,
-    *,
-    cache: MutableMapping[Fraction, ReplayState] | None = None,
-) -> Certificate:
+def solve(instance: ExactInstance) -> Certificate:
     """Solve exactly for the global maximum withdrawal rate and borrow fraction."""
     constraints = all_constraints(instance)
     points = breakpoints(instance)
-    states: MutableMapping[Fraction, ReplayState] = cache if cache is not None else {}
+    states: dict[Fraction, ReplayState] = {}
     context = _float_context(instance)
     float_by_point: list[list[float]] = []
     for point in points:
-        state = states.get(point)
-        if state is None:
-            state = replay(instance, point)
-            states[point] = state
+        state = replay(instance, point)
+        states[point] = state
         float_by_point.append(_float_loads(context, state, constraints))
     proposals: list[EnvelopeProposal] = []
     for k in range(len(points) - 1):
@@ -1059,7 +1059,7 @@ def solve(
             )
         cells.append(Cell(lo=lo, hi=hi, witnesses=witnesses))
     certificate = Certificate(w=w_star, b=b_star, cells=tuple(cells))
-    verify_certificate(instance, certificate, cache=states)
+    verify_certificate(instance, certificate)
     return certificate
 
 

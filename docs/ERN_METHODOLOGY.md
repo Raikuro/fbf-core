@@ -908,10 +908,44 @@ reports must state layer and vintage, report 1,506 alongside 1,453 sensitivity,
 and never present either as canonical acceptance. The approved expanded
 certification scope (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance,
 one-sided LTV handling, point-interval verification, and the primary `1965-10`
-validation cohort) is documented above and in `DECISIONS.md`. General global
-optimality remains separate unfinished work tracked in
-[improvement 001](../improvements/001-general-global-optimality.md); no additional
-Solver target is evidenced, and canonical acceptance does not require it.
+validation cohort) is documented above and in `DECISIONS.md`. The exact global
+optimum of the active instance is
+[proved separately](#part-52-exact-global-optimum); no additional Solver target is
+evidenced, and canonical acceptance does not require it.
+
+### Part 52 Exact Global Optimum
+
+For the active workbook instance (`1965-10..1995-10`, `B25=3`, `M36=0`), an exact
+rational certificate proves the global maximum withdrawal rate and that a single
+point attains it:
+
+| Quantity | Exact value, rounded |
+|---|---|
+| WR | `0.0390831346739855368935675` |
+| Borrow% | `0.4107749398103372621942772` |
+| Active constraints | terminal net worth; LTV after the action at `t=225` |
+
+The result covers every real WR and every Borrow% up to 1, which is the workbook's
+literal Solver domain: it needs no WR cap and no lower bounds. The proof has four
+steps:
+
+1. Dividing by WR makes every constraint `WR * load(Borrow%) <= 1`. Draw and
+   repay months depend only on market data, so they are fixed.
+2. Each load is affine in Borrow% between the points where normalized debt equals
+   one month of consumption at a repay month. These points split `[0, 1]` into 48
+   closed cells.
+3. In each cell, a convex combination of at most two loads is at least `1/WR` at
+   both ends, and therefore throughout. Outside the optimal point, some load is
+   strictly greater.
+4. With negative Borrow%, debt is never positive and no repayment occurs. The
+   terminal net-worth load is then affine and decreasing, so every such point
+   admits only a lower WR.
+
+The recorded workbook point has a higher WR (`0.039083138465484564`) because it
+slightly violates two constraints. The arithmetic is exact over the recovered decimal
+strings, not over Excel's binary doubles. The solver and checker are
+`tests/support/ern/part52_workbook_exact_optimizer.py`; see
+[D042](DECISIONS.md#d042-exact-global-optimum-of-the-recovered-part-52-instance) for the scope limits.
 
 ### Part 52 GRG-Style Solver Reproduction
 
@@ -1054,10 +1088,9 @@ and not a proof of global optimality. Tests live in
 Exact Frontline GRG iteration-by-iteration replay is not reproducible from
 available workbook evidence and is an accepted limitation, not an actionable
 TODO task. The approved expanded certification scope and AF35 interval
-construction are documented in `DECISIONS.md`; general global optimality
-remains unfinished work tracked in
-[improvement 001](../improvements/001-general-global-optimality.md). Canonical acceptance does not
-require it.
+construction are documented in `DECISIONS.md`. The
+[exact global optimum](#part-52-exact-global-optimum) is proved separately.
+Canonical acceptance does not require it.
 
 ---
 
@@ -1121,10 +1154,9 @@ expected values automatically when implementation or canonical inputs change.
   or replay GRG's iteration path. The approved certified-optimization expansion
   (`B25=1..4`, `M36=0..1`, explicit expanded domains/tolerance, and one-sided
   LTV/verification semantics) and AF35 interval construction and accepted
-  limitations are documented in `DECISIONS.md`; general global optimality
-  remains unfinished work tracked in
-[improvement 001](../improvements/001-general-global-optimality.md). No additional
-  Solver target is evidenced, historical Store Results summaries are
+  limitations are documented in `DECISIONS.md`. A separate certificate proves the
+  [exact global optimum](#part-52-exact-global-optimum) of the active instance. No
+  additional Solver target is evidenced, historical Store Results summaries are
   non-authoritative cached evidence, and exact Frontline GRG iteration replay
   is an accepted limitation.
 

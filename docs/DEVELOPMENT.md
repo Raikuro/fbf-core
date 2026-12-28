@@ -395,8 +395,10 @@ What the procedure verifies:
   Adversarial replay tests validate tolerance sensitivity, false-KKT rejection,
   scale normalization, degenerate active gradients, restoration, and failure
   classification; the numerical characterization limits remain as stated in
-  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md), and the separate global-optimality
-  obligation remains tracked in [improvement 001](../improvements/001-general-global-optimality.md).
+  [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md), and the
+  [exact global optimum](ERN_METHODOLOGY.md#part-52-exact-global-optimum) is proved
+  separately by
+  `tests/integration/ern/test_part52_workbook_exact_optimizer.py`.
 
 What the procedure does not verify:
 
@@ -411,8 +413,8 @@ What the procedure does not verify:
   (`B25` values `1` through `4`, `M34`/`M35`/`M36`, nominal/SPX-TR/real/portfolio
   branches, and alternate solvency). No additional workbook target is evidenced.
   D2/B5 provides certified bounds and validation for the documented
-  `B25=1..4`/`M36=0..1`, configured-domain scope; general global optimality,
-  guarantees outside that scope, and exact Frontline GRG iteration replay (an
+  `B25=1..4`/`M36=0..1`, configured-domain scope; the exact global optimum (proved
+  separately for `B25=3`/`M36=0`), guarantees outside that scope, and exact Frontline GRG iteration replay (an
   accepted limitation) remain outside this procedure.
 - The production-kernel comparison uses a bounded scan-and-refine search over
   WR `[0, 0.06]` (120 intervals) and Borrow% `[0, 1]` (40 intervals), plus a
@@ -487,9 +489,8 @@ evidence and certificate-bound coverage for the configured domain and recovered
 models; they do not prove global optimality or change canonical anchors,
 production behavior, or the D2/B5 optimizer. The focused deterministic commands
 and research-module collection are verified without running the manual workload
-with `RUN_ERN_E2E=1`. General global optimality remains outside this validation
-as documented in
-[improvement 001](../improvements/001-general-global-optimality.md) and `DECISIONS.md`; GRG-style numerical
+with `RUN_ERN_E2E=1`. The exact global optimum is outside this validation;
+see [D042](DECISIONS.md#d042-exact-global-optimum-of-the-recovered-part-52-instance); GRG-style numerical
 characterization remains bounded to the active workbook model and tested edge
 cases as documented in `ERN_METHODOLOGY.md` and `DECISIONS.md`.
 

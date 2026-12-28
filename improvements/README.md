@@ -9,5 +9,5 @@ that explains why.
 
 | No. | Improvement | Status | Priority | Version |
 |---|---|---|---|---|
-| 001 | [General global optimality](001-general-global-optimality.md) | proposed | not set | unassigned |
+| 001 | [General global optimality](001-general-global-optimality.md) | done | not set | 0.1 |
 | 002 | [Reconcile the Part 19/20 closure test](002-residual-closure-test-wording.md) | done | high (suggested) | 0.1 |

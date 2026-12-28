@@ -1,13 +1,10 @@
 # 001 - General Global Optimality
 
-- **Status:** proposed
-- **Version:** unassigned
+- **Status:** done
+- **Version:** 0.1
 - **Priority:** not set
 - **Created:** 2026-12-27 (migrated from `TODO.md`)
-- **Related:** D033
-
-Unresolved separate research track; not part of the Part 52
-certification sequence.
+- **Related:** D033, D042
 
 ## Motivation
 
@@ -44,3 +41,9 @@ The formal argument or exhaustive method is verified
 and independently reviewed for the defined scope, or a decision explicitly
 records that the objective is not pursued. Mark this card `done` or
 `discarded` after the accepted outcome.
+
+## Resolution
+
+Scope: the instance frozen in `research/part52_global_optimality/stage0/`. A formal
+exact certificate proves its unique global maximum over the workbook's whole Solver
+domain. Other branches, debt modes, and cohorts are out of scope (D042).
