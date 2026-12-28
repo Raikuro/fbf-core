@@ -19,7 +19,6 @@ None.
 - `superagente-web` must be cloned next to this repository.
 - Quotas are in `../AGENT_AVAILABILITY.md`, outside Git. Read it before calling any
   implementer.
-- Two old `git stash` entries exist. Do not drop them without the owner.
 - The `.venv` uses Python 3.14, while CI uses 3.13 and runs only for releases (D040).
 - The full suite takes about 4 minutes with `tools/run-tests.sh -j 6`.
   `test_part52_workbook_exact_optimizer.py` alone takes about 75 s.
