@@ -136,42 +136,15 @@ def _extract_simulation_contexts(
     This is a lightweight check that creates minimal contexts to test
     eligibility without running the full execution pipeline.
     """
-    from fbf.core.execution.pipeline.simulation_context import (
-        SimulationContext,
-    )
+    from fbf.core.execution._unit_context import simulation_context_for_unit
 
     if hasattr(plan, "units"):
         contexts = []
         for unit in plan.units:
-            ctx = SimulationContext(
+            ctx = simulation_context_for_unit(
+                plan.experiment_definition,
+                unit,
                 experiment_name="eligibility_check",
-                cohort=str(unit.cohort.start_date),
-                start_date=unit.cohort.start_date,
-                # Mirror the real execution context exactly: the per-unit
-                # horizon is authoritative and falls back to the shared
-                # experiment horizon only when the unit predates per-unit
-                # horizons.  Keeping this in lockstep is what makes dispatch
-                # eligibility agree with executor eligibility.
-                horizon_months=(
-                    unit.horizon_months
-                    if unit.horizon_months is not None
-                    else plan.experiment_definition.horizon_months
-                ),
-                initial_wealth=plan.experiment_definition.initial_wealth,
-                initial_portfolio=unit.initial_portfolio,
-                dataset=unit.dataset,
-                allocation_policy=unit.allocation_policy,
-                withdrawal_policy=unit.withdrawal_policy,
-                final_value_target=unit.final_value_target,
-                withdrawal_base=unit.withdrawal_base,
-                external_cash_flow_schedule=unit.external_cash_flow_schedule,
-                loan_draw_rate=unit.loan_draw_rate,
-                interest_rate=unit.interest_rate,
-                interest_rate_schedule=unit.interest_rate_schedule,
-                ltv_limit=unit.ltv_limit,
-                ltv_enforcement=unit.ltv_enforcement,
-                expense_ratio=unit.expense_ratio,
-                debt_interest_rate_is_real=unit.debt_interest_rate_is_real,
             )
             contexts.append(ctx)
         return tuple(contexts)

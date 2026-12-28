@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 from typing import Any
 
+from fbf.core.datasets._monthly import add_months
 from fbf.core.datasets.ern import load_cape_rows, prepare_ern_dataset
 from fbf.core.domain.model.money import Money
 from fbf.core.research.cohort_manifest import build_effective_manifest
@@ -21,12 +21,6 @@ __all__ = [
     "build_part3_plan_from_configuration",
     "load_packaged_part3_configuration",
 ]
-
-
-def _add_months(value: date, months: int) -> date:
-    total = value.year * 12 + (value.month - 1) + months
-    year, month_index = divmod(total, 12)
-    return date(year, month_index + 1, 1)
 
 
 def load_packaged_part3_configuration(
@@ -73,7 +67,7 @@ def build_part3_plan_from_configuration(
     coverage_years = max(
         max(config.horizon_years), config.cohort_horizon_years or 0
     )
-    required_through = _add_months(
+    required_through = add_months(
         config.cohort_end_date, coverage_years * 12
     )
     prepared = prepare_ern_dataset(

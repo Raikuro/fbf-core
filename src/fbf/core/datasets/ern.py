@@ -32,6 +32,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from fbf.core.datasets._monthly import add_months, normalize_dd_mm_yyyy
 from fbf.core.domain.model.dataset import Dataset
 
 if TYPE_CHECKING:
@@ -207,18 +208,6 @@ class PreparedErnDataset:
     metadata: PreparedDatasetMetadata
 
 
-def _next_month(value: date) -> date:
-    if value.month == 12:
-        return date(value.year + 1, 1, 1)
-    return date(value.year, value.month + 1, 1)
-
-
-def _add_months(value: date, months: int) -> date:
-    total = value.year * 12 + (value.month - 1) + months
-    year, month_index = divmod(total, 12)
-    return date(year, month_index + 1, 1)
-
-
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as source:
@@ -271,7 +260,7 @@ def _validate_required_historical_dates(
             f"got {required[0].isoformat()}"
         )
     for previous, current in pairwise(required):
-        if current != _next_month(previous):
+        if current != add_months(previous, 1):
             raise ValueError(
                 f"Canonical {label} return coverage must be contiguous monthly "
                 f"dates: {previous.isoformat()} -> {current.isoformat()}"
@@ -336,7 +325,7 @@ def _validate_canonical_timeline(
             f"got {historical_dates[0].isoformat()}"
         )
     for previous, current in pairwise(historical_dates):
-        if current != _next_month(previous):
+        if current != add_months(previous, 1):
             raise ValueError(
                 "Canonical historical return coverage must be contiguous "
                 f"monthly dates: {previous.isoformat()} -> {current.isoformat()}"
@@ -364,7 +353,7 @@ def _validate_canonical_timeline(
             f"got {projection_dates[0].isoformat()}"
         )
     for previous, current in pairwise(projection_dates):
-        if current != _next_month(previous):
+        if current != add_months(previous, 1):
             raise ValueError(
                 "Canonical projection coverage must be contiguous monthly "
                 f"dates: {previous.isoformat()} -> {current.isoformat()}"
@@ -388,11 +377,11 @@ def _validate_canonical_metadata(
             f"cutoff: {metadata.historical_data_cutoff.isoformat()} != "
             f"{cutoff.isoformat()}"
         )
-    if metadata.projection_start != _next_month(cutoff):
+    if metadata.projection_start != add_months(cutoff, 1):
         raise ValueError(
             "Canonical metadata projection start does not match the month after "
             f"the cutoff: {metadata.projection_start.isoformat()} != "
-            f"{_next_month(cutoff).isoformat()}"
+            f"{add_months(cutoff, 1).isoformat()}"
         )
     if metadata.projection_end != dataset.end_date:
         raise ValueError(
@@ -500,11 +489,7 @@ def _load_csv(path: Path) -> list[tuple[str, Decimal]]:
         for row in reader:
             if len(row) >= 2 and row[1].strip():
                 raw_date = row[0].strip()
-                # Normalise DD-MM-YYYY → YYYY-MM-DD
-                if len(raw_date) == 10 and raw_date[2] == "-" and raw_date[5] == "-":
-                    parts = raw_date.split("-")
-                    if len(parts[0]) == 2 and len(parts[2]) == 4:
-                        raw_date = f"{parts[2]}-{parts[1]}-{parts[0]}"
+                raw_date = normalize_dd_mm_yyyy(raw_date)
                 rows.append((raw_date, Decimal(row[1].strip())))
     return rows
 
@@ -680,7 +665,7 @@ def _build_ern_dataset(
             monthly_inflation = Decimal("0")
 
     projection_start = historical_end.date()
-    last_historical_date = _add_months(projection_start, -1)
+    last_historical_date = add_months(projection_start, -1)
     last_historical_cpi = cpi_map.get(last_historical_date.isoformat())
     if effective_inflation_policy.mode == "constant" and last_historical_cpi is None:
         raise ValueError(
@@ -813,7 +798,7 @@ def prepare_ern_dataset(
     )
     _validate_required_historical_dates(bond_dates, cutoff=cutoff, label="bond")
 
-    projection_start = _next_month(cutoff)
+    projection_start = add_months(cutoff, 1)
     if effective_config.end_date is not None:
         projection_end = effective_config.end_date
         if required_through is not None and projection_end < required_through:

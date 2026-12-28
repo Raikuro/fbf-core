@@ -19,6 +19,7 @@ from decimal import Decimal
 from itertools import pairwise
 from typing import Any
 
+from fbf.core.datasets._monthly import add_months
 from fbf.core.datasets.ern import PreparedDatasetMetadata
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.policies.cape_regime import (
@@ -31,39 +32,21 @@ _HORIZON_MONTHS = (12, 60, 120, 240, 360, 480, 600, 720)
 _CAPE_QUANTUM = Decimal("0.00000001")
 
 
-def _next_month(value: date) -> date:
-    if value.month == 12:
-        return date(value.year + 1, 1, 1)
-    return date(value.year, value.month + 1, 1)
-
-
-def _previous_month(value: date) -> date:
-    if value.month == 1:
-        return date(value.year - 1, 12, 1)
-    return date(value.year, value.month - 1, 1)
-
-
 def _month_count(start: date, end: date) -> int:
     if end < start:
         raise ValueError(f"End month {end} precedes start month {start}")
     return (end.year - start.year) * 12 + (end.month - start.month) + 1
 
 
-def _add_months(value: date, months: int) -> date:
-    total = value.year * 12 + (value.month - 1) + months
-    year, month_index = divmod(total, 12)
-    return date(year, month_index + 1, 1)
-
-
 def _month_range(start: date, end: date) -> tuple[date, ...]:
-    return tuple(_add_months(start, index) for index in range(_month_count(start, end)))
+    return tuple(add_months(start, index) for index in range(_month_count(start, end)))
 
 
 def _validate_contiguous(dates: Sequence[date], *, label: str) -> None:
     if not dates:
         raise ValueError(f"{label} is empty")
     for previous, current in pairwise(dates):
-        if current != _next_month(previous):
+        if current != add_months(previous, 1):
             raise ValueError(
                 f"{label} dates must be contiguous monthly dates: "
                 f"{previous.isoformat()} -> {current.isoformat()}"
@@ -137,7 +120,7 @@ def build_effective_manifest(
         if cape_value is None:
             missing_cape.append(cohort_date)
         cape_available = cape_value is not None
-        prior_cape = cape_map.get(_previous_month(cohort_date))
+        prior_cape = cape_map.get(add_months(cohort_date, -1))
 
         regime_name: str | None = None
         if prior_cape is not None:
@@ -228,7 +211,6 @@ def build_effective_manifest(
         },
         cohorts=tuple(entries),
     )
-
 
 
 def manifest_to_dict(manifest: CohortManifest) -> dict[str, Any]:

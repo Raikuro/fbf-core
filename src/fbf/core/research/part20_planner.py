@@ -31,6 +31,7 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
+from fbf.core.datasets._monthly import add_months
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import Portfolio
@@ -65,13 +66,6 @@ PART20_INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
 
 # Workbook ``Parameters & Main Results!B32`` (0.05% annual, applied monthly).
 PART20_EXPENSE_RATIO = Decimal("0.0005")
-
-
-def _previous_month(value: date) -> date:
-    """Return the first day of the month preceding *value*."""
-    if value.month == 1:
-        return date(value.year - 1, 12, 1)
-    return date(value.year, value.month - 1, 1)
 
 
 def load_part20_manifest(path: Path) -> CohortManifest:
@@ -127,7 +121,7 @@ def build_cohort_populations(manifest: CohortManifest) -> Part20CohortPopulation
         if not entry.market_available:
             continue
         cohort_date = date.fromisoformat(entry.cohort_date)
-        prior = by_date.get(_previous_month(cohort_date))
+        prior = by_date.get(add_months(cohort_date, -1))
         if prior is None and cohort_date == first_date:
             prior = entry
         if (
