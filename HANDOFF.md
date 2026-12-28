@@ -7,9 +7,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   removed, the study builder split by section, and the four Numba executors unified on
   shared modules (`_numba_results.py`, `_market_cache.py`, `_debt_execution.py`).
 - **In progress:** nothing.
-- **Waiting for the owner:** approval of
-  [023](improvements/023-part52-production-optimizer.md), and of the earlier CLI cards 004 to
-  007 and UI cards 003 to 005.
+- **Waiting for the owner:** nothing. Every open card is approved.
 - **Decided:** PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
 - **Next step:** step 1 of the [order of work](docs/ROADMAP.md#order-of-work), card 021. Do not fix cards 003 to 005

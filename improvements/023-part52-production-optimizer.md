@@ -1,6 +1,6 @@
 # 023 - Optimize Part 52 in Production and Remove the Test-Only Optimizers
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
