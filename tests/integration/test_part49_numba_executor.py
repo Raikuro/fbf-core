@@ -148,6 +148,7 @@ def _make_context(
     interest_rate_schedule: _InterestRateSchedule = ...,
     *,
     loan_draw_rate: Decimal | None = LOAN_DRAW_RATE,
+    interest_rate: Decimal | None = INTEREST_RATE,
     debt_interest_rate_is_real: bool = False,
     withdrawal_rate: Decimal = WITHDRAWAL_RATE,
     ltv_enforcement: bool = False,
@@ -175,7 +176,7 @@ def _make_context(
             withdrawal_rate=withdrawal_rate,
             frequency=frequency,
         ),
-        interest_rate=INTEREST_RATE,
+        interest_rate=interest_rate,
         interest_rate_schedule=interest_rate_schedule,
         ltv_limit=LTV_LIMIT,
         ltv_enforcement=ltv_enforcement,
@@ -235,9 +236,10 @@ def _independent_result(ctx: SimulationContext) -> DebtReferenceResult:
         withdrawal_rate=withdrawal.withdrawal_rate,
         loan_draw_rate=ctx.loan_draw_rate or Decimal("0"),
         monthly_rates=monthly_rates,
-        ltv_limit=ctx.ltv_limit or Decimal("0.5"),
+        ltv_limit=ctx.ltv_limit if ctx.ltv_limit is not None else Decimal("1"),
         ltv_enforcement=ctx.ltv_enforcement,
         horizon=ctx.horizon_months,
+        expense_ratio=ctx.expense_ratio or Decimal("0"),
         final_value_target=ctx.final_value_target,
         initial_wealth=ctx.initial_wealth.amount,
     )
@@ -267,7 +269,9 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
     asset_classes = tuple(series.keys())
     prices_f = _materialize_price_float(asset_classes, series)
     weights_f = np.array([float(weights[ac]) for ac in asset_classes], dtype=np.float64)
-    gf = _compute_growth_factors_numpy(weights_f, prices_f, horizon, 0.0)
+    gf = _compute_growth_factors_numpy(
+        weights_f, prices_f, horizon, float(ctx.expense_ratio or Decimal("0"))
+    )
 
     initial_snapshot = ctx.dataset[0]
     v0 = float(
@@ -289,7 +293,7 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
         v0,
         pw,
         ld,
-        float(ctx.ltv_limit) if ctx.ltv_limit else 0.5,
+        float(ctx.ltv_limit) if ctx.ltv_limit is not None else 1.0,
         horizon,
         ctx.ltv_enforcement,
     )[3]
@@ -316,9 +320,9 @@ class TestPart49Eligibility:
         )
         assert is_part49_eligible(ctx) is False
 
-    def test_nonzero_expense_ratio_ineligible(self) -> None:
+    def test_nonzero_expense_ratio_eligible(self) -> None:
         ctx = _make_context(_create_flat_dataset(12), 12, expense_ratio=Decimal("0.005"))
-        assert is_part49_eligible(ctx) is False
+        assert is_part49_eligible(ctx) is True
 
     def test_zero_expense_ratio_eligible(self) -> None:
         ctx = _make_context(_create_flat_dataset(12), 12, expense_ratio=Decimal("0"))
@@ -401,14 +405,133 @@ class TestPart49NumbaExecutorDirect:
         assert report.logical_units == 2
         assert report.month_work == 12 + 24
 
-    def test_ineligible_context_raises(self) -> None:
+    def test_executor_accepts_expense_ratio(self) -> None:
         ctx = _make_context(_create_flat_dataset(12), 12, expense_ratio=Decimal("0.005"))
-        with pytest.raises(UnsupportedConfigurationError):
-            Part49NumbaExecutor().execute(
-                EngineExperimentDefinition(
-                    name="t", description="t", simulation_contexts=(ctx,)
-                )
+        run = Part49NumbaExecutor().execute(
+            EngineExperimentDefinition(
+                name="t", description="t", simulation_contexts=(ctx,)
             )
+        )
+        assert run.simulation_results[0].statistics.months_simulated == 12
+
+
+class TestPart49TerminalValuation:
+    @pytest.mark.parametrize(
+        ("max_ltv", "expected_failure_month"),
+        [(1.0, 1), (0.75, 0)],
+    )
+    def test_ltv_failure_keeps_calculated_path(
+        self, max_ltv: float, expected_failure_month: int
+    ) -> None:
+        import numpy as np
+
+        from fbf.core.execution.strategies._debt_execution import simulated_debt_path
+        from fbf.core.execution.strategies.numba_kernel import _PART52_SUCCESS
+
+        path = simulated_debt_path(
+            (500.0, True, -1, 300.0, _PART52_SUCCESS),
+            np.array([100.0, 50.0, 500.0, 500.0]),
+            np.array([100.0, 200.0, 300.0, 300.0]),
+            Decimal("10"),
+            max_ltv=max_ltv,
+            final_month_withdrawal=False,
+        )
+        assert path.failure_month == expected_failure_month
+        assert path.failure_state == "ltv_exceeded"
+        assert path.months_simulated == 4
+        assert path.final_value == 500.0
+        assert path.withdrawal_amounts == [
+            Decimal("10"),
+            Decimal("10"),
+            Decimal("10"),
+            Decimal("0"),
+        ]
+
+    def test_ltv_equal_to_limit_is_not_a_failure(self) -> None:
+        import numpy as np
+
+        from fbf.core.execution.strategies._debt_execution import simulated_debt_path
+        from fbf.core.execution.strategies.numba_kernel import _PART52_SUCCESS
+
+        path = simulated_debt_path(
+            (100.0, True, -1, 100.0, _PART52_SUCCESS),
+            np.array([100.0]),
+            np.array([100.0]),
+            Decimal("0"),
+            max_ltv=1.0,
+        )
+        assert path.failure_month is None
+        assert path.failure_state is None
+        assert path.months_simulated == 1
+
+    def test_361_points_have_360_withdrawals_and_draws(self) -> None:
+        ctx = _make_context(_create_flat_dataset(361), 361)
+        run = Part49NumbaExecutor(materialize_timeline=True).execute(
+            EngineExperimentDefinition(
+                name="t", description="t", simulation_contexts=(ctx,)
+            )
+        )
+        result = run.simulation_results[0]
+        assert result.timeline is not None
+        rows = result.timeline.monthly_results
+        assert len(rows) == 361
+        assert sum(
+            row.withdrawal_decision is not None
+            and row.withdrawal_decision.nominal_amount.amount > 0
+            for row in rows
+        ) == 360
+        assert sum(
+            row.withdrawal_decision is not None
+            and row.withdrawal_decision.loan_draw_amount > 0
+            for row in rows
+        ) == 360
+        assert rows[-1].withdrawal_decision is not None
+        assert rows[-1].withdrawal_decision.nominal_amount.amount == 0
+        assert rows[-1].withdrawal_decision.loan_draw_amount == 0
+
+    def test_fixed_real_interest_and_fee_match_one_month_calculation(self) -> None:
+        ctx = _make_context(
+            _create_flat_dataset(2),
+            2,
+            loan_draw_rate=Decimal("0.012"),
+            withdrawal_rate=Decimal("0"),
+            interest_rate=Decimal("0.12"),
+            expense_ratio=Decimal("0.0005"),
+            debt_interest_rate_is_real=True,
+        )
+        result = Part49NumbaExecutor(materialize_timeline=True).execute(
+            EngineExperimentDefinition(
+                name="t", description="t", simulation_contexts=(ctx,)
+            )
+        ).simulation_results[0]
+        expected = Decimal("1000000") * (
+            Decimal("1") - Decimal("0.0005") / Decimal("12")
+        )
+        assert abs(result.statistics.final_wealth.amount - expected) < Decimal("0.000001")
+        assert result.timeline.monthly_results[1].debt_snapshot is not None
+        assert result.timeline.monthly_results[1].debt_snapshot.loan_balance == Decimal("1010")
+
+    def test_limit_one_enforcement_depletes_without_division_by_zero(self) -> None:
+        import numpy as np
+
+        from fbf.core.execution.strategies.numba_kernel import (
+            _PART52_DEPLETED,
+            _simulate_part49,
+        )
+
+        output = _simulate_part49(
+            np.ones(2),
+            np.zeros(2),
+            100.0,
+            0.0,
+            120.0,
+            1.0,
+            2,
+            True,
+        )
+        assert output[1] is False
+        assert output[2] == 0
+        assert output[4] == _PART52_DEPLETED
 
 
 class TestPart49IndependentDebtReference:
@@ -462,7 +585,7 @@ class TestPart49IndependentDebtReference:
             _create_flat_dataset(horizon), horizon, loan_draw_rate=Decimal("0")
         )
         reference = _independent_result(ctx)
-        expected = INITIAL_WEALTH.amount - horizon * (
+        expected = INITIAL_WEALTH.amount - (horizon - 1) * (
             INITIAL_WEALTH.amount * WITHDRAWAL_RATE / Decimal("12")
         )
         assert reference.final_value == expected
@@ -522,7 +645,7 @@ class TestPart49IndependentDebtReference:
         numba = _numba_result(ctx)
         reference = self._assert_matches(ctx, numba)
         assert reference.success is False
-        assert reference.failure_state == "depleted"
+        assert reference.failure_state == "ltv_exceeded"
         assert reference.failure_month is not None
         assert reference.final_value == Decimal("0")
         assert numba.statistics.final_wealth.amount == Decimal("0")
@@ -559,7 +682,7 @@ class TestPart49IndependentDebtReference:
             _create_decline_dataset(horizon), horizon, ltv_enforcement=True
         )
         none_ltv = replace(base, ltv_limit=None)
-        default_ltv = replace(base, ltv_limit=Decimal("0.5"))
+        default_ltv = replace(base, ltv_limit=Decimal("1"))
         higher_ltv = replace(base, ltv_limit=Decimal("0.75"))
 
         none_stats = _alone_statistics(none_ltv)
@@ -707,14 +830,14 @@ class TestPart49DispatchContract:
         with pytest.raises(UnsupportedConfigurationError):
             execute_study_plan(built, ExecutionOptions())
 
-    def test_fast_rejects_nonzero_expense_ratio(self) -> None:
+    def test_fast_accepts_nonzero_expense_ratio(self) -> None:
         dataset = _make_dataset(12)
         unit = _part49_unit(
             date(1965, 11, 1), 12, dataset, expense_ratio=Decimal("0.005")
         )
         built = _built_plan((unit,))
-        with pytest.raises(UnsupportedConfigurationError):
-            execute_study_plan(built, ExecutionOptions())
+        result = execute_study_plan(built, ExecutionOptions())
+        assert result.experiment_result.simulation_results[0].statistics.months_simulated == 12
 
     def test_fast_rejects_no_rate_source(self) -> None:
         dataset = _make_dataset(12)

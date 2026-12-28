@@ -9,7 +9,7 @@
 #   - 30-year horizon
 #   - Drawdown trigger: 20%+ below real S&P 500 TR all-time high (index-level)
 #   - Repayment: double withdrawal at fresh ATH, excess repays margin loan
-#   - LTV limit: 50% (observed, not force-liquidated)
+#   - Maximum LTV: 100% (default); the article's 50% only bounds its optimizer
 #   - Final net-worth target: $250,000 (0.25 × initial)
 #   - Interest rate: FFR + 0.50% spread, CPI-adjusted (canonical ERN formula)
 #
@@ -49,7 +49,6 @@ withdrawal_policy:
 debt:
   ffr:
     spread: 0.005
-  ltv_limit: 0.50
   ltv_enforcement: false
   borrow_pct: [0.0, 0.4108]
   drawdown_threshold: [0.20, 0.25, 0.35]

@@ -1,6 +1,6 @@
 # 024 - Align the Part 49 Loan Calculation with ERN
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
@@ -77,9 +77,19 @@ Failures with a 100 % maximum, calculated without the engine: rebalanced, with t
   identifies as a mistake in the article.
 
 ## Acceptance criteria
-- [ ] Part 49 and Part 52 use the same number of withdrawals and the same last month
-- [ ] The tests of B to F use the portfolio, fee, and cohorts of the article
-- [ ] The maximum LTV is configurable, defaults to 100 %, and exceeding it is a failure in
+- [x] Part 49 and Part 52 use the same number of withdrawals and the same last month
+- [x] The tests of B to F use the portfolio, fee, and cohorts of the article
+- [x] The maximum LTV is configurable, defaults to 100 %, and exceeding it is a failure in
       Parts 49 and 52
-- [ ] The number of runs that change between success and failure is recorded
-- [ ] Automated test
+- [x] The number of runs that change between success and failure is recorded
+- [x] Automated test
+
+## Resolution
+- The Part 49 executors charge the fee and take no withdrawal or loan in the last month. A run
+  whose loan exceeds the maximum LTV fails with the state `ltv_exceeded`.
+- The tests of B to F use the portfolio, fee, and cohorts of the article, and agree with it:
+  $1,000 in the balances and 0.1 points in the ratios.
+- In the shipped Part 49 study, 36 of 10,434 runs change from success to failure, and none in the
+  other direction: 13 with 75 % equity, all at 3 % interest, and 23 with 100 %. They retire
+  between 1902 and 1906 or in 1929. The 3 runs that already failed now fail about 90 months
+  earlier. No run of the shipped Part 52 study changes.

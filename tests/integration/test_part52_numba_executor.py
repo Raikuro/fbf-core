@@ -932,6 +932,30 @@ class TestPart52NumbaKernelBehavior:
         assert stats.months_simulated == 40
         assert stats.final_wealth.amount > Decimal("0")
 
+    def test_limit_one_enforcement_depletes_without_division_by_zero(self) -> None:
+        import numpy as np
+
+        from fbf.core.execution.strategies.numba_kernel import (
+            _PART52_DEPLETED,
+            _simulate_part52,
+        )
+
+        output = _simulate_part52(
+            np.ones(2),
+            np.zeros(2),
+            np.ones(3),
+            100.0,
+            100.0,
+            0.0,
+            2.0,
+            1.0,
+            2,
+            True,
+        )
+        assert output[1] is False
+        assert output[2] == 0
+        assert output[4] == _PART52_DEPLETED
+
     def test_zero_ltv_limit_is_not_replaced_by_default(self) -> None:
         """An explicit ``ltv_limit=0`` must liquidate on the first borrow."""
         horizon = 60
@@ -958,7 +982,7 @@ class TestPart52NumbaKernelBehavior:
             _create_decline_dataset(horizon), horizon, ltv_enforcement=True
         )
         none_ltv = replace(base, ltv_limit=None)
-        default_ltv = replace(base, ltv_limit=Decimal("0.5"))
+        default_ltv = replace(base, ltv_limit=Decimal("1"))
         higher_ltv = replace(base, ltv_limit=Decimal("0.75"))
 
         none_stats = _alone_statistics(none_ltv)
@@ -1215,7 +1239,7 @@ def _independent_result(ctx: SimulationContext) -> DebtReferenceResult:
         borrow_pct=withdrawal.borrow_pct,
         drawdown_threshold=withdrawal.drawdown_threshold,
         monthly_rates=monthly_rates,
-        ltv_limit=ctx.ltv_limit or Decimal("0.5"),
+        ltv_limit=ctx.ltv_limit if ctx.ltv_limit is not None else Decimal("1"),
         ltv_enforcement=ctx.ltv_enforcement,
         horizon=ctx.horizon_months,
         final_value_target=ctx.final_value_target,
@@ -1259,7 +1283,7 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
         c,
         float(withdrawal.drawdown_threshold),
         float(withdrawal.borrow_pct),
-        float(ctx.ltv_limit) if ctx.ltv_limit else 0.5,
+        float(ctx.ltv_limit) if ctx.ltv_limit is not None else 1.0,
         horizon,
         ctx.ltv_enforcement,
     )[3]
@@ -1504,8 +1528,8 @@ class TestPart52IndependentDebtReference:
         reference = self._assert_matches(ctx, numba)
 
         assert reference.success is False
-        assert reference.failure_state == "depleted"
-        assert reference.failure_month == 18
+        assert reference.failure_state == "ltv_exceeded"
+        assert reference.failure_month == 11
         assert reference.months_simulated == 18
         assert reference.final_value == Decimal("0")
         assert numba.statistics.final_wealth.amount == Decimal("0")

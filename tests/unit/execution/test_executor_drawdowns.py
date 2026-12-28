@@ -438,7 +438,9 @@ def test_part49_drawdowns_use_net_worth_and_total_spending() -> None:
     )
     expected = compute_optional_drawdown(
         net_worth,
-        withdrawals_as_contribution_flows([total_spending] * len(net_worth)),
+        withdrawals_as_contribution_flows(
+            [total_spending] * (len(net_worth) - 1) + [Decimal("0")]
+        ),
         flow_timing=FlowTiming.END,
     )
 
@@ -502,7 +504,9 @@ def test_part49_buy_and_hold_drawdowns_use_net_worth() -> None:
     )
     expected = compute_optional_drawdown(
         net_worth,
-        withdrawals_as_contribution_flows([total_spending] * len(net_worth)),
+        withdrawals_as_contribution_flows(
+            [total_spending] * (len(net_worth) - 1) + [Decimal("0")]
+        ),
         flow_timing=FlowTiming.END,
     )
 

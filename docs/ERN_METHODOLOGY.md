@@ -538,11 +538,12 @@ One published ratio is a mistake in the article: 84.45 % for 1965-11 with 2 % an
 The calculation gives 81.46 %. The next chart of the article has half of that loan, and its own
 ratios imply 81.44 %.
 
-The tests of experiments B to F use a portfolio that is not rebalanced, no fee, and the cohort
-of the [next month](#one-month-of-difference-in-the-cohorts). Their tolerances of 5 to 7 % hide
-the difference. [Improvement 024](../improvements/024-align-part49-debt-calculation.md)
-corrects them. Published chart values are diagnostic evidence; do not promote visual estimates
-to exact oracles.
+The engine gives the same values. `test_part49_canonical_bf.py` accepts a difference of $1,000 in
+the balances and 0.1 points in the ratios.
+
+With a 3 % withdrawal, a 1 % loan, and cohorts of 1925 to 1990, no run with 75 % equity fails, as
+the article says. With 100 % equity, which the article does not show for this case, 14 of 2,376
+fail, all with the loan above the portfolio.
 
 ### Part 49/52 Debt Recurrence
 
@@ -565,12 +566,13 @@ spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
    limit. A satisfiable liquidation terminates as `margin_call_terminal`.
 6. Check failure. A zero portfolio terminates as `depleted`. If enforcement is on and the
    loan exceeds the portfolio, step 5 has sold everything, so the path also ends as
-   `depleted`. If enforcement is off, a loan larger than the portfolio does not end the
-   path, which can finish as a success. This last point will change: see
+   `depleted`. If enforcement is off, a path whose LTV exceeds the limit is calculated to the
+   end, but it is a failure (`ltv_exceeded`) at the first such month. The limit is 100 %
+   unless the study sets another: see
    [D023](DECISIONS.md#maximum-ltv-and-debt-failure).
-7. Apply market growth.
+7. Apply market growth, minus one twelfth of the annual fee.
 
-Part 52's last month is valuation only: accrue interest, but do not draw, withdraw,
+The last month is valuation only: accrue interest, but do not draw, withdraw,
 or repay. The implementation is
 `src/fbf/core/execution/strategies/numba_kernel.py`.
 `tests/unit/execution/debt_recurrence_reference.py` checks its arithmetic, but follows the
@@ -809,11 +811,11 @@ $1,000,000 for 30 years. Loans at a real 0, 1.5, and 3 %. The portfolio is
 |---|---|---|---|---|
 | 49.1 Loan size (table 01) | 6 loans, 3 interest rates | 18 values | `part49_preliminary.py` | `test_part49_preliminary.py` |
 | 49.2 Growth without withdrawals (chart 01) | 75/25 and 100/0, cohorts of 1925 to 1990 | Multiples 2.63, 6.07, 13.25 and 3.23, 8.00, 26.42 | Missing | Missing. The independent calculation gives 2.63, 6.08, 13.25 and 3.23, 8.01, 26.42 |
-| 49.3 Loan only, 1965-11 (chart 02) | 4 % loan, 75/25 and 100/0, 1.5 and 3 % | The loan passes the portfolio in months 180 to 200 | `test_part49_canonical_bf.py` | Same file, on a different portfolio |
-| 49.4 Loan only, 1929-09 (chart 03) | Same | Month 238: 1,185,000 and 1,085,000; 100/0 fails after 12 years | Same | Same. Checked: 1,185,205 and 1,084,953 |
+| 49.3 Loan only, 1965-11 (chart 02) | 4 % loan, 75/25 and 100/0, 1.5 and 3 % | The loan passes the portfolio in months 180 to 200 | `test_part49_canonical_bf.py` | Same file |
+| 49.4 Loan only, 1929-09 (chart 03) | Same | Month 238: 1,185,000 and 1,085,000; 100/0 fails after 12 years | Same | Same, without the 12 years. Checked: 1,185,205 and 1,084,953 |
 | 49.5 2 % and 2 % loan, 1965-11 (chart 04) | 75/25 | 3 ratios | Same | Same. Checked, except [one value](#part-49--using-leverage-in-retirement) |
-| 49.6 3 % and 1 % loan, 1965-11 (chart 05) | 75/25 | 6 ratios | Same | Same, 2 ratios. Checked within 0.06 points |
-| 49.7 3 % and 1 % loan, 1929-09 (chart 06) | 75/25 | 6 ratios | Same | Same, 2 ratios. Checked: all equal |
+| 49.6 3 % and 1 % loan, 1965-11 (chart 05) | 75/25 | 6 ratios | Same | Same. Checked within 0.06 points |
+| 49.7 3 % and 1 % loan, 1929-09 (chart 06) | 75/25 | 6 ratios | Same | Same. Checked: all equal |
 | 49.8 "Never failed" | 3 % and 1 % loan, all cohorts | No failures | Same, and `ern_part49.yaml` | Same |
 
 ### Part 52
@@ -856,6 +858,5 @@ where the author's value is known:
 The start date of a run is the month of the **first withdrawal**, taken at that month's close,
 so it is one month before the label of the article ([Cohort window](#cohort-window)). The
 November 1965 cohort is the run that starts in 1965-10, and September 1929 is 1929-08. The
-tests of Parts 49 and 52 select 1965-11 and 1929-09, which are the December and October
-cohorts. With the right start, the portfolio of 49.4 is 1,197,031 without the fee in the engine and
-in the independent calculation; with the wrong one it is 1,316,940.
+tests of Part 52 select 1965-11 and 1929-09, which are the December and October cohorts. The
+month matters: in 49.4 the portfolio is 1,185,205 with the right one and 1,303,934 with the next.

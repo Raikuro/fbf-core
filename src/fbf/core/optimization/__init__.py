@@ -69,7 +69,7 @@ def optimize_part52(
     initial_wealth: Money,
     drawdown_threshold: Decimal,
     debt_interest_rate: Decimal,
-    ltv_limit: Decimal = Decimal("0.50"),
+    ltv_limit: Decimal = Decimal("1"),
     ltv_enforcement: bool = True,
     ffr_spread: Decimal | None = None,
     borrow_pcts: tuple[Decimal, ...] | None = None,
@@ -94,7 +94,7 @@ def optimize_part52(
     debt_interest_rate:
         Annual interest rate on the margin loan.
     ltv_limit:
-        Maximum loan-to-value ratio (default 50%).
+        Maximum loan-to-value ratio (default 100%).
     ltv_enforcement:
         Whether the engine enforces LTV limits via margin calls.
     ffr_spread:

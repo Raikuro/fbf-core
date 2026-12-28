@@ -7,8 +7,8 @@
 #   - 3% portfolio withdrawal + 1% loan draw = 4% total spending
 #   - 75/25 stock/bond allocation
 #   - 30-year horizon
-#   - Real interest rates: 0%, 1.5%, 3% (this config uses 1.5%)
-#   - LTV observed but NOT enforced (no forced liquidation at 75%)
+#   - Real interest rates: 0%, 1.5%, 3%
+#   - Maximum LTV: 100% (default). A run that exceeds it fails; nothing is sold
 #
 # Grid: 1 equity_allocation x 1 SWR x 1 horizon (30y) = 1 cell
 # Each cell runs over rolling cohorts from the ERN dataset.
@@ -28,7 +28,7 @@ metadata:
     Early Retirement Now Part 49 replication:
     impact of margin-loan leverage on SWR success rates.
     Uses ERN methodology: 3% portfolio + 1% loan = 4% total spending.
-    LTV observation only, no forced liquidation.
+    A loan above the portfolio is a failure.
 
 cohorts:
   horizon_years: [30]
@@ -48,6 +48,7 @@ withdrawal_policy:
 debt:
   interest_rate: [0.0, 0.015, 0.03]
   interest_rate_is_real: true
-  ltv_limit: 0.75
   ltv_enforcement: false
   loan_draw_rate: 0.01
+
+expense_ratio: 0.0005

@@ -156,8 +156,9 @@ Part 52 evaluation.
   `debt_interest_rate` are non-negative with no upper bound. Zero is valid, and
   withdrawal rates above `1` remain valid.
 * `borrow_pct` and `drawdown_threshold` are inclusive `[0, 1]`.
-* `ltv_limit` is `[0, 1)`; `1` is rejected because liquidation divides by
-  `1 - ltv_limit`.
+* `ltv_limit` is inclusive `[0, 1]`. Without a value it is `1`: the loan may equal the
+  portfolio but not exceed it. See
+  [D023](DECISIONS.md#maximum-ltv-and-debt-failure).
 * `interest_rate_schedule`, `debt_interest_rate_values`, and
   `drawdown_threshold_values` apply the same bounds to every entry.
 

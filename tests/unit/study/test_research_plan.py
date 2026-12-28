@@ -497,11 +497,11 @@ class TestPlannedSimulationUnitParameterValidation:
                 interest_rate_schedule=(Decimal("0.01"), Decimal("-0.01")),
             )
 
-    @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1")])
+    @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1.01")])
     def test_rejects_invalid_ltv_limit(self, value: Decimal) -> None:
         with pytest.raises(
             ValueError,
-            match=r"ltv_limit must be a finite decimal within \[0, 1\)",
+            match=r"ltv_limit must be a finite decimal within \[0, 1\]",
         ):
             replace(make_unit(), ltv_limit=value)
 
@@ -551,3 +551,7 @@ class TestPlannedSimulationUnitParameterValidation:
         assert unit.ltv_limit == Decimal("0")
         assert unit.loan_draw_rate == Decimal("0")
         assert unit.expense_ratio == Decimal("0")
+
+    def test_accepts_maximum_ltv_limit(self) -> None:
+        unit = replace(make_unit(), ltv_limit=Decimal("1"))
+        assert unit.ltv_limit == Decimal("1")

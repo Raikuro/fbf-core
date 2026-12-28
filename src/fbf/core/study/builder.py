@@ -944,7 +944,6 @@ class StudyConfiguration:
             validate_unit_interval_decimal(
                 self.debt_ltv_limit,
                 field="debt.ltv_limit",
-                upper_inclusive=False,
             )
         if self.debt_loan_draw_rate is not None:
             validate_non_negative_decimal(

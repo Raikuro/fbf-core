@@ -68,9 +68,6 @@ def is_part49_buy_and_hold_eligible(context: SimulationContext) -> bool:
     Eligibility requires:
     - BuyAndHoldAllocationPolicy (no periodic equity/bond rebalancing)
     - Part49WithdrawalPolicy with MONTHLY frequency
-    - ``expense_ratio`` absent or zero (the legacy buy-and-hold fee applies a
-      timing correction on a stale base without a periodic rebalance; non-zero
-      fees are rejected rather than approximated by this executor)
     - horizon_months >= 1
     - Dataset covers the full horizon
     - Exactly 2 holdings (one equity, one bond) covered by the dataset
@@ -85,8 +82,6 @@ def is_part49_buy_and_hold_eligible(context: SimulationContext) -> bool:
         return False
     if context.withdrawal_policy.frequency is not WithdrawalFrequency.MONTHLY:
         # ANNUAL is not modelled by the Part 49 kernel (see module docstring).
-        return False
-    if context.expense_ratio is not None and context.expense_ratio != 0:
         return False
     return has_two_asset_coverage(context) and has_interest_rate_source(context)
 
@@ -126,7 +121,7 @@ def _unsupported_message(context: SimulationContext) -> str:
         f"start_date={context.start_date.isoformat()!r}). "
         "Leveraged buy-and-hold Numba execution requires a "
         "BuyAndHoldAllocationPolicy, a MONTHLY Part49WithdrawalPolicy, "
-        "no expense ratio, a two-asset (equity + bond) portfolio "
+        "a two-asset (equity + bond) portfolio "
         "covered by the dataset, and an interest-rate source covering "
         "the horizon (an FFR schedule at least horizon_months long, or "
         "a fixed scalar interest_rate)."
@@ -159,6 +154,8 @@ def _simulate(
     rates = _compute_part49_monthly_rates(context, horizon)
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
+    loan_draws = np.full(horizon, loan_draw, dtype=np.float64)
+    loan_draws[-1] = 0.0
     weights = np.empty(horizon, dtype=np.float64) if materialize_timeline else None
     equity_growth, bond_growth = market.buy_and_hold_growth(context)
     output = _simulate_part49_buy_and_hold(
@@ -175,6 +172,7 @@ def _simulate(
         values,
         loan_balances,
         weights,
+        fee_monthly=float(context.expense_ratio or Decimal("0")) / 12.0,
     )
     return simulated_debt_path(
         output,
@@ -182,6 +180,9 @@ def _simulate(
         loan_balances,
         Decimal(str(portfolio_withdrawal + loan_draw)),
         loan_draw_amount=Decimal(str(loan_draw)),
+        loan_draws=loan_draws,
+        max_ltv=ltv_limit(context),
+        final_month_withdrawal=False,
         actual_equity_weights=weights,
     )
 

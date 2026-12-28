@@ -992,13 +992,17 @@ class TestLeverageParameterValidation:
                 self._yaml(debt={"interest_rate": [0.015, "bad"]})
             )
 
-    @pytest.mark.parametrize("value", [-0.01, 1.0])
+    @pytest.mark.parametrize("value", [-0.01, 1.01])
     def test_yaml_rejects_invalid_ltv_limit(self, value: float) -> None:
         with pytest.raises(
             ValueError,
-            match=r"debt\.ltv_limit must be a finite decimal within \[0, 1\)",
+            match=r"debt\.ltv_limit must be a finite decimal within \[0, 1\]",
         ):
             StudyConfiguration.from_yaml(self._yaml(debt={"ltv_limit": value}))
+
+    def test_yaml_accepts_maximum_ltv_limit(self) -> None:
+        config = StudyConfiguration.from_yaml(self._yaml(debt={"ltv_limit": 1.0}))
+        assert config.debt_ltv_limit == Decimal("1.0")
 
     @pytest.mark.parametrize("value", [-0.01, 1.01])
     def test_yaml_rejects_invalid_drawdown_threshold_scalar(

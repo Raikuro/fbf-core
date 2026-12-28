@@ -68,7 +68,11 @@ class SimulationTimeline:
 
 @dataclass(frozen=True)
 class SimulationStatistics:
-    """Derived metrics for a completed Simulation."""
+    """Derived metrics for a completed Simulation.
+
+    ``failure_month`` is the first failure month and can precede
+    ``months_simulated`` when an LTV breach is observed without enforcement.
+    """
 
     final_wealth: Money
     max_drawdown: float | None

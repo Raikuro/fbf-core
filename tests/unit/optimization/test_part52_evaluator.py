@@ -158,11 +158,11 @@ class TestPart52EvaluatorConfig:
                 debt_interest_rate=Decimal("-0.01"),
             )
 
-    @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1")])
+    @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1.01")])
     def test_rejects_invalid_ltv_limit(self, value: Decimal) -> None:
         with pytest.raises(
             ValueError,
-            match=r"ltv_limit must be a finite decimal within \[0, 1\)",
+            match=r"ltv_limit must be a finite decimal within \[0, 1\]",
         ):
             Part52EvaluatorConfig(
                 data_dir=str(DATA_DIR),
@@ -171,6 +171,16 @@ class TestPart52EvaluatorConfig:
                 debt_interest_rate=Decimal("0.015"),
                 ltv_limit=value,
             )
+
+    def test_accepts_maximum_ltv_limit(self) -> None:
+        config = Part52EvaluatorConfig(
+            data_dir=str(DATA_DIR),
+            initial_wealth=INITIAL_WEALTH,
+            drawdown_threshold=Decimal("0.20"),
+            debt_interest_rate=Decimal("0.015"),
+            ltv_limit=Decimal("1"),
+        )
+        assert config.ltv_limit == Decimal("1")
 
 
 class TestPart52EvaluatorFeasibility:

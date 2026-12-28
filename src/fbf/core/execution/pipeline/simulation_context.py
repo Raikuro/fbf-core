@@ -60,7 +60,6 @@ class SimulationContext:
             validate_unit_interval_decimal(
                 self.ltv_limit,
                 field="ltv_limit",
-                upper_inclusive=False,
             )
         if self.loan_draw_rate is not None:
             validate_non_negative_decimal(

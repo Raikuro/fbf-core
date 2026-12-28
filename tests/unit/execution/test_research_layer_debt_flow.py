@@ -519,11 +519,11 @@ class TestDebtInterestRateRealProductionPropagation:
         ("is_real", "expected_terminal_loan"),
         [
             # Real-rate convention: 1% per month on the prior loan balance;
-            # monthly draw is 1_000_000 * 0.12 / 12 = 10_000.
-            (True, Decimal("30301.00")),
+            # Two draws are followed by interest on the terminal valuation month.
+            (True, Decimal("20301.00")),
             # Nominal path: 1% CPI makes the CPI-adjusted monthly rate zero
-            # after month zero, so the loan grows by exactly three draws.
-            (False, Decimal("30000.00")),
+            # after month zero, so the loan carries exactly two draws.
+            (False, Decimal("20000.00")),
         ],
     )
     def test_real_rate_flag_reaches_execution_path(

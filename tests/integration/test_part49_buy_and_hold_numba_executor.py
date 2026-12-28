@@ -220,6 +220,7 @@ def _part49_buy_and_hold_reference(
     monthly_rates: Sequence[Decimal],
     ltv_limit: Decimal,
     ltv_enforcement: bool,
+    expense_ratio: Decimal = Decimal("0"),
 ) -> tuple[Decimal, bool, int | None, str | None, Decimal]:
     """Independent Decimal recurrence for leveraged buy-and-hold.
 
@@ -238,10 +239,12 @@ def _part49_buy_and_hold_reference(
     price0_bd = snap0.index_levels[BOND_ASSET]
     portfolio_withdrawal = initial_value * withdrawal_rate / Decimal("12")
     loan_draw = initial_value * loan_draw_rate / Decimal("12")
+    fee_monthly = expense_ratio / Decimal("12")
 
     eq_units = initial_value * equity_weight / price0_eq
     bd_units = initial_value * (one - equity_weight) / price0_bd
     loan = Decimal("0")
+    ltv_failure_month: int | None = None
 
     for m in range(horizon_months):
         snapshot = dataset[m]
@@ -252,42 +255,81 @@ def _part49_buy_and_hold_reference(
 
         if loan > 0:
             loan += loan * monthly_rates[m]
-        loan += loan_draw
+        is_terminal = m == horizon_months - 1
+        if not is_terminal:
+            loan += loan_draw
+            if portfolio_withdrawal >= value:
+                return Decimal("0"), False, m, "depleted", loan
 
-        if portfolio_withdrawal >= value:
-            return Decimal("0"), False, m, "depleted", loan
-
-        # Pro-rata sale preserves the (drifting) equity/bond split.
-        sell_fraction = portfolio_withdrawal / value
-        eq_units = eq_units * (one - sell_fraction)
-        bd_units = bd_units * (one - sell_fraction)
-        value_after = value - portfolio_withdrawal
+            # Pro-rata sale preserves the (drifting) equity/bond split.
+            sell_fraction = portfolio_withdrawal / value
+            eq_units = eq_units * (one - sell_fraction)
+            bd_units = bd_units * (one - sell_fraction)
+            value_after = value - portfolio_withdrawal
+        else:
+            value_after = value
 
         if ltv_enforcement and loan > 0 and value_after > 0:
             ltv = loan / value_after
             if ltv > ltv_limit:
-                liquidation = (loan - ltv_limit * value_after) / (one - ltv_limit)
-                if liquidation > value_after:
+                if ltv_limit >= one:
                     loan -= value_after
                     value_after = Decimal("0")
                 else:
-                    return (
-                        value_after - liquidation,
-                        False,
-                        m,
-                        "margin_call_terminal",
-                        loan - liquidation,
-                    )
+                    liquidation = (loan - ltv_limit * value_after) / (one - ltv_limit)
+                    if liquidation > value_after:
+                        loan -= value_after
+                        value_after = Decimal("0")
+                    else:
+                        return (
+                            value_after - liquidation,
+                            False,
+                            m,
+                            "margin_call_terminal",
+                            loan - liquidation,
+                        )
 
         if value_after <= 0:
-            return Decimal("0"), False, m, "depleted", loan
+            return (
+                Decimal("0"),
+                False,
+                ltv_failure_month if ltv_failure_month is not None else m,
+                "ltv_exceeded" if ltv_failure_month is not None else "depleted",
+                loan,
+            )
+        if loan > ltv_limit * value_after and ltv_failure_month is None:
+            ltv_failure_month = m
+
+        if not is_terminal and fee_monthly != 0:
+            next_snapshot = dataset[m + 1]
+            eq_growth = (
+                next_snapshot.index_levels[EQUITY_ASSET]
+                / snapshot.index_levels[EQUITY_ASSET]
+            )
+            bd_growth = (
+                next_snapshot.index_levels[BOND_ASSET]
+                / snapshot.index_levels[BOND_ASSET]
+            )
+            gross_growth = (
+                eq_units * snapshot.index_levels[EQUITY_ASSET] * eq_growth
+                + bd_units * snapshot.index_levels[BOND_ASSET] * bd_growth
+            ) / value_after
+            fee_factor = (gross_growth - fee_monthly) / gross_growth
+            eq_units *= fee_factor
+            bd_units *= fee_factor
 
     final_snapshot = dataset[horizon_months - 1]
     final_value = (
         eq_units * final_snapshot.index_levels[EQUITY_ASSET]
         + bd_units * final_snapshot.index_levels[BOND_ASSET]
     )
-    return final_value, True, None, None, loan
+    return (
+        final_value,
+        ltv_failure_month is None,
+        ltv_failure_month,
+        "ltv_exceeded" if ltv_failure_month is not None else None,
+        loan,
+    )
 
 
 def _reference_from_context(
@@ -321,8 +363,9 @@ def _reference_from_context(
             withdrawal.withdrawal_rate,
             ctx.loan_draw_rate or Decimal("0"),
             monthly_rates,
-            ctx.ltv_limit or Decimal("0.5"),
+            ctx.ltv_limit if ctx.ltv_limit is not None else Decimal("1"),
             ctx.ltv_enforcement,
+            ctx.expense_ratio or Decimal("0"),
         )
     )
     if success and ctx.final_value_target is not None:
@@ -351,7 +394,7 @@ class TestPart49BuyAndHoldKernelHandCalculated:
         assert ok is True
         assert fm == -1
         assert reason == 0
-        assert abs(final - (1_000_000.0 - horizon * withdrawal)) < 1e-6
+        assert abs(final - (1_000_000.0 - (horizon - 1) * withdrawal)) < 1e-6
 
     def test_flat_market_with_draw_portfolio_unaffected_without_enforcement(self) -> None:
         import numpy as np
@@ -370,7 +413,7 @@ class TestPart49BuyAndHoldKernelHandCalculated:
             horizon, False,
         )
         assert ok is True
-        assert abs(final - (1_000_000.0 - horizon * withdrawal)) < 1e-6
+        assert abs(final - (1_000_000.0 - (horizon - 1) * withdrawal)) < 1e-6
         assert loan > 0.0
 
     @pytest.mark.parametrize("weight", [0.0, 1.0])
@@ -391,12 +434,80 @@ class TestPart49BuyAndHoldKernelHandCalculated:
         )
         growth = 1.01 if weight == 1.0 else 1.001
         value = 1_000_000.0
-        for m in range(horizon):
+        for _ in range(horizon - 1):
             value -= withdrawal
-            if m < horizon - 1:
-                value *= growth
+            value *= growth
         assert ok is True
         assert abs(final - value) < 1e-9
+
+    def test_361_points_have_360_withdrawals_and_draws(self) -> None:
+        ctx = _make_context(_create_flat_dataset(361), 361)
+        result = Part49BuyAndHoldNumbaExecutor(materialize_timeline=True).execute(
+            EngineExperimentDefinition(
+                name="t", description="t", simulation_contexts=(ctx,)
+            )
+        ).simulation_results[0]
+        assert result.timeline is not None
+        rows = result.timeline.monthly_results
+        assert len(rows) == 361
+        assert sum(
+            row.withdrawal_decision is not None
+            and row.withdrawal_decision.nominal_amount.amount > 0
+            for row in rows
+        ) == 360
+        assert sum(
+            row.withdrawal_decision is not None
+            and row.withdrawal_decision.loan_draw_amount > 0
+            for row in rows
+        ) == 360
+        assert rows[-1].withdrawal_decision is not None
+        assert rows[-1].withdrawal_decision.nominal_amount.amount == 0
+        assert rows[-1].withdrawal_decision.loan_draw_amount == 0
+
+    def test_fee_matches_one_month_calculation(self) -> None:
+        ctx = _make_context(
+            _create_flat_dataset(2),
+            2,
+            withdrawal_rate=Decimal("0"),
+            loan_draw_rate=Decimal("0.012"),
+            interest_rate=Decimal("0.12"),
+            expense_ratio=Decimal("0.0005"),
+        )
+        result = Part49BuyAndHoldNumbaExecutor(materialize_timeline=True).execute(
+            EngineExperimentDefinition(
+                name="t", description="t", simulation_contexts=(ctx,)
+            )
+        ).simulation_results[0]
+        expected = Decimal("1000000") * (
+            Decimal("1") - Decimal("0.0005") / Decimal("12")
+        )
+        assert abs(result.statistics.final_wealth.amount - expected) < Decimal("0.000001")
+        assert result.timeline.monthly_results[1].debt_snapshot is not None
+        assert result.timeline.monthly_results[1].debt_snapshot.loan_balance == Decimal("1010")
+
+    def test_limit_one_enforcement_depletes_without_division_by_zero(self) -> None:
+        import numpy as np
+
+        from fbf.core.execution.strategies.numba_kernel import (
+            _PART52_DEPLETED,
+            _simulate_part49_buy_and_hold,
+        )
+
+        output = _simulate_part49_buy_and_hold(
+            np.ones(2),
+            np.ones(2),
+            np.zeros(2),
+            100.0,
+            0.75,
+            0.0,
+            120.0,
+            1.0,
+            2,
+            True,
+        )
+        assert output[1] is False
+        assert output[2] == 0
+        assert output[4] == _PART52_DEPLETED
 
 
 class TestPart49BuyAndHoldIndependentReference:
@@ -409,7 +520,11 @@ class TestPart49BuyAndHoldIndependentReference:
         assert stats.success is exp_ok
         assert stats.failure_state == exp_state
         assert stats.failure_month == exp_fm
-        expected_months = exp_fm if exp_fm is not None else ctx.horizon_months
+        expected_months = (
+            ctx.horizon_months
+            if exp_state == "ltv_exceeded" or exp_fm is None
+            else exp_fm
+        )
         assert stats.months_simulated == expected_months
         diff = abs(stats.final_wealth.amount - exp_value)
         assert diff < _WEALTH_TOLERANCE, (
@@ -489,7 +604,7 @@ class TestPart49BuyAndHoldIndependentReference:
         self._assert_matches(ctx, result)
 
         withdrawal = INITIAL_WEALTH.amount * WITHDRAWAL_RATE / Decimal("12")
-        expected = INITIAL_WEALTH.amount - horizon * withdrawal
+        expected = INITIAL_WEALTH.amount - (horizon - 1) * withdrawal
         assert abs(result.statistics.final_wealth.amount - expected) < _WEALTH_TOLERANCE
 
     def test_depletion_matches_reference(self) -> None:
@@ -547,7 +662,7 @@ class TestPart49BuyAndHoldIndependentReference:
             ltv_enforcement=True,
         )
         none_ltv = replace(base, ltv_limit=None)
-        default_ltv = replace(base, ltv_limit=Decimal("0.5"))
+        default_ltv = replace(base, ltv_limit=Decimal("1"))
         higher_ltv = replace(base, ltv_limit=Decimal("0.75"))
 
         none_stats = _numba_result(none_ltv).statistics
@@ -664,16 +779,16 @@ class TestPart49BuyAndHoldExecutor:
         assert report.logical_units == 2
         assert report.month_work == 12 + 24
 
-    def test_ineligible_context_raises(self) -> None:
+    def test_executor_accepts_expense_ratio(self) -> None:
         ctx = _make_context(
             _create_flat_dataset(12), 12, expense_ratio=Decimal("0.005")
         )
-        with pytest.raises(UnsupportedConfigurationError):
-            Part49BuyAndHoldNumbaExecutor().execute(
-                EngineExperimentDefinition(
-                    name="t", description="t", simulation_contexts=(ctx,)
-                )
+        run = Part49BuyAndHoldNumbaExecutor().execute(
+            EngineExperimentDefinition(
+                name="t", description="t", simulation_contexts=(ctx,)
             )
+        )
+        assert run.simulation_results[0].statistics.months_simulated == 12
 
     def test_shared_trajectory_is_one_cluster(self) -> None:
         base = _create_growth_dataset(121, Decimal("0.006"), Decimal("0.002"))
@@ -734,11 +849,11 @@ class TestPart49BuyAndHoldEligibility:
         )
         assert is_part49_buy_and_hold_eligible(ctx) is False
 
-    def test_nonzero_expense_ratio_ineligible(self) -> None:
+    def test_nonzero_expense_ratio_eligible(self) -> None:
         ctx = _make_context(
             _create_flat_dataset(12), 12, expense_ratio=Decimal("0.005")
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is False
+        assert is_part49_buy_and_hold_eligible(ctx) is True
 
     def test_no_rate_source_ineligible(self) -> None:
         ctx = replace(
@@ -868,14 +983,14 @@ class TestPart49BuyAndHoldDispatchContract:
         assert stats.success is True
         assert stats.months_simulated == 12
 
-    def test_fast_rejects_unsupported_part49_buy_and_hold(self) -> None:
+    def test_fast_accepts_part49_buy_and_hold_fee(self) -> None:
         dataset = _create_flat_dataset(12)
         unit = _bh_unit(
             date(1965, 11, 1), 12, dataset, expense_ratio=Decimal("0.005")
         )
         built = _built_plan((unit,))
-        with pytest.raises(UnsupportedConfigurationError):
-            execute_study_plan(built, ExecutionOptions())
+        result = execute_study_plan(built, ExecutionOptions())
+        assert result.experiment_result.simulation_results[0].statistics.months_simulated == 12
 
     def test_auto_unsupported_buy_and_hold_fails_explicitly(self) -> None:
         horizon = 120
@@ -888,8 +1003,8 @@ class TestPart49BuyAndHoldDispatchContract:
         )
         built = _built_plan((unit,), horizon_months=horizon)
 
-        with pytest.raises(UnsupportedConfigurationError):
-            execute_study_plan(built, ExecutionOptions())
+        result = execute_study_plan(built, ExecutionOptions())
+        assert result.experiment_result.simulation_results[0].statistics.months_simulated == horizon
 
     def test_auto_mixed_plan_fails_explicitly(self) -> None:
         dataset = _create_flat_dataset(12)

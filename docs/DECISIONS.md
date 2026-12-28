@@ -261,10 +261,10 @@ portfolio" and that the later recovery "is irrelevant". It simulates no forced s
 charts continue for 30 years, and 75% is only the example of one broker. A lower limit is a
 legitimate, stricter study.
 
-**Consequence:** Results change: failures in the shipped Part 49 study go from 3 to 32 of
-10,434 runs. The code does not do this yet;
-[improvement 024](../improvements/024-align-part49-debt-calculation.md) lists what must change
-and implements it.
+**Consequence:** Such a path ends with the state `ltv_exceeded`, and its failure month can be
+earlier than its last calculated month. With enforcement, a limit of 100% sells everything and
+the path ends as `depleted`. In the shipped studies, 39 of the 10,434 runs of Part 49 fail, and
+none of Part 52. The 50% bound of the Part 52 optimizer is a separate setting.
 
 ---
 

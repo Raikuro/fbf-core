@@ -1,8 +1,9 @@
 """Cross-path contract for the workbook outcome.
 
-``failure_month`` is exclusively the month of an *operational terminal failure*
-(the portfolio reaching zero).  It is never inferred from ``SCR < rate`` and is
-never merely the horizon at which a success criterion is evaluated.
+For these non-debt workbook paths, ``failure_month`` marks a terminal
+operational failure (the portfolio reaching zero). Debt paths can also report
+the first LTV breach while continuing to calculate later months. Failure is
+never inferred from ``SCR < rate`` or merely from a failed success criterion.
 
 These tests exercise the Numba executor and require it to agree on ``success`` /
 ``failure_month`` / ``failure_state`` / ``months_simulated`` with the

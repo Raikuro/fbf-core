@@ -1,14 +1,9 @@
 """Independent Decimal recurrences for Part 49 and Part 52 debt trajectories.
 
 These helpers deliberately do not import the production executors or the Numba
-kernel.  They model the documented monthly ordering with exact Decimal
-arithmetic so tests can validate the production path without using the legacy
-pipeline as an oracle.
-
-The recurrences cover the fee-free debt mechanics only.  Part 49 fees are
-rejected by the executor, and the Part 52 fee convention is a separate
-pre-existing divergence, so all comparisons that use this module pass a zero
-fee.
+kernel. They model the monthly ordering with exact Decimal arithmetic so tests
+can validate the production path without using the legacy pipeline as an oracle.
+Part 49 applies an optional additive annual fee to monthly portfolio growth.
 """
 
 from __future__ import annotations
@@ -78,12 +73,16 @@ def _growth_factors(
     bond_prices: Sequence[Decimal],
     equity_weight: Decimal,
     horizon: int,
+    expense_ratio: Decimal = _ZERO,
 ) -> tuple[Decimal, ...]:
     factors: list[Decimal] = []
     for month in range(horizon):
         equity_growth = equity_prices[month + 1] / equity_prices[month]
         bond_growth = bond_prices[month + 1] / bond_prices[month]
-        factors.append(equity_weight * equity_growth + (_ONE - equity_weight) * bond_growth)
+        weighted_growth = (
+            equity_weight * equity_growth + (_ONE - equity_weight) * bond_growth
+        )
+        factors.append(weighted_growth - expense_ratio / Decimal("12"))
     return tuple(factors)
 
 
@@ -132,6 +131,7 @@ def simulate_part49_reference(
     ltv_limit: Decimal,
     ltv_enforcement: bool,
     horizon: int,
+    expense_ratio: Decimal = _ZERO,
     final_value_target: Decimal | None = None,
     initial_wealth: Decimal | None = None,
 ) -> DebtReferenceResult:
@@ -147,58 +147,71 @@ def simulate_part49_reference(
         portfolio_withdrawal = initial_value * withdrawal_rate / Decimal("12")
         loan_draw = initial_value * loan_draw_rate / Decimal("12")
         growth_factors = _growth_factors(
-            equity_prices, bond_prices, equity_weight, horizon
+            equity_prices, bond_prices, equity_weight, horizon, expense_ratio
         )
 
         value = initial_value
         loan = _ZERO
+        ltv_failure_month: int | None = None
 
         for month in range(horizon):
             if loan > 0:
                 loan += loan * monthly_rates[month]
-            loan += loan_draw
-
-            value -= portfolio_withdrawal
-            if value < 0:
-                value = _ZERO
+            is_terminal = month == horizon - 1
+            if not is_terminal:
+                loan += loan_draw
+                value -= portfolio_withdrawal
+                if value < 0:
+                    value = _ZERO
 
             if ltv_enforcement and loan > 0 and value > 0:
                 ltv = loan / value
                 if ltv > ltv_limit:
-                    liquidation = (loan - ltv_limit * value) / (_ONE - ltv_limit)
-                    if liquidation > value:
+                    if ltv_limit >= _ONE:
                         loan -= value
                         value = _ZERO
                     else:
-                        value -= liquidation
-                        loan -= liquidation
-                        return DebtReferenceResult(
-                            final_value=value,
-                            success=False,
-                            failure_month=month,
-                            failure_state="margin_call_terminal",
-                            final_loan=loan,
-                            months_simulated=month,
-                        )
+                        liquidation = (loan - ltv_limit * value) / (_ONE - ltv_limit)
+                        if liquidation > value:
+                            loan -= value
+                            value = _ZERO
+                        else:
+                            value -= liquidation
+                            loan -= liquidation
+                            return DebtReferenceResult(
+                                final_value=value,
+                                success=False,
+                                failure_month=month,
+                                failure_state="margin_call_terminal",
+                                final_loan=loan,
+                                months_simulated=month,
+                            )
 
             if value <= 0:
                 return DebtReferenceResult(
                     final_value=_ZERO,
                     success=False,
-                    failure_month=month,
-                    failure_state="depleted",
+                    failure_month=(
+                        ltv_failure_month if ltv_failure_month is not None else month
+                    ),
+                    failure_state=(
+                        "ltv_exceeded" if ltv_failure_month is not None else "depleted"
+                    ),
                     final_loan=loan,
                     months_simulated=month,
                 )
+
+            if loan > ltv_limit * value and ltv_failure_month is None:
+                ltv_failure_month = month
 
             if month < horizon - 1:
                 value *= growth_factors[month]
 
         return _apply_final_value_target(
             value,
-            success=True,
-            failure_month=None,
-            failure_state=None,
+            success=ltv_failure_month is None,
+            failure_month=ltv_failure_month,
+            failure_state="ltv_exceeded" if ltv_failure_month is not None else None,
             final_loan=loan,
             months_simulated=horizon,
             final_value_target=final_value_target,
@@ -244,6 +257,7 @@ def simulate_part52_reference(
         previous_equity = equity_prices[0]
         min_net_worth = value - loan
         max_loan_to_portfolio = _ZERO
+        ltv_failure_month: int | None = None
 
         for month in range(horizon):
             if loan > 0:
@@ -290,32 +304,44 @@ def simulate_part52_reference(
             if ltv_enforcement and loan > 0 and value > 0:
                 ltv = loan / value
                 if ltv > ltv_limit:
-                    liquidation = (loan - ltv_limit * value) / (_ONE - ltv_limit)
-                    if liquidation > value:
+                    if ltv_limit >= _ONE:
                         loan -= value
                         value = _ZERO
                     else:
-                        value -= liquidation
-                        loan -= liquidation
-                        return DebtReferenceResult(
-                            final_value=value,
-                            success=False,
-                            failure_month=month,
-                            failure_state="margin_call_terminal",
-                            final_loan=loan,
-                            months_simulated=month,
-                            min_net_worth=min_net_worth,
-                            final_net_worth=value - loan,
-                            max_loan_to_portfolio=max_loan_to_portfolio,
-                            withdrawal_months=(horizon - 1 if month == horizon - 1 else month + 1),
-                        )
+                        liquidation = (loan - ltv_limit * value) / (_ONE - ltv_limit)
+                        if liquidation > value:
+                            loan -= value
+                            value = _ZERO
+                        else:
+                            value -= liquidation
+                            loan -= liquidation
+                            return DebtReferenceResult(
+                                final_value=value,
+                                success=False,
+                                failure_month=month,
+                                failure_state="margin_call_terminal",
+                                final_loan=loan,
+                                months_simulated=month,
+                                min_net_worth=min_net_worth,
+                                final_net_worth=value - loan,
+                                max_loan_to_portfolio=max_loan_to_portfolio,
+                                withdrawal_months=(
+                                    horizon - 1
+                                    if month == horizon - 1
+                                    else month + 1
+                                ),
+                            )
 
             if value <= 0:
                 return DebtReferenceResult(
                     final_value=_ZERO,
                     success=False,
-                    failure_month=month,
-                    failure_state="depleted",
+                    failure_month=(
+                        ltv_failure_month if ltv_failure_month is not None else month
+                    ),
+                    failure_state=(
+                        "ltv_exceeded" if ltv_failure_month is not None else "depleted"
+                    ),
                     final_loan=loan,
                     months_simulated=month,
                     min_net_worth=min_net_worth,
@@ -323,6 +349,9 @@ def simulate_part52_reference(
                     max_loan_to_portfolio=max_loan_to_portfolio,
                     withdrawal_months=(horizon - 1 if month == horizon - 1 else month + 1),
                 )
+
+            if loan > ltv_limit * value and ltv_failure_month is None:
+                ltv_failure_month = month
 
             if month < horizon - 1:
                 value *= growth_factors[month]
@@ -346,9 +375,9 @@ def simulate_part52_reference(
             min_net_worth = final_net_worth
         return _apply_final_value_target(
             value,
-            success=True,
-            failure_month=None,
-            failure_state=None,
+            success=ltv_failure_month is None,
+            failure_month=ltv_failure_month,
+            failure_state="ltv_exceeded" if ltv_failure_month is not None else None,
             final_loan=loan,
             months_simulated=horizon,
             final_value_target=final_value_target,

@@ -55,8 +55,8 @@ def initial_value(context: SimulationContext) -> float:
 
 
 def ltv_limit(context: SimulationContext) -> float:
-    """Return the loan-to-value limit, 0.5 when the context sets none."""
-    return 0.5 if context.ltv_limit is None else float(context.ltv_limit)
+    """Return the loan-to-value limit, 1.0 when the context sets none."""
+    return 1.0 if context.ltv_limit is None else float(context.ltv_limit)
 
 
 def simulated_debt_path(
@@ -65,6 +65,7 @@ def simulated_debt_path(
     loan_balances: NDArray[np.float64],
     withdrawal: Decimal,
     *,
+    max_ltv: float,
     final_month_withdrawal: bool = True,
     loan_draw_amount: Decimal = Decimal("0"),
     loan_draws: NDArray[np.float64] | None = None,
@@ -74,8 +75,10 @@ def simulated_debt_path(
     """Interpret the output of a debt kernel.
 
     Depletion reports a zero final value; a terminal margin-call liquidation
-    reports the post-liquidation portfolio value.  ``withdrawal`` is taken every
-    month, except in the last month of a surviving path when
+    reports the post-liquidation portfolio value.  A path whose LTV exceeds
+    ``max_ltv`` fails at the first such month, but keeps the months and the
+    final value that the kernel calculated.  ``withdrawal`` is taken every
+    month, except in the last month of a complete path when
     ``final_month_withdrawal`` is false.
     """
     from fbf.core.execution.strategies.numba_kernel import (
@@ -95,13 +98,19 @@ def simulated_debt_path(
         if reason != _PART52_MARGIN_CALL_TERMINAL:
             final_value = 0.0
     months = fail_month if failed else horizon
+    failure_month = fail_month if failed else None
+    # Every month before a failure in the kernel has a positive value.
+    breaches = loan_balances[:months] / values[:months] > max_ltv
+    if breaches.any():
+        failure_month = int(breaches.argmax())
+        failure_state = "ltv_exceeded"
     withdrawals = [withdrawal] * months
-    if not failed and not final_month_withdrawal:
+    if months == horizon and not final_month_withdrawal:
         withdrawals[-1] = Decimal("0")
     return SimulatedPath(
         values=values,
         final_value=final_value,
-        failure_month=fail_month if failed else None,
+        failure_month=failure_month,
         failure_state=failure_state,
         months_simulated=months,
         withdrawal_amounts=withdrawals,

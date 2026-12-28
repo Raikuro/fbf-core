@@ -651,25 +651,28 @@ def _simulate_part52(
         if ltv_enforcement and Y > 0.0 and V > 0.0:
             ltv = Y / V
             if ltv > ltv_limit:
-                # Margin call: liquidate to restore LTV to limit
-                liq = (Y - ltv_limit * V) / (1.0 - ltv_limit)
-                if liq > V:
+                # At a 100% limit, any breach is unsatisfiable.
+                if ltv_limit >= 1.0:
                     # Unsatisfiable: sell entire portfolio; the depleted
                     # portfolio is classified by the failure check below.
                     Y -= V
                     V = 0.0
                 else:
-                    # A satisfiable margin-call liquidation is TERMINAL per ERN
-                    # Part 49: stop the trajectory and report the post-liquidation
-                    # value.
-                    V -= liq
-                    Y -= liq
-                    if out_metrics is not None:
-                        out_metrics[0] = min_nw
-                        out_metrics[1] = max_lp
-                        out_metrics[2] = V - Y
-                        out_metrics[3] = 0.0
-                    return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
+                    # Margin call: liquidate to restore LTV to the limit.
+                    liq = (Y - ltv_limit * V) / (1.0 - ltv_limit)
+                    if liq > V:
+                        Y -= V
+                        V = 0.0
+                    else:
+                        # A satisfiable margin-call liquidation is terminal.
+                        V -= liq
+                        Y -= liq
+                        if out_metrics is not None:
+                            out_metrics[0] = min_nw
+                            out_metrics[1] = max_lp
+                            out_metrics[2] = V - Y
+                            out_metrics[3] = 0.0
+                        return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
 
         # --- Failure detection ---
         if V <= 0.0:
@@ -744,12 +747,14 @@ def _simulate_part49(
 
     Recurrence per month ``m``:
     1. Accrue interest on the prior loan balance: ``Y += Y · r_m``.
-    2. Draw the fixed loan amount: ``Y += loan_draw``.
-    3. Consume the draw from cash first, then sell ``portfolio_withdrawal`` of
-       the portfolio: ``V -= portfolio_withdrawal``.
+    2. Except in the last month, draw the fixed loan amount:
+       ``Y += loan_draw``.
+    3. Except in the last month, consume the draw from cash first, then sell
+       ``portfolio_withdrawal`` of the portfolio: ``V -= portfolio_withdrawal``.
     4. LTV evaluation / enforcement.
     5. Failure detection.
-    6. Apply the market growth factor to the remaining portfolio.
+    6. Apply the market growth factor to the remaining portfolio. Cached growth
+       factors already subtract the monthly expense ratio.
 
     ``monthly_rates`` is precomputed by the executor and already reflects the
     ``debt_interest_rate_is_real`` convention (CPI bypass or CPI adjustment).
@@ -770,30 +775,36 @@ def _simulate_part49(
         if Y > 0.0:
             Y += Y * monthly_rates[m]
 
-        # --- Loan draw: fixed monthly draw ---
-        Y += loan_draw
+        is_terminal = m == horizon - 1
+        if not is_terminal:
+            # --- Loan draw: fixed monthly draw ---
+            Y += loan_draw
 
-        # --- Withdrawal execution: cash-first, then portfolio ---
-        V -= portfolio_withdrawal
-        if V < 0.0:
-            V = 0.0
+            # --- Withdrawal execution: cash-first, then portfolio ---
+            V -= portfolio_withdrawal
+            if V < 0.0:
+                V = 0.0
 
         # --- LTV evaluation ---
         if ltv_enforcement and Y > 0.0 and V > 0.0:
             ltv = Y / V
             if ltv > ltv_limit:
-                # Margin call: liquidate to restore LTV to the limit
-                liq = (Y - ltv_limit * V) / (1.0 - ltv_limit)
-                if liq > V:
+                if ltv_limit >= 1.0:
                     # Unsatisfiable: sell entire portfolio; the depleted
                     # portfolio is classified by the failure check below.
                     Y -= V
                     V = 0.0
                 else:
-                    # Satisfiable liquidation is terminal.
-                    V -= liq
-                    Y -= liq
-                    return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
+                    # Margin call: liquidate to restore LTV to the limit.
+                    liq = (Y - ltv_limit * V) / (1.0 - ltv_limit)
+                    if liq > V:
+                        Y -= V
+                        V = 0.0
+                    else:
+                        # Satisfiable liquidation is terminal.
+                        V -= liq
+                        Y -= liq
+                        return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
 
         # --- Failure detection ---
         if V <= 0.0:
@@ -826,6 +837,7 @@ def _simulate_part49_buy_and_hold(
     out_values: NDArray[np.float64] | None = None,
     out_loan: NDArray[np.float64] | None = None,
     out_weights: NDArray[np.float64] | None = None,
+    fee_monthly: float = 0.0,
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one leveraged buy-and-hold trajectory (Part 49 debt + drift).
 
@@ -838,15 +850,16 @@ def _simulate_part49_buy_and_hold(
 
     Recurrence per month ``m``:
     1. Accrue interest on the prior loan balance: ``Y += Y · r_m``.
-    2. Draw the fixed loan amount: ``Y += loan_draw``.
-    3. Consume the draw from cash first, then sell ``portfolio_withdrawal`` of
-       the portfolio pro rata (weights preserved): ``V -=
-       portfolio_withdrawal``.
+    2. Except in the last month, draw the fixed loan amount:
+       ``Y += loan_draw``.
+    3. Except in the last month, sell ``portfolio_withdrawal`` pro rata
+       (weights preserved).
     4. LTV evaluation / enforcement.
     5. Failure detection.
     6. Apply the per-asset blend to the remaining portfolio, updating the
        drifting equity weight: ``G = w·ge + (1-w)·gb``, ``w = w·ge/G``,
-       ``V *= G`` (only for ``m < horizon - 1``).
+       ``V *= G - fee_monthly`` (only for ``m < horizon - 1``). The fee does
+       not change the asset weights, which drift using gross ``G``.
 
     ``monthly_rates`` is precomputed by the executor and already reflects the
     ``debt_interest_rate_is_real`` convention (CPI bypass or CPI adjustment).
@@ -868,31 +881,36 @@ def _simulate_part49_buy_and_hold(
         if Y > 0.0:
             Y += Y * monthly_rates[m]
 
-        # --- Loan draw: fixed monthly draw ---
-        Y += loan_draw
+        is_terminal = m == horizon - 1
+        if not is_terminal:
+            # --- Loan draw: fixed monthly draw ---
+            Y += loan_draw
 
-        # --- Withdrawal execution: cash-first, then portfolio ---
-        # Pro-rata sale preserves the equity weight, so the weight is unchanged.
-        V -= portfolio_withdrawal
-        if V < 0.0:
-            V = 0.0
+            # --- Withdrawal execution: pro-rata sale preserves the weights.
+            V -= portfolio_withdrawal
+            if V < 0.0:
+                V = 0.0
 
         # --- LTV evaluation ---
         if ltv_enforcement and Y > 0.0 and V > 0.0:
             ltv = Y / V
             if ltv > ltv_limit:
-                # Margin call: liquidate to restore LTV to the limit
-                liq = (Y - ltv_limit * V) / (1.0 - ltv_limit)
-                if liq > V:
+                if ltv_limit >= 1.0:
                     # Unsatisfiable: sell entire portfolio; the depleted
                     # portfolio is classified by the failure check below.
                     Y -= V
                     V = 0.0
                 else:
-                    # Satisfiable liquidation is terminal.
-                    V -= liq
-                    Y -= liq
-                    return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
+                    # Margin call: liquidate to restore LTV to the limit.
+                    liq = (Y - ltv_limit * V) / (1.0 - ltv_limit)
+                    if liq > V:
+                        Y -= V
+                        V = 0.0
+                    else:
+                        # Satisfiable liquidation is terminal.
+                        V -= liq
+                        Y -= liq
+                        return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
 
         # --- Failure detection ---
         if V <= 0.0:
@@ -912,6 +930,6 @@ def _simulate_part49_buy_and_hold(
             blended = w * ge + (1.0 - w) * gb
             if blended != 0.0:
                 w = w * ge / blended
-            V *= blended
+            V *= blended - fee_monthly
 
     return V, True, -1, Y, _PART52_SUCCESS

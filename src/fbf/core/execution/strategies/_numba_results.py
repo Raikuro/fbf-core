@@ -43,8 +43,8 @@ class SimulatedPath:
     """One simulated trajectory, before any per-context evaluation.
 
     ``values`` may be longer than ``months_simulated``; every other sequence
-    covers at least that many months.  The path failed operationally when
-    ``failure_month`` is set.
+    covers at least that many months. A set ``failure_month`` marks the first
+    failure month and does not necessarily mark where path calculation stopped.
     """
 
     values: NDArray[np.float64]
