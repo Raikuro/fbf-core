@@ -386,30 +386,53 @@ against a calculation that does not use the engine. One unit is the last digit s
 | Current data and future returns | Fixed | 506 | 219 | 68 | 219 |
 | | Passive | 960 | 531 | 227 | 202 |
 | | Active | 630 | 315 | 121 | 194 |
-| To 2017-07 | Fixed | 506 | 284 | 96 | 126 |
-| | Passive | 960 | 633 | 229 | 98 |
-| | Active | 630 | 402 | 150 | 78 |
-| To 2017-07, real peak since 1871 | Active | 630 | 177 | 165 | 288 |
+| To 2017-07 | Fixed | 506 | 332 | 111 | 63 |
+| | Passive | 960 | 676 | 222 | 62 |
+| | Active | 630 | 424 | 153 | 53 |
+| To 2017-07, real peak since 1871 | Active | 630 | 199 | 172 | 259 |
 
-- **Fixed and passive:** the data of the time removes about half of the differences of more
-  than one unit. The rest are small: at most 0.10 points in a withdrawal rate and 3.5 points in a failure rate.
+- **Fixed and passive:** the data of the time removes about 70 % of the differences of more
+  than one unit. The rest are small: at most 0.06 points in a withdrawal rate and 1 point in a
+  failure rate.
 - **Active:** they agree as well as the passive ones, but only with the nominal peak since the
   retirement: see [Active-glidepath ATH](#active-glidepath-ath). Of their 504 withdrawal rates in
-  tables 01 of Part 19 and 02, 03, and 06 of Part 20, 83 % are within 0.01 points before rounding.
+  tables 01 of Part 19 and 02, 03, and 06 of Part 20, 89 % are within 0.01 points before rounding.
 - **Part 19, table 02:** each date is the last day of the first month of retirement. The row "60 to
-  100 %, 0.4 %, active" fits a slope of 0.3 % within 0.01 points, except for the cohort of 2000,
-  which depends most on the future returns and differs by 0.05.
+  100 %, 0.4 %, active" fits a slope of 0.3 % within 0.02 points.
 
-The article only calls its future returns "conservative", so the studies use the default ones of
-the project. The result depends on them: with those of Part 1, 232 fixed and 560 passive values
-are equal, and with those of Part 42, 198 and 587.
+**Future returns:** the author changes them with the market conditions of each date. All are real
+and annual, for the first ten years and then after:
 
-**Probable data of the author:** 3.5 % for equity and 2 % for bonds in the first ten years, then
-the 6.6 % and 2.6 % of Part 1, with the CAPE that was public in 2017. We found the returns by
-fitting the fixed shares, and they also improve the glidepaths, which were not in the fit. The
-published failure rates are multiples of 1/415, the number of cohorts above 20 with that CAPE;
-the current one gives 416. The article confirms none of this, so no study in
-`examples/` uses it. Only the [classification](#classification-of-the-published-values) does.
+| Date | Source | Equity | Bonds |
+|---|---|---|---|
+| 2016-12 | [Part 1](https://earlyretirementnow.com/2016/12/07/the-ultimate-guide-to-safe-withdrawal-rates-part-1-intro/) | 6.6 % | 0 %, then 2.6 % |
+| 2017-01 | [Part 6](https://earlyretirementnow.com/2017/01/18/the-ultimate-guide-to-safe-withdrawal-rates-part-6-a-2000-2016-case-study/) | 6.6 % | 0.5 %, then 2.6 % |
+| 2017-01 | [Part 7](https://earlyretirementnow.com/2017/01/25/the-ultimate-guide-to-safe-withdrawal-rates-part-7-toolbox/), toolbox | 5 % | 0.5 %, then 2 % |
+| 2017-08 | [Ten-year forecast](https://earlyretirementnow.com/2017/08/09/us-equity-returns-history-and-10-year-forecast/) | 3.75 % for ten years | - |
+| 2017-09 | Parts 19 and 20 | "Conservative" | "Conservative" |
+| 2018-08 | [Part 28](https://earlyretirementnow.com/2018/08/29/google-sheet-updates-swr-series-part-28/), toolbox | 3.75 %, then 5 % | 0.25 %, then 1.5 % |
+| 2021-01 | Part 42 | 3.5 %, then 5 % | 0 %, then 1.5 % |
+| 2026 | [Safe Retirement Spending](https://saferetirementspending.com/methodology/), the default ones of the project | 4 %, then 5.5 % | 2.5 %, then 2.25 % |
+
+The studies of Parts 19 and 20 use 3.75 %, then 6.6 % for equity, and 1.5 %, then 2.6 % for bonds:
+
+- **Equity, first ten years:** the forecast of 2017-08, which the author calls "the rate of return I
+  use for my own projections".
+- **After ten years:** the averages of Parts 1 and 6. That Parts 19 and 20 keep them is an
+  assumption; the 5 and 1.5 % of Part 28 fit much worse.
+- **Bonds, first ten years:** no article states the 1.5 %. It is the value that fits the fixed shares
+  best, and also the glidepaths, which were not in the fit.
+
+| Future returns, with data to 2017-07 | Values reproduced, of 2,096 |
+|---|---:|
+| Those of the studies | 1,784 |
+| Default ones of the project | 1,649 |
+| Part 1 | 1,414 |
+| Part 42 | 1,250 |
+
+**CAPE of 2017:** the published failure rates are multiples of 1/415, the number of cohorts above 20
+with the CAPE that was public then; the current one gives 416. The studies use the current one, and
+only the [classification](#classification-of-the-published-values) uses that of 2017.
 
 ### Part 19/20 residual differences
 
@@ -722,7 +745,7 @@ A value is **reproduced** if ours is at most 0.01 points or $0.01 away before ro
 of the last digit in a table that shows fewer digits. It is **explained** if the probable data of the
 author reproduces it: his [returns of 2022](#part-42--one-more-year-syndrome) for Part 42, Part 49,
 and the updated table of Part 2, and the
-[fitted future returns](#parts-19-and-20-with-article-data) for Parts 19 and 20. The updated table
+[CAPE of 2017](#parts-19-and-20-with-article-data) for Parts 19 and 20. The updated table
 of Part 2 needs fitted returns too: 4 and 1.5 %, then 6.6 and 2.6 %. The others are
 [unexplained](UNEXPLAINED_DIFFERENCES.md).
 
@@ -731,17 +754,17 @@ of Part 2 needs fitted returns too: 4 and 1.5 %, then 6.6 and 2.6 %. The others 
 | Part 1, table 01 | 180 | 162 | 0 | 18 | 0.77 points |
 | Part 2, table 01 | 450 | 425 | 0 | 25 | 0.81 points |
 | Part 2, updated table | 200 | 85 | 74 | 41 | 0.56 points |
-| Part 19, table 01 | 330 | 268 | 44 | 18 | 0.04 points |
-| Part 19, table 02 | 24 | 15 | 9 | 0 | - |
-| Part 20, table 02 | 410 | 369 | 25 | 16 | 0.04 points |
-| Part 20, table 03 | 410 | 366 | 15 | 29 | 0.06 points |
-| Part 20, table 04 | 430 | 276 | 50 | 104 | 2.3 points |
-| Part 20, table 06 | 492 | 355 | 81 | 56 | 0.05 points |
+| Part 19, table 01 | 330 | 310 | 1 | 19 | 0.06 points |
+| Part 19, table 02 | 24 | 16 | 4 | 4 | 0.02 points |
+| Part 20, table 02 | 410 | 389 | 4 | 17 | 0.06 points |
+| Part 20, table 03 | 410 | 366 | 10 | 34 | 0.06 points |
+| Part 20, table 04 | 430 | 277 | 47 | 106 | 1.0 points |
+| Part 20, table 06 | 492 | 426 | 0 | 66 | 0.06 points |
 | Part 42, table 05 | 90 | 6 | 44 | 40 | $88 |
 | Part 42, table 01 | 100 | 74 | 16 | 10 | 0.23 points |
 | Part 49, chart 01 | 12 | 11 | 1 | 0 | - |
 | Part 49, loan ratios | 15 | 6 | 9 | 0 | - |
-| **Total** | 3,143 | 2,418 | 368 | 357 | |
+| **Total** | 3,143 | 2,553 | 210 | 380 | |
 
 The values of Part 20, tables 01 and 05, and of Part 52 have their own tests, listed below.
 
@@ -752,7 +775,7 @@ The values of Part 20, tables 01 and 05, and of Part 52 have their own tests, li
 | 1 | 2016-09, stated | 6.6 %; 0 %, then 2.6 %, stated |
 | 2 | Not stated; checked with those of Part 1. Updated table: 2023-05, stated | Not stated; checked with those of Part 1. Updated table: not stated |
 | 3 | Not stated; its CAPE is of 2016-09 | Not stated; those of Part 1 reproduce its anchors |
-| 19, 20 | 2017-07, stated in Part 19 | "Conservative", without numbers |
+| 19, 20 | 2017-07, stated in Part 19 | "Conservative", without numbers; 3.75 %, then 6.6 %, and 1.5 %, then 2.6 % are [assumed](#parts-19-and-20-with-article-data) |
 | 42 | Not stated; published on 2021-01-13, so 2020-12 is assumed | 3.5 %, then 5 %; 0 %, then 1.5 %, shown in its input screen |
 | 49 | Not stated; no effect: the last path ends in 2020-12 | Not needed |
 | 52 | Not stated; no effect: paths end in 1959 and 1995 | Not needed |
@@ -767,7 +790,7 @@ revisions of the older data remain, so none restores the original data.
 | 1 | `ern_grid_2016.yaml` | Nothing |
 | 2 | `ern_part2_2016.yaml` | Cutoff and future returns, those of Part 1 |
 | 3 | [`part3_2016.yaml`](#2016-historical-replication-configuration) | The same |
-| 19, 20 | `ern_part19_2017.yaml`, `ern_part20_2017.yaml` | [Future returns](#parts-19-and-20-with-article-data) |
+| 19, 20 | `ern_part19_2017.yaml`, `ern_part20_2017.yaml` | [Future returns](#parts-19-and-20-with-article-data); only those of bonds in the first ten years are fitted |
 | 42 | `ern_part42_2020.yaml` | Cutoff, 2020-12 |
 | 49, 52 | None | The cutoff has no effect on the cohorts of the article |
 
@@ -779,8 +802,8 @@ in the second has another cause:
 |---|---:|---:|---:|
 | Part 1, table 01 | 180 | 94 equal, 42 over one point away | 162 equal, the rest one point away |
 | Part 2, table 01 | 450 | 175 equal, 111 over one point away | 425 equal, the rest one point away |
-| Part 19, table 01 | 330 | 117 equal | 207 equal |
-| Part 20, tables 02, 03, 04, and 06 | 1,742 | 947 equal | 1,111 equal |
+| Part 19, table 01 | 330 | 117 equal | 240 equal |
+| Part 20, tables 02, 03, 04, and 06 | 1,742 | 947 equal | 1,191 equal |
 | Part 42, budgets | 90 | Differences up to 3.67 % | Up to 0.55 % |
 | Part 42, failures | 100 | 70 equal, 24 over 0.1 points away | 74 equal, 18 over 0.1 points away |
 

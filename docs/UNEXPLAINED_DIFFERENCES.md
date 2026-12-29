@@ -26,11 +26,11 @@ article does not state.
 
 ## 2. Parts 19 and 20: small differences
 
-- **Case:** 223 of 2,096 values, even with the
-  [probable data of the author](ERN_METHODOLOGY.md#parts-19-and-20-with-article-data): 119 withdrawal
-  rates, by at most 0.061 points, and 104 failure rates, by at most 2.3 points.
-- **Possible causes, not confirmed:** the exact future returns, which the article only calls
-  "conservative", and later revisions of the return data.
+- **Case:** 246 of 2,096 values, even with the
+  [future returns of 2017 and the CAPE of that year](ERN_METHODOLOGY.md#parts-19-and-20-with-article-data):
+  140 withdrawal rates, by at most 0.06 points, and 106 failure rates, by at most 1 point.
+- **Possible causes, not confirmed:** the future returns of bonds in the first ten years, which no
+  article states, and later revisions of the return data.
 
 ## 3. Part 42: small differences
 

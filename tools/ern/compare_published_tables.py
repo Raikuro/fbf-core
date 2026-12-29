@@ -63,15 +63,14 @@ PART1 = Projection("2016-09", (0.066, 0.066), (0.0, 0.026))
 PART42 = Projection("2020-12", (0.035, 0.05), (0.0, 0.015))
 # The table that Part 2 added in 2023 states its cutoff, but not its future returns.
 PART2_UPDATE = Projection("2023-05", CURRENT.equity, CURRENT.bond)
-# Part 19 states the cutoff of Parts 19 and 20, and only calls its returns "conservative".
-PART19 = Projection("2017-07", CURRENT.equity, CURRENT.bond)
-# Not stated by the articles: round returns that fit their tables. In both, those after ten years
-# are the ones of Part 1. Parts 19 and 20 were fitted with the fixed shares only, and the
-# glidepaths improve too.
+# Part 19 states the cutoff of Parts 19 and 20, and only calls its returns "conservative". The
+# author published a forecast of 3.75% for equity one month before. The returns after ten years
+# are the ones of Parts 1 and 6. Only the 1.5% of bonds is fitted, with the fixed shares.
+PART19 = Projection("2017-07", (0.0375, 0.066), (0.015, 0.026))
+# Fitted in the same way.
 PART2_UPDATE_FITTED = Projection(PART2_UPDATE.cutoff, (0.04, 0.066), (0.015, 0.026))
-PART19_FITTED = Projection(PART19.cutoff, (0.035, 0.066), (0.02, 0.026))
 PART19_ALTERNATIVES = {
-    "fitted returns": PART19_FITTED,
+    "default returns": Projection(PART19.cutoff, CURRENT.equity, CURRENT.bond),
     "returns of Part 1": Projection(PART19.cutoff, PART1.equity, PART1.bond),
     "returns of Part 42": Projection(PART19.cutoff, PART42.equity, PART42.bond),
 }
@@ -574,10 +573,10 @@ class Comparison:
 def classify(market: Market, tables: dict[str, Any]) -> list[Comparison]:
     """Compare every published value, with the data of its article.
 
-    The probable data of the author is: the returns of 2022 for Parts 42 and 49; the fitted
-    returns for Parts 19 and 20, with the CAPE of 2017; and the fitted returns with those of
-    2022 for the update of Part 2. None of it improves the first tables of Parts 1 and 2 as a
-    whole, so no difference of theirs is explained.
+    The probable data of the author is: the returns of 2022 for Parts 42 and 49; the CAPE of
+    2017 for Parts 19 and 20; and the fitted returns with those of 2022 for the update of
+    Part 2. None of it improves the first tables of Parts 1 and 2 as a whole, so no difference
+    of theirs is explained.
     """
     author = market.with_author_returns()
     first = [
@@ -597,9 +596,7 @@ def classify(market: Market, tables: dict[str, Any]) -> list[Comparison]:
     alternative = [
         *first,
         *success_values(author, tables, PART2_UPDATE_FITTED, update),
-        *glidepath_values(
-            market.with_cape_of_2017(), tables, PART19_FITTED, correct_slope=True
-        ),
+        *glidepath_values(market.with_cape_of_2017(), tables, PART19, correct_slope=True),
         *(value for table in part42_values(author, tables, PART42) for value in table),
         *part49_growth(author, tables),
         *part49_values(author, tables),

@@ -38,8 +38,8 @@ def _close_active_rates(nominal_peak: bool) -> tuple[int, int]:
 def test_nominal_peak_since_the_retirement_fits_the_published_rates() -> None:
     close, total = _close_active_rates(nominal_peak=True)
     assert total == 504
-    assert close >= 0.8 * total
-    assert _close_active_rates(nominal_peak=False)[0] < 0.4 * total
+    assert close >= 0.85 * total
+    assert _close_active_rates(nominal_peak=False)[0] < 0.45 * total
 
 
 def test_every_cohort_is_underwater_in_the_months_of_the_published_nominal_index() -> None:

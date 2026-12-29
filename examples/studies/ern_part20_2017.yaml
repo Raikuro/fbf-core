@@ -1,8 +1,10 @@
 # ERN Part 20 with the data of its time: the study of ern_part20.yaml, with historical
 # data up to 2017-07 and the real future returns of the article.
 #
-# Part 19 states the cutoff for both. Assumed: it only calls its future returns
-# "conservative", so these are the default ones of this project.
+# Part 19 states the cutoff for both. It only calls its future returns "conservative".
+# Equity: 3.75 % is the ten-year forecast that the author published in August 2017. After
+# ten years, the returns are those of Part 1. Assumed: the 1.5 % of bonds in the first ten
+# years, which we fitted to the published tables.
 # Later revisions of the older data remain, so this is not the original data.
 #
 # Run: sim-retire --data-dir data/inputs/ern run examples/studies/ern_part20_2017.yaml \
@@ -77,8 +79,8 @@ dataset:
   projection:
     phase_months: 120
     equity:
-      annual_real_return: 0.04
-      annual_real_return_after: 0.055
+      annual_real_return: 0.0375
+      annual_real_return_after: 0.066
     bonds:
-      annual_real_return: 0.025
-      annual_real_return_after: 0.0225
+      annual_real_return: 0.015
+      annual_real_return_after: 0.026

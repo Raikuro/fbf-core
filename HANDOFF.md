@@ -6,13 +6,13 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Done last:** card 010. Every experiment of the eight articles has a test or a written reason
   not to ([list](docs/ERN_METHODOLOGY.md#4-article-experiments)), and the 3,143 values of the
   published tables are
-  [classified](docs/ERN_METHODOLOGY.md#classification-of-the-published-values): 2,418 reproduced,
-  368 explained, and 357 unexplained, all small. Part 52 has all the loan rules of the article.
+  [classified](docs/ERN_METHODOLOGY.md#classification-of-the-published-values): 2,553 reproduced,
+  210 explained, and 380 unexplained, all small. Part 52 has all the loan rules of the article.
+  The studies of 2017 (Parts 19 and 20) use the
+  [future returns of that year](docs/ERN_METHODOLOGY.md#parts-19-and-20-with-article-data), of which
+  only one number is fitted.
 - **In progress:** nothing.
-- **Waiting for the owner:** two answers that block nothing. (1) Whether the studies of 2017
-  (Parts 19 and 20) should use the
-  [fitted future returns](docs/ERN_METHODOLOGY.md#parts-19-and-20-with-article-data), which
-  reproduce more values but which the article does not state; now they do not. (2) The review of
+- **Waiting for the owner:** one answer that blocks nothing: the review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md); add to it any difference
   from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
