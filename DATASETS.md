@@ -85,7 +85,7 @@ forward inflation assumption in `inflation` and compound
 |---|---|---|
 | `data/inputs/ern/` | Five canonical simulation CSVs and provenance sidecars | Production inputs |
 | `data/inputs/ern/extraction/` | `spx_tr.csv`, `bm10.csv`, `FEDFUNDS.csv` and sidecars | Auxiliary extraction inputs; not loader inputs |
-| `tests/fixtures/ern/` | `workbook_returns.csv`, its provenance sidecar, and `workbook_oracle_table.csv` | Test fixtures and pinned oracles |
+| `tests/fixtures/ern/` | `reference_returns.csv`, its provenance sidecar, and `swr_grid_oracle.csv` | Test fixtures and pinned oracles |
 | `data/outputs/` | Generated run artifacts | Gitignored scratch output; never canonical input |
 
 Canonical files are the five series consumed by the production loader in
@@ -109,7 +109,7 @@ repeat this mapping.
 | `cpi.csv` | CPI index level | `data/inputs/ern/` | `fbf.core.datasets.ern` |
 | `cape_shiller.csv` | Canonical Shiller CAPE used for runtime cohort conditioning | `data/inputs/ern/` | research manifest only |
 | `ffr.csv` | Federal Funds Rate time series | `data/inputs/ern/` | `fbf.core.study.builder.load_ffr_rates` |
-| `workbook_returns.csv` | Exact combined oracle fixture | `tests/fixtures/ern/` | test fixtures only |
+| `reference_returns.csv` | Exact combined oracle fixture | `tests/fixtures/ern/` | test fixtures only |
 
 Equity and bond CSV roles are fixed by the canonical loader: weight `w` means
 `w` equity and `1 - w` bond. Equity-derived state (ATH, underwater, drawdown)
@@ -147,7 +147,7 @@ below is the only documented exception.
 | `bm10.csv` | `G` (`G6:G1871`) | 10-year bond cumulative nominal index |
 | `cpi.csv` | `E` (`E6:E1871`) | CPI level |
 | `cape_shiller.csv` | `O` (`O6:O1871`) | Shiller CAPE; canonical CAPE source |
-| `workbook_returns.csv` | `Q` and `R` | Exact combined oracle fixture |
+| `reference_returns.csv` | `Q` and `R` | Exact combined oracle fixture |
 
 CAPE is **workbook-only**: `SWR_Toolbox_v2.0.xlsx`, sheet `Asset Returns`,
 column `O` (`O6:O1871`; 1,866 observations; `1871-01..2026-06`). Raw Shiller
@@ -193,7 +193,7 @@ source, fallback, or extension.
 
 ### Non-canonical and research-only artifacts
 
-- `tests/fixtures/ern/part52_author_scenarios.json` and `part52_solver_workbook_*.csv` hold the
+- `tests/fixtures/ern/part52_author_scenarios.json` and `part52_author_*.csv` hold the
   author's own market data, monthly balances, and results for Part 52, copied from the cached
   values of `Timing-Leverage-Calc.xlsx`. They are only for comparison. No tool regenerates them.
 - Projected cohort manifests are built at runtime and must not be committed.
@@ -208,7 +208,7 @@ source, fallback, or extension.
 ## 4. Certification Target
 
 The production E2E compares the engine only with the workbook matrix
-`tests/fixtures/ern/workbook_oracle_table.csv` (T terms, additive fee), generated from
+`tests/fixtures/ern/swr_grid_oracle.csv` (T terms, additive fee), generated from
 the canonical workbook output. Changing production data requires re-certifying that
 oracle; it never re-baselines published anchors.
 
@@ -222,9 +222,9 @@ Do not modify without separate explicit authorization:
 - `data/inputs/ern/ffr.provenance.json`
 - `data/inputs/ern/extraction/FEDFUNDS.csv`
 - the Timing workbook historical FFR segment
-- `tests/fixtures/ern/workbook_returns.csv`
-- `tests/fixtures/ern/workbook_returns.provenance.json`
-- `tests/fixtures/ern/workbook_oracle_table.csv`
+- `tests/fixtures/ern/reference_returns.csv`
+- `tests/fixtures/ern/reference_returns.provenance.json`
+- `tests/fixtures/ern/swr_grid_oracle.csv`
 - `tests/support/ern/constants.py`
 - published anchors in tests and YAML
 - any remaining pinned Part 49/Part 52 test constant

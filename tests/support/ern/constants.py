@@ -4,7 +4,7 @@ Canonical production inputs live in ``data/inputs/ern/``; auxiliary extraction
 inputs live in ``data/inputs/ern/extraction/``. Pinned oracle matrices and
 regression fixtures live in ``tests/fixtures/ern/``.
 
-- ``workbook_oracle_table.csv``           pinned workbook-conformance oracle matrix.
+- ``swr_grid_oracle.csv``           pinned workbook-conformance oracle matrix.
 
 Production data is workbook-derived.
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 CANONICAL_DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
 FIXTURE_DATA_DIR = _REPO_ROOT / "tests" / "fixtures" / "ern"
-WORKBOOK_ORACLE_CSV = FIXTURE_DATA_DIR / "workbook_oracle_table.csv"
+SWR_GRID_ORACLE_CSV = FIXTURE_DATA_DIR / "swr_grid_oracle.csv"
 
 # Pinned oracle matrix: {(weight, horizon_years): {rate: success_pct}}.
 type OracleTable = dict[tuple[float, int], dict[float, int]]

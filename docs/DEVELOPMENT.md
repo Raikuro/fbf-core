@@ -49,11 +49,11 @@ default. Do not enable them as part of routine changes.
 
 ### Market, CPI, and CAPE
 
-`tools/ern/extract_workbook_returns.py` verifies the authorized workbook hash,
+`tools/ern/extract_reference_returns.py` verifies the authorized workbook hash,
 reads cached values only, and writes the canonical CSVs plus provenance:
 
 ```bash
-.venv/bin/python tools/ern/extract_workbook_returns.py \
+.venv/bin/python tools/ern/extract_reference_returns.py \
   --workbook /path/to/SWR_Toolbox_v2.0.xlsx \
   --output-dir /tmp/ern-canonical-review
 ```
@@ -98,12 +98,12 @@ temporary inspection only:
 
 ### Workbook conformance oracle
 
-`tools/ern/workbook_oracle.py` regenerates the workbook-derived conformance
-matrix from `workbook_returns.csv` in `tests/fixtures/ern/`:
+`tools/ern/swr_grid_oracle.py` regenerates the workbook-derived conformance
+matrix from `reference_returns.csv` in `tests/fixtures/ern/`:
 
 ```bash
-.venv/bin/python tools/ern/workbook_oracle.py
-.venv/bin/python tools/ern/workbook_oracle.py --validate
+.venv/bin/python tools/ern/swr_grid_oracle.py
+.venv/bin/python tools/ern/swr_grid_oracle.py --validate
 ```
 
 ### Published tables

@@ -30,7 +30,7 @@ class InsufficientDataError(ValueError):
     pass
 
 
-def compute_workbook_growth_factors(
+def compute_reference_growth_factors(
     context: SimulationContext,
     horizon: int,
 ) -> tuple[dict[int, Decimal], Decimal]:
@@ -85,7 +85,7 @@ def compute_workbook_growth_factors(
     return P, initial_value
 
 
-def compute_workbook_scr(
+def compute_reference_scr(
     P: dict[int, Decimal],
     start: int,
     T: int,
@@ -122,7 +122,7 @@ def compute_workbook_scr(
     return scr
 
 
-def workbook_scr_success(
+def reference_scr_success(
     context: SimulationContext,
     target_rate: Decimal,
     fee_annual: Decimal = Decimal("0.0005"),
@@ -142,6 +142,6 @@ def workbook_scr_success(
     True if SCR >= target_rate for this cohort
     """
     horizon = context.horizon_months
-    P, _ = compute_workbook_growth_factors(context, horizon)
-    scr = compute_workbook_scr(P, 0, horizon, fee_annual)
+    P, _ = compute_reference_growth_factors(context, horizon)
+    scr = compute_reference_scr(P, 0, horizon, fee_annual)
     return scr >= target_rate

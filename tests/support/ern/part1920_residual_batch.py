@@ -1078,7 +1078,7 @@ def _return_cpi_control(specs: Mapping[str, VariantSpec]) -> dict[str, Any]:
         },
         "available_vintages": [
             {
-                "id": "canonical_workbook_2026_06",
+                "id": "canonical_2026_06",
                 "source_file": "SWR_Toolbox_v2.0.xlsx",
                 "source_sha256": sidecar("spx_tr_real.provenance.json")[
                     "source_sha256"

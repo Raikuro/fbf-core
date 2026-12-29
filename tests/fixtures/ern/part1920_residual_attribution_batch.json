@@ -11875,7 +11875,7 @@
       {
         "cpi_date_range": "1871-01-01 to 2026-06-01",
         "equity_bond_date_range": "1871-02-01 to 2026-06-01",
-        "id": "canonical_workbook_2026_06",
+        "id": "canonical_2026_06",
         "source_file": "SWR_Toolbox_v2.0.xlsx",
         "source_sha256": "d393e898a918e179d381768b187c8d5b54f58050500190b9e69403321acdf2c6",
         "transformation": "none; workbook cached values extracted directly"

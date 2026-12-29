@@ -12,5 +12,5 @@
   "date_range": "1871-02-01 to 2026-06-01",
   "artifact_sha256": "30e175de7f9b6dce52c91cace47a8acefdfdbaf1ad7e13715dd15716424e6855",
   "validation_result": "PASS",
-  "notes": "Exact combined oracle fixture for tools/ern/workbook_oracle.py"
+  "notes": "Exact combined oracle fixture for tools/ern/swr_grid_oracle.py"
 }

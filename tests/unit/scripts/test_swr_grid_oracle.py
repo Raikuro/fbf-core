@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.ern import workbook_oracle as wo
+from tools.ern import swr_grid_oracle as wo
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _FIXTURE_DATA_DIR = _REPO_ROOT / "tests" / "fixtures" / "ern"
@@ -25,7 +25,7 @@ def _write_returns(path: Path, rows: list[tuple[str, str, str]]) -> None:
 def test_load_real_returns_stops_after_june_2026(tmp_path: Path) -> None:
     """Historical loading includes June 2026 and excludes later rows."""
     _write_returns(
-        tmp_path / "workbook_returns.csv",
+        tmp_path / "reference_returns.csv",
         [
             ("2026-05-01", "0.01", "0.05"),
             ("2026-06-01", "0.02", "0.06"),
@@ -45,7 +45,7 @@ def test_projection_matches_workbook_phase_boundary_and_end() -> None:
     r_eq, r_bd = wo.load_real_returns(_FIXTURE_DATA_DIR)
     eq, bd = wo.build_extended(r_eq, r_bd)
 
-    with open(_FIXTURE_DATA_DIR / "workbook_returns.csv", newline="", encoding="utf-8") as f:
+    with open(_FIXTURE_DATA_DIR / "reference_returns.csv", newline="", encoding="utf-8") as f:
         historical_dates = [
             row["date"] for row in csv.DictReader(f) if row["date"] < wo._HISTORICAL_END
         ]
@@ -108,8 +108,8 @@ def test_expense_ratio_is_additive_to_weighted_monthly_return() -> None:
     p1 = Decimal("1") + net
     expected = Decimal("1") / (Decimal("1") + Decimal("1") / p1) * Decimal("12")
 
-    actual = wo.compute_workbook_scr(eq_returns, bd_returns, weight, 0, 2, fee)
-    zero_fee = wo.compute_workbook_scr(eq_returns, bd_returns, weight, 0, 2, Decimal("0"))
+    actual = wo.compute_reference_scr(eq_returns, bd_returns, weight, 0, 2, fee)
+    zero_fee = wo.compute_reference_scr(eq_returns, bd_returns, weight, 0, 2, Decimal("0"))
 
     assert actual == expected
     assert actual < zero_fee
@@ -117,7 +117,7 @@ def test_expense_ratio_is_additive_to_weighted_monthly_return() -> None:
 
 def test_workbook_fixture_matches_canonical_production_columns() -> None:
     """The combined fixture and the production real-return CSVs stay in sync."""
-    with open(_FIXTURE_DATA_DIR / "workbook_returns.csv", newline="", encoding="utf-8") as f:
+    with open(_FIXTURE_DATA_DIR / "reference_returns.csv", newline="", encoding="utf-8") as f:
         combined = list(csv.DictReader(f))
     with open(_CANONICAL_DATA_DIR / "spx_tr_real.csv", newline="", encoding="utf-8") as f:
         equity = list(csv.DictReader(f))
@@ -141,7 +141,7 @@ def test_first_cohort_scr_matches_workbook_scr_time_series() -> None:
     """First cohort (75/25, 50y) matches the workbook's cached SCR value."""
     r_eq, r_bd = wo.load_real_returns(_FIXTURE_DATA_DIR)
     eq, bd = wo.build_extended(r_eq, r_bd)
-    scr = wo.compute_workbook_scr(eq, bd, Decimal("0.75"), 0, 600)
+    scr = wo.compute_reference_scr(eq, bd, Decimal("0.75"), 0, 600)
     assert scr.quantize(Decimal("0.0000000001")) == Decimal("0.0778554756")
 
 
@@ -152,10 +152,10 @@ def test_boundary_cell_matches_workbook_exact_returns() -> None:
     assert wo.success_rate(eq, bd, Decimal("0"), 360, Decimal("0.0325")) == 77
 
 
-def test_committed_workbook_oracle_table_uses_exact_fixture() -> None:
+def test_committed_swr_grid_oracle_uses_exact_fixture() -> None:
     """The pinned workbook matrix reflects the exact workbook returns."""
     with open(
-        _FIXTURE_DATA_DIR / "workbook_oracle_table.csv", newline="", encoding="utf-8"
+        _FIXTURE_DATA_DIR / "swr_grid_oracle.csv", newline="", encoding="utf-8"
     ) as f:
         rows = list(csv.DictReader(f))
     assert len(rows) == 20

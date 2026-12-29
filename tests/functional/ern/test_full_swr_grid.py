@@ -14,7 +14,7 @@ Validates at three levels:
    the real simulation path and produce real outcomes.
 
 3. **Production conformance** — every cell matches the workbook-derived
-   oracle table (``tests/fixtures/ern/workbook_oracle_table.csv``) with exact
+   oracle table (``tests/fixtures/ern/swr_grid_oracle.csv``) with exact
    Decimal equality.  The oracle uses the workbook's T cohort terms and
    additive fee.
 
@@ -48,7 +48,7 @@ from fbf.core.execution import ExecutionOptions
 from fbf.core.study import StudyConfiguration
 from tests.support.ern.constants import (
     COHORTS_PER_CELL,
-    WORKBOOK_ORACLE_CSV,
+    SWR_GRID_ORACLE_CSV,
     OracleTable,
     load_oracle_table,
 )
@@ -113,8 +113,8 @@ def data_dir() -> Path:
 
 
 @pytest.fixture(scope="session")
-def workbook_oracle() -> OracleTable:
-    return load_oracle_table(WORKBOOK_ORACLE_CSV)
+def grid_oracle() -> OracleTable:
+    return load_oracle_table(SWR_GRID_ORACLE_CSV)
 
 
 @pytest.fixture(scope="session")
@@ -169,7 +169,7 @@ def canonical_execution(data_dir: Path) -> GridResult:
 
 @pytest.mark.ern_e2e
 def test_full_grid_matches_workbook_oracle(
-    canonical_execution: GridResult, workbook_oracle: OracleTable
+    canonical_execution: GridResult, grid_oracle: OracleTable
 ) -> None:
     """Full production grid (5 weights × 9 rates × 4 horizons = 180 cells).
 
@@ -220,7 +220,7 @@ def test_full_grid_matches_workbook_oracle(
 
     for key, success_rate in sorted(canonical_execution["cell_success_rates"].items()):
         weight, rate, horizon, _fv = key
-        expected_pct = workbook_oracle[(weight, horizon)][rate]
+        expected_pct = grid_oracle[(weight, horizon)][rate]
         actual_pct = (
             Decimal(str(success_rate)) * Decimal("100")
         ).quantize(Decimal("1"), rounding=_ROUNDING)
@@ -260,7 +260,7 @@ def test_full_grid_matches_workbook_oracle(
 @pytest.mark.ern_e2e
 def test_smoke_cell_matches_workbook_oracle(
     data_dir: Path,
-    workbook_oracle: OracleTable,
+    grid_oracle: OracleTable,
 ) -> None:
     """Minimal production smoke cell reproduces the workbook oracle (95%).
 
@@ -300,7 +300,7 @@ expense_ratio: 0.0005
 
     # Workbook oracle: weight=0.5, horizon=30, rate=0.04 -> 95%
     # Compare success rate (rate-based, not count-based)
-    oracle_pct = workbook_oracle[(0.5, 30)][0.04]
+    oracle_pct = grid_oracle[(0.5, 30)][0.04]
     success_rate = sum(
         1 for r in result.experiment_result.simulation_results if r.statistics.success
     ) / COHORTS_PER_CELL

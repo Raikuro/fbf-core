@@ -130,7 +130,7 @@ def _validate_cape_provenance(provenance: dict[str, Any]) -> None:
         raise ValueError("CAPE provenance schema_version must be 1.1")
     if provenance.get("source_field_name") != "CAPE Shiller":
         raise ValueError("CAPE provenance source_field_name must be 'CAPE Shiller'")
-    if provenance.get("extraction_tool") != "tools/ern/extract_workbook_returns.py":
+    if provenance.get("extraction_tool") != "tools/ern/extract_reference_returns.py":
         raise ValueError("CAPE provenance must identify the extraction tool")
     version = provenance.get("extraction_tool_version")
     if not isinstance(version, str) or not version:

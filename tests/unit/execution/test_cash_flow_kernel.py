@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from fbf.core.execution.strategies.numba_kernel import (
-    _simulate_trajectory_workbook_net_flows,
+    _simulate_trajectory_fixed_real_net_flows,
 )
 
 D = Decimal
@@ -38,7 +38,7 @@ def _reference(
 
 def test_kernel_contribution_is_invested_before_returns() -> None:
     final_value, success, fail_month, _ = (
-        _simulate_trajectory_workbook_net_flows(
+        _simulate_trajectory_fixed_real_net_flows(
             np.array([2.0], dtype=np.float64),
             100.0,
             0.0,
@@ -55,13 +55,13 @@ def test_kernel_contribution_is_invested_before_returns() -> None:
 
 
 def test_kernel_exact_depletion_succeeds_and_next_period_fails() -> None:
-    success_final, success, _, _ = _simulate_trajectory_workbook_net_flows(
+    success_final, success, _, _ = _simulate_trajectory_fixed_real_net_flows(
         np.ones(10, dtype=np.float64), 100.0, 10.0, 0, 0, 0.0, 10
     )
     assert success is True
     assert success_final == pytest.approx(0.0)
 
-    _, failure, fail_month, _ = _simulate_trajectory_workbook_net_flows(
+    _, failure, fail_month, _ = _simulate_trajectory_fixed_real_net_flows(
         np.ones(11, dtype=np.float64), 100.0, 10.0, 0, 0, 0.0, 11
     )
     assert failure is False
@@ -70,7 +70,7 @@ def test_kernel_exact_depletion_succeeds_and_next_period_fails() -> None:
 
 def test_kernel_captures_values_with_net_flows() -> None:
     out = np.empty(4, dtype=np.float64)
-    final_value, success, _, _ = _simulate_trajectory_workbook_net_flows(
+    final_value, success, _, _ = _simulate_trajectory_fixed_real_net_flows(
         np.array([1.1, 1.1, 1.1], dtype=np.float64),
         1000.0,
         10.0,
@@ -106,7 +106,7 @@ def test_kernel_matches_decimal_reference_on_random_inputs() -> None:
             growth, initial, withdrawal, start, end, external
         )
         final_value, success, fail_month, _ = (
-            _simulate_trajectory_workbook_net_flows(
+            _simulate_trajectory_fixed_real_net_flows(
                 np.array([float(g) for g in growth], dtype=np.float64),
                 float(initial),
                 float(withdrawal),

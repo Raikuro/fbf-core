@@ -153,7 +153,7 @@ def _weights(
     return weights
 
 
-def _workbook_recurrence(
+def _fixed_real_recurrence(
     dataset: Dataset,
     policy: GlidepathAllocationPolicy,
     withdrawal_rate: Decimal,
@@ -204,7 +204,7 @@ def _workbook_recurrence(
 
 
 @pytest.mark.parametrize("mode", ["passive", "active"])
-def test_glidepath_matches_workbook_recurrence_with_fee(mode: str) -> None:
+def test_glidepath_matches_fixed_real_recurrence_with_fee(mode: str) -> None:
     periods = 24
     equity_returns = [Decimal("1.006") for _ in range(periods)]
     bond_returns = [Decimal("1.002") for _ in range(periods)]
@@ -222,7 +222,7 @@ def test_glidepath_matches_workbook_recurrence_with_fee(mode: str) -> None:
     context = _build_context(dataset, policy, withdrawal_rate, fee)
 
     expected_value, expected_success, expected_failure, expected_withdrawals = (
-        _workbook_recurrence(dataset, policy, withdrawal_rate, fee)
+        _fixed_real_recurrence(dataset, policy, withdrawal_rate, fee)
     )
     result = _run(context)
 
@@ -258,7 +258,7 @@ def test_glidepath_compounds_terminal_period_and_skips_base_withdrawal() -> None
     withdrawal_rate = Decimal("0.12")
     context = _build_context(dataset, policy, withdrawal_rate, Decimal("0"))
 
-    expected_value, expected_success, expected_failure, _ = _workbook_recurrence(
+    expected_value, expected_success, expected_failure, _ = _fixed_real_recurrence(
         dataset, policy, withdrawal_rate, Decimal("0")
     )
     result = _run(context)
@@ -294,7 +294,7 @@ def test_glidepath_depletion_reports_base_row_month() -> None:
     withdrawal_rate = Decimal("1.2")
     context = _build_context(dataset, policy, withdrawal_rate, Decimal("0"))
 
-    expected_value, expected_success, expected_failure, _ = _workbook_recurrence(
+    expected_value, expected_success, expected_failure, _ = _fixed_real_recurrence(
         dataset, policy, withdrawal_rate, Decimal("0")
     )
     result = _run(context)
@@ -308,7 +308,7 @@ def test_glidepath_depletion_reports_base_row_month() -> None:
     assert len(result.timeline.monthly_results) == expected_failure
 
 
-def test_annual_cadence_matches_workbook_recurrence_with_fee() -> None:
+def test_annual_cadence_matches_fixed_real_recurrence_with_fee() -> None:
     periods = 24
     dataset = _build_dataset(
         [Decimal("1.006")] * periods,
@@ -326,7 +326,7 @@ def test_annual_cadence_matches_workbook_recurrence_with_fee() -> None:
     fee = Decimal("0.006")
     context = _build_context(dataset, policy, withdrawal_rate, fee)
 
-    expected_value, expected_success, expected_failure, _ = _workbook_recurrence(
+    expected_value, expected_success, expected_failure, _ = _fixed_real_recurrence(
         dataset, policy, withdrawal_rate, fee
     )
     result = _run(context)
@@ -367,7 +367,7 @@ def test_fixed_real_glidepath_groups_by_withdrawal_rate() -> None:
         (low_rate, high_rate), run.simulation_results, strict=True
     ):
         expected_value, expected_success, expected_failure, _ = (
-            _workbook_recurrence(
+            _fixed_real_recurrence(
                 dataset,
                 policy,
                 cast(FixedRealWithdrawalPolicy, context.withdrawal_policy).withdrawal_rate,
@@ -421,7 +421,7 @@ def test_fixed_real_glidepath_groups_by_cadence() -> None:
         (monthly, annual), run.simulation_results, strict=True
     ):
         expected_value, expected_success, expected_failure, _ = (
-            _workbook_recurrence(
+            _fixed_real_recurrence(
                 dataset,
                 policy,
                 withdrawal_rate,

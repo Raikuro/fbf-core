@@ -39,7 +39,7 @@ EXTRACTION_DIR = DATA_DIR / "extraction"
 FIXTURE_DIR = Path("tests/fixtures/ern")
 INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
 MARKET_HISTORY_END = date(2026, 6, 1)
-FFR_WORKBOOK_END = date(2021, 12, 1)
+AUTHOR_FFR_END = date(2021, 12, 1)
 FFR_RUNTIME_END = date(2026, 8, 1)
 FFR_EXTENSION_START = date(2022, 1, 1)
 FORWARD_FILL_START = date(2026, 9, 1)
@@ -73,7 +73,7 @@ def _terminal_snapshot_date(cohort: CohortSpecification) -> date:
 
 
 def _is_legacy_terminal_2021_12(cohort: CohortSpecification) -> bool:
-    return _terminal_snapshot_date(cohort) <= FFR_WORKBOOK_END
+    return _terminal_snapshot_date(cohort) <= AUTHOR_FFR_END
 
 
 def _has_complete_market_history(cohort: CohortSpecification) -> bool:
@@ -81,7 +81,7 @@ def _has_complete_market_history(cohort: CohortSpecification) -> bool:
 
 
 def _is_ffr_only_covered(cohort: CohortSpecification) -> bool:
-    return _latest_consumed_ffr_date(cohort) <= FFR_WORKBOOK_END
+    return _latest_consumed_ffr_date(cohort) <= AUTHOR_FFR_END
 
 
 def _last_csv_date(path: Path) -> date:
@@ -236,18 +236,18 @@ def test_historical_market_coverage_layers(
 
     assert len(ffr_covered) == FFR_HISTORY_COVERAGE_COUNT
     assert ffr_covered[-1].start_date == date(1992, 1, 1)
-    assert _latest_consumed_ffr_date(ffr_covered[-1]) == FFR_WORKBOOK_END
+    assert _latest_consumed_ffr_date(ffr_covered[-1]) == AUTHOR_FFR_END
 
     assert len(legacy_terminal_cohorts) == LEGACY_TERMINAL_2021_12_COUNT
     assert legacy_terminal_cohorts[-1].start_date == date(1991, 12, 1)
-    assert _terminal_snapshot_date(legacy_terminal_cohorts[-1]) == FFR_WORKBOOK_END
+    assert _terminal_snapshot_date(legacy_terminal_cohorts[-1]) == AUTHOR_FFR_END
 
     assert len(market_covered) - len(legacy_terminal_cohorts) == 54
     assert len(market_covered) - len(ffr_covered) == 53
 
 
 def test_historical_market_source_end_is_2026_06() -> None:
-    assert _last_csv_date(FIXTURE_DIR / "workbook_returns.csv") == MARKET_HISTORY_END
+    assert _last_csv_date(FIXTURE_DIR / "reference_returns.csv") == MARKET_HISTORY_END
     assert _last_csv_date(DATA_DIR / "cpi.csv") == MARKET_HISTORY_END
 
 
@@ -287,7 +287,7 @@ def test_a10_a11_loan_rate_schedule_uses_n_for_299_months() -> None:
 def test_workbook_m_segment_matches_raw_fedfunds_within_tolerance() -> None:
     ffr = dict(load_ffr_rates(str(DATA_DIR)))
     raw = _load_raw_fedfunds()
-    segment = tuple(rate_date for rate_date in ffr if M_START <= rate_date <= FFR_WORKBOOK_END)
+    segment = tuple(rate_date for rate_date in ffr if M_START <= rate_date <= AUTHOR_FFR_END)
 
     assert len(segment) == 810
     differences = [abs(ffr[rate_date] - raw[rate_date] / Decimal("100")) for rate_date in segment]

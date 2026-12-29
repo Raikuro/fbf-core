@@ -398,8 +398,8 @@ class TestCohortPopulations:
         assert all(u.expense_ratio == PART20_EXPENSE_RATIO for u in units)
 
 
-class TestWorkbookAlignmentExecution:
-    def test_unit_matches_workbook_recurrence(self) -> None:
+class TestTimelineAlignmentExecution:
+    def test_unit_matches_fixed_real_recurrence(self) -> None:
         """Fee and prior-month indexing reproduce the workbook recurrence."""
         from datetime import date
 

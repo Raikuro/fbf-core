@@ -7,7 +7,7 @@ Provides:
   deterministic ReturnSequence for research/experiment use.
 
 Canonical production source: ``SWR_Toolbox_v2.0.xlsx``, ``Asset Returns``
-sheet, extracted exactly by ``tools/ern/extract_workbook_returns.py``.
+sheet, extracted exactly by ``tools/ern/extract_reference_returns.py``.
 """
 
 from __future__ import annotations

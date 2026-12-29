@@ -20,7 +20,7 @@ from fbf.core.study.builder import build_initial_portfolio
 
 
 @dataclass(frozen=True)
-class WorkbookOracleResult:
+class FixedRealOracleResult:
     """Expected result from workbook methodology."""
     success: bool
     failure_month: int | None
@@ -29,7 +29,7 @@ class WorkbookOracleResult:
     scr: Decimal
 
 
-def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracleResult:
+def compute_fixed_real_oracle_result(context: SimulationContext) -> FixedRealOracleResult:
     """Compute expected workbook result for a context.
 
     The workbook convention (``SWR_Toolbox_v2.0.xlsx`` ``Case Study``) counts
@@ -80,7 +80,7 @@ def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracle
         bd_returns.append(bd_ret)
 
     # Compute workbook SCR
-    scr = _compute_workbook_scr_from_returns(eq_returns, bd_returns, w_eq, fee_monthly)
+    scr = _compute_reference_scr_from_returns(eq_returns, bd_returns, w_eq, fee_monthly)
 
     success = scr >= target_rate
 
@@ -88,7 +88,7 @@ def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracle
     initial_value = _compute_initial_value(context)
     monthly_withdrawal = initial_value * target_rate / Decimal("12")
 
-    final_wealth, failure = _simulate_workbook_trajectory(
+    final_wealth, failure = _simulate_oracle_trajectory(
         eq_returns, bd_returns, w_eq, fee_monthly, initial_value,
         monthly_withdrawal, periods,
     )
@@ -99,7 +99,7 @@ def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracle
     failure_month = None if failure is None else failure + 1
     months_simulated = horizon if failure_month is None else failure_month
 
-    return WorkbookOracleResult(
+    return FixedRealOracleResult(
         success=success,
         failure_month=failure_month,
         final_wealth=final_wealth,
@@ -108,7 +108,7 @@ def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracle
     )
 
 
-def _compute_workbook_scr_from_returns(
+def _compute_reference_scr_from_returns(
     eq_returns: Sequence[Decimal],
     bd_returns: Sequence[Decimal],
     w_eq: Decimal,
@@ -147,7 +147,7 @@ def _compute_initial_value(context: SimulationContext) -> Decimal:
     return initial_value
 
 
-def _simulate_workbook_trajectory(
+def _simulate_oracle_trajectory(
     eq_returns: Sequence[Decimal],
     bd_returns: Sequence[Decimal],
     w_eq: Decimal,
@@ -175,7 +175,7 @@ def _simulate_workbook_trajectory(
     return V, None
 
 
-def make_workbook_test_context(
+def make_oracle_test_context(
     horizon: int,
     w: float = 0.5,
     r: float = 0.04,

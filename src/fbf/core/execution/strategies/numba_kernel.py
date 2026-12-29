@@ -37,7 +37,7 @@ from numpy.typing import NDArray
 
 
 @numba.njit(cache=True)
-def _simulate_trajectory_workbook(
+def _simulate_trajectory_fixed_real(
     growth_factors: NDArray[np.float64],
     initial_value: float,
     withdrawal_monthly: float,
@@ -96,7 +96,7 @@ def _simulate_trajectory_workbook(
 
 
 @numba.njit(cache=True)
-def _simulate_trajectory_workbook_net_flows(
+def _simulate_trajectory_fixed_real_net_flows(
     growth_factors: NDArray[np.float64],
     initial_value: float,
     withdrawal_monthly: float,

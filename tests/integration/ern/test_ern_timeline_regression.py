@@ -77,7 +77,7 @@ def _units_by_horizon(plan: ResearchPlan) -> dict[int, list[PlannedSimulationUni
     return by_horizon
 
 
-def _workbook_cell_ok(weight: float, rate: float, horizon_years: int) -> list[bool]:
+def _oracle_cell_ok(weight: float, rate: float, horizon_years: int) -> list[bool]:
     """Per-cohort workbook success for a cell using the canonical dataset.
 
     The cohort windows are 0-based and match the production plan: cohort
@@ -292,7 +292,7 @@ def test_boundary_cohort_306_matches_workbook(
     )
     result = run.simulation_results[0]
 
-    assert _workbook_cell_ok(0.0, 0.0325, 30)[306] is True
+    assert _oracle_cell_ok(0.0, 0.0325, 30)[306] is True
     assert result.statistics.success is True
     assert result.statistics.failure_month is None
     assert result.statistics.months_simulated == HORIZON_MONTHS[30]
@@ -310,11 +310,11 @@ def test_workbook_cells_match_per_cohort(grid_plan: BuiltStudy) -> None:
         engine_ok = _engine_success(
             grid_plan.plan, by_horizon, weight, rate, horizon_years
         )
-        workbook_ok = _workbook_cell_ok(weight, rate, horizon_years)
+        oracle_ok = _oracle_cell_ok(weight, rate, horizon_years)
         mismatches = [
             index
             for index, (engine, workbook) in enumerate(
-                zip(engine_ok, workbook_ok, strict=True)
+                zip(engine_ok, oracle_ok, strict=True)
             )
             if engine != workbook
         ]

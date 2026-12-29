@@ -112,8 +112,8 @@ from fbf.core.execution.strategies.numba_kernel import (
     _simulate_trajectory_buy_and_hold,
     _simulate_trajectory_constant_nominal,
     _simulate_trajectory_escalating,
-    _simulate_trajectory_workbook,
-    _simulate_trajectory_workbook_net_flows,
+    _simulate_trajectory_fixed_real,
+    _simulate_trajectory_fixed_real_net_flows,
     compute_growth_factors_varying_weights_batch,
 )
 
@@ -673,11 +673,11 @@ class NumbaSimulationExecutor(SimulationExecutor):
         growth = self._market.static_growth[gf_cache_key(context)]
         schedule = context.external_cash_flow_schedule
         if schedule is None:
-            return _workbook_path(growth, float(v0), withdrawal, horizon)
+            return _fixed_real_path(growth, float(v0), withdrawal, horizon)
 
         periods = horizon - 1
         values = np.empty(horizon, dtype=np.float64)
-        final_value, _, fail_period, _ = _simulate_trajectory_workbook_net_flows(
+        final_value, _, fail_period, _ = _simulate_trajectory_fixed_real_net_flows(
             growth[:periods],
             float(v0),
             withdrawal,
@@ -687,7 +687,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
             periods,
             values,
         )
-        path = _workbook_result(values, final_value, fail_period, withdrawal)
+        path = _fixed_real_result(values, final_value, fail_period, withdrawal)
         currency = context.initial_wealth.currency
         base_withdrawal = Money(Decimal(str(withdrawal)), currency)
         net_cash_flows = [Money(Decimal("0"), currency)]
@@ -703,7 +703,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
         Active advancement uses the nominal equity index and its peak since the
         cohort's first snapshot. Passive advancement follows its cadence.
         """
-        path = _workbook_path(
+        path = _fixed_real_path(
             self._glidepath_gf_cache[_glidepath_gf_cache_key(context)],
             float(_initial_portfolio_value(context)),
             _fixed_real_monthly_withdrawal(context, context.initial_wealth.amount),
@@ -802,19 +802,19 @@ def _fixed_real_monthly_withdrawal(context: SimulationContext, default_base: Dec
     return float(base) * float(policy.withdrawal_rate) / 12.0
 
 
-def _workbook_path(
+def _fixed_real_path(
     growth: NDArray[np.float64], v0: float, withdrawal: float, horizon: int
 ) -> SimulatedPath:
     """Run the workbook recurrence for *horizon* monthly snapshots."""
     periods = horizon - 1
     values = np.empty(horizon, dtype=np.float64)
-    final_value, _, fail_period, _ = _simulate_trajectory_workbook(
+    final_value, _, fail_period, _ = _simulate_trajectory_fixed_real(
         growth[:periods], v0, withdrawal, periods, values
     )
-    return _workbook_result(values, final_value, fail_period, withdrawal)
+    return _fixed_real_result(values, final_value, fail_period, withdrawal)
 
 
-def _workbook_result(
+def _fixed_real_result(
     values: NDArray[np.float64], final_value: float, fail_period: int, withdrawal: float
 ) -> SimulatedPath:
     """Interpret the output of a workbook kernel.

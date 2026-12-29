@@ -31,7 +31,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import ExecutionOptions
 from fbf.core.study import StudyConfiguration
 from tests.support.ern.constants import (
-    WORKBOOK_ORACLE_CSV,
+    SWR_GRID_ORACLE_CSV,
     OracleTable,
     load_oracle_table,
 )
@@ -145,8 +145,8 @@ def part2_execution(part2_config: StudyConfiguration) -> Part2Execution:
 
 
 @pytest.fixture(scope="session")
-def part1_workbook_oracle() -> OracleTable:
-    return load_oracle_table(WORKBOOK_ORACLE_CSV)
+def part1_grid_oracle() -> OracleTable:
+    return load_oracle_table(SWR_GRID_ORACLE_CSV)
 
 
 @pytest.fixture(scope="session")
@@ -155,9 +155,9 @@ def canonical_dataset() -> Dataset:
 
 
 @pytest.mark.ern_e2e
-def test_part2_fv0_matches_part1_workbook_oracle(
+def test_part2_fv0_matches_part1_grid_oracle(
     part2_execution: Part2Execution,
-    part1_workbook_oracle: OracleTable,
+    part1_grid_oracle: OracleTable,
 ) -> None:
     fv0_keys = tuple(
         (weight, rate, horizon, Decimal("0.0"))
@@ -176,7 +176,7 @@ def test_part2_fv0_matches_part1_workbook_oracle(
         actual_pct = (
             Decimal(success_count) / Decimal(COHORTS_PER_CELL) * Decimal("100")
         ).quantize(Decimal("1"), rounding=ROUND_HALF_EVEN)
-        expected_pct = part1_workbook_oracle[(float(weight), horizon)][float(rate)]
+        expected_pct = part1_grid_oracle[(float(weight), horizon)][float(rate)]
         if actual_pct != Decimal(expected_pct):
             mismatches.append((key, actual_pct, expected_pct))
 

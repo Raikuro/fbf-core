@@ -194,7 +194,7 @@ def test_corrected_46_anchor_baseline_and_exact_residual_set() -> None:
 def test_dataset_vintage_matches_canonical_context() -> None:
     baseline = cast(dict[str, Any], _matrix()["baseline"])
     vintages = cast(dict[str, dict[str, Any]], baseline["dataset_vintages"])
-    vintage = vintages["canonical_ern_workbook_2026_06"]
+    vintage = vintages["canonical_ern_2026_06"]
 
     prepared = prepare_canonical_dataset()
     metadata = prepared.metadata

@@ -15,7 +15,7 @@ import pytest
 
 from tools.ern import (
     build_cohort_manifest as manifest_builder,
-    extract_workbook_returns as workbook_returns,
+    extract_reference_returns as reference_returns,
 )
 
 _AUTHORIZED_SHA = manifest_builder.AUTHORIZED_SWR_WORKBOOK_SHA256
@@ -61,7 +61,7 @@ def _write_provenance(
     }
     if include_tool_identity:
         payload["source_field_name"] = "CAPE Shiller"
-        payload["extraction_tool"] = "tools/ern/extract_workbook_returns.py"
+        payload["extraction_tool"] = "tools/ern/extract_reference_returns.py"
         payload["extraction_tool_version"] = "1.1.0"
         payload["transformations"] = ["workbook cached values only"]
     path.write_text(json.dumps(payload), encoding="utf-8")
@@ -102,7 +102,7 @@ def _write_canonical_inputs(tmp_path: Path) -> None:
 def test_authorized_workbook_hash_matches_extractor() -> None:
     assert (
         manifest_builder.AUTHORIZED_SWR_WORKBOOK_SHA256
-        == workbook_returns.AUTHORIZED_SWR_WORKBOOK_SHA256
+        == reference_returns.AUTHORIZED_SWR_WORKBOOK_SHA256
     )
 
 
@@ -135,7 +135,7 @@ def test_validate_cape_provenance_requires_tool_identity() -> None:
     payload: dict[str, Any] = {
         "schema_version": "1.1",
         "source_field_name": "CAPE Shiller",
-        "extraction_tool": "tools/ern/extract_workbook_returns.py",
+        "extraction_tool": "tools/ern/extract_reference_returns.py",
         "extraction_tool_version": "1.1.0",
         "transformations": ["workbook cached values only"],
     }
@@ -193,8 +193,8 @@ def test_real_workbook_pipeline_reports_canonical_migration_counts(
     if not workbook.exists():
         pytest.skip(f"ERN_SWR_WORKBOOK does not exist: {workbook}")
 
-    data = workbook_returns.extract_workbook(workbook)
-    workbook_returns.write_outputs(data, tmp_path)
+    data = reference_returns.extract_workbook(workbook)
+    reference_returns.write_outputs(data, tmp_path)
     manifest = manifest_builder.build_manifest_file(tmp_path)
 
     assert manifest["snapshot_count"] == 2460
@@ -214,5 +214,5 @@ def test_real_workbook_pipeline_reports_canonical_migration_counts(
     assert manifest["cohorts"][0]["cape_value"] == 10.91933677
     assert manifest["cohorts"][-1]["cape_value"] == 25.69555241
     assert manifest["cape_source_sha256"] == (
-        workbook_returns.AUTHORIZED_SWR_WORKBOOK_SHA256
+        reference_returns.AUTHORIZED_SWR_WORKBOOK_SHA256
     )

@@ -27,9 +27,9 @@ from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
-from tests.unit.strategies.workbook_oracle_test_helper import (
-    WorkbookOracleResult,
-    compute_workbook_oracle_result,
+from tests.unit.strategies.fixed_real_oracle_test_helper import (
+    FixedRealOracleResult,
+    compute_fixed_real_oracle_result,
 )
 
 _EQ = AssetClass(id="equity", name="", description="")
@@ -129,7 +129,7 @@ def _build_plan(
     )
 
 
-def _compute_oracle_results(plan: ResearchPlan) -> list[WorkbookOracleResult]:
+def _compute_oracle_results(plan: ResearchPlan) -> list[FixedRealOracleResult]:
     """Compute expected workbook oracle results for all units in plan."""
     results = []
     default_horizon = plan.experiment_definition.horizon_months
@@ -149,7 +149,7 @@ def _compute_oracle_results(plan: ResearchPlan) -> list[WorkbookOracleResult]:
             withdrawal_policy=unit.withdrawal_policy,
             final_value_target=unit.final_value_target,
         )
-        results.append(compute_workbook_oracle_result(ctx))
+        results.append(compute_fixed_real_oracle_result(ctx))
     return results
 
 
@@ -160,8 +160,8 @@ def _run_numba(plan: ResearchPlan) -> tuple[SimulationResult, ...]:
     return tuple(result.experiment_result.simulation_results)
 
 
-def _assert_matches_workbook(
-    oracle: WorkbookOracleResult,
+def _assert_matches_oracle(
+    oracle: FixedRealOracleResult,
     numba: SimulationResult,
     label: str,
 ) -> None:
@@ -185,7 +185,7 @@ def _assert_matches_workbook(
         )
 
 
-class TestNumbaE2EVsWorkbook:
+class TestNumbaE2EVsOracle:
     """Small black-box E2E through the real study path vs workbook oracle."""
 
     def test_numba_via_sequential_matches_workbook(self) -> None:
@@ -199,7 +199,7 @@ class TestNumbaE2EVsWorkbook:
             f"result count mismatch ({len(numba_results)} vs {len(oracle_results)})"
         )
         for i, (oracle, numba) in enumerate(zip(oracle_results, numba_results, strict=True)):
-            _assert_matches_workbook(oracle, numba, f"sequential_e2e[{i}]")
+            _assert_matches_oracle(oracle, numba, f"sequential_e2e[{i}]")
 
     def test_execute_study_plan_numba_mode_matches_workbook(self) -> None:
         """Test the execute_study_plan API against the workbook oracle."""
@@ -223,7 +223,7 @@ class TestNumbaE2EVsWorkbook:
 
         assert len(oracle_results) == len(numba_results)
         for i, (oracle, numba) in enumerate(zip(oracle_results, numba_results, strict=True)):
-            _assert_matches_workbook(oracle, numba, f"study_plan_numba[{i}]")
+            _assert_matches_oracle(oracle, numba, f"study_plan_numba[{i}]")
 
     def test_numba_report_accuracy(self) -> None:
         """Verify the Numba executor's report matches expected group structure."""

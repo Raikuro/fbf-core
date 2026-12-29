@@ -7,7 +7,7 @@ Reconstructs the runtime Dataset from canonical CSV sources:
 - ``cpi.csv`` — CPI levels (ISO date format, used for interest-rate inflation adjustment)
 
 Source: ``SWR_Toolbox_v2.0.xlsx``, ``Asset Returns`` sheet, extracted exactly
-by ``tools/ern/extract_workbook_returns.py``. The workbook is the single source
+by ``tools/ern/extract_reference_returns.py``. The workbook is the single source
 of truth for production ERN data.
 
 The loader owns all CSV-specific details: filenames, forward-projection

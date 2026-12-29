@@ -21,7 +21,7 @@ import pytest
 
 from fbf.core.datasets.ern import load_cape_rows, prepare_ern_dataset
 from fbf.core.research.cohort_manifest import build_effective_manifest
-from tools.ern import extract_workbook_returns as workbook_returns
+from tools.ern import extract_reference_returns as reference_returns
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
@@ -29,7 +29,7 @@ _EXTRACTION_DIR = _DATA_DIR / "extraction"
 _FIXTURE_DIR = _REPO_ROOT / "tests" / "fixtures" / "ern"
 
 _EXTRACTION_CSVS = frozenset({"spx_tr.csv", "bm10.csv"})
-_FIXTURE_CSVS = frozenset({"workbook_returns.csv"})
+_FIXTURE_CSVS = frozenset({"reference_returns.csv"})
 
 
 def _csv_path(csv_name: str) -> Path:
@@ -47,7 +47,7 @@ _MARKET_PROVENANCE: dict[str, tuple[str, str, int]] = {
     "bm10.csv": ("G", "G6:G1871", 1866),
     "spx_tr_real.csv": ("Q", "Q7:Q1871", 1865),
     "bond_10y_tr_real.csv": ("R", "R7:R1871", 1865),
-    "workbook_returns.csv": (
+    "reference_returns.csv": (
         "Q (equity real return), R (bond real return)",
         "Q7:Q1871, R7:R1871",
         1865,
@@ -126,9 +126,9 @@ def test_market_artifacts_match_workbook_extraction(tmp_path: Path) -> None:
     if not workbook.exists():
         pytest.skip(f"ERN_SWR_WORKBOOK does not exist: {workbook}")
 
-    data = workbook_returns.extract_workbook(workbook)
+    data = reference_returns.extract_workbook(workbook)
     assert data.source_sha256 == _SWR_WORKBOOK_SHA256
-    workbook_returns.write_outputs(data, tmp_path)
+    reference_returns.write_outputs(data, tmp_path)
 
     for csv_name in _MARKET_PROVENANCE:
         assert (tmp_path / csv_name).read_bytes() == _csv_path(csv_name).read_bytes()
@@ -160,7 +160,7 @@ def test_cape_provenance_is_workbook_only() -> None:
     assert provenance["observation_count"] == 1866 == len(rows)
     assert provenance["date_range"] == "1871-01-01 to 2026-06-01"
     assert provenance["extraction_tool"] == (
-        "tools/ern/extract_workbook_returns.py"
+        "tools/ern/extract_reference_returns.py"
     )
     assert provenance["extraction_tool_version"]
     assert provenance["validation_result"] == "PASS"
@@ -185,9 +185,9 @@ def test_cape_artifact_matches_workbook_extraction(tmp_path: Path) -> None:
     if not workbook.exists():
         pytest.skip(f"ERN_SWR_WORKBOOK does not exist: {workbook}")
 
-    data = workbook_returns.extract_workbook(workbook)
+    data = reference_returns.extract_workbook(workbook)
     assert data.source_sha256 == _SWR_WORKBOOK_SHA256
-    workbook_returns.write_outputs(data, tmp_path)
+    reference_returns.write_outputs(data, tmp_path)
 
     generated_rows = _read_csv_rows(tmp_path / "cape_shiller.csv")
     expected_rows = [
@@ -223,7 +223,7 @@ def test_extract_workbook_rejects_wrong_expected_sha() -> None:
         pytest.skip(f"ERN_SWR_WORKBOOK does not exist: {workbook}")
 
     with pytest.raises(ValueError, match="Unauthorized workbook SHA-256"):
-        workbook_returns.extract_workbook(workbook, expected_sha256="0" * 64)
+        reference_returns.extract_workbook(workbook, expected_sha256="0" * 64)
 
 
 def test_ffr_provenance_defines_separate_segments() -> None:
