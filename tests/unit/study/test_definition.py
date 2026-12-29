@@ -52,6 +52,17 @@ def test_study_definition_round_trips_all_configuration_fields(study: str) -> No
     assert StudyDefinition.from_text(original.to_text()) == original
 
 
+@pytest.mark.parametrize("amount", ["0", "-0", "-0.01", "-5"])
+def test_an_initial_wealth_that_is_not_above_0_is_refused(amount: str) -> None:
+    with pytest.raises(ValueError, match="initial_wealth: must be above 0"):
+        StudyDefinition(_config(), Money(Decimal(amount), Currency.EUR))
+
+    payload = json.loads(_definition().to_text())
+    payload["initial_wealth"]["amount"] = amount
+    with pytest.raises(ValueError, match="initial_wealth: must be above 0"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+
 def test_version_1_serialized_field_names_are_pinned() -> None:
     rich_config = replace(
         _config("ern_part2.yaml"),
@@ -204,21 +215,24 @@ def test_decimal_text_is_canonical_without_context_rounding() -> None:
         config=replace(
             base.config,
             withdrawal_policy_values=(Decimal("0.040"),),
+            final_value_target_values=(Decimal("-0"),),
         ),
-        initial_wealth=Money(Decimal("-0"), Currency.EUR),
+        initial_wealth=Money(Decimal("1E+6"), Currency.EUR),
     )
     second = replace(
         base,
         config=replace(
             base.config,
             withdrawal_policy_values=(Decimal("0.04"),),
+            final_value_target_values=(Decimal("0"),),
         ),
-        initial_wealth=Money(Decimal("0"), Currency.EUR),
+        initial_wealth=Money(Decimal("1000000.00"), Currency.EUR),
     )
     assert first.to_text() == second.to_text()
     assert first.definition_hash == second.definition_hash
     assert '"0.04"' in first.to_text()
-    assert '"amount": "0"' in first.to_text()
+    assert '"amount": "1000000"' in first.to_text()
+    assert json.loads(first.to_text())["config"]["final_value_target_values"] == ["0"]
     exact = Decimal("123456789012345678901234567890.12345678901234567890")
     config = replace(base.config, withdrawal_policy_values=(exact,))
     assert _definition(config).config.withdrawal_policy_values == (exact,)

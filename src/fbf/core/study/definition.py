@@ -317,6 +317,8 @@ class StudyDefinition:
             raise ValueError("config: expected StudyConfiguration")
         if not isinstance(self.initial_wealth, Money):
             raise ValueError("initial_wealth: expected Money")
+        if self.initial_wealth.amount <= 0:
+            raise ValueError("initial_wealth: must be above 0")
         self.to_text()
 
     def to_text(self) -> str:
