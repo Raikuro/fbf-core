@@ -1,6 +1,6 @@
 # 015 - Run a Study in Independent Cohort Batches
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -25,7 +25,7 @@ Core does not know about queues or databases.
 - Batches in any order give the same result as the whole plan, for each executor family.
 
 ## Acceptance criteria
-- [ ] Every article study runs in batches with equal results
-- [ ] Memory depends on the batch, not on the study
-- [ ] Automated test
-- [ ] Decision recorded
+- [x] Every article study runs in batches with equal results: the 13 shipped studies, complete
+- [x] Memory depends on the batch, not on the study: 197 to 238 MB from 78,255 to 782,550 simulations
+- [x] Automated test
+- [x] Decision recorded: D045

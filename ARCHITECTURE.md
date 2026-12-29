@@ -64,8 +64,8 @@ and no monorepo layer.
   plan; results carry their provenance
   ([D001](./docs/DECISIONS.md#d001-identity-of-a-study-its-data-and-its-runs)).
 * **Study planning** — cohort generation, parameter sweeps, experiment
-  definitions. Plans are fully materialized before execution; no plan
-  construction during execution.
+  definitions. The plan of a call, a whole study or one batch of cohorts, is fully
+  materialized before its execution; no plan construction during execution.
 * **SWR optimisation** — binary-search solver for maximum safe withdrawal rates.
   Domain-agnostic optimizer; architecture permits alternative solvers without
   modifying the engine.
@@ -229,8 +229,9 @@ validation, and release builds are documented in
 7. The published Git history of the FBF repositories is not rewritten.
 8. **Execution determinism:** each Core call is deterministic and executes
    sequentially in one process. Consumers may run separate processes over cohort batches.
-   `execute_plan()` is the per-slice execution primitive; the public slice-based
-   streaming orchestration path is `iter_execute_study_plan()`.
+   `run_cohort_batch()` runs one batch without building the whole plan;
+   `iter_execute_study_plan()` streams a plan that is already built, and
+   `execute_plan()` is its per-slice primitive.
 9. **Domain purity:** `fbf.core.domain` never imports from execution, study, optimization, persistence, or CLI.
 10. **Policy determinism:** The same dataset, configuration, and policy parameters produce identical production decisions and results.
 11. **Portfolio invariant:** Total wealth equals sum of asset holdings; no negative holdings; allocation sums to 100%.
@@ -323,6 +324,15 @@ The execution layer exposes the following public symbols:
   `DeterministicResult`, and `DeterministicTrajectory` provide a
   Decimal-based deterministic trajectory evaluation path independent of the
   Numba kernels.
+
+* **Cohort batches** — `open_study(definition, data_dir)` loads the data of a
+  `StudyDefinition` once; `split_cohorts()` divides its cohorts into ranges;
+  `run_cohort_batch()` builds and runs one range, without the rest of the plan;
+  and `combine_cohort_batches()` joins the batches, in any order, into the result
+  of the whole study. Outcomes are compact and carry the provenance of the whole
+  study. Core knows nothing of queues or databases: whoever owns the run decides
+  where each batch runs and is stored. See
+  [D045](./docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
 
 **Tier 2 (`fbf.core.execution`):**
 * **`execute_plan(plan, simulation_executor, ...)`** — the per-slice execution

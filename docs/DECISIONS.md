@@ -448,3 +448,9 @@ because it costs up to 35 %.
 
 **Consequence:** The size applies to results without monthly trajectories; those need about
 0.37 MB for each simulation and a smaller batch. A study with fewer simulations is one batch.
+`open_study` and `run_cohort_batch` apply the split to a study definition. Every shipped study gives
+in batches exactly the results of the whole one, and the peak memory follows the batch: 782,550
+simulations of Part 2 need 197 MB instead of 1,567. Combining refuses missing, repeated, or incomplete
+batches, and those of another study, data, or Core version, because a partial result would look
+complete. A withdrawal-rate search has no study definition: it splits by passing part of the cohort
+dates to `run_percentile_search`.

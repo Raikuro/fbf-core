@@ -7,6 +7,9 @@
 - **Related:** D045; improvement 015
 
 ## Motivation
+The memory of a batch depends on the kind of study: 20,000 constant simulations peak at about 180 MB,
+but the 10,434 of Part 49 need 461 MB, and those of Part 52, 373 MB (2026-12-29).
+
 A user needs to know whether a study fits in the computer before starting it. Measured on
 2026-12-28 without monthly trajectories: 52,170 units of 60 years peak at 0.4 GB, about
 0.2 GB fixed plus 4 KB for each unit. With monthly trajectories each unit takes about
