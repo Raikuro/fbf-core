@@ -2334,10 +2334,13 @@ def _build_standard_cohort_plan(
     initial_wealth: Money,
     inputs: StudyInputs,
     cohorts: tuple[CohortSpecification, ...],
+    *,
+    param_configs: tuple[ParameterConfiguration, ...] | None = None,
 ) -> BuiltStudy:
     dataset = inputs.dataset
     ffr_rates, ffr_forward_fill, ffr_forward_rate = inputs.ffr or (None, True, None)
-    param_configs = _build_unified_parameter_configs(config)
+    if param_configs is None:
+        param_configs = _build_unified_parameter_configs(config)
     representative_allocation, representative_withdrawal = _representative_policies(config)
 
     external_cash_flow_schedule_resolver = None
@@ -2409,10 +2412,12 @@ def _materialize_cohort_plan(
     initial_wealth: Money,
     inputs: StudyInputs,
     cohorts: tuple[CohortSpecification, ...],
+    *,
+    param_configs: tuple[ParameterConfiguration, ...] | None = None,
 ) -> BuiltStudy:
     if config.omy_contribution_amount is None:
         return _build_standard_cohort_plan(
-            config, initial_wealth, inputs, cohorts
+            config, initial_wealth, inputs, cohorts, param_configs=param_configs
         )
     assert config.omy_equity_weight is not None
     assert config.omy_bond_weight is not None
@@ -2433,23 +2438,31 @@ def _materialize_cohort_plan(
         withdrawal_base=original_wealth,
         omy_duration_months=config.omy_duration_months or 12,
     )
-    return _build_omy_cohort_plan(omy_config, inputs, cohorts)
+    return _build_omy_cohort_plan(
+        omy_config, inputs, cohorts, param_configs=param_configs
+    )
 
 
 def build_cohort_plan(
     definition: StudyDefinition,
     inputs: StudyInputs,
     cohorts: tuple[CohortSpecification, ...],
+    *,
+    param_configs: tuple[ParameterConfiguration, ...] | None = None,
 ) -> BuiltStudy:
     """Materialize only the given cohorts of a study, without reading any file.
 
-    The result has no ``definition``, because part of a study is not the study.
+    ``param_configs`` restricts the plan to the given parameter configurations
+    instead of building all of the study's configurations. The default keeps
+    every configuration. The result has no ``definition``, because part of a
+    study is not the study.
     """
     return _materialize_cohort_plan(
         definition.config,
         definition.initial_wealth,
         inputs,
         cohorts,
+        param_configs=param_configs,
     )
 
 
@@ -2611,6 +2624,8 @@ def _build_omy_cohort_plan(
     config: OmyStudyConfiguration,
     inputs: StudyInputs,
     cohorts: tuple[CohortSpecification, ...],
+    *,
+    param_configs: tuple[ParameterConfiguration, ...] | None = None,
 ) -> BuiltStudy:
     from fbf.core.study.internal.accumulation import run_accumulation_phase
 
@@ -2622,7 +2637,8 @@ def _build_omy_cohort_plan(
         horizon_years=base_config.horizon_years[0],
         omy_months=config.omy_duration_months,
     )
-    param_configs = _build_unified_parameter_configs(base_config)
+    if param_configs is None:
+        param_configs = _build_unified_parameter_configs(base_config)
 
     # Accumulation runs once per cohort; every parameter configuration shares it.
     accumulation_cache: dict[date, Portfolio] = {}

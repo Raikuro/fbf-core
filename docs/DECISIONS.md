@@ -67,7 +67,7 @@ different studies can look equal. The definition is small, complete, and rebuild
 same definition may give other results in another Core version, so the version belongs to the inputs.
 
 **Consequence:** A new, removed, or renamed field in a serialized class needs a new
-`format_version` once a definition has been stored, and none has yet; a test pins the fields of the
+`format_version` now that `fbf-api` stores definitions; a test pins the fields of the
 current one. The data hash covers every source file,
 so a change in a file that the study does not read also changes it.
 

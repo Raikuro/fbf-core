@@ -25,8 +25,22 @@ _SRC_DIR = _REPO_ROOT / "src"
 _TESTS_DIR = _REPO_ROOT / "tests"
 
 _LEGACY_TOP_LEVEL = ("engine", "research", "infrastructure", "simulador_jubilacion")
-_CLI_CONSUMER_MODULES = ("cli", "fbf.cli", "fbf_cli", "fbf.ui", "fbf_ui")
-_CLI_CONSUMER_STRINGS = ("sim-retire", "SIM_RETIRE_BIN", "fbf-cli", "fbf-ui")
+_CLI_CONSUMER_MODULES = (
+    "cli",
+    "fbf.cli",
+    "fbf_cli",
+    "fbf.ui",
+    "fbf_ui",
+    "fbf.api",
+    "fbf_api",
+)
+_CLI_CONSUMER_STRINGS = (
+    "sim-retire",
+    "SIM_RETIRE_BIN",
+    "fbf-cli",
+    "fbf-ui",
+    "fbf-api",
+)
 
 
 def _iter_py_files(root: Path) -> list[Path]:
@@ -243,9 +257,11 @@ def test_public_facade_symbols() -> None:
         "OpenStudy",
         "UnitOutcome",
         "CohortBatchResult",
+        "CohortTrajectory",
         "open_study",
         "split_cohorts",
         "run_cohort_batch",
+        "run_trajectories",
         "combine_cohort_batches",
         "OutputMode",
         "MemoryEstimate",

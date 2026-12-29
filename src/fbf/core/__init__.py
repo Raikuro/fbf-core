@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fbf.core.application import (
     CohortBatchResult,
+    CohortTrajectory,
     ExecutionOptions,
     MemoryEstimate,
     OpenStudy,
@@ -17,6 +18,7 @@ from fbf.core.application import (
     plan_workers,
     run_cohort_batch,
     run_study,
+    run_trajectories,
     split_cohorts,
 )
 from fbf.core.datasets import build_prescribed_dataset, load_canonical_dataset
@@ -70,9 +72,11 @@ __all__ = [
     "OpenStudy",
     "UnitOutcome",
     "CohortBatchResult",
+    "CohortTrajectory",
     "open_study",
     "split_cohorts",
     "run_cohort_batch",
+    "run_trajectories",
     "combine_cohort_batches",
     "OutputMode",
     "MemoryEstimate",

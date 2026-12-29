@@ -20,18 +20,20 @@ reproducibility, traceability, extensibility, then performance.
 
 ## 2. Repository Overview
 
-The FBF ecosystem is split into three standalone Git repositories that are
+The FBF ecosystem is split into four standalone Git repositories that are
 **peers with no parent Git repository**:
 
 ```
 /workspace/
 ├── fbf-core/          — simulation engine and research library (this repo)
 ├── fbf-cli/           — terminal command-line interface
-└── fbf-ui/            — web interface, orchestration, and visualization
+├── fbf-ui/            — web interface, orchestration, and visualization
+└── fbf-api/           — background study storage and execution service
 ```
 
-`fbf-cli` and `fbf-ui` are independent peers. Both depend directly on
-`fbf-core`; neither depends on the other. There is **no umbrella `fbf/.git`**
+`fbf-cli`, `fbf-ui`, and `fbf-api` are independent peers. All three depend
+directly on `fbf-core`; none depends on another. `fbf-api` stores studies and
+runs them in the background in PostgreSQL. There is **no umbrella `fbf/.git`**
 and no monorepo layer.
 
 ---
@@ -92,7 +94,7 @@ front-ends, web applications, notebooks, and other Python libraries.
 The dependency direction is strictly one-way:
 
 ```
-External consumers (fbf-cli, fbf-ui, notebooks, libraries)
+External consumers (fbf-cli, fbf-ui, fbf-api, notebooks, libraries)
        │
        ▼
    fbf-core
@@ -145,6 +147,7 @@ by `fbf.core.research.__all__` are stable Tier 2 API; every submodule below it
 ```
 fbf-cli ──depends on──► fbf-core
 fbf-ui  ──depends on──► fbf-core
+fbf-api ──depends on──► fbf-core
 
 fbf-core (base)        ──► Python stdlib
 fbf-core[numba] extra  ──► NumPy + Numba (production execution)
@@ -329,9 +332,12 @@ The execution layer exposes the following public symbols:
   `StudyDefinition` once; `split_cohorts()` divides its cohorts into ranges;
   `run_cohort_batch()` builds and runs one range, without the rest of the plan;
   and `combine_cohort_batches()` joins the batches, in any order, into the result
-  of the whole study. Outcomes are compact and carry the provenance of the whole
-  study. Core knows nothing of queues or databases: whoever owns the run decides
-  where each batch runs and is stored. See
+  of the whole study. `run_trajectories()` recalculates the monthly values of one
+  configuration over a range of cohorts, building only that configuration, and
+  returns the same outcomes as `run_cohort_batch()`. Outcomes are compact and
+  carry the provenance of the whole study. Core knows nothing of queues or
+  databases: whoever owns the run decides where each batch runs and is stored.
+  See
   [D045](./docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
 * **Memory of a run** — `estimate_memory(study, mode)` returns the simulations of an
   open study and the peak memory of the whole run and of one batch, without building

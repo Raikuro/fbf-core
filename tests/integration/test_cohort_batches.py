@@ -18,6 +18,7 @@ from fbf.core.application.cohort_batches import (
     combine_cohort_batches,
     open_study,
     run_cohort_batch,
+    run_trajectories,
 )
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import execute_study_plan
@@ -79,12 +80,40 @@ def _run_in_batches(definition: StudyDefinition) -> CohortBatchResult:
     return combined
 
 
+def _check_trajectories(definition: StudyDefinition) -> None:
+    """Compare the monthly trajectories of first, middle, and last configurations."""
+    study = open_study(definition, DATA_DIR)
+    whole = run_cohort_batch(study, range(len(study.cohorts)))
+    expected = {
+        (outcome.cohort_index, outcome.configuration_index): outcome
+        for outcome in whole.outcomes
+    }
+    last = len(study.param_configs) - 1
+    for configuration_index in dict.fromkeys((0, last // 2, last)):
+        trajectories = run_trajectories(
+            study, range(len(study.cohorts)), configuration_index
+        )
+        assert [item.outcome.cohort_index for item in trajectories] == list(
+            range(len(study.cohorts))
+        )
+        for trajectory in trajectories:
+            outcome = trajectory.outcome
+            assert outcome.configuration_index == configuration_index
+            assert outcome == expected[(outcome.cohort_index, configuration_index)]
+            assert len(trajectory.months) == outcome.months_simulated
+
+
 @pytest.mark.parametrize("study", sorted(path.name for path in STUDIES.glob("*.yaml")))
 def test_batches_of_every_shipped_study_match_the_whole_study(study: str) -> None:
     combined = _run_in_batches(_definition(study))
 
     if study not in ("ern_part49.yaml", "ern_part52.yaml"):
         assert {outcome.success for outcome in combined.outcomes} == {True, False}
+
+
+@pytest.mark.parametrize("study", sorted(path.name for path in STUDIES.glob("*.yaml")))
+def test_trajectories_of_every_shipped_study_match_the_batch(study: str) -> None:
+    _check_trajectories(_definition(study))
 
 
 @pytest.mark.parametrize(
@@ -107,6 +136,26 @@ def test_batches_match_in_cases_that_no_shipped_study_has(
     _run_in_batches(_definition(study, **changes))
 
 
+@pytest.mark.parametrize(
+    ("study", "changes"),
+    [
+        ("ern_part49.yaml", {"allocation_policy_type": "BuyAndHoldAllocationPolicy"}),
+        (
+            "ern_part2.yaml",
+            {
+                "social_security_monthly_amount": Decimal("1000"),
+                "social_security_start_year": 3,
+            },
+        ),
+    ],
+    ids=("part49-buy-and-hold", "social-security"),
+)
+def test_trajectories_match_the_batch_in_cases_that_no_shipped_study_has(
+    study: str, changes: dict[str, Any]
+) -> None:
+    _check_trajectories(_definition(study, **changes))
+
+
 def test_a_batch_builds_only_its_cohorts_and_reads_no_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -127,6 +176,44 @@ def test_a_batch_builds_only_its_cohorts_and_reads_no_file(
     assert [plan.cohorts for plan in executed] == [(study.cohorts[1],)]
     assert {unit.cohort for unit in executed[0].plan.units} == {study.cohorts[1]}
     assert {outcome.cohort_index for outcome in result.outcomes} == {1}
+
+
+@pytest.mark.parametrize(
+    ("study", "configuration_index"),
+    (("ern_part2.yaml", 1), ("ern_part42.yaml", 1)),
+)
+def test_trajectories_build_only_the_chosen_configuration(
+    study: str,
+    configuration_index: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    data_dir = tmp_path / "data"
+    shutil.copytree(DATA_DIR, data_dir)
+    opened = open_study(_definition(study), str(data_dir))
+    shutil.rmtree(data_dir)
+    executed: list[BuiltStudy] = []
+
+    def execute(plan: BuiltStudy, options: Any) -> Any:
+        executed.append(plan)
+        return execute_study_plan(plan, options)
+
+    monkeypatch.setattr(cohort_batches, "execute_study_plan", execute)
+    trajectories = run_trajectories(opened, range(0, 2), configuration_index)
+
+    configuration = opened.param_configs[configuration_index]
+    assert [plan.param_configs for plan in executed] == [(configuration,)]
+    assert len(executed[0].plan.units) == 2
+    assert {unit.cohort for unit in executed[0].plan.units} == set(
+        opened.cohorts[:2]
+    )
+    assert {unit.parameter_config for unit in executed[0].plan.units} == {
+        configuration
+    }
+    assert [item.outcome.cohort_index for item in trajectories] == [0, 1]
+    assert {item.outcome.configuration_index for item in trajectories} == {
+        configuration_index
+    }
 
 
 def test_an_impossible_study_fails_when_it_is_opened() -> None:

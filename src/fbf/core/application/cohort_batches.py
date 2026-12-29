@@ -16,8 +16,10 @@ from fbf.core.domain.model.money import Money
 from fbf.core.execution import (
     _DEFAULT_SUMMARY_SLICE_UNITS,
     ExecutionOptions,
+    MonthlyResult,
     execute_study_plan,
 )
+from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.study.builder import (
     StudyInputs,
     _build_unified_parameter_configs,
@@ -67,6 +69,14 @@ class CohortBatchResult:
     cohorts: range
     outcomes: tuple[UnitOutcome, ...]
     provenance: StudyProvenance
+
+
+@dataclass(frozen=True, slots=True)
+class CohortTrajectory:
+    """Outcome of one simulation with its monthly values."""
+
+    outcome: UnitOutcome
+    months: tuple[MonthlyResult, ...]
 
 
 def open_study(definition: StudyDefinition, data_dir: str) -> OpenStudy:
@@ -120,6 +130,24 @@ def _require_batch_range(study: OpenStudy, cohorts: range) -> None:
         )
 
 
+def _to_unit_outcome(
+    result: SimulationResult,
+    *,
+    cohort_index: int,
+    configuration_index: int,
+) -> UnitOutcome:
+    return UnitOutcome(
+        cohort_index=cohort_index,
+        configuration_index=configuration_index,
+        success=result.statistics.success,
+        failure_month=result.statistics.failure_month,
+        failure_state=result.statistics.failure_state,
+        final_wealth=result.statistics.final_wealth,
+        max_drawdown=result.statistics.max_drawdown,
+        months_simulated=result.statistics.months_simulated,
+    )
+
+
 def run_cohort_batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
     """Build and execute one cohort range, retaining only summary outcomes."""
     _require_batch_range(study, cohorts)
@@ -127,15 +155,10 @@ def run_cohort_batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
     plan = build_cohort_plan(study.definition, study.inputs, selected)
     executed = execute_study_plan(plan, ExecutionOptions(summary_only=True))
     outcomes = tuple(
-        UnitOutcome(
+        _to_unit_outcome(
+            result,
             cohort_index=cohorts.start + index // len(study.param_configs),
             configuration_index=index % len(study.param_configs),
-            success=result.statistics.success,
-            failure_month=result.statistics.failure_month,
-            failure_state=result.statistics.failure_state,
-            final_wealth=result.statistics.final_wealth,
-            max_drawdown=result.statistics.max_drawdown,
-            months_simulated=result.statistics.months_simulated,
         )
         for index, result in enumerate(executed.results)
     )
@@ -143,6 +166,40 @@ def run_cohort_batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
         cohorts=cohorts,
         outcomes=outcomes,
         provenance=study.provenance,
+    )
+
+
+def run_trajectories(
+    study: OpenStudy, cohorts: range, configuration_index: int
+) -> tuple[CohortTrajectory, ...]:
+    """Recalculate the monthly values of one configuration over a cohort range."""
+    _require_batch_range(study, cohorts)
+    if configuration_index < 0 or configuration_index >= len(study.param_configs):
+        raise ValueError(
+            f"configuration_index {configuration_index} is outside "
+            f"0..{len(study.param_configs)}"
+        )
+    selected = study.cohorts[cohorts.start : cohorts.stop]
+    configuration = study.param_configs[configuration_index]
+    plan = build_cohort_plan(
+        study.definition,
+        study.inputs,
+        selected,
+        param_configs=(configuration,),
+    )
+    executed = execute_study_plan(
+        plan, ExecutionOptions(materialize_timeline=True)
+    )
+    return tuple(
+        CohortTrajectory(
+            outcome=_to_unit_outcome(
+                result,
+                cohort_index=cohorts.start + offset,
+                configuration_index=configuration_index,
+            ),
+            months=tuple(result.timeline.monthly_results),
+        )
+        for offset, result in enumerate(executed.results)
     )
 
 
@@ -182,10 +239,12 @@ def combine_cohort_batches(
 
 __all__ = [
     "CohortBatchResult",
+    "CohortTrajectory",
     "OpenStudy",
     "UnitOutcome",
     "combine_cohort_batches",
     "open_study",
     "run_cohort_batch",
+    "run_trajectories",
     "split_cohorts",
 ]

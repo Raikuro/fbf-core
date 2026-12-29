@@ -12,6 +12,7 @@ from fbf.core.application.cohort_batches import (
     UnitOutcome,
     combine_cohort_batches,
     run_cohort_batch,
+    run_trajectories,
     split_cohorts,
 )
 from fbf.core.domain.model.asset import AssetClass
@@ -129,6 +130,34 @@ def test_run_cohort_batch_rejects_invalid_ranges(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         run_cohort_batch(_study(3, 1), cohorts)
+
+
+@pytest.mark.parametrize(
+    ("cohorts", "message"),
+    (
+        (range(0, 0), "must not be empty"),
+        (range(0, 3, 2), "step 1"),
+        (range(-1, 1), "outside"),
+        (range(0, 4), "outside"),
+    ),
+)
+def test_run_trajectories_rejects_invalid_ranges(
+    cohorts: range,
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        run_trajectories(_study(3, 2), cohorts, 0)
+
+
+@pytest.mark.parametrize("configuration_index", (-1, 2, 100))
+def test_run_trajectories_rejects_invalid_configuration_indexes(
+    configuration_index: int,
+) -> None:
+    with pytest.raises(
+        ValueError,
+        match=f"configuration_index {configuration_index}.*outside",
+    ):
+        run_trajectories(_study(2, 2), range(0, 2), configuration_index)
 
 
 @pytest.mark.parametrize(

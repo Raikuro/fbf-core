@@ -13,6 +13,7 @@ from fbf.core.execution.deterministic import (
 )
 from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.executor import ResearchExecutor
+from fbf.core.execution.pipeline.simulation import MonthlyResult
 from fbf.core.execution.plan_executor import execute_plan
 from fbf.core.execution.profiling import (
     CompositeProfiler,
@@ -393,6 +394,7 @@ def iter_execute_study_plan(
 
 __all__ = [
     "DeterministicTrajectory",
+    "MonthlyResult",
     "DeterministicResult",
     "execute_deterministic_trajectory",
     "ExecutionOptions",
