@@ -24,7 +24,6 @@ reused.
 | [018 - Store Runs in PostgreSQL](018-store-runs-postgresql.md) | approved | high |
 | [019 - Remove SQLite Persistence from Core](019-remove-core-persistence.md) | approved | medium |
 | [020 - Split the Study Builder](020-split-study-builder.md) | approved | low |
-| [030 - Compile the Drawdown Calculation](030-compile-drawdown.md) | done | medium |
 | [031 - Do Not Convert Withdrawals Month by Month](031-withdrawals-as-floats.md) | proposed | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work). Cards 003 to
