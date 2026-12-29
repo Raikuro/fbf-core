@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 22 | CLI 007 | Settings in a file of the repository | - |
 | 23 | UI 007 | The UI stops running and storing studies | - |
 | 24 | UI 006 | Board of runs | UI 007 |
 | 25 | UI 003 | Check first whether it still applies | UI 007 |

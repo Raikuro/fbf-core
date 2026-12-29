@@ -3,8 +3,8 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** step 21. `fbf-cli` is only a client of `fbf-api`: it no longer runs or stores studies, and does
-  not import `fbf.core.execution` or `fbf.core.persistence`.
+- **Done last:** step 22, the settings of `fbf-cli` are in a file of its repository. Card `fbf-api` 005:
+  `StudyDefinition` refuses an initial wealth that is not above 0.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing now. `fbf-cli` 010 needs a review of the studies before the decision. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
@@ -12,7 +12,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 22 of the [order of work](docs/ROADMAP.md#order-of-work), CLI 007, or step 23, UI 007. Card `fbf-api` 005 is approved and has no step. Do not fix cards 003 to
+- **Next step:** step 23 of the [order of work](docs/ROADMAP.md#order-of-work), UI 007. Do not fix cards 003 to
   005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
