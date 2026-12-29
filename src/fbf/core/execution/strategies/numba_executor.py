@@ -586,7 +586,12 @@ class NumbaSimulationExecutor(SimulationExecutor):
         profiler.start("numba_growth_factors_glidepath")
         for family, cluster in clusters:
             if family.growth == "glidepath":
-                self._ensure_glidepath_growth(cluster[0], cluster[0].horizon_months)
+                if self._ensure_glidepath_growth(
+                    cluster[0], cluster[0].horizon_months
+                ):
+                    gf_hits += 1
+                else:
+                    gf_misses += 1
         profiler.stop("numba_growth_factors_glidepath")
 
         # --- Pass 3: run the kernel once per cluster and distinct horizon.
@@ -631,8 +636,10 @@ class NumbaSimulationExecutor(SimulationExecutor):
 
         return ExperimentRun(definition=definition, simulation_results=ordered_results)
 
-    def _ensure_glidepath_growth(self, context: SimulationContext, months: int) -> None:
-        """Cache the growth factors of a glidepath for at least *months* months.
+    def _ensure_glidepath_growth(
+        self, context: SimulationContext, months: int
+    ) -> bool:
+        """Ensure glidepath growth factors exist; return whether cached.
 
         The cache shared by the caller, when present, persists across executors
         (for example across bisection steps) and is consulted first.
@@ -643,7 +650,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
             cached = None if cache is None else cache.get(key)
             if cached is not None and len(cached) >= months:
                 self._glidepath_gf_cache[key] = cached
-                return
+                return True
 
         weights = np.array(
             [float(weight) for weight in _glidepath_weights(context, months)],
@@ -660,6 +667,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
         self._glidepath_gf_cache[key] = growth
         if shared is not None:
             shared[key] = growth
+        return False
 
     def _simulate_static(self, context: SimulationContext, horizon: int) -> SimulatedPath:
         """Simulate a constant allocation with fixed-real withdrawals.

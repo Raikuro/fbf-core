@@ -22,7 +22,9 @@ from datetime import date
 from decimal import Decimal
 from typing import cast
 
+import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
@@ -39,6 +41,7 @@ from fbf.core.execution.pipeline.simulation import (
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.numba_executor import (
+    GlidepathGFKey,
     NumbaSimulationExecutor,
     _initial_value_equals_wealth,
     is_numba_context_eligible,
@@ -379,6 +382,64 @@ def test_fixed_real_glidepath_groups_by_withdrawal_rate() -> None:
             abs(result.statistics.final_wealth.amount - expected_value)
             < _TOLERANCE
         )
+
+
+def test_fixed_real_glidepath_counts_growth_factor_cache_hits() -> None:
+    periods = 24
+    dataset = _build_dataset(
+        [Decimal("1.006")] * periods,
+        [Decimal("1.002")] * periods,
+        [False] * periods,
+    )
+    policy = GlidepathAllocationPolicy(
+        start_equity=Decimal("0.60"),
+        end_equity=Decimal("0.90"),
+        slope=Decimal("0.01"),
+        mode="passive",
+    )
+    low_rate = _build_context(dataset, policy, Decimal("0.04"), Decimal("0"))
+    high_rate = _build_context(dataset, policy, Decimal("0.08"), Decimal("0"))
+
+    executor = NumbaSimulationExecutor()
+    definition = EngineExperimentDefinition(
+        name="glidepath-recurrence",
+        description="glidepath cache counters",
+        simulation_contexts=(low_rate, high_rate),
+    )
+    executor.execute(definition)
+
+    report = executor.report
+    assert report is not None
+    assert report.groups == 2
+    assert report.gf_cache_misses == 1
+    assert report.gf_cache_hits == 1
+
+    shared_cache: dict[GlidepathGFKey, NDArray[np.float64]] = {}
+    first = NumbaSimulationExecutor(glidepath_gf_cache=shared_cache)
+    first.execute(
+        EngineExperimentDefinition(
+            name="glidepath-recurrence",
+            description="shared cache cold",
+            simulation_contexts=(low_rate,),
+        )
+    )
+    first_report = first.report
+    assert first_report is not None
+    assert first_report.gf_cache_misses == 1
+    assert first_report.gf_cache_hits == 0
+
+    second = NumbaSimulationExecutor(glidepath_gf_cache=shared_cache)
+    second.execute(
+        EngineExperimentDefinition(
+            name="glidepath-recurrence",
+            description="shared cache warm",
+            simulation_contexts=(high_rate,),
+        )
+    )
+    second_report = second.report
+    assert second_report is not None
+    assert second_report.gf_cache_misses == 0
+    assert second_report.gf_cache_hits == 1
 
 
 def test_fixed_real_glidepath_groups_by_cadence() -> None:
