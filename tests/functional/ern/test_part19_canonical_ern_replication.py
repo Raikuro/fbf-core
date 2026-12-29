@@ -6,8 +6,9 @@ and validates against structural, computational, and cross-validation criteria.
 Validation levels:
 1. Structural: 162 cells × 1,739 cohorts executed
 2. Computational: Real failure rates in [0,1], variation across grid, determinism
-3. Cross-validation: 27 overlapping cells match Part 20 Experiment C (3.5% SWR, 60Y, FV=0, CAPE>20)
-4. Qualitative: Article-consistent patterns (informational, not hard gates)
+3. Independent calculation: the failures of every cell
+4. Cross-validation: 27 overlapping cells match Part 20 Experiment C (3.5% SWR, 60Y, FV=0, CAPE>20)
+5. Qualitative: what the article says of its charts
 """
 
 from __future__ import annotations
@@ -35,7 +36,9 @@ from fbf.core.research.part19_strategies import (
     part19_experiment_a_strategies,
 )
 from fbf.core.research.part20_planner import Part20ExecutionContext
+from tests.support.ern.article_rates import article_name
 from tests.support.ern.verified_manifest import verified_manifest_path
+from tools.ern import compare_published_tables as comparison
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -276,6 +279,31 @@ class TestPart19ExperimentA:
 
         assert cells1[0].failures == cells2[0].failures
         assert cells1[0].total_cohorts == cells2[0].total_cohorts
+
+    # -----------------------------------------------------------------------
+    # Independent calculation
+    # -----------------------------------------------------------------------
+
+    def test_failures_match_the_independent_calculation(
+        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+    ) -> None:
+        """All cells, with current data. The article shows them in charts without numbers;
+        ``test_article_classification.py`` checks those with the data of the article.
+        """
+        market = comparison.Market.load()
+        glidepaths = comparison.Glidepaths.load(market, comparison.CURRENT, nominal_peak=True)
+        high = market.high_cape()
+        limit = 100 * float(PART19_EXPERIMENT_A_SWR) - 1e-10
+        for cell in experiment_a_cells:
+            name = article_name(cell.strategy_id)
+            failed = glidepaths.rates(name)(60, float(cell.final_value_target)) < limit
+            if cell.cape_condition == "HIGH":
+                failed = failed[high]
+            assert cell.failures == int(failed.sum()), (
+                name,
+                cell.final_value_target,
+                cell.cape_condition,
+            )
 
     # -----------------------------------------------------------------------
     # Cross-validation with Part 20 Experiment C

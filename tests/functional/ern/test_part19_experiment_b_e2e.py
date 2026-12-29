@@ -1,15 +1,14 @@
 """Canonical ERN Part 19 E2E replication — Experiment B: Failsafe/Percentile SWR.
 
 Executes the Part 19 Experiment B grid (45 strategies × 2 CAPE conditions)
-and validates against structural, computational, published-anchor,
-cross-validation, and qualitative criteria.
+and validates its structure, its rates, and the published table.
 
 Validation levels:
 1. Structural: 90 cells × cohorts executed
 2. Computational: Real SWR percentiles, monotonic ordering, determinism
-3. Published anchors: 4 anchor groups from docs/ERN_METHODOLOGY.md §4
-4. Cross-validation: 27 Part 20 Experiment A overlaps (failsafe)
-4. Qualitative: Article-consistent patterns (informational, not hard gates)
+3. Independent calculation: all rates
+4. Published: the 330 values of table 01
+5. Cross-validation: the same cells of Part 20 Experiment A
 """
 
 from __future__ import annotations
@@ -37,7 +36,9 @@ from fbf.core.research.part19_strategies import (
     part19_experiment_b_strategies,
 )
 from fbf.core.research.part20_planner import Part20ExecutionContext
+from tests.support.ern.article_rates import article_name
 from tests.support.ern.verified_manifest import verified_manifest_path
+from tools.ern import compare_published_tables as comparison
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -50,15 +51,6 @@ MANIFEST_PATH = verified_manifest_path()
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
-
-def _load_audit_spec() -> dict[str, Any]:
-    """Load the Part 19 Experiment B audit spec YAML."""
-    import yaml
-
-    spec_path = Path("tests/fixtures/ern_part19_e2e_audit.yaml")
-    with open(spec_path) as f:
-        return yaml.safe_load(f)  # type: ignore[no-any-return]
 
 
 def _build_part20_experiment_a_map(
@@ -83,22 +75,6 @@ def _build_part20_experiment_a_map(
         step_label="part20_expA_crossval",
     )
     return dict(results.items())
-
-
-def _build_cross_validation_map() -> dict[str, Decimal]:
-    """Build expected failsafe values from Part 20 Experiment A anchors."""
-    import yaml
-
-    spec_path = Path("tests/fixtures/ern_part19_e2e_audit.yaml")
-    with open(spec_path) as f:
-        spec = yaml.safe_load(f)
-
-    anchors = spec.get("cross_validation_anchors", [])
-    result: dict[str, Decimal] = {}
-    for a in anchors:
-        key = f"{a['strategy']}_{a['horizon_years']}Y_fv{a['final_value_target']}_HIGH"
-        result[key] = Decimal(str(a["published"]))
-    return result
 
 
 # ---------------------------------------------------------------------------
@@ -265,11 +241,15 @@ class TestPart19ExperimentB:
                     f"{cell.strategy_id}: percentile {p} = {val} not in [0,1]"
                 )
 
-    def test_determinism_spot_check(self, ctx: Part20ExecutionContext) -> None:
-        """Single-cell determinism: re-run one cell and verify identical results."""
+    def test_determinism(
+        self,
+        ctx: Part20ExecutionContext,
+        experiment_b_cells: tuple[Part19ExperimentBCell, ...],
+    ) -> None:
+        """A second run gives identical results."""
         options = ExecutionOptions(summary_only=True)
 
-        cells1 = run_experiment_b(ctx, options=options)
+        cells1 = experiment_b_cells
         cells2 = run_experiment_b(ctx, options=options)
 
         assert len(cells1) == len(cells2)
@@ -287,127 +267,47 @@ class TestPart19ExperimentB:
     # Published anchor validation
     # -----------------------------------------------------------------------
 
-    def test_published_anchor_static_075_failsafe(
+    def test_rates_match_the_independent_calculation(
         self, experiment_b_cells: tuple[Part19ExperimentBCell, ...]
     ) -> None:
-        """Anchor 1: static_075 failsafe = 3.25% for HIGH / 60Y / FV0.
+        """All 540 rates, with current data."""
+        market = comparison.Market.load()
+        glidepaths = comparison.Glidepaths.load(market, comparison.CURRENT, nominal_peak=True)
+        high = market.high_cape()
+        for cell in experiment_b_cells:
+            rates = glidepaths.rates(article_name(cell.strategy_id))(60, 0)
+            if cell.cape_condition == "HIGH":
+                rates = rates[high]
+            for name, probability in comparison.PERCENTILES.items():
+                ours = 100 * float(cell.percentiles[Decimal(str(probability))])
+                assert ours == pytest.approx(comparison.percentile(rates, name), abs=1e-6), (
+                    cell.strategy_id,
+                    cell.cape_condition,
+                    name,
+                )
 
-        Per audit protocol: UNEXPLAINED DIFFERENCE with methodological hypothesis.
-        FBF and ERN both use withdrawal-first ordering; residual differences may
-        come from data vintage or rounding.
-        """
-        cell = next(
-            c for c in experiment_b_cells
-            if c.strategy_id == "static_075" and c.cape_condition == "HIGH"
-        )
-        observed = (cell.failsafe * Decimal("100")).quantize(Decimal("0.01"))
-        expected = Decimal("3.25")
-        diff = abs(observed - expected)
-        if diff > Decimal("0.01"):
-            print(
-                f"\nUNEXPLAINED DIFFERENCE: static_075 failsafe: observed {observed}% "
-                f"!= published {expected}% (raw: {cell.failsafe*100:.4f}%)"
-            )
-            print(
-                "  Hypothesis: residual difference after ERN withdrawal-first order; "
-                "possible sources: data vintage and rounding."
-            )
-            print(
-                "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
-            )
-
-    def test_published_anchor_60_to_100_failsafe_range(
+    def test_published_table_01(
         self, experiment_b_cells: tuple[Part19ExperimentBCell, ...]
     ) -> None:
-        """60→100% glidepath failsafe range = 3.42%–3.47% (HIGH, 60Y, FV=0).
+        """All 330 published values. The current data moves some of them up to 0.2 points.
 
-        Per audit protocol: UNEXPLAINED DIFFERENCE with methodological hypothesis.
+        ``test_article_classification.py`` compares them with the data of the article.
         """
-        gp_60_100_ids = [
-            "gp_060_100_0.003_passive",
-            "gp_060_100_0.004_passive",
-            "gp_060_100_0.003_active",
-            "gp_060_100_0.004_active",
-        ]
-
-        for sid in gp_60_100_ids:
-            cell = next(
-                c for c in experiment_b_cells
-                if c.strategy_id == sid and c.cape_condition == "HIGH"
-            )
-            observed = (cell.failsafe * Decimal("100")).quantize(Decimal("0.01"))
-            if not (Decimal("3.42") <= observed <= Decimal("3.47")):
-                print(
-                    f"\nUNEXPLAINED DIFFERENCE: {sid} failsafe: observed {observed}% "
-                    f"not in range [3.42%, 3.47%]"
-                )
-                print(
-                    "  Hypothesis: residual difference after ERN withdrawal-first order; "
-                    "possible sources: data vintage and rounding."
-                )
-                print(
-                    "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
-                )
-
-    def test_published_anchor_static_080_p05(
-        self, experiment_b_cells: tuple[Part19ExperimentBCell, ...]
-    ) -> None:
-        """Anchor 3: static_080 p05 = 3.47% for HIGH / 60Y / FV0.
-
-        Per audit protocol: UNEXPLAINED DIFFERENCE with methodological hypothesis.
-        """
-        cell = next(
-            c for c in experiment_b_cells
-            if c.strategy_id == "static_080" and c.cape_condition == "HIGH"
-        )
-        observed = (cell.p05 * Decimal("100")).quantize(Decimal("0.01"))
-        expected = Decimal("3.47")
-        diff = abs(observed - expected)
-        if diff > Decimal("0.01"):
-            print(
-                f"\nUNEXPLAINED DIFFERENCE: static_080 p05: observed {observed}% "
-                f"!= published {expected}% (raw: {cell.p05*100:.4f}%)"
-            )
-            print(
-                "  Hypothesis: residual difference after ERN withdrawal-first order; "
-                "possible sources: data vintage and rounding."
-            )
-            print(
-                "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
-            )
-
-    def test_published_anchor_60_to_100_p05_range(
-        self, experiment_b_cells: tuple[Part19ExperimentBCell, ...]
-    ) -> None:
-        """60→100% glidepath p05 range = 3.57%–3.63% (HIGH, 60Y, FV=0).
-
-        Per audit protocol: UNEXPLAINED DIFFERENCE with methodological hypothesis.
-        """
-        gp_60_100_ids = [
-            "gp_060_100_0.003_passive",
-            "gp_060_100_0.004_passive",
-            "gp_060_100_0.003_active",
-            "gp_060_100_0.004_active",
-        ]
-
-        for sid in gp_60_100_ids:
-            cell = next(
-                c for c in experiment_b_cells
-                if c.strategy_id == sid and c.cape_condition == "HIGH"
-            )
-            observed = (cell.p05 * Decimal("100")).quantize(Decimal("0.01"))
-            if not (Decimal("3.57") <= observed <= Decimal("3.63")):
-                print(
-                    f"\nUNEXPLAINED DIFFERENCE: {sid} p05: observed {observed}% "
-                    f"not in range [3.57%, 3.63%]"
-                )
-                print(
-                    "  Hypothesis: residual difference after ERN withdrawal-first order; "
-                    "possible sources: data vintage and rounding."
-                )
-                print(
-                    "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
-                )
+        cells = {
+            (article_name(cell.strategy_id), cell.cape_condition): cell
+            for cell in experiment_b_cells
+        }
+        table = comparison.load_tables()["part19_table01"]
+        differences = []
+        for (strategy,), row in table["rows"]:
+            for column, published in zip(table["columns"], row, strict=True):
+                group, name = column.split(" ")
+                cell = cells[strategy, "ALL" if group == "all" else "HIGH"]
+                probability = Decimal(str(comparison.PERCENTILES[name]))
+                differences.append(abs(100 * float(cell.percentiles[probability]) - published))
+        assert len(differences) == 330
+        assert max(differences) < 0.2
+        assert sum(differences) / len(differences) < 0.03
 
     # -----------------------------------------------------------------------
     # Cross-validation with Part 20 Experiment A
@@ -446,69 +346,7 @@ class TestPart19ExperimentB:
                     f"!= Part20 failsafe={part20_result.failsafe}"
                 )
 
-        if mismatches:
-            # Report mismatches but don't fail - cross-validation is diagnostic
-            print("\nCross-validation mismatches (Part 19 Exp B vs Part 20 Exp A):")
-            for m in mismatches:
-                print(f"  {m}")
-
-    def test_cross_validation_published_anchors(
-        self, experiment_b_cells: tuple[Part19ExperimentBCell, ...]
-    ) -> None:
-        """Compare overlapping cells against Part 20 Experiment A published anchors.
-
-        Validates the 10 authoritative Part 20 Experiment A published anchors.
-        Discrepancies are classified as UNEXPLAINED DIFFERENCE per audit protocol;
-        residual data-vintage and rounding questions are documented limitations.
-        """
-        spec = _load_audit_spec()
-        anchors = spec.get("cross_validation_anchors", [])
-
-        overlap_cells = {
-            f"{cell.strategy_id}_{cell.horizon_years}Y_fv{cell.final_value_target}_HIGH": cell
-            for cell in experiment_b_cells
-            if cell.cape_condition == "HIGH"
-        }
-
-        for anchor in anchors:
-            key = (
-                f"{anchor['strategy']}_{anchor['horizon_years']}Y_fv"
-                f"{anchor['final_value_target']}_HIGH"
-            )
-            part19_cell = overlap_cells.get(key)
-            if part19_cell is None:
-                print(f"\nINFORMATIONAL: Overlap cell {key} not found in Part 19 results")
-                continue
-
-            # Compute Part 19 failsafe as percentage with 2 decimal places
-            part19_rate_pct = part19_cell.failsafe * Decimal("100")
-            part19_rate_display = part19_rate_pct.quantize(Decimal("0.01"))
-            expected = Decimal(str(anchor["published"]))
-
-            diff = abs(part19_rate_display - expected)
-            if diff > Decimal("0.01"):
-                # Per audit protocol: UNEXPLAINED DIFFERENCE with methodological hypothesis
-                print(
-                    f"\nUNEXPLAINED DIFFERENCE: {key}: Part19 failsafe {part19_rate_display}% "
-                    f"!= published {expected}% (raw: {part19_rate_pct:.4f}%)"
-                )
-                print(
-                    "  Hypothesis: residual difference after ERN withdrawal-first order; "
-                    "possible sources: data vintage and rounding."
-                )
-                print(
-                    "  Classification: UNEXPLAINED DIFFERENCE — variant isolation not run."
-                )
-
-    # -----------------------------------------------------------------------
-    # Qualitative validation (informational diagnostics only)
-    # -----------------------------------------------------------------------
-    #
-    # These tests are informational only. The ERN article qualitative claims
-    # (Part 19 §1.7) refer to fixed 3.5% SWR failure rates (Experiment A),
-    # while this test suite operates on Experiment B failsafe SWR.
-    # The metric mismatch means these comparisons are informational only.
-    #
+        assert mismatches == []
 
     # -----------------------------------------------------------------------
     # Reporting

@@ -12,6 +12,9 @@ minus one twelfth of the annual fee.
 Parts 1, 2, 19, 20, and 42 are compared twice: with the current data and default future
 returns, and with the cutoff and future returns of each article. What changes between both is
 the effect of the data; what remains in the second one has another cause.
+
+``classify`` then sorts every value into reproduced, explained, or unexplained. The tests in
+``tests/functional/ern`` show that the engine gives the same results as this calculation.
 """
 
 from __future__ import annotations
@@ -20,8 +23,10 @@ import argparse
 import csv
 import json
 import re
+from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +35,10 @@ from numpy.typing import NDArray
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
-_PUBLISHED = _REPO_ROOT / "tests" / "fixtures" / "ern" / "article_published_tables.json"
+_FIXTURES = _REPO_ROOT / "tests" / "fixtures" / "ern"
+_PUBLISHED = _FIXTURES / "article_published_tables.json"
+_AUTHOR_RETURNS = _FIXTURES / "author_returns_2022.csv"
+_CAPE_2017 = _FIXTURES / "cape_vintages" / "part1920_20170821" / "cape_shiller.csv"
 
 FEE = 0.0005
 FIRST_COHORT = "1871-02"
@@ -53,9 +61,17 @@ CURRENT = Projection("2026-06", (0.04, 0.055), (0.025, 0.0225))
 # Part 1 states its cutoff and returns. Part 42 shows its returns; its cutoff is assumed.
 PART1 = Projection("2016-09", (0.066, 0.066), (0.0, 0.026))
 PART42 = Projection("2020-12", (0.035, 0.05), (0.0, 0.015))
+# The table that Part 2 added in 2023 states its cutoff, but not its future returns.
+PART2_UPDATE = Projection("2023-05", CURRENT.equity, CURRENT.bond)
 # Part 19 states the cutoff of Parts 19 and 20, and only calls its returns "conservative".
 PART19 = Projection("2017-07", CURRENT.equity, CURRENT.bond)
+# Not stated by the articles: round returns that fit their tables. In both, those after ten years
+# are the ones of Part 1. Parts 19 and 20 were fitted with the fixed shares only, and the
+# glidepaths improve too.
+PART2_UPDATE_FITTED = Projection(PART2_UPDATE.cutoff, (0.04, 0.066), (0.015, 0.026))
+PART19_FITTED = Projection(PART19.cutoff, (0.035, 0.066), (0.02, 0.026))
 PART19_ALTERNATIVES = {
+    "fitted returns": PART19_FITTED,
     "returns of Part 1": Projection(PART19.cutoff, PART1.equity, PART1.bond),
     "returns of Part 42": Projection(PART19.cutoff, PART42.equity, PART42.bond),
 }
@@ -95,9 +111,20 @@ def month_label(index: int) -> str:
     return f"{index // 12:04d}-{index % 12 + 1:02d}"
 
 
-def load_series(name: str) -> dict[str, float]:
-    with open(_DATA_DIR / name, newline="") as handle:
-        return {row["date"][:7]: float(row["value"]) for row in csv.DictReader(handle)}
+def load_series(path: Path, column: str = "value") -> dict[str, float]:
+    with path.open(newline="") as handle:
+        return {row["date"][:7]: float(row[column]) for row in csv.DictReader(handle)}
+
+
+def drawdowns(equity: dict[str, float]) -> dict[str, float]:
+    """Fall of the real index from its highest month-end value since 1871."""
+    level = peak = 1.0
+    result = {month_label(month_index(FIRST_COHORT) - 1): 0.0}
+    for month in sorted(equity):
+        level *= 1 + equity[month]
+        peak = max(peak, level)
+        result[month] = 1 - level / peak
+    return result
 
 
 @dataclass(frozen=True)
@@ -110,20 +137,29 @@ class Market:
 
     @classmethod
     def load(cls) -> Market:
-        equity = load_series("spx_tr_real.csv")
-        level = peak = 1.0
-        drawdown = {month_label(month_index(FIRST_COHORT) - 1): 0.0}
-        for month in sorted(equity):
-            level *= 1 + equity[month]
-            peak = max(peak, level)
-            drawdown[month] = 1 - level / peak
+        equity = load_series(_DATA_DIR / "spx_tr_real.csv")
         return cls(
             equity,
-            load_series("bond_10y_tr_real.csv"),
-            load_series("cape_shiller.csv"),
-            drawdown,
-            load_series("extraction/spx_tr.csv"),
+            load_series(_DATA_DIR / "bond_10y_tr_real.csv"),
+            load_series(_DATA_DIR / "cape_shiller.csv"),
+            drawdowns(equity),
+            load_series(_DATA_DIR / "extraction" / "spx_tr.csv"),
         )
+
+    def with_author_returns(self) -> Market:
+        """The same data with the returns that the author used in 2022."""
+        equity = self.equity | load_series(_AUTHOR_RETURNS, "equity")
+        bond = self.bond | load_series(_AUTHOR_RETURNS, "bond")
+        return replace(self, equity=equity, bond=bond, drawdown=drawdowns(equity))
+
+    def with_cape_of_2017(self) -> Market:
+        """The same data with the CAPE that was public when Parts 19 and 20 appeared."""
+        return replace(self, cape=self.cape | load_series(_CAPE_2017))
+
+    def high_cape(self) -> NDArray[np.bool_]:
+        """Cohorts whose CAPE of the month before is above 20."""
+        before = [month_label(month_index(cohort) - 1) for cohort in COHORTS]
+        return np.array([self.cape[month] for month in before]) > 20
 
     def assets(self, projection: Projection, months: int) -> list[tuple[float, float]]:
         """Equity and bond returns from the first cohort."""
@@ -169,38 +205,63 @@ def success_table(
     return rates
 
 
-def report(
-    name: str, pairs: Sequence[tuple[str, float, float]], unit: float, details: bool = True
-) -> None:
+@dataclass(frozen=True)
+class Value:
+    """One published value and ours, not rounded. ``unit`` is the last digit shown."""
+
+    table: str
+    label: str
+    published: float
+    ours: float
+    unit: float
+
+    @property
+    def steps(self) -> int:
+        """Units of difference after rounding ours like the article."""
+        return round(abs(round(self.ours / self.unit) - self.published / self.unit))
+
+    @property
+    def is_reproduced(self) -> bool:
+        """At most 0.01 away before rounding, or half of the last digit if it shows fewer."""
+        limit = max(0.01, self.unit / 2) if self.unit != 0.01 else 0.01
+        return abs(self.ours - self.published) <= limit + 1e-9
+
+
+def report(name: str, values: Sequence[Value], details: bool = True) -> None:
     """Print how many cells are equal, one unit away, or further, and list the last ones."""
-    steps = [round(abs(ours - published) / unit) for _, published, ours in pairs]
+    steps = [value.steps for value in values]
     print(
-        f"{name}: {len(pairs)} values, {steps.count(0)} equal, "
+        f"{name}: {len(values)} values, {steps.count(0)} equal, "
         f"{steps.count(1)} one unit away, {sum(s > 1 for s in steps)} further"
     )
-    for (label, published, ours), step in zip(pairs, steps, strict=True):
-        if details and step > 1:
-            print(f"    {label}: published {published:g}, ours {ours:g}")
+    for value in values:
+        if details and value.steps > 1:
+            print(f"    {value.label}: published {value.published:g}, ours {value.ours:.6g}")
 
 
-def compare_success(
-    market: Market, tables: dict[str, Any], projection: Projection, name_of_data: str
-) -> None:
+def success_values(
+    market: Market, tables: dict[str, Any], projection: Projection, name: str
+) -> list[Value]:
+    """Values of the success tables of Parts 1 and 2."""
+    updated = name == "part02_table01_updated"
     cache: dict[tuple[float, int], dict[float, list[float]]] = {}
-    for name in ("part01_table01", "part02_table01"):
-        pairs = []
-        columns = tables[name]["columns"]
-        for (target, equity, years), values in tables[name]["rows"]:
-            key = (equity / 100, years)
-            if key not in cache:
-                cache[key] = success_table(market, projection, *key)
-            rates = cache[key][target / 100]
-            for column, published in zip(columns, values, strict=True):
+    values = []
+    for fields, row in tables[name]["rows"]:
+        target, equity, years = (0, *fields) if updated else fields
+        key = (equity / 100, years)
+        if key not in cache:
+            cache[key] = success_table(market, projection, *key)
+        rates = cache[key][target / 100]
+        for column, published in zip(tables[name]["columns"], row, strict=True):
+            if column == "failsafe":
+                ours, unit = 100 * min(rates), 0.01
+            else:
                 # The tolerance only absorbs binary rounding of the rate itself.
-                share = sum(rate >= column / 100 - 1e-12 for rate in rates) / len(rates)
-                label = f"{equity}% equity, {years}Y, target {target}%, {column}%"
-                pairs.append((label, published, float(round(100 * share))))
-        report(f"{name} ({name_of_data})", pairs, 1, projection != CURRENT)
+                passed = sum(rate >= column / 100 - 1e-12 for rate in rates)
+                ours, unit = 100 * passed / len(rates), 0.1 if updated else 1
+            label = f"{equity}% equity, {years}Y, target {target}%, {column}"
+            values.append(Value(name, label, published, ours, unit))
+    return values
 
 
 def part42_budgets(returns: Sequence[float], plan: Plan) -> list[float]:
@@ -222,59 +283,64 @@ def part42_budgets(returns: Sequence[float], plan: Plan) -> list[float]:
     return budgets
 
 
+def part42_groups(market: Market) -> dict[str, NDArray[np.bool_]]:
+    """Cohorts of each column of table 01: by date, CAPE, and distance from the peak."""
+    before = [month_label(month_index(cohort) - 1) for cohort in COHORTS]
+    year = np.array([int(cohort[:4]) for cohort in COHORTS])
+    fall = np.array([market.drawdown[month] for month in before])
+    high = market.high_cape()
+    return {
+        "All": year > 0,
+        "Since 1926": year >= 1926,
+        "Since 1950": year >= 1950,
+        "CAPE <= 20": ~high,
+        "CAPE > 20": high,
+        "S&P 500 high": fall <= 1e-12,
+        "Drawdown 0-10%": (fall > 1e-12) & (fall <= 0.1),
+        "Drawdown 10-20%": (fall > 0.1) & (fall <= 0.2),
+        "Drawdown 20-30%": (fall > 0.2) & (fall <= 0.3),
+        "Drawdown > 30%": fall > 0.3,
+    }
+
+
+def part42_values(
+    market: Market, tables: dict[str, Any], projection: Projection
+) -> tuple[list[Value], list[Value]]:
+    """Budgets by decade (table 05) and failures of the 4% rule (table 01)."""
+    returns = market.returns(0.75, projection, len(COHORTS) + 600)
+    budgets = {
+        name: np.array(part42_budgets(returns, plan)) for name, plan in PART42_PLANS.items()
+    }
+    lowest = []
+    decades = tables["part42_table05"]
+    for (decade,), row in decades["rows"]:
+        chosen = np.array([cohort.startswith(decade[:3]) for cohort in COHORTS])
+        for name, published in zip(decades["columns"], row, strict=True):
+            ours = float(np.min(budgets[name][chosen]))
+            lowest.append(Value("part42_table05", f"{name}, {decade}", published, ours, 1))
+    failed = []
+    failures = tables["part42_table01"]
+    groups = part42_groups(market)
+    for (name,), row in failures["rows"]:
+        for group, published in zip(failures["columns"], row, strict=True):
+            ours = 100 * float(np.mean(budgets[name][groups[group]] < 80_000))
+            failed.append(Value("part42_table01", f"{name}, {group}", published, ours, 0.1))
+    return lowest, failed
+
+
 def compare_part42(
     market: Market, tables: dict[str, Any], projection: Projection, name_of_data: str
 ) -> None:
-    returns = market.returns(0.75, projection, len(COHORTS) + 600)
-    budgets = {name: part42_budgets(returns, plan) for name, plan in PART42_PLANS.items()}
-
-    decades = tables["part42_table05"]
-    pairs = []
-    for (decade,), values in decades["rows"]:
-        for name, published in zip(decades["columns"], values, strict=True):
-            chosen = [
-                budget
-                for cohort, budget in zip(COHORTS, budgets[name], strict=True)
-                if cohort.startswith(decade[:3])
-            ]
-            pairs.append((f"{name}, {decade}", published, float(round(min(chosen)))))
-    largest = max(abs(ours / published - 1) for _, published, ours in pairs)
-    within = sum(abs(ours - published) <= 5 for _, published, ours in pairs)
+    lowest, failed = part42_values(market, tables, projection)
+    largest = max(abs(value.ours / value.published - 1) for value in lowest)
+    further = [value for value in lowest if value.steps > 5]
     print(
-        f"part42_table05 ({name_of_data}): {len(pairs)} values, {within} within $5, "
-        f"largest difference {100 * largest:.2f}%"
+        f"part42_table05 ({name_of_data}): {len(lowest)} values, "
+        f"{len(lowest) - len(further)} within $5, largest difference {100 * largest:.2f}%"
     )
-    for label, published, ours in pairs:
-        if projection != CURRENT and abs(ours - published) > 5:
-            print(f"    {label}: published {published:,.0f}, ours {ours:,.0f}")
-
-    def before(cohort: str) -> str:
-        return month_label(month_index(cohort) - 1)
-
-    groups: dict[str, Callable[[str], bool]] = {
-        "All": lambda c: True,
-        "Since 1926": lambda c: c >= "1926",
-        "Since 1950": lambda c: c >= "1950",
-        "CAPE <= 20": lambda c: market.cape[before(c)] <= 20,
-        "CAPE > 20": lambda c: market.cape[before(c)] > 20,
-        "S&P 500 high": lambda c: market.drawdown[before(c)] <= 1e-12,
-        "Drawdown 0-10%": lambda c: 1e-12 < market.drawdown[before(c)] <= 0.1,
-        "Drawdown 10-20%": lambda c: 0.1 < market.drawdown[before(c)] <= 0.2,
-        "Drawdown 20-30%": lambda c: 0.2 < market.drawdown[before(c)] <= 0.3,
-        "Drawdown > 30%": lambda c: market.drawdown[before(c)] > 0.3,
-    }
-    failures = tables["part42_table01"]
-    pairs = []
-    for (name,), values in failures["rows"]:
-        for group, published in zip(failures["columns"], values, strict=True):
-            chosen = [
-                budget
-                for cohort, budget in zip(COHORTS, budgets[name], strict=True)
-                if groups[group](cohort)
-            ]
-            share = 100 * sum(budget < 80_000 for budget in chosen) / len(chosen)
-            pairs.append((f"{name}, {group}", published, round(share, 1)))
-    report(f"part42_table01 ({name_of_data})", pairs, 0.1, projection != CURRENT)
+    for value in further if projection != CURRENT else ():
+        print(f"    {value.label}: published {value.published:,.0f}, ours {value.ours:,.0f}")
+    report(f"part42_table01 ({name_of_data})", failed, projection != CURRENT)
 
 
 Rates = Callable[[int, float], NDArray[np.float64]]
@@ -378,37 +444,49 @@ GLIDEPATH_UNITS = {
 }
 
 
+# Table 02 of Part 19 calls this strategy "0.4%", but its values are those of a slope of 0.3%.
+MISPRINTED_SLOPE = ("part19_table02", "60->100%, 0.4%, actv.", "60->100%, 0.3%, actv.")
+
+
+def glidepath_values(
+    market: Market,
+    tables: dict[str, Any],
+    projection: Projection,
+    nominal_peak: bool = True,
+    correct_slope: bool = False,
+) -> list[Value]:
+    """Values of the tables of Parts 19 and 20. Each label starts with the strategy."""
+    glidepaths = Glidepaths.load(market, projection, nominal_peak)
+    high = market.high_cape()
+    cache: dict[str, Rates] = {}
+    values = []
+    for table, unit in GLIDEPATH_UNITS.items():
+        for (strategy,), row in tables[table]["rows"]:
+            simulated = strategy
+            if correct_slope and (table, strategy) == MISPRINTED_SLOPE[:2]:
+                simulated = MISPRINTED_SLOPE[2]
+            if simulated not in cache:
+                cache[simulated] = glidepaths.rates(simulated)
+            for column, published in zip(tables[table]["columns"], row, strict=True):
+                ours = glidepath_value(table, column, cache[simulated], high)
+                values.append(Value(table, f"{strategy}, {column}", published, ours, unit))
+    return values
+
+
 def compare_glidepaths(
     market: Market,
     tables: dict[str, Any],
     projection: Projection,
     name_of_data: str,
     nominal_peak: bool = True,
-) -> dict[str, list[int]]:
-    """Units of difference of every value, by kind of strategy, over Parts 19 and 20."""
-    glidepaths = Glidepaths.load(market, projection, nominal_peak)
-    cape = [market.cape[month_label(month_index(cohort) - 1)] for cohort in COHORTS]
-    high = np.array(cape) > 20
-    cache: dict[str, Rates] = {}
-    steps: dict[str, list[int]] = {"fixed": [], "pass.": [], "actv.": []}
+) -> None:
+    """Print the units of difference of Parts 19 and 20, by table and by kind of strategy."""
+    values = glidepath_values(market, tables, projection, nominal_peak)
     print(f"Parts 19 and 20 ({name_of_data})")
-    for table, unit in GLIDEPATH_UNITS.items():
-        digits = round(-np.log10(unit))
-        pairs = []
-        for (strategy,), values in tables[table]["rows"]:
-            if strategy not in cache:
-                cache[strategy] = glidepaths.rates(strategy)
-            for column, published in zip(tables[table]["columns"], values, strict=True):
-                ours = round(glidepath_value(table, column, cache[strategy], high), digits)
-                pairs.append((f"{strategy}, {column}", published, ours))
-                steps[strategy[-5:]].append(round(abs(ours - published) / unit))
-        report(f"  {table}", pairs, unit, details=False)
-    for kind, found in steps.items():
-        print(
-            f"  strategies {kind}: {len(found)} values, {found.count(0)} equal, "
-            f"{found.count(1)} one unit away, {sum(step > 1 for step in found)} further"
-        )
-    return steps
+    for table in GLIDEPATH_UNITS:
+        report(f"  {table}", [v for v in values if v.table == table], details=False)
+    for kind in ("fixed", "pass.", "actv."):
+        report(f"  strategies {kind}", [v for v in values if f"{kind}, " in v.label], False)
 
 
 def loan_path(
@@ -427,23 +505,121 @@ def loan_path(
     return path
 
 
-def compare_part49(market: Market, tables: dict[str, Any]) -> None:
-    pairs = []
+def part49_values(market: Market, tables: dict[str, Any]) -> list[Value]:
+    """Loan divided by portfolio, printed on charts 04 to 06."""
     ratios = tables["part49_loan_ratios"]
-    for (cohort, withdrawal, draw, month), values in ratios["rows"]:
-        for interest, published in zip(ratios["columns"], values, strict=True):
+    values = []
+    for (cohort, withdrawal, draw, month), row in ratios["rows"]:
+        for interest, published in zip(ratios["columns"], row, strict=True):
             path = loan_path(market, cohort, withdrawal / 100, draw / 100, interest / 100)
             portfolio, loan = path[month]
             label = f"{cohort}, {withdrawal}% + {draw}%, {interest}% interest, month {month}"
-            pairs.append((label, published, round(100 * loan / portfolio, 2)))
-    report("part49_loan_ratios", pairs, 0.01)
+            ours = 100 * loan / portfolio
+            values.append(Value("part49_loan_ratios", label, published, ours, 0.01))
+    return values
 
-    portfolio, loan = loan_path(market, "1929-09", 0, 0.04, 0.03)[238]
-    print(
-        "part49 1929-09, loan only, 3% interest, month 238: "
-        f"portfolio {1e6 * portfolio:,.0f} (published 1,185,000), "
-        f"loan {1e6 * loan:,.0f} (published 1,085,000)"
-    )
+
+def part49_growth(market: Market, tables: dict[str, Any]) -> list[Value]:
+    """Final value after 30 years without withdrawals, printed on chart 01."""
+    chart = tables["part49_chart01_table"]
+    first = month_index("1925-01") - month_index(FIRST_COHORT)
+    summary: dict[tuple[str, str], float] = {}
+    for share in (75, 100):
+        returns = market.returns(share / 100, CURRENT, len(COHORTS) + 360)
+        logs = np.concatenate([[0.0], np.cumsum(np.log1p(returns))])
+        starts = np.arange(first, first + 66 * 12)
+        multiples = np.exp(logs[starts + 360] - logs[starts])
+        for name, function in (("min", np.min), ("median", np.median), ("max", np.max)):
+            multiple = float(function(multiples))
+            summary[name, f"{share}/{100 - share} multiple"] = multiple
+            summary[name, f"{share}/{100 - share} return"] = 100 * (multiple ** (1 / 30) - 1)
+    return [
+        Value("part49_chart01_table", f"{name}, {column}", published, summary[name, column], 0.01)
+        for (name,), row in chart["rows"]
+        for column, published in zip(chart["columns"], row, strict=True)
+    ]
+
+
+class Outcome(StrEnum):
+    REPRODUCED = "reproduced"
+    EXPLAINED = "explained"
+    UNEXPLAINED = "unexplained"
+
+
+# The article prints 84.45. Its next chart has half of the loan, and implies 81.44.
+MISPRINTED = {"1965-11, 2% + 2%, 1.5% interest, month 201"}
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """A published value with ours, and with what the author's probable data gives."""
+
+    value: Value
+    alternative: Value
+
+    @property
+    def outcome(self) -> Outcome:
+        if self.value.is_reproduced:
+            return Outcome.REPRODUCED
+        if self.alternative.is_reproduced or self.value.label in MISPRINTED:
+            return Outcome.EXPLAINED
+        return Outcome.UNEXPLAINED
+
+    @property
+    def remaining(self) -> float:
+        """The smallest of both differences."""
+        return min(abs(v.ours - v.published) for v in (self.value, self.alternative))
+
+
+def classify(market: Market, tables: dict[str, Any]) -> list[Comparison]:
+    """Compare every published value, with the data of its article.
+
+    The probable data of the author is: the returns of 2022 for Parts 42 and 49; the fitted
+    returns for Parts 19 and 20, with the CAPE of 2017; and the fitted returns with those of
+    2022 for the update of Part 2. None of it improves the first tables of Parts 1 and 2 as a
+    whole, so no difference of theirs is explained.
+    """
+    author = market.with_author_returns()
+    first = [
+        value
+        for name in ("part01_table01", "part02_table01")
+        for value in success_values(market, tables, PART1, name)
+    ]
+    update = "part02_table01_updated"
+    ours = [
+        *first,
+        *success_values(market, tables, PART2_UPDATE, update),
+        *glidepath_values(market, tables, PART19),
+        *(value for table in part42_values(market, tables, PART42) for value in table),
+        *part49_growth(market, tables),
+        *part49_values(market, tables),
+    ]
+    alternative = [
+        *first,
+        *success_values(author, tables, PART2_UPDATE_FITTED, update),
+        *glidepath_values(
+            market.with_cape_of_2017(), tables, PART19_FITTED, correct_slope=True
+        ),
+        *(value for table in part42_values(author, tables, PART42) for value in table),
+        *part49_growth(author, tables),
+        *part49_values(author, tables),
+    ]
+    return [Comparison(*pair) for pair in zip(ours, alternative, strict=True)]
+
+
+def report_classification(comparisons: Sequence[Comparison]) -> None:
+    print("Classification")
+    for table in dict.fromkeys(item.value.table for item in comparisons):
+        items = [item for item in comparisons if item.value.table == table]
+        counts = Counter(item.outcome for item in items)
+        found = ", ".join(f"{counts[outcome]} {outcome}" for outcome in Outcome)
+        rest = [i.remaining for i in items if i.outcome is Outcome.UNEXPLAINED]
+        print(f"  {table}: {found}, largest unexplained difference {max(rest, default=0):.3g}")
+
+
+def load_tables() -> dict[str, Any]:
+    tables: dict[str, Any] = json.loads(_PUBLISHED.read_text(encoding="utf-8"))["tables"]
+    return tables
 
 
 def main() -> int:
@@ -455,11 +631,13 @@ def main() -> int:
         help="last historical month for Part 42 (default: %(default)s)",
     )
     arguments = parser.parse_args()
-    tables = json.loads(_PUBLISHED.read_text(encoding="utf-8"))["tables"]
+    tables = load_tables()
     market = Market.load()
     part42 = Projection(arguments.part42_cutoff, PART42.equity, PART42.bond)
-    compare_success(market, tables, CURRENT, "current data")
-    compare_success(market, tables, PART1, f"data to {PART1.cutoff}")
+    for projection, data in ((CURRENT, "current data"), (PART1, f"data to {PART1.cutoff}")):
+        for name in ("part01_table01", "part02_table01"):
+            values = success_values(market, tables, projection, name)
+            report(f"{name} ({data})", values, projection != CURRENT)
     compare_glidepaths(market, tables, CURRENT, "current data")
     compare_glidepaths(market, tables, PART19, f"data to {PART19.cutoff}")
     for name, projection in PART19_ALTERNATIVES.items():
@@ -469,7 +647,15 @@ def main() -> int:
     )
     compare_part42(market, tables, CURRENT, "current data")
     compare_part42(market, tables, part42, f"data to {part42.cutoff}")
-    compare_part49(market, tables)
+    compare_part42(market.with_author_returns(), tables, part42, "returns of the author")
+    report("part49_loan_ratios", part49_values(market, tables))
+    portfolio, loan = loan_path(market, "1929-09", 0, 0.04, 0.03)[238]
+    print(
+        "part49 1929-09, loan only, 3% interest, month 238: "
+        f"portfolio {1e6 * portfolio:,.0f} (published 1,185,000), "
+        f"loan {1e6 * loan:,.0f} (published 1,085,000)"
+    )
+    report_classification(classify(market, tables))
     return 0
 
 

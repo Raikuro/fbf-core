@@ -1,10 +1,9 @@
-"""Part 42 production checks against the published article tables."""
+"""Part 42 production checks with the data of the article."""
 
 from __future__ import annotations
 
-import json
+from dataclasses import replace
 from decimal import Decimal
-from typing import Any
 
 import pytest
 
@@ -23,7 +22,8 @@ from fbf.core.research.part42_plan import build_part42_study_plan
 from fbf.core.study.builder import StudyConfiguration, load_yaml
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.plan import PlannedSimulationUnit
-from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
+from tests.support.ern.constants import CANONICAL_DATA_DIR
+from tools.ern import compare_published_tables as comparison
 
 INITIAL_WEALTH = Decimal("2000000")
 SCENARIO_IDS = (
@@ -38,22 +38,6 @@ SCENARIO_IDS = (
     "F_contrib",
     "G_2yr",
 )
-
-
-def _published_tables() -> dict[str, Any]:
-    path = FIXTURE_DATA_DIR / "article_published_tables.json"
-    document: object = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(document, dict):
-        raise ValueError("Published-table fixture must contain a JSON object")
-    raw_tables = document.get("tables")
-    if not isinstance(raw_tables, dict):
-        raise ValueError("Published-table fixture is missing its tables object")
-    tables: dict[str, Any] = {}
-    for key, value in raw_tables.items():
-        if not isinstance(key, str):
-            raise ValueError("Published-table fixture keys must be strings")
-        tables[key] = value
-    return tables
 
 
 def _article_dataset() -> Dataset:
@@ -115,90 +99,91 @@ def _execute(
     return execute_study_plan(built, ExecutionOptions(summary_only=True))
 
 
-@pytest.mark.ern_e2e
-def test_part42_table01_failure_share_matches_published_all_column() -> None:
-    dataset = _article_dataset()
-    cohorts = _article_cohorts(dataset)
-    assert len(cohorts) == 1739
-    tables = _published_tables()
-    table = tables["part42_table01"]
-    all_column = table["columns"].index("All")
-    published = {
-        row[0][0]: row[1][all_column] for row in table["rows"]
-    }
-    experiments = {experiment.id: experiment for experiment in get_experiment_configs()}
+@pytest.fixture(scope="module")
+def dataset() -> Dataset:
+    return _article_dataset()
 
-    for scenario_id, scenario_name in zip(
-        SCENARIO_IDS, (row[0][0] for row in table["rows"]), strict=True
-    ):
-        experiment = experiments[scenario_id]
+
+@pytest.fixture(scope="module")
+def cohorts(dataset: Dataset) -> tuple[CohortSpecification, ...]:
+    chosen = _article_cohorts(dataset)
+    assert len(chosen) == len(comparison.COHORTS) == 1739
+    return chosen
+
+
+@pytest.fixture(scope="module")
+def returns() -> tuple[float, ...]:
+    months = len(comparison.COHORTS) + 600
+    return tuple(comparison.Market.load().returns(0.75, comparison.PART42, months))
+
+
+def _failures(execution: ResearchExecutionResult) -> list[tuple[str | None, Decimal]]:
+    """Cohort, by its first month, and withdrawal rate of the units that fail."""
+    failed = []
+    for unit, result in zip(execution.plan.units, execution.results, strict=True):
+        assert isinstance(unit, PlannedSimulationUnit)
+        assert isinstance(unit.withdrawal_policy, FixedRealWithdrawalPolicy)
+        assert result.statistics is not None
+        if not result.statistics.success:
+            failed.append((unit.cohort.id, unit.withdrawal_policy.withdrawal_rate))
+    return failed
+
+
+@pytest.mark.ern_e2e
+@pytest.mark.parametrize(
+    ("scenario_id", "plan_name"),
+    list(zip(SCENARIO_IDS, comparison.PART42_PLANS, strict=True)),
+)
+def test_part42_budgets_equal_the_independent_calculation(
+    dataset: Dataset,
+    cohorts: tuple[CohortSpecification, ...],
+    returns: tuple[float, ...],
+    scenario_id: str,
+    plan_name: str,
+) -> None:
+    """The same cohorts fail the 4% rule, and the lowest budget of each decade is the same.
+
+    ``test_article_classification.py`` compares these results with both published tables.
+    """
+    experiment = next(e for e in get_experiment_configs() if e.id == scenario_id)
+    budgets = comparison.part42_budgets(returns, comparison.PART42_PLANS[plan_name])
+    execution = _execute(experiment, cohorts, (Decimal("0.04"),), dataset)
+    assert len(execution.results) == len(cohorts)
+    assert [cohort for cohort, _ in _failures(execution)] == [
+        cohort.id for cohort, budget in zip(cohorts, budgets, strict=True) if budget < 80_000
+    ]
+
+    for decade in comparison.DECADES:
+        members = [
+            (budget, cohort)
+            for label, budget, cohort in zip(comparison.COHORTS, budgets, cohorts, strict=True)
+            if label.startswith(decade)
+        ]
+        lowest, worst = min(members, key=lambda member: member[0])
+        rate = lowest / float(INITIAL_WEALTH)
+        safe, unsafe = (Decimal(repr(rate * factor)) for factor in (1 - 1e-9, 1 + 1e-9))
         execution = _execute(
-            experiment,
-            cohorts,
-            (Decimal("0.04"),),
-            dataset,
+            experiment, tuple(cohort for _, cohort in members), (safe, unsafe), dataset
         )
-        assert len(execution.results) == len(cohorts)
-        failures = 0
-        for result in execution.results:
-            assert result.statistics is not None
-            failures += not result.statistics.success
-        measured = Decimal(failures) * Decimal("100") / Decimal(len(cohorts))
-        assert abs(measured - Decimal(str(published[scenario_name]))) <= Decimal("0.3")
+        assert _failures(execution) == [(worst.id, unsafe)], (plan_name, decade)
 
 
 @pytest.mark.ern_e2e
-def test_part42_table05_failsafe_budgets_match_published_decades() -> None:
-    dataset = _article_dataset()
-    cohorts = _article_cohorts(dataset)
-    assert len(cohorts) == 1739
-    tables = _published_tables()
-    table = tables["part42_table05"]
-    experiments = {experiment.id: experiment for experiment in get_experiment_configs()}
-    table05_units = 0
-
-    for decade_row, published_budgets in table["rows"]:
-        decade = decade_row[0]
-        start_year = int(decade[:4])
-        decade_cohorts = tuple(
-            cohort
-            for cohort in cohorts
-            if start_year
-            <= cohort.start_date.year + (cohort.start_date.month == 12)
-            < start_year + 10
-        )
-        for index, scenario_id in enumerate(SCENARIO_IDS):
-            experiment = experiments[scenario_id]
-            budget = Decimal(published_budgets[index])
-            below_rate = budget * Decimal("0.994") / INITIAL_WEALTH
-            above_rate = (budget + Decimal("5")) / INITIAL_WEALTH
-            execution = _execute(
-                experiment,
-                decade_cohorts,
-                (below_rate, above_rate),
-                dataset,
-            )
-            table05_units += len(execution.plan.units)
-            assert len(execution.results) == 2 * len(decade_cohorts)
-
-            lower_successes = 0
-            upper_failures = 0
-            threshold = (below_rate + above_rate) / Decimal("2")
-            for unit, result in zip(
-                execution.plan.units, execution.results, strict=True
-            ):
-                assert isinstance(unit, PlannedSimulationUnit)
-                assert result.statistics is not None
-                assert isinstance(unit.withdrawal_policy, FixedRealWithdrawalPolicy)
-                withdrawal_rate = unit.withdrawal_policy.withdrawal_rate
-                if withdrawal_rate < threshold:
-                    assert abs(withdrawal_rate - below_rate) < Decimal("1e-15")
-                    lower_successes += result.statistics.success
-                else:
-                    assert abs(withdrawal_rate - above_rate) < Decimal("1e-15")
-                    upper_failures += not result.statistics.success
-
-            assert lower_successes == len(decade_cohorts)
-            assert upper_failures >= 1
-
-    assert table05_units <= 25000
+@pytest.mark.parametrize(("months", "is_safe"), [(17, False), (18, True)])
+def test_part42_eighteen_months_make_the_4_percent_rule_safe(
+    dataset: Dataset,
+    cohorts: tuple[CohortSpecification, ...],
+    returns: tuple[float, ...],
+    months: int,
+    is_safe: bool,
+) -> None:
+    """Fifty years with the pension, and contributions during the delay."""
+    contributions = next(e for e in get_experiment_configs() if e.id == "F_contrib")
+    experiment = replace(contributions, omy_duration_months=months)
+    execution = _execute(experiment, cohorts, (Decimal("0.04"),), dataset)
+    assert len(execution.results) == len(cohorts)
+    plan = replace(comparison.PART42_PLANS["50Y pension contributions"], delay=months)
+    budgets = comparison.part42_budgets(returns, plan)
+    failed = [cohort for cohort, _ in _failures(execution)]
+    assert failed == [c.id for c, b in zip(cohorts, budgets, strict=True) if b < 80_000]
+    assert is_safe == (not failed)

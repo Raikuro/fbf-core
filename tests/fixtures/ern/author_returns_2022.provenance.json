@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "description": "Real monthly returns of equity and bonds that the author of the articles used in 2022, only for the months to 2020-12 that differ by more than 0.00001 from data/inputs/ern. They explain differences from published tables and are never an input of a study.",
+  "calculation": "index[t] / index[t-1] * cpi[t-1] / cpi[t] - 1",
+  "observation_count": 218,
+  "artifact_sha256": "16fe51c86c70047d6ecd192826b3ff4af26394979252785128cf696cb135ead8"
+}
