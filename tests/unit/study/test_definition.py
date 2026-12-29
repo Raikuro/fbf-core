@@ -60,7 +60,6 @@ def test_version_1_serialized_field_names_are_pinned() -> None:
         "format_version",
         "config",
         "initial_wealth",
-        "withdrawal_frequency",
     }, field_message
     assert set(payload["config"]) == {
         "name",
@@ -105,6 +104,7 @@ def test_version_1_serialized_field_names_are_pinned() -> None:
         "ffr_spread",
         "ffr_inflation_adjustment",
         "expense_ratio",
+        "withdrawal_frequency",
     }, field_message
     assert set(payload["config"]["projection_config"]) == {
         "historical_data_cutoff",
@@ -168,6 +168,18 @@ def test_round_trip_covers_optional_configuration_fields() -> None:
 
     definition = _definition(config)
     assert StudyDefinition.from_text(definition.to_text()) == definition
+
+
+def test_annual_frequency_survives_definition_round_trip() -> None:
+    config = replace(
+        _config("ern_part2.yaml"),
+        withdrawal_frequency=WithdrawalFrequency.ANNUAL,
+    )
+    definition = _definition(config)
+
+    restored = StudyDefinition.from_text(definition.to_text())
+
+    assert restored.config.withdrawal_frequency is WithdrawalFrequency.ANNUAL
 
 
 def test_on_track_rule_round_trips_without_drawdown_threshold() -> None:
@@ -433,6 +445,11 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
         "expense_ratio": lambda value: (
             Decimal("0.01") if value is None else value + Decimal("0.001")
         ),
+        "withdrawal_frequency": lambda value: (
+            WithdrawalFrequency.ANNUAL
+            if value is WithdrawalFrequency.MONTHLY
+            else WithdrawalFrequency.MONTHLY
+        ),
     }
     field_names = {field.name for field in fields(StudyConfiguration)}
     assert set(changes) == field_names, (
@@ -453,14 +470,10 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
         ), field_name
 
 
-def test_hash_changes_for_initial_wealth_and_frequency() -> None:
+def test_hash_changes_for_initial_wealth() -> None:
     original = _definition()
     assert replace(
         original,
         initial_wealth=Money(Decimal("1000001"), Currency.EUR),
-    ).definition_hash != original.definition_hash
-    assert replace(
-        original,
-        withdrawal_frequency=WithdrawalFrequency.ANNUAL,
     ).definition_hash != original.definition_hash
     assert json.loads(original.to_text())["initial_wealth"]["currency"] == "EUR"

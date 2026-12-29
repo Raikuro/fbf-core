@@ -234,7 +234,10 @@ def build_part42_study_plan(
     retirement_horizon_months = timeline.retirement_snapshots
 
     representative_allocation = ConstantAllocationPolicy(equity_allocation=Decimal("0.75"))
-    representative_withdrawal = FixedRealWithdrawalPolicy(withdrawal_rate=Decimal("0.04"))
+    representative_withdrawal = FixedRealWithdrawalPolicy(
+        withdrawal_rate=Decimal("0.04"),
+        frequency=base_config.withdrawal_frequency,
+    )
 
     experiment_def = ExperimentDefinition(
         name=base_config.name,

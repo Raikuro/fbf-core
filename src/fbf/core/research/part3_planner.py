@@ -21,6 +21,7 @@ from typing import Any
 
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
+from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.study.builder import (
     StudyExperiment,
     build_allocation_policy,
@@ -149,6 +150,7 @@ class Part3PlannerConfig:
     expense_ratio: Decimal = PART3_EXPENSE_RATIO
     experiments: tuple[StudyExperiment, ...] | None = None
     legacy_cartesian: bool = False
+    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY
 
 
 @dataclass(frozen=True)
@@ -283,6 +285,7 @@ def materialize_part3_plan(
         withdraw = build_withdrawal_policy(
             config.withdrawal_policy_type,
             Decimal(str(param_config.get("withdrawal_rate"))),
+            frequency=config.withdrawal_frequency,
         )
         return alloc, withdraw
 
@@ -359,7 +362,9 @@ def materialize_part3_plan(
         config.allocation_policy_type, config.equity_allocations[0]
     )
     representative_withdraw = build_withdrawal_policy(
-        config.withdrawal_policy_type, config.withdrawal_rates[0]
+        config.withdrawal_policy_type,
+        config.withdrawal_rates[0],
+        frequency=config.withdrawal_frequency,
     )
     experiment_def = ExperimentDefinition(
         name="ERN Part 3",

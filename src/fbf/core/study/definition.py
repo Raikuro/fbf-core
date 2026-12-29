@@ -20,7 +20,6 @@ from typing import (
 )
 
 from fbf.core.domain.model.money import Money
-from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.study.builder import BuiltStudy, StudyConfiguration, build_study_plan
 
 _FORMAT_VERSION = 1
@@ -312,15 +311,12 @@ class StudyDefinition:
 
     config: StudyConfiguration
     initial_wealth: Money
-    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY
 
     def __post_init__(self) -> None:
         if not isinstance(self.config, StudyConfiguration):
             raise ValueError("config: expected StudyConfiguration")
         if not isinstance(self.initial_wealth, Money):
             raise ValueError("initial_wealth: expected Money")
-        if not isinstance(self.withdrawal_frequency, WithdrawalFrequency):
-            raise ValueError("withdrawal_frequency: expected WithdrawalFrequency")
         self.to_text()
 
     def to_text(self) -> str:
@@ -397,7 +393,6 @@ class StudyDefinition:
             self.config,
             data_dir,
             self.initial_wealth,
-            withdrawal_frequency=self.withdrawal_frequency,
         )
 
 

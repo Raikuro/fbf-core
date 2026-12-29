@@ -273,7 +273,7 @@ class TestConstantWithdrawalFrequency:
 
 
 class TestYAMLFrequencyParsing:
-    def test_default_frequency_parses_without_error(self) -> None:
+    def test_missing_frequency_defaults_to_monthly(self) -> None:
         from fbf.core.study.builder import StudyConfiguration
 
         data = {
@@ -291,8 +291,9 @@ class TestYAMLFrequencyParsing:
         }
         config = StudyConfiguration.from_yaml(data)
         assert config.withdrawal_policy_type == "FixedRealWithdrawalPolicy"
+        assert config.withdrawal_frequency is WithdrawalFrequency.MONTHLY
 
-    def test_explicit_annual_frequency_parses_without_error(self) -> None:
+    def test_annual_frequency_is_parsed(self) -> None:
         from fbf.core.study.builder import StudyConfiguration
 
         data = {
@@ -311,6 +312,7 @@ class TestYAMLFrequencyParsing:
         }
         config = StudyConfiguration.from_yaml(data)
         assert config.withdrawal_policy_type == "FixedRealWithdrawalPolicy"
+        assert config.withdrawal_frequency is WithdrawalFrequency.ANNUAL
 
     def test_invalid_frequency_raises(self) -> None:
         from fbf.core.study.builder import StudyConfiguration

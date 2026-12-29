@@ -692,12 +692,12 @@ def _parse_optional_string_array(
     return tuple(raw)
 
 
-def _validate_withdrawal_frequency(raw: object) -> None:
-    """Validate that *raw* is a valid ``WithdrawalFrequency`` value."""
+def _parse_withdrawal_frequency(raw: object) -> WithdrawalFrequency:
+    """Parse a withdrawal frequency from YAML."""
     if not isinstance(raw, str):
         raise ValueError("withdrawal_policy.frequency must be a string")
     try:
-        WithdrawalFrequency(raw)
+        return WithdrawalFrequency(raw)
     except ValueError:
         valid = ", ".join(f.value for f in WithdrawalFrequency)
         raise ValueError(
@@ -855,6 +855,8 @@ class StudyConfiguration:
         (Mode A only; empty tuple in Mode B).
     withdrawal_policy_type / withdrawal_policy_values:
         The declared withdrawal policy and its ``withdrawal_rate`` array.
+    withdrawal_frequency:
+        The declared withdrawal frequency.
     horizon_years:
         The declared ``cohorts.horizon_years`` array.
     cohort_horizon_years:
@@ -930,9 +932,14 @@ class StudyConfiguration:
     ffr_inflation_adjustment: Decimal | None = None
     # ERN Part 52 expense ratio (annual). None means no expense deduction.
     expense_ratio: Decimal | None = None
+    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY
 
     def __post_init__(self) -> None:
         """Validate normalized leverage and expense values at construction."""
+        if not isinstance(self.withdrawal_frequency, WithdrawalFrequency):
+            raise ValueError(
+                "withdrawal_frequency: expected WithdrawalFrequency"
+            )
         omy_fields = {
             "omy_contribution_amount": self.omy_contribution_amount,
             "omy_equity_weight": self.omy_equity_weight,
@@ -1356,6 +1363,7 @@ class _WithdrawalSection:
 
     withdrawal_policy_type: str
     withdrawal_policy_values: tuple[Decimal, ...]
+    withdrawal_frequency: WithdrawalFrequency
     experiments: tuple[StudyExperiment, ...] | None
     final_value_target_values: tuple[Decimal, ...] | None
 
@@ -1399,12 +1407,14 @@ def _parse_withdrawal_section(data: dict[str, Any]) -> _WithdrawalSection:
             dict.fromkeys(experiment.withdrawal_rate for experiment in experiments)
         )
         final_value_target_values = None
-    withdrawal_frequency_raw = withdrawal_policy.get("frequency", "monthly")
-    _validate_withdrawal_frequency(withdrawal_frequency_raw)
+    withdrawal_frequency = _parse_withdrawal_frequency(
+        withdrawal_policy.get("frequency", "monthly")
+    )
 
     return _WithdrawalSection(
         withdrawal_policy_type=withdrawal_policy_type,
         withdrawal_policy_values=withdrawal_policy_values,
+        withdrawal_frequency=withdrawal_frequency,
         experiments=experiments,
         final_value_target_values=final_value_target_values,
     )
@@ -1957,8 +1967,6 @@ def _resolve_allocation_policy(
 
 def _make_policy_resolver(
     config: StudyConfiguration,
-    *,
-    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
 ) -> Callable[[ParameterConfiguration], tuple[AllocationPolicy, WithdrawalPolicy]]:
     """Per-configuration policies from the study's declared value arrays.
 
@@ -1996,7 +2004,6 @@ def _make_policy_resolver(
             rate,
             borrow_pct or Decimal("0"),
             drawdown_threshold or Decimal("0"),
-            withdrawal_frequency,
             config.debt_repays,
             config.debt_on_track,
         )
@@ -2007,7 +2014,7 @@ def _make_policy_resolver(
                 rate,
                 borrow_pct=borrow_pct,
                 drawdown_threshold=drawdown_threshold,
-                frequency=withdrawal_frequency,
+                frequency=config.withdrawal_frequency,
                 repays=config.debt_repays,
                 on_track=config.debt_on_track,
             )
@@ -2061,8 +2068,6 @@ def _make_interest_rate_resolver(
 
 def _representative_policies(
     config: StudyConfiguration,
-    *,
-    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
 ) -> tuple[AllocationPolicy, WithdrawalPolicy]:
     """Policies built from the first declared value of each array.
 
@@ -2094,7 +2099,7 @@ def _representative_policies(
             config.withdrawal_policy_values[0],
             borrow_pct=config.debt_borrow_pct,
             drawdown_threshold=config.debt_drawdown_threshold,
-            frequency=withdrawal_frequency,
+            frequency=config.withdrawal_frequency,
             repays=config.debt_repays,
             on_track=config.debt_on_track,
         ),
@@ -2327,16 +2332,13 @@ def require_full_horizon(
 def _build_standard_cohort_plan(
     config: StudyConfiguration,
     initial_wealth: Money,
-    withdrawal_frequency: WithdrawalFrequency,
     inputs: StudyInputs,
     cohorts: tuple[CohortSpecification, ...],
 ) -> BuiltStudy:
     dataset = inputs.dataset
     ffr_rates, ffr_forward_fill, ffr_forward_rate = inputs.ffr or (None, True, None)
     param_configs = _build_unified_parameter_configs(config)
-    representative_allocation, representative_withdrawal = _representative_policies(
-        config, withdrawal_frequency=withdrawal_frequency
-    )
+    representative_allocation, representative_withdrawal = _representative_policies(config)
 
     external_cash_flow_schedule_resolver = None
     if (
@@ -2378,9 +2380,7 @@ def _build_standard_cohort_plan(
         cohorts=cohorts,
         param_configs=param_configs,
         horizon_resolver=_make_horizon_resolver(config),
-        policy_resolver=_make_policy_resolver(
-            config, withdrawal_frequency=withdrawal_frequency
-        ),
+        policy_resolver=_make_policy_resolver(config),
         target_resolver=_make_target_resolver(config),
         interest_rate_resolver=_make_interest_rate_resolver(config),
         ffr_rates=ffr_rates,
@@ -2407,13 +2407,12 @@ def _build_standard_cohort_plan(
 def _materialize_cohort_plan(
     config: StudyConfiguration,
     initial_wealth: Money,
-    withdrawal_frequency: WithdrawalFrequency,
     inputs: StudyInputs,
     cohorts: tuple[CohortSpecification, ...],
 ) -> BuiltStudy:
     if config.omy_contribution_amount is None:
         return _build_standard_cohort_plan(
-            config, initial_wealth, withdrawal_frequency, inputs, cohorts
+            config, initial_wealth, inputs, cohorts
         )
     assert config.omy_equity_weight is not None
     assert config.omy_bond_weight is not None
@@ -2434,9 +2433,7 @@ def _materialize_cohort_plan(
         withdrawal_base=original_wealth,
         omy_duration_months=config.omy_duration_months or 12,
     )
-    return _build_omy_cohort_plan(
-        omy_config, inputs, cohorts, withdrawal_frequency
-    )
+    return _build_omy_cohort_plan(omy_config, inputs, cohorts)
 
 
 def build_cohort_plan(
@@ -2451,7 +2448,6 @@ def build_cohort_plan(
     return _materialize_cohort_plan(
         definition.config,
         definition.initial_wealth,
-        definition.withdrawal_frequency,
         inputs,
         cohorts,
     )
@@ -2462,7 +2458,6 @@ def build_study_plan(
     data_dir: str,
     initial_wealth: Money,
     *,
-    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
     dataset: Dataset | None = None,
     cohort_filter: Callable[[CohortSpecification], bool] | None = None,
 ) -> BuiltStudy:
@@ -2493,7 +2488,6 @@ def build_study_plan(
         definition = StudyDefinition(
             config=config,
             initial_wealth=initial_wealth,
-            withdrawal_frequency=withdrawal_frequency,
         )
     if config.omy_contribution_amount is not None:
         _validate_omy_settings(config)
@@ -2506,9 +2500,7 @@ def build_study_plan(
         if not cohorts:
             raise ValueError("cohort_filter excluded all horizon-feasible cohorts")
     require_full_horizon(config, inputs.dataset, cohorts)
-    built = _materialize_cohort_plan(
-        config, initial_wealth, withdrawal_frequency, inputs, cohorts
-    )
+    built = _materialize_cohort_plan(config, initial_wealth, inputs, cohorts)
     return replace(built, definition=definition)
 
 # ---------------------------------------------------------------------------
@@ -2578,7 +2570,6 @@ def build_omy_study_plan(
     config: OmyStudyConfiguration,
     data_dir: str,
     *,
-    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
     dataset: Dataset | None = None,
     cohort_filter: Callable[[CohortSpecification], bool] | None = None,
 ) -> BuiltStudy:
@@ -2592,8 +2583,8 @@ def build_omy_study_plan(
     ``omy_duration_months`` months and retirement contains the remaining
     months. The accumulation result is cached by cohort start date.
 
-    ``withdrawal_frequency``, ``dataset``, and ``cohort_filter`` have the
-    same meaning as in :func:`build_study_plan`.  The expense ratio is charged
+    ``dataset`` and ``cohort_filter`` have the same meaning as in
+    :func:`build_study_plan`. The expense ratio is charged
     in the accumulation and in retirement.  OMY studies support one horizon, no
     separate cohort horizon, and no debt or FFR settings; those raise
     ``ValueError``.
@@ -2613,16 +2604,13 @@ def build_omy_study_plan(
         cohorts = tuple(cohort for cohort in cohorts if cohort_filter(cohort))
         if not cohorts:
             raise ValueError("cohort_filter excluded all horizon-feasible cohorts")
-    return _build_omy_cohort_plan(
-        config, inputs, cohorts, withdrawal_frequency
-    )
+    return _build_omy_cohort_plan(config, inputs, cohorts)
 
 
 def _build_omy_cohort_plan(
     config: OmyStudyConfiguration,
     inputs: StudyInputs,
     cohorts: tuple[CohortSpecification, ...],
-    withdrawal_frequency: WithdrawalFrequency,
 ) -> BuiltStudy:
     from fbf.core.study.internal.accumulation import run_accumulation_phase
 
@@ -2679,7 +2667,6 @@ def _build_omy_cohort_plan(
         retirement_start_by_cohort=retirement_start_by_cohort,
         timeline=timeline,
         dataset_metadata=inputs.metadata,
-        withdrawal_frequency=withdrawal_frequency,
     )
 
 
@@ -2693,7 +2680,6 @@ def _build_omy_retirement_plan(
     retirement_start_by_cohort: dict[date, date],
     timeline: OmyTimeline,
     dataset_metadata: PreparedDatasetMetadata | None,
-    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
 ) -> BuiltStudy:
     """Build the retirement phase plan using accumulated portfolios."""
     from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
@@ -2701,7 +2687,7 @@ def _build_omy_retirement_plan(
     retirement_horizon_months = timeline.retirement_snapshots
 
     representative_allocation, representative_withdrawal = _representative_policies(
-        config.base_config, withdrawal_frequency=withdrawal_frequency
+        config.base_config
     )
 
     experiment_def = ExperimentDefinition(
@@ -2739,9 +2725,7 @@ def _build_omy_retirement_plan(
             ),
         )
 
-    policy_resolver = _make_policy_resolver(
-        config.base_config, withdrawal_frequency=withdrawal_frequency
-    )
+    policy_resolver = _make_policy_resolver(config.base_config)
     target_resolver = _make_target_resolver(config.base_config)
     for cohort in cohorts:
         acc_portfolio = accumulation_cache[cohort.start_date]

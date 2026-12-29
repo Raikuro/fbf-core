@@ -93,6 +93,7 @@ def build_part3_plan_from_configuration(
         withdrawal_policy_type=config.withdrawal_policy_type,
         expense_ratio=config.expense_ratio or PART3_EXPENSE_RATIO,
         experiments=config.experiments,
+        withdrawal_frequency=config.withdrawal_frequency,
     )
     return materialize_part3_plan(
         manifest=manifest,
