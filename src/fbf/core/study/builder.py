@@ -2251,7 +2251,8 @@ def _cohort_horizon_months(config: StudyConfiguration) -> int:
     ERN uses one fixed set of cohorts, that of the longest horizon (60 years), in
     every study for comparability, even when the simulated horizons are shorter.
     """
-    return (config.cohort_horizon_years or _longest_horizon_years(config)) * 12 + 1
+    years = config.cohort_horizon_years
+    return (years if years is not None else _longest_horizon_years(config)) * 12 + 1
 
 
 def select_study_cohorts(

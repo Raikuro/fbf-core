@@ -195,16 +195,27 @@ def test_combine_cohort_batches_orders_the_outcomes() -> None:
     assert combine_cohort_batches(study, iter(batches)) == _batch(study, range(5))
 
 
-def test_combine_cohort_batches_rejects_a_batch_without_all_its_outcomes() -> None:
+def test_combine_cohort_batches_rejects_outcomes_missing_or_out_of_order() -> None:
     study = _study(3, 2)
     whole = _batch(study, range(3))
 
-    with pytest.raises(ValueError, match="all its outcomes"):
-        combine_cohort_batches(study, (replace(whole, outcomes=whole.outcomes[:-1]),))
+    for outcomes in (whole.outcomes[:-1], whole.outcomes[::-1]):
+        with pytest.raises(ValueError, match="all its outcomes in plan order"):
+            combine_cohort_batches(study, (replace(whole, outcomes=outcomes),))
 
 
-def test_combine_cohort_batches_rejects_positions_outside_the_study() -> None:
+@pytest.mark.parametrize(
+    ("ranges", "message"),
+    (
+        ((range(4),), "outside"),
+        ((range(0, 3, 2), range(1, 2)), "step 1"),
+        ((range(3), range(3, 3)), "must not be empty"),
+    ),
+)
+def test_combine_cohort_batches_rejects_invalid_ranges(
+    ranges: tuple[range, ...], message: str
+) -> None:
     study = _study(3, 1)
 
-    with pytest.raises(ValueError, match="outside the study: \\[3\\]"):
-        combine_cohort_batches(study, (_batch(study, range(4)),))
+    with pytest.raises(ValueError, match=message):
+        combine_cohort_batches(study, [_batch(study, item) for item in ranges])

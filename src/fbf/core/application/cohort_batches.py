@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import product
 
 from fbf.core.domain.model.money import Money
 from fbf.core.execution import (
@@ -108,8 +109,7 @@ def split_cohorts(
     )
 
 
-def run_cohort_batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
-    """Build and execute one cohort range, retaining only summary outcomes."""
+def _require_batch_range(study: OpenStudy, cohorts: range) -> None:
     if len(cohorts) == 0:
         raise ValueError("cohorts range must not be empty")
     if cohorts.step != 1:
@@ -119,6 +119,10 @@ def run_cohort_batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
             f"cohorts range {cohorts} is outside 0..{len(study.cohorts)}"
         )
 
+
+def run_cohort_batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
+    """Build and execute one cohort range, retaining only summary outcomes."""
+    _require_batch_range(study, cohorts)
     selected = study.cohorts[cohorts.start : cohorts.stop]
     plan = build_cohort_plan(study.definition, study.inputs, selected)
     executed = execute_study_plan(plan, ExecutionOptions(summary_only=True))
@@ -156,13 +160,15 @@ def combine_cohort_batches(
     for batch in ordered:
         if batch.provenance != study.provenance:
             raise ValueError(f"Batch {batch.cohorts} has the provenance of another study")
-        if len(batch.outcomes) != len(batch.cohorts) * len(study.param_configs):
-            raise ValueError(f"Batch {batch.cohorts} does not have all its outcomes")
+        _require_batch_range(study, batch.cohorts)
+        positions = [(item.cohort_index, item.configuration_index) for item in batch.outcomes]
+        if positions != list(product(batch.cohorts, range(len(study.param_configs)))):
+            raise ValueError(
+                f"Batch {batch.cohorts} does not have all its outcomes in plan order"
+            )
         seen.update(batch.cohorts)
 
     everything = range(len(study.cohorts))
-    if outside := sorted(seen.keys() - set(everything)):
-        raise ValueError(f"Cohort positions outside the study: {outside}")
     if repeated := sorted(index for index, count in seen.items() if count > 1):
         raise ValueError(f"Repeated or overlapping cohort positions: {repeated}")
     if missing := [index for index in everything if index not in seen]:
