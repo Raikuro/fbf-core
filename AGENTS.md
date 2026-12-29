@@ -201,44 +201,17 @@ current information: keep it, in one sentence if possible.
 
 ## Engineering Rules
 
-### Repository state
+The full rules are in the shared `WORKFLOW.md`. In short:
 
-Inspect the actual repository before changing it. Do not rely on conversation
-history in place of files, tests, Git state, or configuration.
-
-### Specification divergence
-
-If implementation conflicts with documented intent, stop and identify the
-discrepancy. Do not silently redefine intended behaviour.
-
-### Corrections
-
-A correction that closes a specification/behaviour gap requires explicit
-approval. After approval, reconcile the specification editorially; do not
-rewrite history to erase the divergence.
-
-### YAGNI
-
-Do not add abstractions, extension points, hooks, strategies, callbacks, or
-generic interfaces for hypothetical future consumers. A current requirement or
-approved architectural need must justify them.
-
-### Validation
-
-Validate changes against the resulting repository state. Run the relevant tests
-and quality gates before committing.
-
-### Open work
-
-`improvements/` is the only register of open work. Record the owner's ideas
-immediately. Record a defect only when it is verified and specific enough for
-another contributor to act on, with its source, current limitation, trigger, and
-acceptance criteria.
-
-Do not record session notes, environment incidents, permanent non-goals, or
-accepted limitations as cards. Mark a card `done` only when its acceptance
-criteria are met and reviewed. If work is cancelled, record why in
-`docs/DECISIONS.md` and mark the card `discarded`. Then delete the card.
+* Inspect the files, tests, and Git state before changing anything.
+* If the code and the documented intent disagree, stop and say so. Do not silently
+  redefine the intent.
+  A correction that closes the gap needs the owner's explicit approval.
+* Do not add abstractions, extension points, or generic interfaces for
+  hypothetical future needs.
+* Run the affected tests and the quality gate before committing.
+* `improvements/` is the only register of open work. Record a defect only when it is
+  verified and specific enough for another contributor to act on.
 
 ---
 
