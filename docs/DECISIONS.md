@@ -42,6 +42,7 @@ Cite decisions by number. A new decision takes the next number, D045, with the h
 | D040 | [Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
 | D043 | [One Public Builder for Every Study](#d043-one-public-builder-for-every-study) |
 | D044 | [Part 52: Optimizer of One Cohort](#d044-part-52-optimizer-of-one-cohort) |
+
 ---
 
 ## Semantic Equivalence for Soft-Delete Restoration

@@ -16,9 +16,8 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 10 | [Core 023](../improvements/023-part52-production-optimizer.md) | Part 52 needs it, and it removes much code | - |
-| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | 023 |
-| 12 | [Core 013](../improvements/013-credit-articles.md) | Fewer files to clean after 023 | 023 |
+| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | - |
+| 12 | [Core 013](../improvements/013-credit-articles.md) | Removes the references to the spreadsheets | - |
 
 ### Block 2: Prepare
 
