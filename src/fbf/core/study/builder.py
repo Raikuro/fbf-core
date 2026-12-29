@@ -37,7 +37,7 @@ from fbf.core.domain.policies import (
     WithdrawalPolicyType,
 )
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.part52_withdrawal import validate_borrow_pct
+from fbf.core.domain.policies.part52_withdrawal import OnTrackRule, validate_borrow_pct
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.domain.validation import (
     validate_non_negative_decimal,
@@ -748,6 +748,8 @@ def build_withdrawal_policy(
     *,
     borrow_pct: Decimal | None = None,
     drawdown_threshold: Decimal | None = None,
+    repays: bool = True,
+    on_track: OnTrackRule | None = None,
     frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
 ) -> WithdrawalPolicy:
     """Build a WithdrawalPolicy from its YAML type name and scalar value."""
@@ -769,6 +771,8 @@ def build_withdrawal_policy(
                 else Decimal("0")
             ),
             frequency=frequency,
+            repays=repays,
+            on_track=on_track,
         )
     raise ValueError(f"Unsupported withdrawal policy type: {policy_type!r}")
 
@@ -779,6 +783,8 @@ def build_part52_withdrawal_policy(
     drawdown_threshold: Decimal,
     *,
     frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
+    repays: bool = True,
+    on_track: OnTrackRule | None = None,
 ) -> WithdrawalPolicy:
     """Build a Part52WithdrawalPolicy from its three parameters."""
     from fbf.core.domain.policies.part52_withdrawal import Part52WithdrawalPolicy
@@ -787,6 +793,8 @@ def build_part52_withdrawal_policy(
         borrow_pct=borrow_pct,
         drawdown_threshold=drawdown_threshold,
         frequency=frequency,
+        repays=repays,
+        on_track=on_track,
     )
 
 
@@ -905,6 +913,8 @@ class StudyConfiguration:
     debt_borrow_pct_values: tuple[Decimal, ...] | None = None
     debt_drawdown_threshold: Decimal | None = None
     debt_drawdown_threshold_values: tuple[Decimal, ...] | None = None
+    debt_repays: bool = True
+    debt_on_track: OnTrackRule | None = None
     # S6.2 FFR integration parameters
     ffr_spread: Decimal | None = None
     ffr_inflation_adjustment: Decimal | None = None
@@ -965,6 +975,15 @@ class StudyConfiguration:
                 self.debt_drawdown_threshold_values,
                 field="debt.drawdown_threshold",
             )
+        if not isinstance(self.debt_repays, bool):
+            raise ValueError("debt.repays must be a boolean")
+        if self.debt_on_track is not None:
+            if self.debt_drawdown_threshold is not None or (
+                self.debt_drawdown_threshold_values is not None
+            ):
+                raise ValueError("debt.on_track cannot be combined with debt.drawdown_threshold")
+            if not isinstance(self.debt_on_track, OnTrackRule):
+                raise ValueError("debt.on_track must be an OnTrackRule")
         if self.expense_ratio is not None:
             validate_non_negative_decimal(
                 self.expense_ratio, field="expense_ratio"
@@ -1401,6 +1420,8 @@ class _DebtSection:
     debt_borrow_pct_values: tuple[Decimal, ...] | None
     debt_drawdown_threshold: Decimal | None
     debt_drawdown_threshold_values: tuple[Decimal, ...] | None
+    debt_repays: bool
+    debt_on_track: OnTrackRule | None
     ffr_spread: Decimal | None
     ffr_inflation_adjustment: Decimal | None
 
@@ -1419,6 +1440,8 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
     debt_borrow_pct_values: tuple[Decimal, ...] | None = None
     debt_drawdown_threshold: Decimal | None = None
     debt_drawdown_threshold_values: tuple[Decimal, ...] | None = None
+    debt_repays = True
+    debt_on_track: OnTrackRule | None = None
     # S6.2 FFR integration parameters
     ffr_spread: Decimal | None = None
     ffr_inflation_adjustment: Decimal | None = None
@@ -1466,6 +1489,23 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
             "drawdown_threshold",
             list_validator=validate_unit_interval_decimal,
         )
+        debt_repays = debt_data.get("repays", True)
+        if not isinstance(debt_repays, bool):
+            raise ValueError("debt.repays must be a boolean")
+        raw_on_track = debt_data.get("on_track")
+        if raw_on_track is not None:
+            if not isinstance(raw_on_track, dict):
+                raise ValueError("debt.on_track must be a mapping")
+            unknown = set(raw_on_track) - {"portfolio_return", "loan_rate", "final_value_target"}
+            if unknown:
+                raise ValueError("Unknown debt.on_track keys: " + ", ".join(sorted(unknown)))
+            values = {
+                key: _to_decimal(value, f"debt.on_track.{key} must be a valid decimal number")
+                for key, value in raw_on_track.items()
+            }
+            debt_on_track = OnTrackRule(**values)
+            if debt_drawdown_threshold is not None or debt_drawdown_threshold_values is not None:
+                raise ValueError("debt.on_track cannot be combined with debt.drawdown_threshold")
 
         # Parse S6.2 FFR integration parameters
         raw_ffr = debt_data.get("ffr")
@@ -1493,6 +1533,8 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
         debt_borrow_pct_values=debt_borrow_pct_values,
         debt_drawdown_threshold=debt_drawdown_threshold,
         debt_drawdown_threshold_values=debt_drawdown_threshold_values,
+        debt_repays=debt_repays,
+        debt_on_track=debt_on_track,
         ffr_spread=ffr_spread,
         ffr_inflation_adjustment=ffr_inflation_adjustment,
     )
@@ -1780,9 +1822,7 @@ def _make_policy_resolver(
     construction), keeping plan building memory-bounded.
     """
     _alloc_cache: dict[tuple[Any, ...], AllocationPolicy] = {}
-    _withdraw_by_params: dict[
-        tuple[Decimal, Decimal, Decimal, WithdrawalFrequency], WithdrawalPolicy
-    ] = {}
+    _withdraw_by_params: dict[tuple[Any, ...], WithdrawalPolicy] = {}
 
     def resolve(
         param_config: ParameterConfiguration,
@@ -1812,6 +1852,8 @@ def _make_policy_resolver(
             borrow_pct or Decimal("0"),
             drawdown_threshold or Decimal("0"),
             withdrawal_frequency,
+            config.debt_repays,
+            config.debt_on_track,
         )
         resolved_withd = _withdraw_by_params.get(cache_key)
         if resolved_withd is None:
@@ -1821,6 +1863,8 @@ def _make_policy_resolver(
                 borrow_pct=borrow_pct,
                 drawdown_threshold=drawdown_threshold,
                 frequency=withdrawal_frequency,
+                repays=config.debt_repays,
+                on_track=config.debt_on_track,
             )
             _withdraw_by_params[cache_key] = resolved_withd
         return resolved_alloc, resolved_withd
@@ -1903,7 +1947,11 @@ def _representative_policies(
         build_withdrawal_policy(
             config.withdrawal_policy_type,
             config.withdrawal_policy_values[0],
+            borrow_pct=config.debt_borrow_pct,
+            drawdown_threshold=config.debt_drawdown_threshold,
             frequency=withdrawal_frequency,
+            repays=config.debt_repays,
+            on_track=config.debt_on_track,
         ),
     )
 
@@ -2224,6 +2272,7 @@ def build_omy_study_plan(
         ("debt_borrow_pct_values", "debt.borrow_pct"),
         ("debt_drawdown_threshold", "debt.drawdown_threshold"),
         ("debt_drawdown_threshold_values", "debt.drawdown_threshold"),
+        ("debt_on_track", "debt.on_track"),
         ("ffr_spread", "ffr_spread"),
         ("ffr_inflation_adjustment", "ffr_inflation_adjustment"),
     )
@@ -2234,6 +2283,8 @@ def build_omy_study_plan(
     ]
     if base_config.debt_interest_rate_is_real:
         unsupported.append("debt.interest_rate_is_real")
+    if not base_config.debt_repays:
+        unsupported.append("debt.repays")
     if base_config.debt_ltv_enforcement is not True:
         unsupported.append("debt.ltv_enforcement")
     if unsupported:
