@@ -18,7 +18,7 @@ reused.
 | [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | approved | low |
 | [019 - Remove SQLite Persistence from Core](019-remove-core-persistence.md) | approved | medium |
 | [020 - Split the Study Builder](020-split-study-builder.md) | approved | low |
-| [034 - Check the horizons of every study](034-check-horizons-of-every-study.md) | proposed | low |
+| [034 - Check the horizons of every study](034-check-horizons-of-every-study.md) | done | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work). Cards 003 to
 005 are not fixed on their own: `fbf-api` and 019 replace the code they describe.

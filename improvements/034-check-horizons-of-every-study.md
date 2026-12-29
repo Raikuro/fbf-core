@@ -1,6 +1,6 @@
 # 034 - Check the Horizons of Every Study
 
-- **Status:** proposed
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-29
@@ -23,5 +23,10 @@ A test may build a configuration with a horizon that is not valid.
 Zero, negative, and empty horizons are rejected by `StudyDefinition.from_text` and by the YAML reader.
 
 ## Acceptance criteria
-- [ ] `fbf-api` answers 422 to such a study, instead of accepting a run that fails
-- [ ] Automated test
+- [x] `fbf-api` answers 400 to such a study, instead of accepting a run that fails
+- [x] Automated test
+
+## Resolution
+Approved by the owner on 2026-12-29. `StudyConfiguration.__post_init__` checks both horizons. `fbf-api` answers
+400 `invalid_definition` and not 422, as with every definition that Core refuses while it reads it; 422 is for
+a valid definition that cannot run.
