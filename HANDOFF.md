@@ -7,16 +7,14 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   simulations ([D045](docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations)).
   `tools/benchmark_split.py` compares the splits again after a change in an executor.
 - **In progress:** nothing.
-- **Waiting for the owner:** approve or discard card
-  [029](improvements/029-derive-shorter-horizons.md): D005 says that shorter horizons are cut from
-  the longest one, but the executors simulate each. It does not block anything. The review of
+- **Waiting for the owner:** nothing. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 14 of the [order of work](docs/ROADMAP.md#order-of-work): card
-  [014](improvements/014-study-definition-identity.md). Do not fix cards 003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
+- **Next step:** step 13 of the [order of work](docs/ROADMAP.md#order-of-work): card
+  [029](improvements/029-derive-shorter-horizons.md). Do not fix cards 003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
   has its own unit-to-context translation next to `execution/_unit_context.py`.

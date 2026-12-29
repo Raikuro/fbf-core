@@ -1,10 +1,10 @@
 # 029 - Simulate Only the Longest Horizon of Each Path
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
-- **Priority:** low
+- **Priority:** medium
 - **Created:** 2026-12-29
-- **Related:** [Multi-Horizon Execution](../docs/DECISIONS.md#multi-horizon-execution) (D005)
+- **Related:** D045; [Multi-Horizon Execution](../docs/DECISIONS.md#multi-horizon-execution) (D005)
 
 ## Motivation
 D005 and `docs/DESIGN.md` say that only the longest horizon runs and that shorter ones are cut
@@ -15,8 +15,9 @@ growth factors, but run the kernel once for each horizon (`contexts_by_horizon` 
 documents are affected.
 
 ## Proposal
-Either derive the shorter horizons from the longest path, or correct both documents. Measure
-first how much of the time the kernel takes.
+Run the kernel once for each path, with its longest horizon, and derive the shorter ones from it.
+Measure before and after with `tools/benchmark_split.py`. If an executor gains nothing, leave it as
+it is and say so in D005.
 
 ## Risks
 A shorter horizon must keep its own final value, failure month, and drawdown. The debt kernels
@@ -26,5 +27,8 @@ treat the last month of each horizon differently.
 - Every horizon gives the same results as when it runs alone.
 
 ## Acceptance criteria
-- [ ] The code and D005 agree
-- [ ] Automated test, if the code changes
+- [ ] The results do not change
+- [ ] Time before and after is recorded for each executor
+- [ ] The code, D005, and `docs/DESIGN.md` agree
+- [ ] D045 has new times, and its batch size is checked again
+- [ ] Automated test
