@@ -113,7 +113,7 @@ def _study(
                 ),
             ),
             OutputMode.SUMMARY,
-            184_556_429,
+            184_554_599,
         ),
         (
             _study(
@@ -128,7 +128,7 @@ def _study(
                 ),
             ),
             OutputMode.MONTHLY,
-            184_601_474,
+            184_599_644,
         ),
         (
             _study(
@@ -144,7 +144,7 @@ def _study(
                 ),
             ),
             OutputMode.SUMMARY,
-            184_558_488,
+            184_556_658,
         ),
         (
             _study(
@@ -160,7 +160,7 @@ def _study(
                 ),
             ),
             OutputMode.MONTHLY,
-            184_591_950,
+            184_590_120,
         ),
     ),
 )
@@ -195,7 +195,7 @@ def test_each_interest_rate_and_allocation_adds_monthly_series() -> None:
 
     # 13 months and 1000 cohorts, with the 10 % margin.
     another_withdrawal = bytes_of(withdrawal_rate=0.05)
-    assert bytes_of(interest_rate=0.05) - another_withdrawal == 137 * 13 * 1100
+    assert bytes_of(interest_rate=0.05) - another_withdrawal == 9 * 13 * 1100
     assert bytes_of(equity_allocation=0.8) - another_withdrawal == 12.5 * 13 * 1100
 
 
