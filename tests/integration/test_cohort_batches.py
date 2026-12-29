@@ -1,0 +1,142 @@
+"""Batches of cohorts, run in any order, give the results of the whole study."""
+
+from __future__ import annotations
+
+import pickle
+import shutil
+from dataclasses import replace
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from fbf.core.application import cohort_batches
+from fbf.core.application.cohort_batches import (
+    CohortBatchResult,
+    combine_cohort_batches,
+    open_study,
+    run_cohort_batch,
+)
+from fbf.core.domain.model.money import Currency, Money
+from fbf.core.execution import execute_study_plan
+from fbf.core.study.builder import BuiltStudy, StudyConfiguration, load_yaml
+from fbf.core.study.definition import StudyDefinition
+
+STUDIES = Path("examples/studies")
+DATA_DIR = "data/inputs/ern"
+WEALTH = Money(Decimal("1000000"), Currency.EUR)
+
+
+def _definition(study: str, **changes: Any) -> StudyDefinition:
+    """Return a shipped study with all its parameters, but only three cohorts."""
+    config = StudyConfiguration.from_yaml(load_yaml(STUDIES / study))
+    bounds: dict[str, Any] = {
+        "cohort_start_date": date(1928, 12, 1),
+        "cohort_end_date": date(1929, 2, 1),
+    }
+    return StudyDefinition(replace(config, **(bounds | changes)), WEALTH)
+
+
+def _run_in_batches(definition: StudyDefinition) -> CohortBatchResult:
+    """Compare one batch per cohort, in reverse order, with the unbatched path."""
+    study = open_study(definition, DATA_DIR)
+    assert len(study.cohorts) == 3
+    combined = combine_cohort_batches(
+        study,
+        [
+            pickle.loads(pickle.dumps(run_cohort_batch(study, range(index, index + 1))))
+            for index in (2, 1, 0)
+        ],
+    )
+
+    built = definition.build(DATA_DIR)
+    whole = execute_study_plan(built)
+    assert combined == run_cohort_batch(study, range(3))
+    assert combined.provenance == built.provenance
+    for outcome, unit, result in zip(
+        combined.outcomes, built.plan.units, whole.results, strict=True
+    ):
+        assert study.cohorts[outcome.cohort_index] == unit.cohort
+        assert study.param_configs[outcome.configuration_index] == unit.parameter_config
+        statistics = result.statistics
+        assert (
+            outcome.success,
+            outcome.failure_month,
+            outcome.failure_state,
+            outcome.final_wealth,
+            outcome.max_drawdown,
+            outcome.months_simulated,
+        ) == (
+            statistics.success,
+            statistics.failure_month,
+            statistics.failure_state,
+            statistics.final_wealth,
+            statistics.max_drawdown,
+            statistics.months_simulated,
+        )
+    return combined
+
+
+@pytest.mark.parametrize("study", sorted(path.name for path in STUDIES.glob("*.yaml")))
+def test_batches_of_every_shipped_study_match_the_whole_study(study: str) -> None:
+    combined = _run_in_batches(_definition(study))
+
+    if study not in ("ern_part49.yaml", "ern_part52.yaml"):
+        assert {outcome.success for outcome in combined.outcomes} == {True, False}
+
+
+@pytest.mark.parametrize(
+    ("study", "changes"),
+    [
+        ("ern_part49.yaml", {"allocation_policy_type": "BuyAndHoldAllocationPolicy"}),
+        (
+            "ern_part2.yaml",
+            {
+                "social_security_monthly_amount": Decimal("1000"),
+                "social_security_start_year": 3,
+            },
+        ),
+    ],
+    ids=("part49-buy-and-hold", "social-security"),
+)
+def test_batches_match_in_cases_that_no_shipped_study_has(
+    study: str, changes: dict[str, Any]
+) -> None:
+    _run_in_batches(_definition(study, **changes))
+
+
+def test_a_batch_builds_only_its_cohorts_and_reads_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data_dir = tmp_path / "data"
+    shutil.copytree(DATA_DIR, data_dir)
+    # Part 52 also needs the federal funds rate file.
+    study = open_study(_definition("ern_part52.yaml"), str(data_dir))
+    shutil.rmtree(data_dir)
+    executed: list[BuiltStudy] = []
+
+    def execute(plan: BuiltStudy, options: Any) -> Any:
+        executed.append(plan)
+        return execute_study_plan(plan, options)
+
+    monkeypatch.setattr(cohort_batches, "execute_study_plan", execute)
+    result = run_cohort_batch(study, range(1, 2))
+
+    assert [plan.cohorts for plan in executed] == [(study.cohorts[1],)]
+    assert {unit.cohort for unit in executed[0].plan.units} == {study.cohorts[1]}
+    assert {outcome.cohort_index for outcome in result.outcomes} == {1}
+
+
+def test_an_impossible_study_fails_when_it_is_opened() -> None:
+    definition = _definition(
+        "ern_part2.yaml",
+        horizon_years=(60,),
+        cohort_horizon_years=1,
+        cohort_start_date=None,
+        cohort_end_date=None,
+    )
+
+    with pytest.raises(ValueError, match="does not cover the full requested horizon"):
+        open_study(definition, DATA_DIR)

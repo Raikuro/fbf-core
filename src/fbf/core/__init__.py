@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 from fbf.core.application import (
+    CohortBatchResult,
     ExecutionOptions,
+    OpenStudy,
     ResearchExecutionResult,
+    UnitOutcome,
+    combine_cohort_batches,
+    open_study,
+    run_cohort_batch,
     run_study,
+    split_cohorts,
 )
 from fbf.core.datasets import build_prescribed_dataset, load_canonical_dataset
 from fbf.core.domain.policies import AllocationPolicyType, WithdrawalPolicyType
@@ -55,6 +62,13 @@ __all__ = [
     "StudyDefinition",
     "StudyProvenance",
     "run_study",
+    "OpenStudy",
+    "UnitOutcome",
+    "CohortBatchResult",
+    "open_study",
+    "split_cohorts",
+    "run_cohort_batch",
+    "combine_cohort_batches",
     "build_study_plan",
     "BuiltStudy",
     "ResearchPlan",

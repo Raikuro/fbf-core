@@ -2117,22 +2117,343 @@ class BuiltStudy:
         """Return reproducibility identity when definition and source metadata exist."""
         if self.definition is None or self.dataset_metadata is None:
             return None
-        source_hashes = sorted(
-            self.dataset_metadata.source_sha256, key=lambda pair: pair[0]
-        )
-        data_json = json.dumps(
-            source_hashes,
-            separators=(",", ":"),
-            allow_nan=False,
-        )
-        from fbf.core import __version__
-        from fbf.core.study.definition import StudyProvenance
+        return study_provenance(self.definition, self.dataset_metadata)
 
-        return StudyProvenance(
-            definition_hash=self.definition.definition_hash,
-            data_hash=hashlib.sha256(data_json.encode("utf-8")).hexdigest(),
-            core_version=__version__,
+
+@dataclass(frozen=True)
+class StudyInputs:
+    """Data loaded for a study, before choosing or materializing cohorts.
+
+    ``ffr`` holds what :func:`_prepare_ffr_rates` returns, or ``None`` when the
+    study does not use the federal funds rate.
+    """
+
+    dataset: Dataset
+    metadata: PreparedDatasetMetadata | None
+    ffr: tuple[tuple[tuple[date, Decimal], ...], bool, Decimal | None] | None
+
+
+def study_provenance(
+    definition: StudyDefinition,
+    metadata: PreparedDatasetMetadata,
+) -> StudyProvenance:
+    """Return the identity of a study definition, its source files, and Core."""
+    source_hashes = sorted(metadata.source_sha256, key=lambda pair: pair[0])
+    data_json = json.dumps(source_hashes, separators=(",", ":"), allow_nan=False)
+    from fbf.core import __version__
+    from fbf.core.study.definition import StudyProvenance
+
+    return StudyProvenance(
+        definition_hash=definition.definition_hash,
+        data_hash=hashlib.sha256(data_json.encode("utf-8")).hexdigest(),
+        core_version=__version__,
+    )
+
+
+def _validate_omy_settings(config: StudyConfiguration) -> None:
+    """Reject settings that OMY studies do not support."""
+    if len(config.horizon_years) != 1:
+        raise ValueError("OMY studies require exactly one horizon_years value")
+    if config.cohort_horizon_years is not None:
+        raise ValueError("OMY studies do not support cohort_horizon_years")
+    debt_and_ffr_fields = (
+        ("debt_interest_rate", "debt.interest_rate"),
+        ("debt_interest_rate_values", "debt.interest_rate"),
+        ("debt_ltv_limit", "debt.ltv_limit"),
+        ("debt_loan_draw_rate", "debt.loan_draw_rate"),
+        ("debt_borrow_pct", "debt.borrow_pct"),
+        ("debt_borrow_pct_values", "debt.borrow_pct"),
+        ("debt_drawdown_threshold", "debt.drawdown_threshold"),
+        ("debt_drawdown_threshold_values", "debt.drawdown_threshold"),
+        ("debt_on_track", "debt.on_track"),
+        ("ffr_spread", "ffr_spread"),
+        ("ffr_inflation_adjustment", "ffr_inflation_adjustment"),
+    )
+    unsupported = [
+        label
+        for name, label in debt_and_ffr_fields
+        if getattr(config, name) is not None
+    ]
+    if config.debt_interest_rate_is_real:
+        unsupported.append("debt.interest_rate_is_real")
+    if not config.debt_repays:
+        unsupported.append("debt.repays")
+    if config.debt_ltv_enforcement is not True:
+        unsupported.append("debt.ltv_enforcement")
+    if unsupported:
+        raise ValueError(
+            "OMY studies do not support: " + ", ".join(sorted(set(unsupported)))
         )
+
+
+def _coverage_months(config: StudyConfiguration) -> int:
+    """Months of data that the study needs after the start of its last cohort."""
+    if config.omy_contribution_amount is not None:
+        return config.horizon_years[0] * 12 + (config.omy_duration_months or 12)
+    return max(_longest_horizon_years(config), config.cohort_horizon_years or 0) * 12
+
+
+def _load_study_inputs(
+    config: StudyConfiguration,
+    data_dir: str,
+    dataset: Dataset | None,
+    coverage_months: int,
+) -> StudyInputs:
+    """Load the dataset, unless the caller gives one, and the FFR series."""
+    metadata: PreparedDatasetMetadata | None = None
+    if dataset is None:
+        prepared = prepare_ern_dataset(
+            Path(data_dir),
+            config=config.projection_config,
+            required_through=(
+                add_months(config.cohort_end_date, coverage_months)
+                if config.cohort_end_date is not None
+                else None
+            ),
+        )
+        dataset = prepared.dataset
+        metadata = prepared.metadata
+    if config.ffr_spread is None:
+        return StudyInputs(dataset=dataset, metadata=metadata, ffr=None)
+
+    projection = config.projection_config
+    if metadata is not None:
+        cutoff: date | None = metadata.historical_data_cutoff
+    else:
+        cutoff = projection.historical_data_cutoff if projection is not None else None
+    if cutoff is None:
+        raise ValueError(
+            "FFR historical cutoff is required when using an injected "
+            "dataset without prepared metadata; set "
+            "dataset.historical_data_cutoff"
+        )
+    # ERN lag convention (S6.2): month T uses the rate of month T-1.  ERN's splice
+    # never rejects a cohort for lack of rates; the forward fill in
+    # build_interest_rate_schedule handles periods after the end of the FFR data.
+    ffr = _prepare_ffr_rates(
+        load_ffr_rates(data_dir),
+        cutoff=cutoff,
+        policy=projection.ffr if projection is not None else FfrFuturePolicy(),
+    )
+    return StudyInputs(dataset=dataset, metadata=metadata, ffr=ffr)
+
+
+def load_study_inputs(config: StudyConfiguration, data_dir: str) -> StudyInputs:
+    """Load everything that a study reads from its data directory."""
+    if config.omy_contribution_amount is not None:
+        _validate_omy_settings(config)
+    return _load_study_inputs(config, data_dir, None, _coverage_months(config))
+
+
+def _cohort_horizon_months(config: StudyConfiguration) -> int:
+    """Horizon that decides the cohorts: ``cohort_horizon_years``, or the longest one.
+
+    ERN uses one fixed set of cohorts, that of the longest horizon (60 years), in
+    every study for comparability, even when the simulated horizons are shorter.
+    """
+    return (config.cohort_horizon_years or _longest_horizon_years(config)) * 12 + 1
+
+
+def select_study_cohorts(
+    config: StudyConfiguration,
+    dataset: Dataset,
+) -> tuple[CohortSpecification, ...]:
+    """Return every cohort of the study, in chronological order."""
+    if config.omy_contribution_amount is not None:
+        return _select_omy_cohorts(config, dataset, config.omy_duration_months or 12)
+
+    horizon_months = _cohort_horizon_months(config)
+    cohorts = build_cohort_specs(
+        dataset,
+        horizon_months,
+        start_date=config.cohort_start_date,
+        end_date=config.cohort_end_date,
+    )
+    if not cohorts:
+        raise ValueError(
+            f"Dataset is too small for a "
+            f"{config.cohort_horizon_years or _longest_horizon_years(config)}-year "
+            f"({horizon_months}-observation) horizon"
+        )
+    return cohorts
+
+
+def _select_omy_cohorts(
+    config: StudyConfiguration,
+    dataset: Dataset,
+    omy_duration_months: int,
+) -> tuple[CohortSpecification, ...]:
+    timeline = resolve_omy_timeline(
+        horizon_years=config.horizon_years[0],
+        omy_months=omy_duration_months,
+    )
+    cohorts = build_cohort_specs(
+        dataset,
+        timeline.total_snapshots,
+        start_date=config.cohort_start_date,
+        end_date=config.cohort_end_date,
+    )
+    if not cohorts:
+        raise ValueError(
+            f"Dataset is too small for {config.horizon_years[0]}-year OMY horizon"
+        )
+    return cohorts
+
+
+def require_full_horizon(
+    config: StudyConfiguration,
+    dataset: Dataset,
+    cohorts: tuple[CohortSpecification, ...],
+) -> None:
+    """Require data for the longest horizon of the last cohort.
+
+    The cohorts of an OMY study always have it, because it has a single horizon.
+    """
+    if config.omy_contribution_amount is not None:
+        return
+    horizon_months = _longest_horizon_years(config) * 12
+    required_last_date = add_months(cohorts[-1].start_date, horizon_months)
+    if required_last_date > dataset.end_date:
+        raise ValueError(
+            "Prepared dataset does not cover the full requested horizon: "
+            f"last cohort={cohorts[-1].start_date.isoformat()}, "
+            f"horizon={horizon_months} months, "
+            f"required_through={required_last_date.isoformat()}, "
+            f"dataset_end={dataset.end_date.isoformat()}"
+        )
+
+
+def _build_standard_cohort_plan(
+    config: StudyConfiguration,
+    initial_wealth: Money,
+    withdrawal_frequency: WithdrawalFrequency,
+    inputs: StudyInputs,
+    cohorts: tuple[CohortSpecification, ...],
+) -> BuiltStudy:
+    dataset = inputs.dataset
+    ffr_rates, ffr_forward_fill, ffr_forward_rate = inputs.ffr or (None, True, None)
+    param_configs = _build_unified_parameter_configs(config)
+    representative_allocation, representative_withdrawal = _representative_policies(
+        config, withdrawal_frequency=withdrawal_frequency
+    )
+
+    external_cash_flow_schedule_resolver = None
+    if (
+        config.social_security_monthly_amount is not None
+        and config.social_security_start_year is not None
+    ):
+        from fbf.core.study.internal.social_security import (
+            build_social_security_schedule,
+        )
+
+        schedule_amount = Money(
+            config.social_security_monthly_amount, initial_wealth.currency
+        )
+        social_security_start_year = config.social_security_start_year
+
+        def external_cash_flow_schedule_resolver(
+            horizon_months: int,
+        ) -> ExternalCashFlowSchedule:
+            return build_social_security_schedule(
+                total_horizon_months=horizon_months - 1,
+                omy_months=0,
+                start_year=social_security_start_year,
+                monthly_amount=schedule_amount,
+            )
+
+    experiment_def = ExperimentDefinition(
+        name=config.name,
+        description=config.description or config.name,
+        dataset=dataset,
+        horizon_months=_cohort_horizon_months(config),
+        initial_wealth=initial_wealth,
+        cohorts=cohorts,
+        allocation_policies=(representative_allocation,),
+        withdrawal_policies=(representative_withdrawal,),
+    )
+    plan = materialize_research_plan(
+        experiment_def=experiment_def,
+        canonical_trajectory=dataset,
+        cohorts=cohorts,
+        param_configs=param_configs,
+        horizon_resolver=_make_horizon_resolver(config),
+        policy_resolver=_make_policy_resolver(
+            config, withdrawal_frequency=withdrawal_frequency
+        ),
+        target_resolver=_make_target_resolver(config),
+        interest_rate_resolver=_make_interest_rate_resolver(config),
+        ffr_rates=ffr_rates,
+        ffr_spread=config.ffr_spread,
+        ffr_inflation_adjustment=config.ffr_inflation_adjustment,
+        ffr_forward_fill=ffr_forward_fill,
+        ffr_forward_rate=ffr_forward_rate,
+        ltv_limit=config.debt_ltv_limit,
+        ltv_enforcement=config.debt_ltv_enforcement,
+        loan_draw_rate=config.debt_loan_draw_rate,
+        expense_ratio=config.expense_ratio,
+        debt_interest_rate_is_real=config.debt_interest_rate_is_real,
+        external_cash_flow_schedule_resolver=external_cash_flow_schedule_resolver,
+    )
+    return BuiltStudy(
+        plan=plan,
+        experiment_definition=experiment_def,
+        cohorts=cohorts,
+        param_configs=param_configs,
+        dataset_metadata=inputs.metadata,
+    )
+
+
+def _materialize_cohort_plan(
+    config: StudyConfiguration,
+    initial_wealth: Money,
+    withdrawal_frequency: WithdrawalFrequency,
+    inputs: StudyInputs,
+    cohorts: tuple[CohortSpecification, ...],
+) -> BuiltStudy:
+    if config.omy_contribution_amount is None:
+        return _build_standard_cohort_plan(
+            config, initial_wealth, withdrawal_frequency, inputs, cohorts
+        )
+    assert config.omy_equity_weight is not None
+    assert config.omy_bond_weight is not None
+    assert config.omy_original_initial_wealth is not None
+    currency = initial_wealth.currency
+    original_wealth = Money(config.omy_original_initial_wealth, currency)
+    omy_config = OmyStudyConfiguration(
+        base_config=config,
+        contribution_amount=Money(config.omy_contribution_amount, currency),
+        equity_weight=config.omy_equity_weight,
+        bond_weight=config.omy_bond_weight,
+        original_initial_wealth=original_wealth,
+        fv_target_fraction=(
+            config.final_value_target_values[0]
+            if config.final_value_target_values
+            else Decimal("0")
+        ),
+        withdrawal_base=original_wealth,
+        omy_duration_months=config.omy_duration_months or 12,
+    )
+    return _build_omy_cohort_plan(
+        omy_config, inputs, cohorts, withdrawal_frequency
+    )
+
+
+def build_cohort_plan(
+    definition: StudyDefinition,
+    inputs: StudyInputs,
+    cohorts: tuple[CohortSpecification, ...],
+) -> BuiltStudy:
+    """Materialize only the given cohorts of a study, without reading any file.
+
+    The result has no ``definition``, because part of a study is not the study.
+    """
+    return _materialize_cohort_plan(
+        definition.config,
+        definition.initial_wealth,
+        definition.withdrawal_frequency,
+        inputs,
+        cohorts,
+    )
 
 
 def build_study_plan(
@@ -2173,210 +2494,21 @@ def build_study_plan(
             initial_wealth=initial_wealth,
             withdrawal_frequency=withdrawal_frequency,
         )
-
     if config.omy_contribution_amount is not None:
-        assert config.omy_equity_weight is not None
-        assert config.omy_bond_weight is not None
-        assert config.omy_original_initial_wealth is not None
-        currency = initial_wealth.currency
-        original_wealth = Money(config.omy_original_initial_wealth, currency)
-        fv_target_fraction = (
-            config.final_value_target_values[0]
-            if config.final_value_target_values
-            else Decimal("0")
-        )
-        built = build_omy_study_plan(
-            OmyStudyConfiguration(
-                base_config=config,
-                contribution_amount=Money(
-                    config.omy_contribution_amount, currency
-                ),
-                equity_weight=config.omy_equity_weight,
-                bond_weight=config.omy_bond_weight,
-                original_initial_wealth=original_wealth,
-                fv_target_fraction=fv_target_fraction,
-                withdrawal_base=original_wealth,
-                omy_duration_months=(
-                    config.omy_duration_months
-                    if config.omy_duration_months is not None
-                    else 12
-                ),
-            ),
-            data_dir,
-            withdrawal_frequency=withdrawal_frequency,
-            dataset=dataset,
-            cohort_filter=cohort_filter,
-        )
-        return replace(built, definition=definition)
-    dataset_metadata: PreparedDatasetMetadata | None = None
-    if dataset is None:
-        longest_horizon_years = _longest_horizon_years(config)
-        coverage_years = max(
-            longest_horizon_years, config.cohort_horizon_years or 0
-        )
-        required_through = (
-            add_months(config.cohort_end_date, coverage_years * 12)
-            if config.cohort_end_date is not None
-            else None
-        )
-        prepared = prepare_ern_dataset(
-            Path(data_dir),
-            config=config.projection_config,
-            required_through=required_through,
-        )
-        dataset = prepared.dataset
-        dataset_metadata = prepared.metadata
-    # Cohort horizon: use cohort_horizon_years if set, otherwise longest horizon.
-    # ERN uses a fixed cohort set determined by the longest horizon (60y) across
-    # ALL studies for comparability. When cohort_horizon_years is set, cohorts
-    # are generated for this horizon even if the actual simulation horizons are shorter.
-    if config.cohort_horizon_years is not None:
-        cohort_horizon_months = config.cohort_horizon_years * 12 + 1
-    else:
-        longest_horizon_years = _longest_horizon_years(config)
-        cohort_horizon_months = longest_horizon_years * 12 + 1
-    cohorts = build_cohort_specs(
-        dataset,
-        cohort_horizon_months,
-        start_date=config.cohort_start_date,
-        end_date=config.cohort_end_date,
+        _validate_omy_settings(config)
+    inputs = _load_study_inputs(
+        config, data_dir, dataset, _coverage_months(config)
     )
-    if not cohorts:
-        raise ValueError(
-            f"Dataset is too small for a "
-            f"{config.cohort_horizon_years or _longest_horizon_years(config)}-year "
-            f"({cohort_horizon_months}-observation) horizon"
-        )
+    cohorts = select_study_cohorts(config, inputs.dataset)
     if cohort_filter is not None:
         cohorts = tuple(cohort for cohort in cohorts if cohort_filter(cohort))
         if not cohorts:
             raise ValueError("cohort_filter excluded all horizon-feasible cohorts")
-
-    max_horizon_months = _longest_horizon_years(config) * 12 + 1
-    required_last_date = add_months(
-        cohorts[-1].start_date, max_horizon_months - 1
+    require_full_horizon(config, inputs.dataset, cohorts)
+    built = _materialize_cohort_plan(
+        config, initial_wealth, withdrawal_frequency, inputs, cohorts
     )
-    if required_last_date > dataset.end_date:
-        raise ValueError(
-            "Prepared dataset does not cover the full requested horizon: "
-            f"last cohort={cohorts[-1].start_date.isoformat()}, "
-            f"horizon={max_horizon_months - 1} months, "
-            f"required_through={required_last_date.isoformat()}, "
-            f"dataset_end={dataset.end_date.isoformat()}"
-        )
-
-    # Load FFR rates early to filter cohorts that predate or exceed FFR
-    # coverage (S6.2).  ERN lag convention: month T uses FFR from month
-    # T-1, so the earliest feasible cohort is the one whose
-    # (start_date - 1 month) has FFR data.  ERN uses IF(ISNUMBER(M), M, N)
-    # splice which never rejects cohorts by rate availability; forward-fill
-    # in build_interest_rate_schedule handles periods beyond FFR dataset end.
-    ffr_rates: tuple[tuple[date, Decimal], ...] | None = None
-    ffr_spread: Decimal | None = None
-    ffr_forward_fill = True
-    ffr_forward_rate: Decimal | None = None
-    if config.ffr_spread is not None:
-        ffr_policy = (
-            config.projection_config.ffr
-            if config.projection_config is not None
-            else FfrFuturePolicy()
-        )
-        cutoff = (
-            dataset_metadata.historical_data_cutoff
-            if dataset_metadata is not None
-            else (
-                config.projection_config.historical_data_cutoff
-                if config.projection_config is not None
-                else None
-            )
-        )
-        if cutoff is None:
-            raise ValueError(
-                "FFR historical cutoff is required when using an injected "
-                "dataset without prepared metadata; set "
-                "dataset.historical_data_cutoff"
-            )
-        raw_ffr_rates = load_ffr_rates(data_dir)
-        ffr_rates, ffr_forward_fill, ffr_forward_rate = _prepare_ffr_rates(
-            raw_ffr_rates,
-            cutoff=cutoff,
-            policy=ffr_policy,
-        )
-        ffr_spread = config.ffr_spread
-
-    param_configs = _build_unified_parameter_configs(config)
-
-    representative_allocation, representative_withdrawal = _representative_policies(
-        config, withdrawal_frequency=withdrawal_frequency
-    )
-
-    external_cash_flow_schedule_resolver = None
-    if (
-        config.social_security_monthly_amount is not None
-        and config.social_security_start_year is not None
-    ):
-        from fbf.core.study.internal.social_security import (
-            build_social_security_schedule,
-        )
-
-        schedule_amount = Money(
-            config.social_security_monthly_amount,
-            initial_wealth.currency,
-        )
-        social_security_start_year = config.social_security_start_year
-
-        def external_cash_flow_schedule_resolver(
-            horizon_months: int,
-        ) -> ExternalCashFlowSchedule:
-            return build_social_security_schedule(
-                total_horizon_months=horizon_months - 1,
-                omy_months=0,
-                start_year=social_security_start_year,
-                monthly_amount=schedule_amount,
-            )
-
-    experiment_def = ExperimentDefinition(
-        name=config.name,
-        description=config.description or config.name,
-        dataset=dataset,
-        horizon_months=cohort_horizon_months,
-        initial_wealth=initial_wealth,
-        cohorts=cohorts,
-        allocation_policies=(representative_allocation,),
-        withdrawal_policies=(representative_withdrawal,),
-    )
-
-    plan = materialize_research_plan(
-        experiment_def=experiment_def,
-        canonical_trajectory=dataset,
-        cohorts=cohorts,
-        param_configs=param_configs,
-        horizon_resolver=_make_horizon_resolver(config),
-        policy_resolver=_make_policy_resolver(
-            config, withdrawal_frequency=withdrawal_frequency
-        ),
-        target_resolver=_make_target_resolver(config),
-        interest_rate_resolver=_make_interest_rate_resolver(config),
-        ffr_rates=ffr_rates,
-        ffr_spread=ffr_spread,
-        ffr_inflation_adjustment=config.ffr_inflation_adjustment,
-        ffr_forward_fill=ffr_forward_fill,
-        ffr_forward_rate=ffr_forward_rate,
-        ltv_limit=config.debt_ltv_limit,
-        ltv_enforcement=config.debt_ltv_enforcement,
-        loan_draw_rate=config.debt_loan_draw_rate,
-        expense_ratio=config.expense_ratio,
-        debt_interest_rate_is_real=config.debt_interest_rate_is_real,
-        external_cash_flow_schedule_resolver=external_cash_flow_schedule_resolver,
-    )
-    return BuiltStudy(
-        plan=plan,
-        experiment_definition=experiment_def,
-        cohorts=cohorts,
-        param_configs=param_configs,
-        dataset_metadata=dataset_metadata,
-        definition=definition,
-    )
+    return replace(built, definition=definition)
 
 # ---------------------------------------------------------------------------
 # Part 42 OMY study-plan builder
@@ -2465,127 +2597,77 @@ def build_omy_study_plan(
     separate cohort horizon, and no debt or FFR settings; those raise
     ``ValueError``.
     """
-    from fbf.core.study.internal.accumulation import run_accumulation_phase
-
     base_config = config.base_config
-    if len(base_config.horizon_years) != 1:
-        raise ValueError(
-            "OMY studies require exactly one horizon_years value"
-        )
-    if base_config.cohort_horizon_years is not None:
-        raise ValueError("OMY studies do not support cohort_horizon_years")
-    debt_and_ffr_fields = (
-        ("debt_interest_rate", "debt.interest_rate"),
-        ("debt_interest_rate_values", "debt.interest_rate"),
-        ("debt_ltv_limit", "debt.ltv_limit"),
-        ("debt_loan_draw_rate", "debt.loan_draw_rate"),
-        ("debt_borrow_pct", "debt.borrow_pct"),
-        ("debt_borrow_pct_values", "debt.borrow_pct"),
-        ("debt_drawdown_threshold", "debt.drawdown_threshold"),
-        ("debt_drawdown_threshold_values", "debt.drawdown_threshold"),
-        ("debt_on_track", "debt.on_track"),
-        ("ffr_spread", "ffr_spread"),
-        ("ffr_inflation_adjustment", "ffr_inflation_adjustment"),
-    )
-    unsupported = [
-        label
-        for name, label in debt_and_ffr_fields
-        if getattr(base_config, name) is not None
-    ]
-    if base_config.debt_interest_rate_is_real:
-        unsupported.append("debt.interest_rate_is_real")
-    if not base_config.debt_repays:
-        unsupported.append("debt.repays")
-    if base_config.debt_ltv_enforcement is not True:
-        unsupported.append("debt.ltv_enforcement")
-    if unsupported:
-        raise ValueError(
-            "OMY studies do not support: " + ", ".join(sorted(set(unsupported)))
-        )
-
-    equity_asset = AssetClass(id="equity", name="", description="")
-    bond_asset = AssetClass(id="bond", name="", description="")
-
-    horizon_years = base_config.horizon_years[0]
-    dataset_metadata: PreparedDatasetMetadata | None = None
-    if dataset is None:
-        required_through = (
-            add_months(
-                base_config.cohort_end_date,
-                horizon_years * 12 + config.omy_duration_months,
-            )
-            if base_config.cohort_end_date is not None
-            else None
-        )
-        prepared = prepare_ern_dataset(
-            Path(data_dir),
-            config=base_config.projection_config,
-            required_through=required_through,
-        )
-        dataset = prepared.dataset
-        dataset_metadata = prepared.metadata
-
-    timeline = resolve_omy_timeline(
-        horizon_years=horizon_years,
-        omy_months=config.omy_duration_months,
-    )
-
-    cohorts = build_cohort_specs(
+    _validate_omy_settings(base_config)
+    inputs = _load_study_inputs(
+        base_config,
+        data_dir,
         dataset,
-        timeline.total_snapshots,
-        start_date=base_config.cohort_start_date,
-        end_date=base_config.cohort_end_date,
+        base_config.horizon_years[0] * 12 + config.omy_duration_months,
     )
-    if not cohorts:
-        raise ValueError(
-            f"Dataset is too small for {horizon_years}-year OMY horizon"
-        )
+    cohorts = _select_omy_cohorts(
+        base_config, inputs.dataset, config.omy_duration_months
+    )
     if cohort_filter is not None:
         cohorts = tuple(cohort for cohort in cohorts if cohort_filter(cohort))
         if not cohorts:
             raise ValueError("cohort_filter excluded all horizon-feasible cohorts")
+    return _build_omy_cohort_plan(
+        config, inputs, cohorts, withdrawal_frequency
+    )
 
+
+def _build_omy_cohort_plan(
+    config: OmyStudyConfiguration,
+    inputs: StudyInputs,
+    cohorts: tuple[CohortSpecification, ...],
+    withdrawal_frequency: WithdrawalFrequency,
+) -> BuiltStudy:
+    from fbf.core.study.internal.accumulation import run_accumulation_phase
+
+    base_config = config.base_config
+    dataset = inputs.dataset
+    equity_asset = AssetClass(id="equity", name="", description="")
+    bond_asset = AssetClass(id="bond", name="", description="")
+    timeline = resolve_omy_timeline(
+        horizon_years=base_config.horizon_years[0],
+        omy_months=config.omy_duration_months,
+    )
     param_configs = _build_unified_parameter_configs(base_config)
 
-    # Accumulation: once per cohort, cached by start_date.
+    # Accumulation runs once per cohort; every parameter configuration shares it.
     accumulation_cache: dict[date, Portfolio] = {}
     retirement_start_by_cohort: dict[date, date] = {}
-
     target_weights = {equity_asset: config.equity_weight, bond_asset: config.bond_weight}
-
     for cohort in cohorts:
         start = cohort.start_date
-        if start not in accumulation_cache:
-            acc_dataset = dataset.slice(start, timeline.accumulation_snapshots)
-            if len(acc_dataset) != timeline.accumulation_snapshots:
-                raise ValueError(
-                    "Dataset is too small for OMY accumulation: "
-                    f"cohort={start.isoformat()}, "
-                    f"required={timeline.accumulation_snapshots}, "
-                    f"got={len(acc_dataset)}"
-                )
-            cohort_initial_portfolio = build_initial_portfolio(
-                config.original_initial_wealth, acc_dataset
+        acc_dataset = dataset.slice(start, timeline.accumulation_snapshots)
+        if len(acc_dataset) != timeline.accumulation_snapshots:
+            raise ValueError(
+                "Dataset is too small for OMY accumulation: "
+                f"cohort={start.isoformat()}, "
+                f"required={timeline.accumulation_snapshots}, "
+                f"got={len(acc_dataset)}"
             )
-            result = run_accumulation_phase(
-                initial_portfolio=cohort_initial_portfolio,
-                contribution=config.contribution_amount,
-                target_weights=target_weights,
-                dataset=acc_dataset,
-                equity_asset=equity_asset,
-                bond_asset=bond_asset,
-                months=timeline.accumulation_transitions,
-                expense_ratio=(
-                    base_config.expense_ratio
-                    if base_config.expense_ratio is not None
-                    else Decimal("0")
-                ),
-            )
-            accumulation_cache[start] = result.final_portfolio
-            retirement_start_by_cohort[start] = acc_dataset.snapshots[-1].date
-
-    # Verify accumulation uniqueness: exactly N executions for N cohorts
-    assert len(accumulation_cache) == len(cohorts)
+        cohort_initial_portfolio = build_initial_portfolio(
+            config.original_initial_wealth, acc_dataset
+        )
+        result = run_accumulation_phase(
+            initial_portfolio=cohort_initial_portfolio,
+            contribution=config.contribution_amount,
+            target_weights=target_weights,
+            dataset=acc_dataset,
+            equity_asset=equity_asset,
+            bond_asset=bond_asset,
+            months=timeline.accumulation_transitions,
+            expense_ratio=(
+                base_config.expense_ratio
+                if base_config.expense_ratio is not None
+                else Decimal("0")
+            ),
+        )
+        accumulation_cache[start] = result.final_portfolio
+        retirement_start_by_cohort[start] = acc_dataset.snapshots[-1].date
 
     return _build_omy_retirement_plan(
         config=config,
@@ -2595,7 +2677,7 @@ def build_omy_study_plan(
         accumulation_cache=accumulation_cache,
         retirement_start_by_cohort=retirement_start_by_cohort,
         timeline=timeline,
-        dataset_metadata=dataset_metadata,
+        dataset_metadata=inputs.metadata,
         withdrawal_frequency=withdrawal_frequency,
     )
 

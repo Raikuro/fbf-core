@@ -4,6 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from fbf.core.application.cohort_batches import (
+    CohortBatchResult,
+    OpenStudy,
+    UnitOutcome,
+    combine_cohort_batches,
+    open_study,
+    run_cohort_batch,
+    split_cohorts,
+)
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
 from fbf.core.execution import ExecutionOptions, ResearchExecutionResult, execute_study_plan
@@ -63,6 +72,13 @@ def run_study(
 
 __all__ = [
     "run_study",
+    "OpenStudy",
+    "UnitOutcome",
+    "CohortBatchResult",
+    "open_study",
+    "split_cohorts",
+    "run_cohort_batch",
+    "combine_cohort_batches",
     "ExecutionOptions",
     "ResearchExecutionResult",
     "StudyConfiguration",

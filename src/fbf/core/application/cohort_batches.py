@@ -1,0 +1,185 @@
+"""Open a study once and execute or combine whole-cohort batches.
+
+Withdrawal-rate searches are not run here. They split by passing part of the
+cohort dates to ``run_percentile_search``, which keeps each cohort's iterations
+together.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from fbf.core.domain.model.money import Money
+from fbf.core.execution import (
+    _DEFAULT_SUMMARY_SLICE_UNITS,
+    ExecutionOptions,
+    execute_study_plan,
+)
+from fbf.core.study.builder import (
+    StudyInputs,
+    _build_unified_parameter_configs,
+    build_cohort_plan,
+    load_study_inputs,
+    require_full_horizon,
+    select_study_cohorts,
+    study_provenance,
+)
+from fbf.core.study.definition import StudyDefinition, StudyProvenance
+from fbf.core.study.internal.cohort.specification import CohortSpecification
+from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
+
+
+@dataclass(frozen=True)
+class OpenStudy:
+    """A study definition with its data loaded, ready to run any cohort range."""
+
+    definition: StudyDefinition
+    inputs: StudyInputs
+    cohorts: tuple[CohortSpecification, ...]
+    param_configs: tuple[ParameterConfiguration, ...]
+    provenance: StudyProvenance
+
+
+@dataclass(frozen=True, slots=True)
+class UnitOutcome:
+    """Result of one simulation, without its plan or its monthly values.
+
+    The indexes are positions in ``OpenStudy.cohorts`` and ``OpenStudy.param_configs``.
+    """
+
+    cohort_index: int
+    configuration_index: int
+    success: bool
+    failure_month: int | None
+    failure_state: str | None
+    final_wealth: Money
+    max_drawdown: float | None
+    months_simulated: int
+
+
+@dataclass(frozen=True, slots=True)
+class CohortBatchResult:
+    """Outcomes of a range of cohorts, in plan order, with the identity of the whole study."""
+
+    cohorts: range
+    outcomes: tuple[UnitOutcome, ...]
+    provenance: StudyProvenance
+
+
+def open_study(definition: StudyDefinition, data_dir: str) -> OpenStudy:
+    """Load the data of a study and choose its cohorts.
+
+    A worker opens a study once and runs many batches. The files are read only here.
+    """
+    config = definition.config
+    inputs = load_study_inputs(config, data_dir)
+    cohorts = select_study_cohorts(config, inputs.dataset)
+    # Fail here, and not in one of the last batches of the study.
+    require_full_horizon(config, inputs.dataset, cohorts)
+    assert inputs.metadata is not None
+    return OpenStudy(
+        definition=definition,
+        inputs=inputs,
+        cohorts=cohorts,
+        param_configs=_build_unified_parameter_configs(config),
+        provenance=study_provenance(definition, inputs.metadata),
+    )
+
+
+def split_cohorts(
+    study: OpenStudy,
+    *,
+    max_units: int = _DEFAULT_SUMMARY_SLICE_UNITS,
+) -> tuple[range, ...]:
+    """Split the study into consecutive ranges of whole cohorts.
+
+    Each range takes cohorts until it reaches ``max_units`` simulations (D045).
+    """
+    if max_units <= 0:
+        raise ValueError(f"max_units must be positive, got {max_units}")
+    cohorts_per_batch = max(
+        1, (max_units + len(study.param_configs) - 1) // len(study.param_configs)
+    )
+    return tuple(
+        range(start, min(start + cohorts_per_batch, len(study.cohorts)))
+        for start in range(0, len(study.cohorts), cohorts_per_batch)
+    )
+
+
+def run_cohort_batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
+    """Build and execute one cohort range, retaining only summary outcomes."""
+    if len(cohorts) == 0:
+        raise ValueError("cohorts range must not be empty")
+    if cohorts.step != 1:
+        raise ValueError(f"cohorts range must have step 1, got {cohorts.step}")
+    if cohorts.start < 0 or cohorts.stop > len(study.cohorts):
+        raise ValueError(
+            f"cohorts range {cohorts} is outside 0..{len(study.cohorts)}"
+        )
+
+    selected = study.cohorts[cohorts.start : cohorts.stop]
+    plan = build_cohort_plan(study.definition, study.inputs, selected)
+    executed = execute_study_plan(plan, ExecutionOptions(summary_only=True))
+    outcomes = tuple(
+        UnitOutcome(
+            cohort_index=cohorts.start + index // len(study.param_configs),
+            configuration_index=index % len(study.param_configs),
+            success=result.statistics.success,
+            failure_month=result.statistics.failure_month,
+            failure_state=result.statistics.failure_state,
+            final_wealth=result.statistics.final_wealth,
+            max_drawdown=result.statistics.max_drawdown,
+            months_simulated=result.statistics.months_simulated,
+        )
+        for index, result in enumerate(executed.results)
+    )
+    return CohortBatchResult(
+        cohorts=cohorts,
+        outcomes=outcomes,
+        provenance=study.provenance,
+    )
+
+
+def combine_cohort_batches(
+    study: OpenStudy,
+    batches: Iterable[CohortBatchResult],
+) -> CohortBatchResult:
+    """Combine batches given in any order into the result of the whole study.
+
+    Raises ``ValueError`` when a cohort is missing or repeated, a batch lacks outcomes,
+    or a batch comes from another study, other data, or another Core version.
+    """
+    ordered = sorted(batches, key=lambda batch: batch.cohorts.start)
+    seen: Counter[int] = Counter()
+    for batch in ordered:
+        if batch.provenance != study.provenance:
+            raise ValueError(f"Batch {batch.cohorts} has the provenance of another study")
+        if len(batch.outcomes) != len(batch.cohorts) * len(study.param_configs):
+            raise ValueError(f"Batch {batch.cohorts} does not have all its outcomes")
+        seen.update(batch.cohorts)
+
+    everything = range(len(study.cohorts))
+    if outside := sorted(seen.keys() - set(everything)):
+        raise ValueError(f"Cohort positions outside the study: {outside}")
+    if repeated := sorted(index for index, count in seen.items() if count > 1):
+        raise ValueError(f"Repeated or overlapping cohort positions: {repeated}")
+    if missing := [index for index in everything if index not in seen]:
+        raise ValueError(f"Missing cohort positions: {missing}")
+    return CohortBatchResult(
+        cohorts=everything,
+        outcomes=tuple(outcome for batch in ordered for outcome in batch.outcomes),
+        provenance=study.provenance,
+    )
+
+
+__all__ = [
+    "CohortBatchResult",
+    "OpenStudy",
+    "UnitOutcome",
+    "combine_cohort_batches",
+    "open_study",
+    "run_cohort_batch",
+    "split_cohorts",
+]
