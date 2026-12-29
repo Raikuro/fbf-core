@@ -32,7 +32,7 @@ def _same_value(left: Any, right: Any) -> bool:
             for field in fields(left)
         )
     if isinstance(left, Enum):
-        return left == right
+        return bool(left == right)
     if isinstance(left, dict):
         return left.keys() == right.keys() and all(
             _same_value(left[key], right[key]) for key in left
@@ -58,7 +58,7 @@ def _same_value(left: Any, right: Any) -> bool:
             _same_value(left_parameters[name], right_parameters[name])
             for name in left_parameters
         )
-    return left == right
+    return bool(left == right)
 
 
 def _plans_match(original: Any, rebuilt: Any) -> bool:
@@ -101,6 +101,7 @@ def test_every_example_study_definition_round_trips_and_rebuilds() -> None:
         original = build_study_plan(config, str(DATA_DIR), WEALTH)
         rebuilt = restored.build(str(DATA_DIR))
 
+        assert len(original.cohorts) > 1, f"Too few cohorts for {path.name}"
         assert restored == definition, f"Definition round-trip failed for {path.name}"
         assert original.definition == definition, (
             f"Builder omitted definition for {path.name}"
@@ -168,14 +169,14 @@ def test_execution_results_and_slices_carry_study_provenance() -> None:
             max_units_per_slice=1,
         )
     )
-    assert chunks
+    assert len(chunks) > 1
     assert all(chunk.result.provenance == built.provenance for chunk in chunks)
 
     filtered = build_study_plan(
         config,
         str(DATA_DIR),
         WEALTH,
-        cohort_filter=lambda cohort: cohort.start_date == date(1871, 1, 1),
+        cohort_filter=lambda cohort: cohort == built.cohorts[0],
     )
     assert filtered.definition is None
     assert filtered.provenance is None

@@ -14,6 +14,7 @@ from fbf.core.research.part42_pipeline import (
 )
 from fbf.core.research.part42_plan import build_part42_study_plan
 from fbf.core.study.builder import StudyConfiguration, build_study_plan
+from fbf.core.study.definition import StudyDefinition
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 
 DATA_DIR = "data/inputs/ern"
@@ -76,6 +77,11 @@ def test_declared_part42_scenario_matches_research_plan(
     )
     data = _yaml_like(experiment)
     config = StudyConfiguration.from_yaml(data)
+    definition = StudyDefinition(config, INITIAL_WEALTH)
+    # Build from the stored text, so the scenario is proved to be repeatable.
+    restored = StudyDefinition.from_text(definition.to_text())
+    assert restored == definition
+    config = restored.config
 
     declared = build_study_plan(
         config,

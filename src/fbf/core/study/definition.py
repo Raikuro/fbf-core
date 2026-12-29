@@ -6,7 +6,7 @@ import hashlib
 import json
 import math
 import types
-from dataclasses import fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from enum import Enum
@@ -196,12 +196,12 @@ def _decode(value: Any, declared_type: Any, path: str) -> Any:
         if not isinstance(value, str):
             raise ValueError(f"{path}: expected ISO date string")
         try:
-            result = date.fromisoformat(value)
+            day = date.fromisoformat(value)
         except ValueError as exc:
             raise ValueError(f"{path}: invalid ISO date {value!r}") from exc
-        if result.isoformat() != value:
+        if day.isoformat() != value:
             raise ValueError(f"{path}: expected canonical ISO date")
-        return result
+        return day
     if isinstance(declared_type, type) and issubclass(declared_type, Enum):
         try:
             return declared_type(value)
@@ -278,11 +278,12 @@ def _decode(value: Any, declared_type: Any, path: str) -> Any:
         key_type, value_type = args
         if not isinstance(value, dict):
             raise ValueError(f"{path}: expected object")
-        decoded: dict[Any, Any] = {}
-        for key, item in value.items():
-            decoded_key = _decode(key, key_type, f"{path}.<key>")
-            decoded[decoded_key] = _decode(item, value_type, f"{path}.{key}")
-        return decoded
+        return {
+            _decode(key, key_type, f"{path}.<key>"): _decode(
+                item, value_type, f"{path}.{key}"
+            )
+            for key, item in value.items()
+        }
 
     if declared_type is str:
         if not isinstance(value, str):
