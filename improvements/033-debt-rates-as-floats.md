@@ -1,6 +1,6 @@
 # 033 - Keep the Monthly Rates of Debt Studies as Floats
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-29
@@ -25,6 +25,13 @@ Comparing two series must still separate every pair that it separates now.
 - Peak memory before and after, with `tools/measure_memory.py`.
 
 ## Acceptance criteria
-- [ ] Lower peak in Parts 49 and 52, with equal results
-- [ ] Costs of D046 fitted again
-- [ ] Automated test
+- [x] Lower peak in Parts 49 and 52, with equal results
+- [x] Costs of D046 fitted again
+- [x] Automated test
+
+## Resolution
+Each series becomes a float array when it is calculated. Series that differ only as `Decimal` now share
+a path, which is the one the kernel gave to both. Whole-study peak, old and new: Part 49, 468 and
+231 MiB; Part 52, 374 and 298. Results are bit-for-bit equal in both studies, in variants with
+buy and hold, fixed rates, and the on-track rule, and in a sample with monthly values. A month of
+rates now costs 9 bytes in the estimate instead of 137, so the memory test fails if the decimals return.

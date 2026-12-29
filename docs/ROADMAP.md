@@ -12,12 +12,6 @@ the owner decides which version each card enters.
 The owner decides the order. Start a step only when the ones it needs are closed. Steps of
 different repositories that do not depend on each other can run at the same time.
 
-### Block 2: Prepare
-
-| Step | Card | Why here | Needs |
-|---:|---|---|---|
-| 18 | [Core 033](../improvements/033-debt-rates-as-floats.md) | Changes the memory costs, so it goes before the workers use them | - |
-
 ### Block 3: Service
 
 | Step | Card | Why here | Needs |
@@ -53,5 +47,5 @@ different repositories that do not depend on each other can run at the same time
 
 Steps 19 and 20 are done together: creating the repository is the first part of 017.
 
-The [article tests](DEVELOPMENT.md#5-functional-validation) run again after blocks 2 and 5, because both change how studies
-are built. Core 003 to 005 have no step: 019 closes them.
+The [article tests](DEVELOPMENT.md#5-functional-validation) run again before block 3 and after block 5, because the
+finished block 2 changed how studies are built, and block 5 does too. Core 003 to 005 have no step: 019 closes them.

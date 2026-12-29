@@ -471,7 +471,8 @@ cohort, which depends on:
 - the simulations, and the distinct paths: a different final target adds no path;
 - the distinct growth series and horizons, for each month; with the on-track rule of Part 52, each
   horizon has its own series;
-- in the debt executors, the distinct interest rates of each horizon, for each month;
+- in the debt executors, the distinct interest rates of each horizon, for each month, kept as
+  floats;
 - the federal funds schedule of each horizon, for each month, in any study that asks for it;
 - with monthly values, from 2.3 to 3.1 KB for each month of each path, much more than the rest.
 
@@ -479,7 +480,7 @@ The result has a 10 % margin. `plan_workers` keeps the default batch if one work
 the limit, and otherwise takes the largest batch that fits. The caller gives the limit and also
 limits the workers to its processors, because Core does not inspect the computer.
 
-**Why:** The bytes for each simulation go from about 2 KB to 30 KB between the shipped studies, so one average is
+**Why:** The bytes for each simulation go from about 2 KB to 16 KB between the shipped studies, so one average is
 useless. An estimate that is too low stops a worker that has a hard limit, and one that is too high
 only uses fewer workers, so every doubt is resolved upwards. Measured on 2026-12-29 with
 `tools/measure_memory.py`, as MiB estimated and measured, and the error:
@@ -492,8 +493,8 @@ only uses fewer workers, so every doubt is resolved upwards. Measured on 2026-12
 | Part 19 | 331 / 238 | +39 % | 1,340 / 1,085 | +24 % | 553 / 415 | +33 % |
 | Part 20 | 297 / 214 | +38 % | 1,914 / 1,715 | +12 % | 1,077 / 840 | +28 % |
 | Part 42 | 234 / 209 | +12 % | 448 / 416 | +8 % | 634 / 522 | +22 % |
-| Part 49 | 511 / 462 | +11 % | 511 / 462 | +11 % | 793 / 657 | +21 % |
-| Part 52 | 418 / 374 | +12 % | 418 / 374 | +12 % | 634 / 545 | +16 % |
+| Part 49 | 258 / 231 | +12 % | 258 / 230 | +12 % | 781 / 646 | +21 % |
+| Part 52 | 333 / 298 | +12 % | 333 / 297 | +12 % | 630 / 542 | +16 % |
 
 The studies with the data of each article's date differ by less than 1 % from these, except that of Part
 42, which has fewer cohorts: 401 / 366 whole.
