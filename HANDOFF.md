@@ -5,9 +5,10 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 
 - **Done last:** steps 19 and 20. The repository `fbf-api` runs studies in the background and stores them in
   PostgreSQL. For it, Core has `run_trajectories`, which calculates the months of one configuration again.
+  Card 034: Core checks the horizons of every study, also of those that `fbf-api` receives.
 - **In progress:** nothing.
-- **Waiting for the owner:** approval of card [034](improvements/034-check-horizons-of-every-study.md) here, and of
-  003 and 004 in `fbf-api`; and whether to create `fbf-api` on GitHub. The review of
+- **Waiting for the owner:** the limit of card 003 in `fbf-api`, and whether to create `fbf-api` on GitHub. The
+  review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
