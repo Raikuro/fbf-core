@@ -6,13 +6,13 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Done last:** step 21. `fbf-cli` is only a client of `fbf-api`: it no longer runs or stores studies, and does
   not import `fbf.core.execution` or `fbf.core.persistence`.
 - **In progress:** nothing.
-- **Waiting for the owner:** the proposed cards `fbf-api` 005 and `fbf-cli` 010, and one question in `fbf-cli` 007. The review of
+- **Waiting for the owner:** the proposed card `fbf-cli` 010, and one question in `fbf-cli` 007. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 22 of the [order of work](docs/ROADMAP.md#order-of-work), CLI 007, or step 23, UI 007. Do not fix cards 003 to
+- **Next step:** step 22 of the [order of work](docs/ROADMAP.md#order-of-work), CLI 007, or step 23, UI 007. Card `fbf-api` 005 is approved and has no step. Do not fix cards 003 to
   005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
