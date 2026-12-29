@@ -1,0 +1,40 @@
+# ERN Parts 1, 2, and 3 as one grid: every success rate of the three articles in one run.
+#
+# 21 equity allocations x 9 withdrawal rates x 4 horizons x 5 final targets x 1,739 cohorts
+# = 6,573,420 simulation units. Run it in batches of cohorts: whole, it does not fit in the
+# memory of most computers.
+#
+# Data and future returns: those of ern_grid_2016.yaml. Part 1 states them; for Parts 2 and
+# 3 they are assumed. ern_grid_2016.yaml and ern_part2_2016.yaml are parts of this grid.
+
+metadata:
+  name: "ERN Parts 1, 2, and 3 — Success Grid (2016 data)"
+  version: "1.0"
+  description: "ERN success grid: 21 weights x 9 rates x 4 horizons x 5 FV targets x 1,739 cohorts"
+
+cohorts:
+  horizon_years: [30, 40, 50, 60]
+
+allocation_policy:
+  type: "ConstantAllocationPolicy"
+  equity_allocation:
+    [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5,
+     0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
+
+withdrawal_policy:
+  type: "FixedRealWithdrawalPolicy"
+  withdrawal_rate: [0.03, 0.0325, 0.035, 0.0375, 0.04, 0.0425, 0.045, 0.0475, 0.05]
+
+final_value_target: [0.0, 0.25, 0.5, 0.75, 1.0]
+expense_ratio: 0.0005
+
+dataset:
+  historical_data_cutoff: "2016-09-01"
+  projection:
+    phase_months: 120
+    equity:
+      annual_real_return: 0.066
+      annual_real_return_after: 0.066
+    bonds:
+      annual_real_return: 0.0
+      annual_real_return_after: 0.026
