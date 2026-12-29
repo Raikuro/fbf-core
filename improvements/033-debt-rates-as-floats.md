@@ -1,6 +1,6 @@
 # 033 - Keep the Monthly Rates of Debt Studies as Floats
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-29
