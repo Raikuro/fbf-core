@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D046, with the heading
+Cite decisions by number. A new decision takes the next number, D047, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -41,6 +41,7 @@ Cite decisions by number. A new decision takes the next number, D046, with the h
 | D043 | [One Public Builder for Every Study](#d043-one-public-builder-for-every-study) |
 | D044 | [Part 52: Optimizer of One Cohort](#d044-part-52-optimizer-of-one-cohort) |
 | D045 | [Split a Study by Cohorts, in Batches of 20,000 Simulations](#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations) |
+| D046 | [Estimate Memory from Fitted Costs](#d046-estimate-memory-from-fitted-costs) |
 
 ---
 
@@ -156,8 +157,9 @@ expensive part is preparing the rates. Seconds for 60 cohorts, with equal result
 
 A rate search has a single horizon, so it gains only from the drawdown. Converting the `Decimal`
 withdrawals month by month cost more than the drawdown itself. Nominal withdrawals and external
-cash flows still do it, because their amounts are calculated in `Decimal`. Whole-plan materialization would hold
-about 0.37 MiB per unit, roughly 110 GiB for a full ERN grid; sliced dispatch bounds peak memory.
+cash flows still do it, because their amounts are calculated in `Decimal`. Monthly values
+take about 2 KB for each month of each path, roughly 400 GB for the full ERN grid; sliced dispatch
+bounds peak memory.
 
 **Consequence:** Each Core call executes sequentially in one process. A consumer
 may run multiple calls in separate processes.
@@ -446,11 +448,61 @@ Part 52 by 1 %. A new worker costs about 0.35 seconds, about 45 % of the shortes
 [D005](#multi-horizon-execution) saves and gives very few batches. One cohort for each batch,
 because it costs up to 35 %.
 
-**Consequence:** The size applies to results without monthly trajectories; those need about
-0.37 MB for each simulation and a smaller batch. A study with fewer simulations is one batch.
+**Consequence:** The size applies to results without monthly trajectories; those need a
+smaller batch, of 500 ([D046](#d046-estimate-memory-from-fitted-costs)). A study with fewer
+simulations is one batch.
 `open_study` and `run_cohort_batch` apply the split to a study definition. Every shipped study gives
 in batches exactly the results of the whole one, and the peak memory follows the batch: 782,550
 simulations of Part 2 need 197 MB instead of 1,567. Combining refuses missing, repeated, or incomplete
 batches, and those of another study, data, or Core version, because a partial result would look
 complete. A withdrawal-rate search has no study definition: it splits by passing part of the cohort
 dates to `run_percentile_search`.
+
+---
+
+## D046. Estimate Memory from Fitted Costs
+
+**Decision:** `estimate_memory` calculates the peak memory of a study from fixed costs fitted to
+measured peaks, without building the plan. The peak is a fixed part plus an equal amount for each
+cohort, which depends on:
+
+- the simulations, and the distinct paths: a different final target adds no path;
+- the distinct growth series and horizons, for each month; with the on-track rule of Part 52, each
+  horizon has its own series;
+- in the debt executors, the distinct interest rates of each horizon, for each month;
+- the federal funds schedule of each horizon, for each month, in any study that asks for it;
+- with monthly values, from 2.3 to 3.1 KB for each month of each path, much more than the rest.
+
+The result has a 10 % margin. `plan_workers` keeps the default batch if one worker with it fits in
+the limit, and otherwise takes the largest batch that fits. The caller gives the limit and also
+limits the workers to its processors, because Core does not inspect the computer.
+
+**Why:** The bytes for each simulation go from about 2 KB to 30 KB between the shipped studies, so one average is
+useless. An estimate that is too low stops a worker that has a hard limit, and one that is too high
+only uses fewer workers, so every doubt is resolved upwards. Measured on 2026-12-29 with
+`tools/measure_memory.py`, as MiB estimated and measured, and the error:
+
+| Study | Default batch | | Whole study | | Monthly values, 500 simulations | |
+|---|---|---|---|---|---|---|
+| Part 1 grid | 228 / 204 | +12 % | 989 / 911 | +9 % | 885 / 725 | +22 % |
+| Part 2 | 215 / 190 | +13 % | 1,688 / 1,500 | +13 % | 414 / 347 | +19 % |
+| Part 3 | 241 / 215 | +12 % | 1,113 / 1,026 | +8 % | 673 / 555 | +21 % |
+| Part 19 | 331 / 238 | +39 % | 1,340 / 1,085 | +24 % | 553 / 415 | +33 % |
+| Part 20 | 297 / 214 | +38 % | 1,914 / 1,715 | +12 % | 1,077 / 840 | +28 % |
+| Part 42 | 234 / 209 | +12 % | 448 / 416 | +8 % | 634 / 522 | +22 % |
+| Part 49 | 511 / 462 | +11 % | 511 / 462 | +11 % | 793 / 657 | +21 % |
+| Part 52 | 418 / 374 | +12 % | 418 / 374 | +12 % | 634 / 545 | +16 % |
+
+The studies with the data of each article's date differ by less than 1 % from these, except that of Part
+42, which has fewer cohorts: 401 / 366 whole.
+
+**Consequence:** The first run of an installation compiles the kernels, which takes about 10 MiB, and
+60 with glidepaths. The estimate always includes it, so it is highest for Parts 19 and 20. A worker
+that runs many batches needs no more than for one, but a process that keeps the outcomes of many
+batches needs memory for them that the estimate does not count. A change in an executor or in the
+Python or Numba version can change the costs: run the tool again. The estimate needs an open study,
+because the number of cohorts depends on the data. A withdrawal-rate search has no study definition,
+and so no estimate.
+
+**Alternatives rejected:** Measuring a small batch of each study before running it, because it takes
+seconds and the fixed part hides the rest.

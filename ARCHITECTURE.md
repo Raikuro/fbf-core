@@ -333,6 +333,11 @@ The execution layer exposes the following public symbols:
   study. Core knows nothing of queues or databases: whoever owns the run decides
   where each batch runs and is stored. See
   [D045](./docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
+* **Memory of a run** — `estimate_memory(study, mode)` returns the simulations of an
+  open study and the peak memory of the whole run and of one batch, without building
+  the plan; `plan_workers(study, mode, memory_limit_bytes=...)` returns the batch size
+  and the workers that fit in a limit given by the caller. See
+  [D046](./docs/DECISIONS.md#d046-estimate-memory-from-fitted-costs).
 
 **Tier 2 (`fbf.core.execution`):**
 * **`execute_plan(plan, simulation_executor, ...)`** — the per-slice execution

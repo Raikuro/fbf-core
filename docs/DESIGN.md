@@ -218,8 +218,8 @@ without notice. Stability and import tiers are defined in
 * **Dual production engines:** Rejected. A second, `Decimal` engine means
   divergent semantics and fallback ambiguity. Numba is the sole production engine; independent `Decimal`
   oracles define expected results.
-* **Whole-plan materialization:** Rejected due to ~110 GiB memory
-  extrapolation. Slice-based dispatch is mandatory.
+* **Whole-plan materialization:** Rejected because the full grid with
+  monthly values needs about 400 GB. Slice-based dispatch is mandatory.
 * **Base/fallback policy scalar duality:** Rejected. Parameter arrays form a
   Cartesian product; `allocation_policy.configurations` is an alternative for
   constrained tuples, crossed with the remaining axes.

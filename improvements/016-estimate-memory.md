@@ -1,10 +1,10 @@
 # 016 - Estimate the Memory of a Run before Starting It
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** D045
+- **Related:** D045, D046
 
 ## Motivation
 The memory of a batch depends on the kind of study: 20,000 constant simulations peak at about 180 MB,
@@ -30,6 +30,11 @@ The caller supplies the available memory. Core does not inspect the computer.
 - The estimate is not below the measured peak for one study of each executor family.
 
 ## Acceptance criteria
-- [ ] Each article study has an estimate
-- [ ] The error against the measured peak is recorded
-- [ ] Automated test
+- [x] Each article study has an estimate
+- [x] The error against the measured peak is recorded
+- [x] Automated test
+
+## Resolution
+`estimate_memory` and `plan_workers`, with the costs and errors in D046. They take an open study and not
+a definition, because the number of cohorts depends on the data. The 0.37 MB for each simulation with
+monthly values was too low: it is up to 1.1 MB in the grid, which would need about 400 GB.

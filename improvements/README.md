@@ -17,14 +17,15 @@ reused.
 | [005 - Retry only SQLite lock errors](005-retry-only-lock-errors.md) | approved | low |
 | [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | approved | low |
 | [011 - Run Parts 1, 2, and 3 as One Grid](011-shared-success-grid.md) | approved | medium |
-| [016 - Estimate the Memory of a Run before Starting It](016-estimate-memory.md) | approved | high |
+| [016 - Estimate the Memory of a Run before Starting It](016-estimate-memory.md) | done | high |
 | [017 - Create fbf-api to Run Studies in the Background](017-create-fbf-api.md) | approved | high |
 | [018 - Store Runs in PostgreSQL](018-store-runs-postgresql.md) | approved | high |
 | [019 - Remove SQLite Persistence from Core](019-remove-core-persistence.md) | approved | medium |
 | [020 - Split the Study Builder](020-split-study-builder.md) | approved | low |
 | [032 - Apply the Withdrawal Frequency That a Study Declares](032-withdrawal-frequency-ignored.md) | approved | medium |
+| [033 - Keep the Monthly Rates of Debt Studies as Floats](033-debt-rates-as-floats.md) | proposed | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work). Cards 003 to
 005 are not fixed on their own: 018 and 019 replace the code they describe.
 
-The next number is 033.
+The next number is 034.

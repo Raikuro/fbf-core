@@ -154,6 +154,21 @@ repeated work, and the fixed cost of a worker. All cases take about 8 minutes wi
 Do not run it next to another heavy process. The conclusions are in
 [D045](DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
 
+## Comparing the Memory Estimate with the Real Peak
+
+`tools/measure_memory.py` runs one batch of each shipped study in its own process, without and with
+monthly values, and prints the estimate, the measured peak, and the error. It needs Linux and takes
+about 3 minutes, and as long again with `--whole`, which runs the complete studies:
+
+```bash
+.venv/bin/python tools/measure_memory.py
+.venv/bin/python tools/measure_memory.py --study ern_part49.yaml --units 2000
+.venv/bin/python tools/measure_memory.py --whole
+```
+
+The results and how to read them are in
+[D046](DECISIONS.md#d046-estimate-memory-from-fitted-costs).
+
 ## Output Formats
 
 ### Flat Report
