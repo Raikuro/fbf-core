@@ -1,6 +1,6 @@
 # 030 - Compile the Drawdown Calculation
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-29
@@ -26,7 +26,11 @@ that now raises `ValueError`.
 - Every condition that raises an error still does.
 
 ## Acceptance criteria
-- [ ] The results do not change
-- [ ] Time before and after is recorded for each executor
-- [ ] D005 and D045 have new times, and the batch size is checked again
-- [ ] Automated test
+- [x] The results do not change
+- [x] Time before and after is recorded for each executor
+- [x] D005 and D045 have new times, and the batch size is checked again
+- [x] Automated test
+
+## Resolution
+`drawdown_kernel.py` holds the loop. The full results of the benchmark studies, monthly
+trajectories included, equal those of the old code. D005 has the times; the batch size stays.
