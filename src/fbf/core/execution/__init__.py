@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from fbf.core.execution.deterministic import (
@@ -287,13 +287,14 @@ def execute_study_plan(
         progress_callback=opt.progress_callback,
         summary_only=opt.summary_only,
         profiler=profiler,
+        provenance=built.provenance,
     )
     profiler.stop("execution_dispatch")
 
     profiler.record("total_units", len(built.plan.units))
     profiler.stop("total")
 
-    return replace(result, provenance=built.provenance)
+    return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,8 +377,8 @@ def iter_execute_study_plan(
                 progress_callback=None,
                 summary_only=opt.summary_only,
                 profiler=profiler,
+                provenance=provenance,
             )
-            slice_result = replace(slice_result, provenance=provenance)
             completed += len(units)
             if opt.progress_callback is not None:
                 opt.progress_callback(completed, total_units)

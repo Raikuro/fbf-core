@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.pipeline.executor import SimulationExecutor
@@ -15,6 +17,9 @@ from fbf.core.execution.pipeline.simulation import (
 from fbf.core.execution.profiling import NoOpProfiler, Profiler
 from fbf.core.execution.result import ResearchExecutionResult
 from fbf.core.study.plan import ResearchPlan
+
+if TYPE_CHECKING:
+    from fbf.core.study.definition import StudyProvenance
 
 
 class _ProgressReportingSimulationExecutor(SimulationExecutor):
@@ -105,6 +110,7 @@ def execute_plan(
     progress_callback: Callable[[int, int], None] | None = None,
     summary_only: bool = False,
     profiler: Profiler | None = None,
+    provenance: StudyProvenance | None = None,
 ) -> ResearchExecutionResult:
     """Execute a research plan with the single production orchestration path.
 
@@ -120,6 +126,8 @@ def execute_plan(
         When True, per-month timelines are stripped before returning.
     profiler:
         Optional profiler for timing.  Default is ``NoOpProfiler`` (zero overhead).
+    provenance:
+        Identity of the study, data, and Core version, stored in the result.
 
     Returns
     -------
@@ -143,6 +151,8 @@ def execute_plan(
     profiler.start("execution")
     research_executor = ResearchExecutor(sim_exec, profiler=profiler)
     result = research_executor.execute(plan)
+    if provenance is not None:
+        result = replace(result, provenance=provenance)
     profiler.stop("execution")
 
     if summary_only:
