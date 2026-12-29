@@ -16,14 +16,13 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 17 | [Core 032](../improvements/032-withdrawal-frequency-ignored.md) | Changes the stored definition, so it goes before anything stores one | - |
 | 18 | [Core 033](../improvements/033-debt-rates-as-floats.md) | Changes the memory costs, so it goes before the workers use them | - |
 
 ### Block 3: Service
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 19 | [Core 018](../improvements/018-store-runs-postgresql.md) | Tables for runs, batches, and results | 032 |
+| 19 | [Core 018](../improvements/018-store-runs-postgresql.md) | Tables for runs, batches, and results | - |
 | 20 | [Core 017](../improvements/017-create-fbf-api.md) | Queue, workers, states, and resume | 018 |
 
 ### Block 4: Consumers

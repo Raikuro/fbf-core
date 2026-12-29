@@ -149,6 +149,11 @@ Current implementations are `FixedRealWithdrawalPolicy`,
 `WithdrawalPolicyType` enum exposes `FIXED_REAL`, `CONSTANT`, `PART49`,
 `PART52`, and `ESCALATING`.
 
+A study declares how often it withdraws in `withdrawal_policy.frequency`: `monthly`, the default, or
+`annual`. Every policy accepts both, but the executors run annual withdrawals only with
+`EscalatingWithdrawalPolicy`, which a study cannot build. An annual study is therefore refused with
+`UnsupportedConfigurationError` when it runs.
+
 ### Leverage and Withdrawal Parameter Validation
 
 Financial parameters are validated as finite `Decimal` values at the earliest

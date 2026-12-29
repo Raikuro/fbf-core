@@ -50,8 +50,8 @@ Cite decisions by number. A new decision takes the next number, D048, with the h
 
 **Decision:** Three things are identified separately:
 
-- **Study:** `StudyDefinition`, versioned canonical JSON with every parameter, the initial
-  wealth, and the withdrawal frequency. Its identity is the SHA-256 of that text, including the
+- **Study:** `StudyDefinition`, versioned canonical JSON with every parameter and the initial
+  wealth. Its identity is the SHA-256 of that text, including the
   name and description.
 - **Inputs:** the SHA-256 of the list of source files with their own hashes, and the Core version.
   Every result of a repeatable study carries them in `provenance`, with the study hash.
@@ -67,7 +67,8 @@ different studies can look equal. The definition is small, complete, and rebuild
 same definition may give other results in another Core version, so the version belongs to the inputs.
 
 **Consequence:** A new, removed, or renamed field in a serialized class needs a new
-`format_version`; a test pins the fields of the current one. The data hash covers every source file,
+`format_version` once a definition has been stored, and none has yet; a test pins the fields of the
+current one. The data hash covers every source file,
 so a change in a file that the study does not read also changes it.
 
 ---

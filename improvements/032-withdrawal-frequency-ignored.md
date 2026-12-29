@@ -1,6 +1,6 @@
 # 032 - Apply the Withdrawal Frequency That a Study Declares
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-29
@@ -27,5 +27,11 @@ refuses them.
 - A study that declares `annual` builds annual policies, and the hash differs from the monthly one.
 
 ## Acceptance criteria
-- [ ] The declared frequency reaches every unit, or the study is refused
-- [ ] Automated test
+- [x] The declared frequency reaches every unit, or the study is refused
+- [x] Automated test
+
+## Resolution
+`StudyConfiguration.withdrawal_frequency` is the only frequency of a study and reaches every unit, also
+in the planners of Parts 3 and 42. No executor supports annual withdrawals with the policies that a
+study can declare, so such a study is built as annual and refused when it runs. The format version
+stays 1, because no definition has been stored yet.

@@ -3,9 +3,9 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** card 011. `ern_success_grid_2016.yaml` gives the success tables of Parts 1, 2, and 3 in
-  one run, in batches and with several processes
-  ([D047](docs/DECISIONS.md#d047-one-success-grid-for-parts-1-2-and-3)).
+- **Done last:** card 032. The withdrawal frequency that a study declares is a field of
+  `StudyConfiguration` and reaches every unit. An annual study is refused when it runs, because no
+  executor supports it ([`DOMAIN.md`](docs/DOMAIN.md#withdrawalpolicy)).
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing now. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
@@ -13,9 +13,8 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 17 of the [order of work](docs/ROADMAP.md#order-of-work): card
-  [032](improvements/032-withdrawal-frequency-ignored.md), and then
-  [033](improvements/033-debt-rates-as-floats.md). Both go before 018. Do not fix cards 003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
+- **Next step:** step 18 of the [order of work](docs/ROADMAP.md#order-of-work): card
+  [033](improvements/033-debt-rates-as-floats.md), which goes before 018. Do not fix cards 003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
   has its own unit-to-context translation next to `execution/_unit_context.py`.
