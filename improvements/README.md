@@ -16,12 +16,11 @@ reused.
 | [004 - Persist every planned-unit field](004-lossless-unit-persistence.md) | approved | high |
 | [005 - Retry only SQLite lock errors](005-retry-only-lock-errors.md) | approved | low |
 | [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | approved | low |
-| [017 - Create fbf-api to Run Studies in the Background](017-create-fbf-api.md) | approved | high |
-| [018 - Store Runs in PostgreSQL](018-store-runs-postgresql.md) | approved | high |
 | [019 - Remove SQLite Persistence from Core](019-remove-core-persistence.md) | approved | medium |
 | [020 - Split the Study Builder](020-split-study-builder.md) | approved | low |
+| [034 - Check the horizons of every study](034-check-horizons-of-every-study.md) | proposed | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work). Cards 003 to
-005 are not fixed on their own: 018 and 019 replace the code they describe.
+005 are not fixed on their own: `fbf-api` and 019 replace the code they describe.
 
-The next number is 034.
+The next number is 035.

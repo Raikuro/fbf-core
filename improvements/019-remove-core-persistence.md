@@ -4,10 +4,10 @@
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
-- **Related:** improvements 003 to 005, 017, 018; fbf-cli improvement 008; fbf-ui improvement 007
+- **Related:** improvements 003 to 005; fbf-cli improvement 008; fbf-ui improvement 007
 
 ## Motivation
-When `fbf-api` stores the runs, the persistence layer of Core has no user. Its repository is
+Once the consumers use `fbf-api`, which stores the runs, the persistence layer of Core has no user. Its repository is
 one file of 3,047 lines, with the duplicated code that `HANDOFF.md` lists.
 
 ## Proposal

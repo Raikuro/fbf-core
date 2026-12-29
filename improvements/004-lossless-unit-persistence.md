@@ -34,5 +34,5 @@ Round trip of a debt plan with fees, a rate schedule, and several horizons.
 - [ ] Decision recorded, if a non-obvious choice was made
 
 ## Notes
-**Do not fix on its own.** Improvement 014 and 018 store the study definition instead of each unit. Close this
+**Do not fix on its own.** `fbf-api` stores the study definition instead of each unit. Close this
 card with that work. If the owner rejects that plan, this defect still needs a fix.

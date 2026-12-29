@@ -32,5 +32,5 @@ Round trip of every production policy type, and the restoration case above.
 - [ ] Decision recorded, if a non-obvious choice was made
 
 ## Notes
-**Do not fix on its own.** Improvement 014 and 018 store the study definition instead of each policy. Close this
+**Do not fix on its own.** `fbf-api` stores the study definition instead of each policy. Close this
 card with that work. If the owner rejects that plan, this defect still needs a fix.

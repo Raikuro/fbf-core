@@ -12,20 +12,13 @@ the owner decides which version each card enters.
 The owner decides the order. Start a step only when the ones it needs are closed. Steps of
 different repositories that do not depend on each other can run at the same time.
 
-### Block 3: Service
-
-| Step | Card | Why here | Needs |
-|---:|---|---|---|
-| 19 | [Core 018](../improvements/018-store-runs-postgresql.md) | Tables for runs, batches, and results | - |
-| 20 | [Core 017](../improvements/017-create-fbf-api.md) | Queue, workers, states, and resume | 018 |
-
 ### Block 4: Consumers
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 21 | CLI 008 | The simplest client proves the API | Core 017 |
+| 21 | CLI 008 | The simplest client proves the API | - |
 | 22 | CLI 007 | Only what is left after 008 | CLI 008 |
-| 23 | UI 007 | The UI stops running and storing studies | Core 017 |
+| 23 | UI 007 | The UI stops running and storing studies | - |
 | 24 | UI 006 | Board of runs | UI 007 |
 | 25 | UI 003 | Check first whether it still applies | UI 007 |
 | 26 | UI 004 | Page texts | UI 006 |
@@ -45,7 +38,8 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 31 | Go through [`UNEXPLAINED_DIFFERENCES.md`](UNEXPLAINED_DIFFERENCES.md) again, then the owner reviews what is left | The earlier steps may explain some of them | All the others |
 
-Steps 19 and 20 are done together: creating the repository is the first part of 017.
+The service, `fbf-api`, runs and stores studies. Withdrawal-rate searches need its card 004, which steps 21
+and 23 need to be finished.
 
 The [article tests](DEVELOPMENT.md#5-functional-validation) run again after block 5, because it
 changes how studies are built. Core 003 to 005 have no step: 019 closes them.
