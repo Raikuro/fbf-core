@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 11 | [Core 010](../improvements/010-article-tests-in-core.md) | Answers whether the project meets its goal | - |
 | 12 | [Core 013](../improvements/013-credit-articles.md) | Removes the references to the spreadsheets | - |
 
 ### Block 2: Prepare
@@ -27,7 +26,7 @@ different repositories that do not depend on each other can run at the same time
 | 14 | [Core 014](../improvements/014-study-definition-identity.md) | The service stores and repeats this | - |
 | 15 | [Core 015](../improvements/015-cohort-batches.md) | Allows a run to stop and resume | 007, 014 |
 | 16 | [Core 016](../improvements/016-estimate-memory.md) | Sets batches and workers | 007, 015 |
-| 17 | [Core 011](../improvements/011-shared-success-grid.md) | First real test of the batches | 010, 015 |
+| 17 | [Core 011](../improvements/011-shared-success-grid.md) | First real test of the batches | 015 |
 
 ### Block 3: Service
 
@@ -58,5 +57,5 @@ different repositories that do not depend on each other can run at the same time
 
 Steps 18 and 19 are done together: creating the repository is the first part of 017.
 
-The article tests of step 11 run again after blocks 2 and 5, because both change how studies
+The [article tests](DEVELOPMENT.md#5-functional-validation) run again after blocks 2 and 5, because both change how studies
 are built. Core 003 to 005 have no step: 019 closes them.

@@ -17,7 +17,6 @@ reused.
 | [005 - Retry only SQLite lock errors](005-retry-only-lock-errors.md) | approved | low |
 | [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | approved | low |
 | [007 - Profile how splitting a study affects performance](007-profile-split-execution.md) | approved | high |
-| [010 - Test Every Article in Core](010-article-tests-in-core.md) | approved | high |
 | [011 - Run Parts 1, 2, and 3 as One Grid](011-shared-success-grid.md) | approved | medium |
 | [013 - Credit the Articles and Remove Spreadsheet References](013-credit-articles.md) | approved | medium |
 | [014 - Define a Study That Can Be Stored and Repeated](014-study-definition-identity.md) | approved | high |
