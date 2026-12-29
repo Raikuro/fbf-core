@@ -1,10 +1,10 @@
 # 014 - Define a Study That Can Be Stored and Repeated
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 003, 004; D043; Semantic Equivalence for Soft-Delete Restoration
+- **Related:** improvements 003, 004; D043; D001
 
 ## Motivation
 Today persistence stores a planned study piece by piece and loses data (003, 004). Three
@@ -35,7 +35,12 @@ Refuse to store what the definition cannot represent, such as a cohort filter fu
 - A change in any parameter or data file changes the corresponding hash.
 
 ## Acceptance criteria
-- [ ] Every article study round-trips and rebuilds the same plan
-- [ ] A result identifies its definition, data, and Core version
-- [ ] Automated test
-- [ ] Decision recorded; it replaces D001, which is tied to the SQLite storage
+- [x] Every article study round-trips and rebuilds the same plan
+- [x] A result identifies its definition, data, and Core version
+- [x] Automated test
+- [x] Decision recorded; it replaces D001, which is tied to the SQLite storage
+
+## Resolution
+`StudyDefinition` and the `provenance` of each result, as D001 describes. The study configuration can
+now declare Social Security and the length of the OMY period, so every Part 42 scenario has a stored
+form. The run UUID and the storage belong to 017 and 018.

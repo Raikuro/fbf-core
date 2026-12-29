@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** `ARCHITECTURE.md` section 13; Semantic Equivalence for Soft-Delete Restoration
+- **Related:** `ARCHITECTURE.md` section 13
 
 ## Motivation
 `planned_units` has no columns for `interest_rate`, `interest_rate_schedule`, `ltv_limit`,

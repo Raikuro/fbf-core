@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-28
-- **Related:** `ARCHITECTURE.md` section 13; Semantic Equivalence for Soft-Delete Restoration
+- **Related:** `ARCHITECTURE.md` section 13
 
 ## Motivation
 `SQLiteRepository._retry_on_lock` repeats the operation after any

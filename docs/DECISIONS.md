@@ -20,7 +20,7 @@ Cite decisions by number. A new decision takes the next number, D046, with the h
 
 | No. | Decision |
 |---|---|
-| D001 | [Semantic Equivalence for Soft-Delete Restoration](#semantic-equivalence-for-soft-delete-restoration) |
+| D001 | [Identity of a Study, Its Data, and Its Runs](#d001-identity-of-a-study-its-data-and-its-runs) |
 | D002 | [Optional Maximum Drawdown](#optional-maximum-drawdown) |
 | D003 | [Explicit Metric Direction in Strategy Ranking](#explicit-metric-direction-in-strategy-ranking) |
 | D004 | [Arrays-Only Configuration Model](#arrays-only-configuration-model) |
@@ -44,19 +44,29 @@ Cite decisions by number. A new decision takes the next number, D046, with the h
 
 ---
 
-## Semantic Equivalence for Soft-Delete Restoration
+## D001. Identity of a Study, Its Data, and Its Runs
 
-**Decision:** Persistence IDs are storage-generated UUIDs, incidental to
-identity. Restoring a soft-deleted entity requires semantic equivalence of its
-content fields, not ID matching.
+**Decision:** Three things are identified separately:
 
-**Why:** Matching an ID alone could resurrect an unrelated row. Identity is
-determined by configuration fields such as name, revision, description,
-dataset configuration, and policy definitions. Timestamps, UUIDs, durations,
-and simulation results are provenance or outputs, not identity.
+- **Study:** `StudyDefinition`, versioned canonical JSON with every parameter, the initial
+  wealth, and the withdrawal frequency. Its identity is the SHA-256 of that text, including the
+  name and description.
+- **Inputs:** the SHA-256 of the list of source files with their own hashes, and the Core version.
+  Every result of a repeatable study carries them in `provenance`, with the study hash.
+- **Run:** a UUID assigned by whoever owns the run, not by Core. One study may have many runs, and
+  one run many Core calls.
 
-**Consequence:** Every future persisted entity must define its explicit
-equivalent-field set.
+What the definition cannot represent has no definition and no provenance: a cohort filter function,
+a dataset passed by the caller, and a plan built directly. Store such a study only after expressing
+it as configuration, for example with cohort dates.
+
+**Why:** A plan stored piece by piece loses the parameters that nobody remembered to store, and two
+different studies can look equal. The definition is small, complete, and rebuilds the same plan. The
+same definition may give other results in another Core version, so the version belongs to the inputs.
+
+**Consequence:** A new, removed, or renamed field in a serialized class needs a new
+`format_version`; a test pins the fields of the current one. The data hash covers every source file,
+so a change in a file that the study does not read also changes it.
 
 ---
 

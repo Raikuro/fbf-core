@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** `ARCHITECTURE.md` section 13; Semantic Equivalence for Soft-Delete Restoration
+- **Related:** `ARCHITECTURE.md` section 13
 
 ## Motivation
 `AllocationPolicyCodec` and `WithdrawalPolicyCodec` store one scalar. Every glidepath is

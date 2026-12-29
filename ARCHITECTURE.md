@@ -60,6 +60,9 @@ and no monorepo layer.
 * **Simulation executor** — application-layer coordinator only. No financial
   model and no statistics. One public operation:
   `execute(definition: ExperimentDefinition) -> ExperimentRun`.
+* **Study identity** — `StudyDefinition` stores a study as text and rebuilds its
+  plan; results carry their provenance
+  ([D001](./docs/DECISIONS.md#d001-identity-of-a-study-its-data-and-its-runs)).
 * **Study planning** — cohort generation, parameter sweeps, experiment
   definitions. Plans are fully materialized before execution; no plan
   construction during execution.
