@@ -126,8 +126,8 @@ directly — `build_study_plan` normalizes it into a `ResearchPlan` of
 **Decision:** The generic executor simulates only the longest horizon of each path and cuts
 the shorter ones, with their drawdown, from it. The debt executors (Parts 49 and 52) run the
 kernel once for each horizon, but prepare the market data and the interest rates once. A Numba
-kernel calculates the drawdown, and its monthly values become Python objects only when the
-timeline is requested. Work is split into cohort-aligned slices and merged in plan order.
+kernel calculates the drawdown from flows that each path already holds as floats, and its monthly
+values become Python objects only when the timeline is requested. Work is split into cohort-aligned slices and merged in plan order.
 
 **Why:** In the generic families a shorter horizon is an exact prefix of the longest one. In the
 debt families it is not: the last month of each horizon has no withdrawal, loan draw, or
@@ -135,16 +135,18 @@ repayment. Their kernel takes microseconds, so cutting its result would save not
 expensive part is preparing the rates. Seconds for 60 cohorts, with equal results
 (2026-12-29):
 
-| Executor | Horizons | Every horizon simulated | Work shared | Shared, and compiled drawdown |
-|---|---:|---:|---:|---:|
-| Constant | 4 | 5.66 | 2.69 | 1.75 |
-| Glidepath | 2 | 4.30 | 3.44 | 2.32 |
-| Part 49 | 2 | 1.28 | 0.88 | 0.66 |
-| Part 49, buy and hold | 2 | 1.26 | 0.88 | 0.64 |
-| Part 52 | 2 | 3.72 | 1.31 | 1.12 |
-| Rate search | 1 | 5.10 | 5.14 | 2.67 |
+| Executor | Horizons | Every horizon simulated | Work shared | And compiled drawdown | And float flows |
+|---|---:|---:|---:|---:|---:|
+| Constant | 4 | 5.66 | 2.69 | 1.75 | 1.31 |
+| Glidepath | 2 | 4.30 | 3.44 | 2.32 | 1.67 |
+| Part 49 | 2 | 1.28 | 0.88 | 0.66 | 0.52 |
+| Part 49, buy and hold | 2 | 1.26 | 0.88 | 0.64 | 0.51 |
+| Part 52 | 2 | 3.72 | 1.31 | 1.12 | 0.99 |
+| Rate search | 1 | 5.10 | 5.14 | 2.67 | 1.29 |
 
-A rate search has a single horizon, so it gains only from the drawdown. Whole-plan materialization would hold
+A rate search has a single horizon, so it gains only from the drawdown. Converting the `Decimal`
+withdrawals month by month cost more than the drawdown itself. Nominal withdrawals and external
+cash flows still do it, because their amounts are calculated in `Decimal`. Whole-plan materialization would hold
 about 0.37 MiB per unit, roughly 110 GiB for a full ERN grid; sliced dispatch bounds peak memory.
 
 **Consequence:** Each Core call executes sequentially in one process. A consumer
@@ -414,25 +416,25 @@ study:
 
 | Split | Constant | Glidepath | Part 49 | Part 49, buy and hold | Part 52 | Rate search |
 |---|---|---|---|---|---|---|
-| 1 cohort | 1.05 | 1.07 | 1.14 | 1.14 | 1.25 | 1.19 |
-| 10 cohorts | 1.00 | 0.99 | 0.97 | 0.98 | 0.99 | 1.01 |
-| 30 cohorts | 0.97 | 0.99 | 1.00 | 0.99 | 1.00 | 0.98 |
-| Allocation, glidepath, or strategy | 1.20 | 1.68 | 1.09 | 1.12 | - | 1.60 |
-| Withdrawal rate | 1.48 | 1.36 | 1.11 | 1.16 | 1.16 | - |
-| Horizon | 1.75 | 1.35 | 1.03 | 1.09 | 1.04 | - |
-| Final target | 1.83 | 2.45 | 1.76 | 1.94 | 1.44 | - |
-| Debt parameters | - | - | 1.09 | 1.12 | 1.17 to 1.32 | - |
-| Search iteration | - | - | - | - | - | 1.92 |
+| 1 cohort | 1.05 | 1.09 | 1.22 | 1.20 | 1.28 | 1.35 |
+| 10 cohorts | 0.96 | 0.99 | 0.99 | 0.98 | 1.01 | 1.01 |
+| 30 cohorts | 0.95 | 1.00 | 1.01 | 0.99 | 1.01 | 1.01 |
+| Allocation, glidepath, or strategy | 1.25 | 2.02 | 1.13 | 1.15 | - | 2.23 |
+| Withdrawal rate | 1.61 | 1.55 | 1.12 | 1.15 | 1.19 | - |
+| Horizon | 1.23 | 1.29 | 1.04 | 1.06 | 1.07 | - |
+| Final target | 1.40 | 2.23 | 1.78 | 1.80 | 1.34 | - |
+| Debt parameters | - | - | 1.11 | 1.13 | 1.20 to 1.38 | - |
+| Search iteration | - | - | - | - | - | 2.92 |
 
-A batch of 20,000 simulations takes from 1.1 seconds (constant) to about 8 (Part 52), so
-stopping a run loses little work. With 108,000 constant simulations, these batches took 6 % less
-time than the whole study and lowered the peak memory from 347 to 208 MB, of which about 160 MB
-are the process itself. Batches of half or double the size differed by 3 % or less, and those of
-Part 52 by 1 %. A new worker costs about 0.35 seconds, about 30 % of the shortest batch.
+A batch of 20,000 simulations takes from 0.8 seconds (constant) to about 6.5 (Part 52), so
+stopping a run loses little work. With 108,000 constant simulations, these batches took 7 % less
+time than the whole study and lowered the peak memory from 347 to 209 MB, of which about 160 MB
+are the process itself. Batches of half or double the size differed by about 3 % or less, and those of
+Part 52 by 1 %. A new worker costs about 0.35 seconds, about 45 % of the shortest batch.
 
 **Alternatives rejected:** Splitting by horizon, because it repeats the work that
 [D005](#multi-horizon-execution) saves and gives very few batches. One cohort for each batch,
-because it costs up to 25 %.
+because it costs up to 35 %.
 
 **Consequence:** The size applies to results without monthly trajectories; those need about
 0.37 MB for each simulation and a smaller batch. A study with fewer simulations is one batch.

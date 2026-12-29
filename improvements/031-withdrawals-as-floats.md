@@ -1,6 +1,6 @@
 # 031 - Do Not Convert Withdrawals Month by Month
 
-- **Status:** proposed
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-29
@@ -24,6 +24,13 @@ and nominal withdrawals calculate their amounts in `Decimal`, so they may have t
 - Equal results, without tolerance, with and without timelines, for every family.
 
 ## Acceptance criteria
-- [ ] The results do not change
-- [ ] Time before and after is recorded in D005, and D045 is checked again
-- [ ] Automated test
+- [x] The results do not change
+- [x] Time before and after is recorded in D005, and D045 is checked again
+- [x] Automated test
+
+## Resolution
+Each path holds its flows as floats, next to the `Decimal` amounts of the timeline. Those amounts are
+still created without a timeline, because repeating one object costs 2 microseconds; the cost was the
+conversion. A rate search takes half the time, a constant or glidepath study 28 % less, and the debt
+studies 12 to 21 % less. D045 does not change. Nominal withdrawals and external cash flows keep
+the conversion.
