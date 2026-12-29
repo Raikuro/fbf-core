@@ -8,7 +8,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   Card 034: Core checks the horizons of every study, also of those that `fbf-api` receives.
   `count_configurations` and `highest_withdrawal_rates` (D048) are for `fbf-api` too.
 - **In progress:** nothing.
-- **Waiting for the owner:** whether to create `fbf-api` on GitHub. The review of
+- **Waiting for the owner:** nothing now. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
