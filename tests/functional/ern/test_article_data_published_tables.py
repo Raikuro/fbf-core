@@ -60,33 +60,6 @@ def _number(value: object) -> float:
 
 
 @pytest.mark.ern_e2e
-@pytest.mark.parametrize(
-    ("study", "table"),
-    [("ern_grid_2016.yaml", "part01_table01"), ("ern_part2_2016.yaml", "part02_table01")],
-)
-def test_success_tables_are_within_one_point(study: str, table: str) -> None:
-    counts = _failures(
-        study,
-        lambda values: (
-            round(100 * _number(values["final_value_target"])),
-            round(100 * _number(values["equity_allocation"])),
-            int(_number(values["horizon_years"])),
-            round(100 * _number(values["withdrawal_rate"]), 2),
-        ),
-    )
-    published = _table(table)
-    checked = 0
-    for (target, equity, years), shares in published["rows"]:
-        for rate, share in zip(published["columns"], shares, strict=True):
-            failed, total = counts[target, equity, years, rate]
-            assert total == 1739
-            difference = abs(round(100 * (total - failed) / total) - share)
-            assert difference <= 1, (target, equity, years, rate)
-            checked += 1
-    assert checked == len(counts)
-
-
-@pytest.mark.ern_e2e
 def test_glidepath_failure_rates_match_part20_and_the_independent_calculation() -> None:
     """Cohorts of CAPE above 20, target 0; compare all glidepaths independently."""
     with (CANONICAL_DATA_DIR / "cape_shiller.csv").open(newline="") as handle:

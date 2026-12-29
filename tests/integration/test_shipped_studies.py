@@ -29,6 +29,7 @@ EXPECTED_UNITS = {
     "ern_part3_replication.yaml": (1739, 168, 292152),
     "ern_grid.yaml": (1739, 180, 313020),
     "ern_grid_2016.yaml": (1739, 180, 313020),
+    "ern_success_grid_2016.yaml": (1739, 3780, 6573420),
     "ern_part19.yaml": (1739, 135, 234765),
     "ern_part19_2017.yaml": (1739, 135, 234765),
     "ern_part20.yaml": (1739, 320, 556480),
