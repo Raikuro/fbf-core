@@ -31,9 +31,9 @@ The FBF ecosystem is split into four standalone Git repositories that are
 └── fbf-api/           — background study storage and execution service
 ```
 
-`fbf-cli`, `fbf-ui`, and `fbf-api` are independent peers. All three depend
-directly on `fbf-core`; none depends on another. `fbf-api` stores studies and
-runs them in the background in PostgreSQL. There is **no umbrella `fbf/.git`**
+`fbf-cli`, `fbf-ui`, and `fbf-api` depend directly on `fbf-core`, and none imports
+another. `fbf-api` runs studies in the background and stores them in PostgreSQL.
+`fbf-cli` sends studies to it over HTTP. There is **no umbrella `fbf/.git`**
 and no monorepo layer.
 
 ---
@@ -247,8 +247,8 @@ Datasets are not shipped in the wheel. They are external local artifacts. The
 study builder loads the canonical ERN CSV series through
 `prepare_ern_dataset(Path(data_dir), ...)`, or accepts an already-loaded `Dataset`
 from its caller. There is no generic JSON dataset resolver, identifier/version
-lookup, or process-local dataset cache. `fbf-cli` exposes `--data-dir`;
-`fbf-ui` resolves its configured dataset directory. See
+lookup, or process-local dataset cache. `fbf-api` and
+`fbf-ui` resolve their configured dataset directory. See
 [DATASETS.md](./DATASETS.md) for canonical sources, filenames, and provenance.
 
 ---

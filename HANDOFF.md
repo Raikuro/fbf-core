@@ -3,18 +3,16 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** steps 19 and 20. The repository `fbf-api` runs studies in the background and stores them in
-  PostgreSQL. For it, Core has `run_trajectories`, which calculates the months of one configuration again.
-  Card 034: Core checks the horizons of every study, also of those that `fbf-api` receives.
-  `count_configurations` and `highest_withdrawal_rates` (D048) are for `fbf-api` too.
+- **Done last:** step 21. `fbf-cli` is only a client of `fbf-api`: it no longer runs or stores studies, and does
+  not import `fbf.core.execution` or `fbf.core.persistence`.
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing now. The review of
+- **Waiting for the owner:** the proposed cards `fbf-api` 005 and `fbf-cli` 010, and one question in `fbf-cli` 007. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 21 of the [order of work](docs/ROADMAP.md#order-of-work), CLI 008. Do not fix cards 003 to
+- **Next step:** step 22 of the [order of work](docs/ROADMAP.md#order-of-work), CLI 007, or step 23, UI 007. Do not fix cards 003 to
   005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
