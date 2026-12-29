@@ -1,6 +1,6 @@
 # 013 - Credit the Articles and Remove Spreadsheet References
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
@@ -29,7 +29,12 @@ Decide what happens to the extraction and comparison tools that read those files
 - A contract test rejects the spreadsheet names in tracked files.
 
 ## Acceptance criteria
-- [ ] No tracked file names or cites the spreadsheets
-- [ ] `docs/REFERENCES.md` credits the author and links the eight articles
-- [ ] Data integrity is still checked by hash
-- [ ] D015 and D038, which are about the spreadsheets, are rewritten or deleted
+- [x] No tracked file names or cites the spreadsheets
+- [x] `docs/REFERENCES.md` credits the author and links the eight articles
+- [x] Data integrity is still checked by hash
+- [x] D015 and D038, which are about the spreadsheets, are rewritten or deleted
+
+## Resolution
+The extraction tools and the detailed provenance left Git. The SWR grid oracle and the cohort
+manifest stay, because they read only the CSV files. The Experiment E workbook stays, because the project
+generates it from the article. D015 and D038 are rewritten.
