@@ -23,7 +23,7 @@ reused.
 | [018 - Store Runs in PostgreSQL](018-store-runs-postgresql.md) | approved | high |
 | [019 - Remove SQLite Persistence from Core](019-remove-core-persistence.md) | approved | medium |
 | [020 - Split the Study Builder](020-split-study-builder.md) | approved | low |
-| [032 - Apply the Withdrawal Frequency That a Study Declares](032-withdrawal-frequency-ignored.md) | proposed | medium |
+| [032 - Apply the Withdrawal Frequency That a Study Declares](032-withdrawal-frequency-ignored.md) | approved | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work). Cards 003 to
 005 are not fixed on their own: 018 and 019 replace the code they describe.

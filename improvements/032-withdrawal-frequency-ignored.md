@@ -1,6 +1,6 @@
 # 032 - Apply the Withdrawal Frequency That a Study Declares
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-29

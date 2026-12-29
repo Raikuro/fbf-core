@@ -7,10 +7,8 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   carries the hash of its study and data and the Core version
   ([D001](docs/DECISIONS.md#d001-identity-of-a-study-its-data-and-its-runs)). The study
   configuration can declare Social Security and the length of the OMY period.
-- **In progress:** nothing.
-- **Waiting for the owner:** approve or discard card
-  [032](improvements/032-withdrawal-frequency-ignored.md): a declared withdrawal frequency is
-  ignored. The review of
+- **In progress:** card [015](improvements/015-cohort-batches.md), branch `v0.1-cohort-batches`.
+- **Waiting for the owner:** nothing now. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
