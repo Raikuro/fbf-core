@@ -38,6 +38,7 @@ def highest_withdrawal_rates(
     ``successes`` has the successful simulations of each configuration, out of ``simulations``.
     A rate reaches the target if that share is at least ``target``. The result is the highest rate
     for which it and every lower tested rate reach it, so a rate above a failing one never counts.
+    The id of an experiment is one of the other parameters, so each experiment gives a result.
     """
     if len(configurations) != len(successes):
         raise ValueError("successes must have one number for each configuration")

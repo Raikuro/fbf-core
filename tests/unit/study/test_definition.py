@@ -524,3 +524,27 @@ def test_a_huge_study_is_counted_without_building_it() -> None:
     )
     others = len(config.allocation_policy_values) * len(config.horizon_years)
     assert count_configurations(config) == others * 10**10
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"equity_allocation": 0.5} | {f"k{index}": 0 for index in range(20)},
+        {"equity_allocation": 0.5, "note": "x" * 101},
+        {"equity_allocation": 0.5, "x" * 101: 0},
+        {"equity_allocation": 0.5, "note": 10**100},
+    ],
+)
+def test_an_explicit_configuration_cannot_be_large(entry: dict[str, Any]) -> None:
+    payload = json.loads(_definition(_config("ern_part20.yaml")).to_text())
+    payload["config"]["explicit_configurations"][0] = entry
+    with pytest.raises(ValueError, match="more than"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+
+def test_an_experiment_id_cannot_be_long() -> None:
+    config = _config("ern_part3_replication.yaml")
+    assert config.experiments is not None
+    long = replace(config.experiments[0], id="x" * 101)
+    with pytest.raises(ValueError, match="more than 100 characters"):
+        replace(config, experiments=(long, *config.experiments[1:]))

@@ -38,8 +38,8 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 31 | Go through [`UNEXPLAINED_DIFFERENCES.md`](UNEXPLAINED_DIFFERENCES.md) again, then the owner reviews what is left | The earlier steps may explain some of them | All the others |
 
-The service, `fbf-api`, runs and stores studies. Withdrawal-rate searches need its card 004, which steps 21
-and 23 need to be finished.
+The service, `fbf-api`, runs and stores studies. In steps 21 and 23, the withdrawal-rate searches of the clients
+become studies with a grid of rates ([D048](DECISIONS.md#d048-one-rate-for-every-cohort-is-a-study)).
 
 The [article tests](DEVELOPMENT.md#5-functional-validation) run again after block 5, because it
 changes how studies are built. Core 003 to 005 have no step: 019 closes them.

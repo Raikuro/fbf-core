@@ -546,7 +546,7 @@ strategy and rate, and a grid of all their strategies and rates needs 265.
 
 **Decision:** The highest withdrawal rate that a share of all the cohorts survives is read from a study
 with a grid of rates, by `highest_withdrawal_rates`. It is the highest tested rate for which it and every
-lower one reach the target. The clients use the rates from 0 to 10 % in steps of 0.001.
+lower one reach the target. A client sends the rates from 0 to 10 % in steps of 0.001.
 
 **Why:** Each attempt of a search needs every cohort, so it cannot be split by cohorts. The study can, and
 it has a definition, a memory estimate, and batches, which a search has not. One study answers every target

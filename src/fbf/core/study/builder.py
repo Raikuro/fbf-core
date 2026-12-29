@@ -824,6 +824,30 @@ class StudyExperiment:
         )
 
 
+# Every configuration repeats these texts, and a study may have thousands.
+_MAX_EXPLICIT_PARAMETERS = 20
+_MAX_PARAMETER_TEXT = 100
+
+
+def _validate_parameter_sizes(config: StudyConfiguration) -> None:
+    """Refuse names and texts that would make each configuration large."""
+    texts: list[str] = [item.id for item in config.experiments or ()]
+    texts.extend(config.glidepath_mode_values or ())
+    for index, entry in enumerate(config.explicit_configurations or ()):
+        if len(entry) > _MAX_EXPLICIT_PARAMETERS:
+            raise ValueError(
+                f"explicit_configurations[{index}] has {len(entry)} parameters, "
+                f"more than {_MAX_EXPLICIT_PARAMETERS}"
+            )
+        for name, value in entry.items():
+            texts.extend((name, str(value)))
+    if any(len(text) > _MAX_PARAMETER_TEXT for text in texts):
+        raise ValueError(
+            "a parameter name, a parameter value, or an experiment id has more than "
+            f"{_MAX_PARAMETER_TEXT} characters"
+        )
+
+
 def _is_positive_integer(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
@@ -955,6 +979,7 @@ class StudyConfiguration:
             self.cohort_horizon_years
         ):
             raise ValueError("cohorts.cohort_horizon_years must be a positive integer")
+        _validate_parameter_sizes(self)
         omy_fields = {
             "omy_contribution_amount": self.omy_contribution_amount,
             "omy_equity_weight": self.omy_equity_weight,
