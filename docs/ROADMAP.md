@@ -16,8 +16,7 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 14 | [Core 014](../improvements/014-study-definition-identity.md) | The service stores and repeats this | - |
-| 15 | [Core 015](../improvements/015-cohort-batches.md) | Allows a run to stop and resume | 014 |
+| 15 | [Core 015](../improvements/015-cohort-batches.md) | Allows a run to stop and resume | - |
 | 16 | [Core 016](../improvements/016-estimate-memory.md) | Sets batches and workers | 015 |
 | 17 | [Core 011](../improvements/011-shared-success-grid.md) | First real test of the batches | 015 |
 
@@ -25,7 +24,7 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 18 | [Core 018](../improvements/018-store-runs-postgresql.md) | Tables for runs, batches, and results | 014 |
+| 18 | [Core 018](../improvements/018-store-runs-postgresql.md) | Tables for runs, batches, and results | - |
 | 19 | [Core 017](../improvements/017-create-fbf-api.md) | Queue, workers, states, and resume | 015, 016, 018 |
 
 ### Block 4: Consumers
@@ -45,7 +44,7 @@ different repositories that do not depend on each other can run at the same time
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
 | 27 | [Core 019](../improvements/019-remove-core-persistence.md) | Closes 003 to 005 | CLI 008, UI 007 |
-| 28 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | 014 |
+| 28 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | - |
 | 29 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | - |
 
 ### Block 6: Last review
