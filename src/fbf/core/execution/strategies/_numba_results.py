@@ -146,12 +146,13 @@ def derive_shorter_path(
         failure_state=None,
         months_simulated=horizon,
     )
-    if drawdown.max_drawdown is None or horizon < 2:
+    if drawdown.path is None or horizon < 2:
         return shorter, path_drawdown(shorter)
-    prefix = drawdown.drawdowns[:horizon]
+    prefix = drawdown.path[:horizon]
     return shorter, DrawdownResult(
-        drawdowns=prefix,
-        max_drawdown=max(value for value in prefix if value is not None),
+        months=horizon,
+        path=prefix,
+        max_drawdown=float(prefix.max()),
     )
 
 

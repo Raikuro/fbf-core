@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import inspect
+import random
+import subprocess
+import sys
 from decimal import Decimal
 from typing import Any, cast
 
@@ -16,6 +19,7 @@ from fbf.core.execution.strategies.drawdown import (
     compute_drawdown,
     flows_from_timeline_net_cash_flows,
 )
+from tests.unit.execution.drawdown_reference import reference_drawdown
 
 
 def _flows(*amounts: float) -> tuple[ContributionPositiveFlow, ...]:
@@ -25,8 +29,8 @@ def _flows(*amounts: float) -> tuple[ContributionPositiveFlow, ...]:
 def test_single_observation_has_zero_drawdown() -> None:
     path = compute_drawdown([100.0], flow_timing=FlowTiming.END)
 
-    assert path.investment_index == (1.0,)
-    assert path.drawdowns == (0.0,)
+    assert path.investment_index.tolist() == [1.0]
+    assert path.drawdowns.tolist() == [0.0]
     assert path.max_drawdown == 0.0
 
 
@@ -340,7 +344,15 @@ def test_first_flow_entry_is_ignored() -> None:
         flow_timing=FlowTiming.END,
     )
 
-    assert with_initial_flow == without_initial_flow
+    assert (
+        with_initial_flow.investment_index.tolist()
+        == without_initial_flow.investment_index.tolist()
+    )
+    assert (
+        with_initial_flow.drawdowns.tolist()
+        == without_initial_flow.drawdowns.tolist()
+    )
+    assert with_initial_flow.max_drawdown == without_initial_flow.max_drawdown
 
 
 def test_numpy_net_worth_series_are_accepted() -> None:
@@ -386,6 +398,15 @@ def test_non_finite_flow_raises() -> None:
         )
 
 
+def test_non_finite_invested_capital_raises() -> None:
+    with pytest.raises(ValueError, match="invested capital is not finite"):
+        compute_drawdown(
+            [1.7e308, 1.7e308],
+            _flows(0.0, 1.7e308),
+            flow_timing=FlowTiming.BEGINNING,
+        )
+
+
 def test_non_finite_growth_factor_raises() -> None:
     with pytest.raises(ValueError, match="finite growth factor"):
         compute_drawdown([1e-300, 1e308], flow_timing=FlowTiming.END)
@@ -398,3 +419,153 @@ def test_non_finite_investment_index_raises() -> None:
             _flows(0.0, 0.0, -8e307),
             flow_timing=FlowTiming.END,
         )
+
+
+def _outcome(operation: Any) -> tuple[object, ...]:
+    try:
+        index, drawdowns, max_drawdown = operation()
+    except ValueError as error:
+        return ("error", str(error))
+    return (
+        "value",
+        tuple(value.hex() for value in index),
+        tuple(value.hex() for value in drawdowns),
+        max_drawdown.hex(),
+    )
+
+
+def _reference_outcome(
+    net_worth: list[float],
+    external_cash_flows: tuple[ContributionPositiveFlow, ...] | None,
+    flow_timing: FlowTiming,
+) -> tuple[object, ...]:
+    return _outcome(
+        lambda: reference_drawdown(
+            net_worth,
+            external_cash_flows,
+            flow_timing=flow_timing,
+        )
+    )
+
+
+def _production_outcome(
+    net_worth: list[float],
+    external_cash_flows: tuple[ContributionPositiveFlow, ...] | None,
+    flow_timing: FlowTiming,
+) -> tuple[object, ...]:
+    def run() -> tuple[list[float], list[float], float]:
+        path = compute_drawdown(
+            net_worth,
+            external_cash_flows,
+            flow_timing=flow_timing,
+        )
+        return (
+            path.investment_index.tolist(),
+            path.drawdowns.tolist(),
+            path.max_drawdown,
+        )
+
+    return _outcome(run)
+
+
+@pytest.mark.parametrize("flow_timing", (FlowTiming.BEGINNING, FlowTiming.END))
+def test_matches_python_reference_bit_for_bit(flow_timing: FlowTiming) -> None:
+    rng = random.Random(20261229)
+    cases: list[
+        tuple[list[float], tuple[ContributionPositiveFlow, ...] | None]
+    ] = []
+
+    for length in (1, 2, 3, 5, 8, 13):
+        for _ in range(12):
+            values = [rng.uniform(10.0, 500.0)]
+            for _ in range(1, length):
+                roll = rng.random()
+                if roll < 0.15:
+                    values.append(0.0)
+                elif roll < 0.30:
+                    values.append(-rng.uniform(0.0, 200.0))
+                else:
+                    values.append(rng.uniform(1.0, 500.0))
+            cases.append((values, None))
+            cases.append(
+                (
+                    values,
+                    tuple(
+                        ContributionPositiveFlow(-rng.uniform(0.0, 80.0))
+                        for _ in range(length)
+                    ),
+                )
+            )
+            cases.append(
+                (
+                    values,
+                    tuple(
+                        ContributionPositiveFlow(rng.uniform(0.0, 80.0))
+                        for _ in range(length)
+                    ),
+                )
+            )
+            cases.append(
+                (
+                    values,
+                    tuple(
+                        ContributionPositiveFlow(rng.uniform(-300.0, 300.0))
+                        for _ in range(length)
+                    ),
+                )
+            )
+
+    cases.extend(
+        [
+            ([100.0, -50.0, 60.0], None),
+            ([100.0, 0.0, 50.0], None),
+            ([100.0, 90.0], _flows(0.0, -150.0)),
+            ([100.0, 90.0], _flows(0.0, -100.0)),
+            ([100.0, 0.0], None),
+        ]
+    )
+
+    for _ in range(20):
+        long_path = [1_000_000.0]
+        for _ in range(720):
+            long_path.append(long_path[-1] * rng.uniform(0.93, 1.08))
+        cases.append((long_path, None))
+        cases.append((long_path, _flows(*(-rng.uniform(0.0, 0.01) * v for v in long_path))))
+
+    measured = 0
+    raising = 0
+    for net_worth, external_cash_flows in cases:
+        expected = _reference_outcome(
+            net_worth, external_cash_flows, flow_timing
+        )
+        actual = _production_outcome(
+            net_worth, external_cash_flows, flow_timing
+        )
+        assert actual == expected
+        assert expected[0] == "value" or len(net_worth) < 721
+        if expected[0] == "error":
+            raising += 1
+        else:
+            measured += 1
+
+    assert measured > 0
+    assert raising > 0
+
+
+def test_importing_drawdown_does_not_import_numba() -> None:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; "
+                "import fbf.core.execution.strategies.drawdown; "
+                "raise SystemExit(0 if 'numba' not in sys.modules else 1)"
+            ),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr

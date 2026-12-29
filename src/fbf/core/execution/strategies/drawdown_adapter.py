@@ -13,7 +13,6 @@ contract used by ``MonthlyResult`` and ``SimulationStatistics``:
 
 from __future__ import annotations
 
-import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -34,8 +33,15 @@ FloatSeries = Sequence[float] | NDArray[np.float64]
 class DrawdownResult:
     """Optional per-observation drawdowns and the optional maximum."""
 
-    drawdowns: tuple[float | None, ...]
+    months: int
+    path: NDArray[np.float64] | None
     max_drawdown: float | None
+
+    @property
+    def drawdowns(self) -> tuple[float | None, ...]:
+        if self.path is None:
+            return (None,) * self.months
+        return (None, *self.path.tolist()[1:])
 
 
 def withdrawals_as_contribution_flows(
@@ -52,9 +58,10 @@ def withdrawals_as_contribution_flows(
     )
 
 
-def _unavailable(length: int) -> DrawdownResult:
+def _unavailable(months: int) -> DrawdownResult:
     return DrawdownResult(
-        drawdowns=tuple(None for _ in range(length)),
+        months=months,
+        path=None,
         max_drawdown=None,
     )
 
@@ -72,15 +79,11 @@ def compute_optional_drawdown(
     observations, a single observation, a non-positive/non-finite initial
     value, or an undefined flow-adjusted return), every value is ``None``.
     """
-    values = tuple(float(value) for value in net_worth)
-    length = len(values)
+    values = np.asarray(net_worth, dtype=np.float64)
+    months = int(values.shape[0])
 
-    if length < 2:
-        return _unavailable(length)
-    if not math.isfinite(values[0]) or values[0] <= 0.0:
-        return _unavailable(length)
-    if not all(math.isfinite(value) for value in values):
-        return _unavailable(length)
+    if months < 2:
+        return _unavailable(months)
 
     try:
         path = compute_drawdown(
@@ -89,11 +92,11 @@ def compute_optional_drawdown(
             flow_timing=flow_timing,
         )
     except ValueError:
-        return _unavailable(length)
+        return _unavailable(months)
 
-    drawdowns: tuple[float | None, ...] = (None, *path.drawdowns[1:])
     return DrawdownResult(
-        drawdowns=drawdowns,
+        months=months,
+        path=path.drawdowns,
         max_drawdown=path.max_drawdown,
     )
 

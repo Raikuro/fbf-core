@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -24,12 +23,12 @@ class FlowTiming(Enum):
     END = "end"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class DrawdownPath:
     """Flow-adjusted investment index and its drawdown path."""
 
-    investment_index: tuple[float, ...]
-    drawdowns: tuple[float, ...]
+    investment_index: NDArray[np.float64]
+    drawdowns: NDArray[np.float64]
     max_drawdown: float
 
 
@@ -49,43 +48,6 @@ def flows_from_timeline_net_cash_flows(
         else ContributionPositiveFlow(0.0)
         for flow in net_cash_flows
     )
-
-
-def _growth_factor(
-    previous: float,
-    current: float,
-    external_cash_flow: ContributionPositiveFlow,
-    flow_timing: FlowTiming,
-) -> float:
-    flow = float(external_cash_flow)
-    if flow_timing is FlowTiming.BEGINNING:
-        invested_capital = previous + flow
-        adjusted_wealth = current
-    elif flow_timing is FlowTiming.END:
-        invested_capital = previous
-        adjusted_wealth = current - flow
-    else:
-        raise ValueError("unsupported flow timing")
-
-    if not math.isfinite(invested_capital):
-        raise ValueError("invested capital is not finite")
-    if invested_capital < 0.0:
-        raise ValueError(
-            "investment return is undefined because invested capital is "
-            "negative"
-        )
-    if invested_capital == 0.0:
-        if adjusted_wealth == 0.0:
-            return 1.0
-        raise ValueError(
-            "investment return is undefined because flow-adjusted invested "
-            "capital is zero"
-        )
-
-    growth_factor = adjusted_wealth / invested_capital
-    if not math.isfinite(growth_factor):
-        raise ValueError("investment return is not a finite growth factor")
-    return growth_factor
 
 
 def compute_drawdown(
@@ -137,53 +99,60 @@ def compute_drawdown(
     if not isinstance(flow_timing, FlowTiming):
         raise ValueError("unsupported flow timing")
 
-    worth = tuple(float(value) for value in net_worth)
-    if not worth:
+    worth = np.asarray(net_worth, dtype=np.float64)
+    if worth.shape[0] == 0:
         raise ValueError("net_worth must contain at least one observation")
-    if not math.isfinite(worth[0]) or worth[0] <= 0.0:
+    if not bool(np.isfinite(worth[0])) or float(worth[0]) <= 0.0:
         raise ValueError("net_worth[0] must be a positive finite value")
-    if not all(math.isfinite(value) for value in worth):
+    if not bool(np.all(np.isfinite(worth))):
         raise ValueError("net_worth must contain only finite values")
 
     if external_cash_flows is None:
-        flows = tuple(ContributionPositiveFlow(0.0) for _ in worth)
+        flows = np.zeros(worth.shape[0], dtype=np.float64)
     else:
-        flows = tuple(
-            ContributionPositiveFlow(float(flow)) for flow in external_cash_flows
-        )
-        if len(flows) != len(worth):
+        flows = np.asarray(external_cash_flows, dtype=np.float64)
+        if flows.shape[0] != worth.shape[0]:
             raise ValueError("external_cash_flows must match net_worth length")
-        if not all(math.isfinite(float(flow)) for flow in flows):
+        if not bool(np.all(np.isfinite(flows))):
             raise ValueError(
                 "external_cash_flows must contain only finite values"
             )
 
-    investment_index = [1.0]
-    drawdowns = [0.0]
-    peak = 1.0
-    max_drawdown = 0.0
+    from fbf.core.execution.strategies import drawdown_kernel as kernel
 
-    for period in range(1, len(worth)):
-        growth_factor = _growth_factor(
-            worth[period - 1],
-            worth[period],
-            flows[period],
-            flow_timing,
-        )
-        index_value = investment_index[-1] * growth_factor
-        if not math.isfinite(index_value):
-            raise ValueError("investment index is not finite")
-        investment_index.append(index_value)
-
-        peak = max(peak, index_value)
-        drawdown = max(0.0, 1.0 - index_value / peak)
-        drawdowns.append(drawdown)
-        max_drawdown = max(max_drawdown, drawdown)
+    out_index = np.empty(worth.shape[0], dtype=np.float64)
+    out_drawdowns = np.empty(worth.shape[0], dtype=np.float64)
+    max_drawdown, status = kernel.drawdown_kernel(
+        worth,
+        flows,
+        flow_timing is FlowTiming.BEGINNING,
+        out_index,
+        out_drawdowns,
+    )
+    if status != kernel.STATUS_OK:
+        messages = {
+            kernel.STATUS_INVESTED_CAPITAL_NOT_FINITE: (
+                "invested capital is not finite"
+            ),
+            kernel.STATUS_INVESTED_CAPITAL_NEGATIVE: (
+                "investment return is undefined because invested capital is "
+                "negative"
+            ),
+            kernel.STATUS_INVESTED_CAPITAL_ZERO: (
+                "investment return is undefined because flow-adjusted "
+                "invested capital is zero"
+            ),
+            kernel.STATUS_GROWTH_FACTOR_NOT_FINITE: (
+                "investment return is not a finite growth factor"
+            ),
+            kernel.STATUS_INDEX_NOT_FINITE: "investment index is not finite",
+        }
+        raise ValueError(messages[status])
 
     return DrawdownPath(
-        investment_index=tuple(investment_index),
-        drawdowns=tuple(drawdowns),
-        max_drawdown=max_drawdown,
+        investment_index=out_index,
+        drawdowns=out_drawdowns,
+        max_drawdown=float(max_drawdown),
     )
 
 
