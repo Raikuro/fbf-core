@@ -1,4 +1,4 @@
-"""Published success and failure rates against engine runs with the data of each article."""
+"""Published failure rates against engine runs with the data of each article."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def _table(name: str) -> dict[str, Any]:
 def _failures[Key](
     study: str,
     key: Callable[[Values], Key],
-    included: Callable[[date], bool] = lambda start: True,
+    included: Callable[[date], bool],
 ) -> dict[Key, tuple[int, int]]:
     """Failures and cohorts of every cell of a study."""
     built = build_study_plan(

@@ -100,10 +100,15 @@ def run_success_studies(names: tuple[str, ...]) -> dict[str, NDArray[np.bool_]]:
             name: [pool.submit(_run_batch, name, cohorts) for cohorts in ranges]
             for name, ranges in batches.items()
         }
-        results = {
-            name: np.concatenate([future.result() for future in submitted])
-            for name, submitted in futures.items()
-        }
+        try:
+            results = {
+                name: np.concatenate([future.result() for future in submitted])
+                for name, submitted in futures.items()
+            }
+        except BaseException:
+            # Without this, a failure shows only after all the other batches have run.
+            pool.shutdown(cancel_futures=True)
+            raise
     for name, result in results.items():
         # The ranges are consecutive, so equal sizes mean that no cohort is missing.
         study = open_success_study(name)
