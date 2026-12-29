@@ -823,6 +823,10 @@ class StudyExperiment:
         )
 
 
+def _is_positive_integer(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
 @dataclass(frozen=True)
 class StudyConfiguration:
     """The normalized study configuration — the single YAML interpretation layer.
@@ -940,6 +944,16 @@ class StudyConfiguration:
             raise ValueError(
                 "withdrawal_frequency: expected WithdrawalFrequency"
             )
+        if not self.horizon_years:
+            raise ValueError(
+                "cohorts.horizon_years must be a non-empty list of positive integers"
+            )
+        if not all(_is_positive_integer(years) for years in self.horizon_years):
+            raise ValueError("cohorts.horizon_years must contain only positive integers")
+        if self.cohort_horizon_years is not None and not _is_positive_integer(
+            self.cohort_horizon_years
+        ):
+            raise ValueError("cohorts.cohort_horizon_years must be a positive integer")
         omy_fields = {
             "omy_contribution_amount": self.omy_contribution_amount,
             "omy_equity_weight": self.omy_equity_weight,
@@ -1158,10 +1172,6 @@ def _parse_cohorts_section(data: dict[str, Any]) -> _CohortsSection:
     # Parse optional cohort_horizon_years (for studies like Part 49 that use
     # a fixed cohort set determined by a longer horizon than the simulation)
     cohort_horizon_years = cohorts.get("cohort_horizon_years")
-    if cohort_horizon_years is not None and (
-        not isinstance(cohort_horizon_years, int) or cohort_horizon_years <= 0
-    ):
-        raise ValueError("cohorts.cohort_horizon_years must be a positive integer")
 
     cohort_start_date = _parse_optional_date(cohorts, "start_date")
     cohort_end_date = _parse_optional_date(cohorts, "end_date")
@@ -1696,18 +1706,13 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
 
 
 def _parse_horizon_years(cohorts: dict[str, Any]) -> tuple[int, ...]:
-    """Parse a required non-empty positive-integer horizon array."""
+    """Read the horizon array. ``StudyConfiguration`` checks its values."""
     raw_values = cohorts.get("horizon_years")
-    if not isinstance(raw_values, list) or not raw_values:
+    if not isinstance(raw_values, list):
         raise ValueError(
             "cohorts.horizon_years must be a non-empty list of positive integers"
         )
-    years: list[int] = []
-    for raw in raw_values:
-        if not isinstance(raw, int) or isinstance(raw, bool) or raw <= 0:
-            raise ValueError("cohorts.horizon_years must contain only positive integers")
-        years.append(raw)
-    return tuple(years)
+    return tuple(raw_values)
 
 
 def _build_unified_parameter_configs(

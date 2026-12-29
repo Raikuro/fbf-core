@@ -477,3 +477,27 @@ def test_hash_changes_for_initial_wealth() -> None:
         initial_wealth=Money(Decimal("1000001"), Currency.EUR),
     ).definition_hash != original.definition_hash
     assert json.loads(original.to_text())["initial_wealth"]["currency"] == "EUR"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("horizon_years", []),
+        ("horizon_years", [0]),
+        ("horizon_years", [30, -1]),
+        ("cohort_horizon_years", 0),
+        ("cohort_horizon_years", -1),
+    ],
+)
+def test_invalid_horizons_are_rejected_in_text_and_yaml(field: str, value: Any) -> None:
+    message = rf"cohorts\.{field} must"
+
+    payload = json.loads(_definition().to_text())
+    payload["config"][field] = value
+    with pytest.raises(ValueError, match=message):
+        StudyDefinition.from_text(json.dumps(payload))
+
+    data = load_yaml(Path("examples/studies/ern_part52.yaml"))
+    data["cohorts"][field] = value
+    with pytest.raises(ValueError, match=message):
+        StudyConfiguration.from_yaml(data)
