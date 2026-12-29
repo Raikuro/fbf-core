@@ -9,6 +9,7 @@ from decimal import Decimal
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
@@ -38,7 +39,13 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies import _debt_execution, numba_executor
+from fbf.core.execution.strategies import (
+    _debt_execution,
+    numba_executor,
+    part49_numba_executor as part49_numba_executor_module,
+    part52_numba_executor as part52_numba_executor_module,
+)
+from fbf.core.execution.strategies._market_cache import MarketCache
 from fbf.core.execution.strategies._numba_results import (
     SimulatedPath,
     derive_shorter_path,
@@ -308,6 +315,95 @@ def test_debt_family_horizons_match_isolated_runs(family: str) -> None:
     for index, context in enumerate(contexts):
         alone = _execute(_new_debt_executor(family), (context,))
         _assert_equal(together[index], alone[0])
+
+
+@pytest.mark.parametrize("family", ("part49", "part52"))
+@pytest.mark.parametrize(
+    ("changed_rate", "expected_groups"),
+    (
+        (Decimal("0.120000000000000013"), 2),
+        (Decimal("0.120000000000000001"), 1),
+    ),
+)
+def test_debt_rate_clusters_match_kernel_float_precision(
+    family: str, changed_rate: Decimal, expected_groups: int
+) -> None:
+    base = _debt_contexts(family, (12,))[0]
+    first_schedule = (Decimal("0.12"),) * base.horizon_months
+    second_schedule = list(first_schedule)
+    second_schedule[5] = changed_rate
+    contexts = (
+        replace(base, interest_rate_schedule=first_schedule),
+        replace(base, interest_rate_schedule=tuple(second_schedule)),
+    )
+    family_definition = (
+        part49_numba_executor_module._FAMILY
+        if family == "part49"
+        else part52_numba_executor_module._FAMILY
+    )
+    first_rates = np.array(
+        [float(rate) for rate in family_definition.monthly_rates(contexts[0], 12)],
+        dtype=np.float64,
+    )
+    second_rates = np.array(
+        [float(rate) for rate in family_definition.monthly_rates(contexts[1], 12)],
+        dtype=np.float64,
+    )
+    assert np.array_equal(first_rates, second_rates) is (expected_groups == 1)
+
+    executor = _new_debt_executor(family)
+    together = _execute(executor, contexts)
+    assert isinstance(executor, (Part49NumbaExecutor, Part52NumbaExecutor))
+    assert executor.report is not None
+    assert executor.report.groups == expected_groups
+    for index, context in enumerate(contexts):
+        alone = _execute(_new_debt_executor(family), (context,))
+        _assert_equal(together[index], alone[0])
+
+
+@pytest.mark.parametrize("family", ("part49", "part52"))
+def test_debt_simulation_receives_float64_monthly_rates(
+    family: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    contexts = _debt_contexts(family, (2, 7))
+    family_module = (
+        part49_numba_executor_module
+        if family == "part49"
+        else part52_numba_executor_module
+    )
+    original_family: _debt_execution.DebtFamily = family_module._FAMILY
+    received: dict[int, NDArray[np.float64]] = {}
+
+    def recording_simulate(
+        market: MarketCache,
+        context: SimulationContext,
+        horizon: int,
+        rates: NDArray[np.float64],
+        materialize_timeline: bool,
+    ) -> SimulatedPath:
+        received[horizon] = rates
+        return original_family.simulate(
+            market, context, horizon, rates, materialize_timeline
+        )
+
+    monkeypatch.setattr(
+        family_module,
+        "_FAMILY",
+        replace(original_family, simulate=recording_simulate),
+    )
+    _execute(_new_debt_executor(family), contexts)
+
+    assert set(received) == {2, 7}
+    full_rates = np.array(
+        [
+            float(rate)
+            for rate in original_family.monthly_rates(contexts[-1], 7)
+        ],
+        dtype=np.float64,
+    )
+    for horizon, rates in received.items():
+        assert rates.dtype == np.float64
+        np.testing.assert_array_equal(rates, full_rates[:horizon])
 
 
 def _depleting(policy: WithdrawalPolicy) -> WithdrawalPolicy:

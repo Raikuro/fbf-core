@@ -147,8 +147,10 @@ def execute_debt_study(
 
     Contexts are grouped by the parameters that drive the trajectory and split
     into clusters whose datasets are identity prefixes of one another and whose
-    monthly rates agree, so every horizon can use the inputs of the cluster's
-    longest member.  Each cluster runs the kernel once per distinct horizon.
+    monthly rates agree as floats, so every horizon can use the inputs of the
+    cluster's longest member. Decimal-only differences below float resolution
+    share a cluster because the kernel receives the same rates. Each cluster
+    runs the kernel once per distinct horizon.
 
     An ineligible context raises ``UnsupportedConfigurationError``: a debt study
     never falls back to an engine with other fee or ordering conventions.
@@ -166,10 +168,10 @@ def execute_debt_study(
     # The definition keeps every context alive for the whole call, so the
     # identity-based cache key cannot be reused by another object meanwhile.
     rates_cache: dict[
-        tuple[int, int, Decimal | None, bool, int], tuple[Decimal, ...]
+        tuple[int, int, Decimal | None, bool, int], NDArray[np.float64]
     ] = {}
 
-    def rates_for(context: SimulationContext) -> tuple[Decimal, ...]:
+    def rates_for(context: SimulationContext) -> NDArray[np.float64]:
         key = (
             _dataset_token(context),
             id(context.interest_rate_schedule),
@@ -179,7 +181,15 @@ def execute_debt_study(
         )
         rates = rates_cache.get(key)
         if rates is None:
-            rates = family.monthly_rates(context, context.horizon_months)
+            rates = np.array(
+                [
+                    float(rate)
+                    for rate in family.monthly_rates(
+                        context, context.horizon_months
+                    )
+                ],
+                dtype=np.float64,
+            )
             rates_cache[key] = rates
         return rates
 
@@ -187,8 +197,9 @@ def execute_debt_study(
         candidate: SimulationContext, representative: SimulationContext
     ) -> bool:
         horizon = min(candidate.horizon_months, representative.horizon_months)
-        return (
-            rates_for(candidate)[:horizon] == rates_for(representative)[:horizon]
+        return np.array_equal(
+            rates_for(candidate)[:horizon],
+            rates_for(representative)[:horizon],
         )
 
     memo: dict[tuple[int, int], bool] = {}
@@ -212,10 +223,7 @@ def execute_debt_study(
     derived = month_work = 0
     for cluster in clusters:
         representative = cluster[0]
-        rates = np.array(
-            [float(rate) for rate in rates_for(representative)],
-            dtype=np.float64,
-        )
+        rates = rates_for(representative)
         for horizon, horizon_contexts in contexts_by_horizon(cluster).items():
             month_work += horizon
             path = family.simulate(
