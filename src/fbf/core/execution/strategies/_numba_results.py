@@ -16,11 +16,10 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationTimeline,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies.drawdown import FlowTiming, flows_from_timeline_net_cash_flows
+from fbf.core.execution.strategies.drawdown import FlowTiming
 from fbf.core.execution.strategies.drawdown_adapter import (
     DrawdownResult,
     compute_optional_drawdown,
-    withdrawals_as_contribution_flows,
 )
 from fbf.core.execution.strategies.trajectory import build_simulation_timeline
 
@@ -46,6 +45,10 @@ class SimulatedPath:
     ``values`` may be longer than ``months_simulated``; every other sequence
     covers at least that many months. A set ``failure_month`` marks the first
     failure month and does not necessarily mark where path calculation stopped.
+    ``flows`` are the external flows of each month for the drawdown, positive for
+    a contribution.  They hold the same amounts as ``net_cash_flows``, or as
+    ``withdrawal_amounts`` without it, which only the timeline reads: converting
+    those ``Decimal`` amounts one by one costs more than the drawdown itself.
     """
 
     values: NDArray[np.float64]
@@ -54,6 +57,7 @@ class SimulatedPath:
     failure_state: str | None
     months_simulated: int
     withdrawal_amounts: Sequence[Decimal]
+    flows: NDArray[np.float64]
     flow_timing: FlowTiming
     net_cash_flows: Sequence[Money | None] | None = None
     loan_balances: NDArray[np.float64] | None = None
@@ -119,11 +123,9 @@ def path_drawdown(path: SimulatedPath) -> DrawdownResult:
     net_worth = values[:months]
     if path.loan_balances is not None:
         net_worth = net_worth - path.loan_balances[:months]
-    if path.net_cash_flows is not None:
-        flows = flows_from_timeline_net_cash_flows(path.net_cash_flows[:months])
-    else:
-        flows = withdrawals_as_contribution_flows(path.withdrawal_amounts[:months])
-    return compute_optional_drawdown(net_worth, flows, flow_timing=path.flow_timing)
+    return compute_optional_drawdown(
+        net_worth, path.flows[:months], flow_timing=path.flow_timing
+    )
 
 
 def derive_shorter_path(

@@ -68,7 +68,9 @@ def _unavailable(months: int) -> DrawdownResult:
 
 def compute_optional_drawdown(
     net_worth: FloatSeries,
-    external_cash_flows: Sequence[ContributionPositiveFlow] | None = None,
+    external_cash_flows: (
+        Sequence[ContributionPositiveFlow] | NDArray[np.float64] | None
+    ) = None,
     *,
     flow_timing: FlowTiming,
 ) -> DrawdownResult:

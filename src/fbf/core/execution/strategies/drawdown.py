@@ -52,7 +52,9 @@ def flows_from_timeline_net_cash_flows(
 
 def compute_drawdown(
     net_worth: FloatSeries,
-    external_cash_flows: Sequence[ContributionPositiveFlow] | None = None,
+    external_cash_flows: (
+        Sequence[ContributionPositiveFlow] | NDArray[np.float64] | None
+    ) = None,
     *,
     flow_timing: FlowTiming,
 ) -> DrawdownPath:

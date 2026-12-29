@@ -100,7 +100,7 @@ from fbf.core.execution.strategies._numba_results import (
     path_drawdown,
     store_results,
 )
-from fbf.core.execution.strategies.drawdown import FlowTiming
+from fbf.core.execution.strategies.drawdown import FlowTiming, flows_from_timeline_net_cash_flows
 from fbf.core.execution.strategies.eligibility import (
     _dataset_token,
     _effective_fixed_real_withdrawal_base,
@@ -716,7 +716,10 @@ class NumbaSimulationExecutor(SimulationExecutor):
             base_withdrawal - schedule.amount_at(period)
             for period in range(path.months_simulated - 1)
         )
-        return replace(path, net_cash_flows=net_cash_flows)
+        flows = flows_from_timeline_net_cash_flows(net_cash_flows)
+        return replace(
+            path, net_cash_flows=net_cash_flows, flows=np.array(flows, dtype=np.float64)
+        )
 
     def _simulate_glidepath(self, context: SimulationContext, horizon: int) -> SimulatedPath:
         """Simulate a glidepath with fixed-real withdrawals.
@@ -756,11 +759,13 @@ class NumbaSimulationExecutor(SimulationExecutor):
         rate_monthly = Decimal(str(rate)) / Decimal("12")
         factor = Decimal("1") - rate_monthly
 
-        def amount(month: int) -> Decimal:
-            post = Decimal(str(float(values[month])))
-            return post * rate_monthly / factor if factor != Decimal("0") else post
+        def withdrawals(months: int) -> tuple[list[Decimal], NDArray[np.float64]]:
+            amounts = [Decimal(str(value)) for value in values[:months].tolist()]
+            if factor != Decimal("0"):
+                amounts = [post * rate_monthly / factor for post in amounts]
+            return amounts, np.array(amounts, dtype=np.float64)
 
-        return _monthly_path(values, final_value, fail_month, amount)
+        return _monthly_path(values, final_value, fail_month, withdrawals)
 
     def _simulate_escalating(self, context: SimulationContext, horizon: int) -> SimulatedPath:
         """Simulate escalating withdrawals with a constant allocation."""
@@ -800,7 +805,12 @@ class NumbaSimulationExecutor(SimulationExecutor):
             weights,
         )
         amount = Decimal(str(withdrawal))
-        path = _monthly_path(values, final_value, fail_month, lambda month: amount)
+        path = _monthly_path(
+            values,
+            final_value,
+            fail_month,
+            lambda months: ([amount] * months, np.full(months, withdrawal, dtype=np.float64)),
+        )
         return replace(path, actual_equity_weights=weights)
 
 
@@ -849,6 +859,8 @@ def _fixed_real_result(
     horizon = len(values)
     failure_month = fail_period + 1 if 0 <= fail_period < horizon - 1 else None
     months = horizon if failure_month is None else failure_month
+    flows = np.full(months, -withdrawal, dtype=np.float64)
+    flows[0] = 0.0
     return SimulatedPath(
         values=values,
         final_value=final_value if failure_month is None else 0.0,
@@ -856,6 +868,7 @@ def _fixed_real_result(
         failure_state=None if failure_month is None else "depleted",
         months_simulated=months,
         withdrawal_amounts=[Decimal("0")] + [Decimal(str(withdrawal))] * (months - 1),
+        flows=flows,
         flow_timing=FlowTiming.BEGINNING,
     )
 
@@ -876,31 +889,46 @@ def _escalating_path(
     base = Decimal(str(v0)) * Decimal(str(rate))
     factor = Decimal("1") + Decimal(str(escalation))
 
-    def amount(month: int) -> Decimal:
-        if annual and month % 12 != 0:
-            return Decimal("0")
-        escalated = base * factor ** (month // 12)
-        return escalated if annual else escalated / Decimal("12")
+    def withdrawals(months: int) -> tuple[list[Decimal], NDArray[np.float64]]:
+        years = -(-months // 12)
+        yearly = [base * factor**year for year in range(years)]
+        by_month = np.zeros((years, 12), dtype=np.float64)
+        amounts: list[Decimal] = []
+        if annual:
+            by_month[:, 0] = [float(amount) for amount in yearly]
+            for amount in yearly:
+                amounts += [amount, *[Decimal("0")] * 11]
+        else:
+            yearly = [amount / Decimal("12") for amount in yearly]
+            by_month.T[:] = [float(amount) for amount in yearly]
+            for amount in yearly:
+                amounts += [amount] * 12
+        return amounts[:months], by_month.reshape(-1)[:months]
 
-    return _monthly_path(values, final_value, fail_month, amount)
+    return _monthly_path(values, final_value, fail_month, withdrawals)
 
 
 def _monthly_path(
     values: NDArray[np.float64],
     final_value: float,
     fail_month: int,
-    amount: Callable[[int], Decimal],
+    withdrawals: Callable[[int], tuple[list[Decimal], NDArray[np.float64]]],
 ) -> SimulatedPath:
-    """Interpret the output of a kernel that withdraws from month 0 onwards."""
+    """Interpret the output of a kernel that withdraws from month 0 onwards.
+
+    ``withdrawals`` returns the amounts of the first months, as ``Decimal`` and as ``float``.
+    """
     failed = 0 <= fail_month < len(values)
     months = fail_month if failed else len(values)
+    amounts, float_amounts = withdrawals(months)
     return SimulatedPath(
         values=values,
         final_value=0.0 if failed else final_value,
         failure_month=fail_month if failed else None,
         failure_state="depleted" if failed else None,
         months_simulated=months,
-        withdrawal_amounts=[amount(month) for month in range(months)],
+        withdrawal_amounts=amounts,
+        flows=-float_amounts,
         flow_timing=FlowTiming.END,
     )
 

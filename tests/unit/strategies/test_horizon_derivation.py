@@ -38,12 +38,20 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies import _debt_execution, numba_executor
 from fbf.core.execution.strategies._numba_results import (
     SimulatedPath,
     derive_shorter_path,
     path_drawdown,
 )
-from fbf.core.execution.strategies.drawdown import FlowTiming
+from fbf.core.execution.strategies.drawdown import (
+    FlowTiming,
+    flows_from_timeline_net_cash_flows,
+)
+from fbf.core.execution.strategies.drawdown_adapter import (
+    DrawdownResult,
+    withdrawals_as_contribution_flows,
+)
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
 from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
     Part49BuyAndHoldNumbaExecutor,
@@ -237,13 +245,15 @@ def test_generic_family_horizons_match_isolated_runs(family: str) -> None:
     assert report.month_work < sum(horizons)
 
 
-def _new_debt_executor(family: str) -> SimulationExecutor:
+def _new_debt_executor(
+    family: str, materialize_timeline: bool = True
+) -> SimulationExecutor:
     if family == "part49":
-        return Part49NumbaExecutor(materialize_timeline=True)
+        return Part49NumbaExecutor(materialize_timeline=materialize_timeline)
     if family == "part49-buy-and-hold":
-        return Part49BuyAndHoldNumbaExecutor(materialize_timeline=True)
+        return Part49BuyAndHoldNumbaExecutor(materialize_timeline=materialize_timeline)
     if family == "part52":
-        return Part52NumbaExecutor(materialize_timeline=True)
+        return Part52NumbaExecutor(materialize_timeline=materialize_timeline)
     raise AssertionError(f"unknown debt family: {family}")
 
 
@@ -349,6 +359,49 @@ def test_failing_family_horizons_match_isolated_runs(family: str) -> None:
     assert together[0].statistics.failure_month is None
     for result, context in zip(together, contexts, strict=True):
         _assert_equal(result, _execute(executor(), (context,))[0])
+
+
+@pytest.mark.parametrize("depleting", (False, True))
+@pytest.mark.parametrize("family", (*_GENERIC_FAMILIES, "part49", "part49-buy-and-hold", "part52"))
+def test_float_flows_equal_the_decimal_amounts(
+    family: str, depleting: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No tolerance: the timeline and the drawdown must read the same amounts."""
+    generic = family in _GENERIC_FAMILIES
+    contexts = (_generic_contexts if generic else _debt_contexts)(family, (2, 30))
+    if depleting and family != "constant-nominal":
+        contexts = [
+            replace(context, withdrawal_policy=_depleting(context.withdrawal_policy))
+            for context in contexts
+        ]
+    paths: list[SimulatedPath] = []
+
+    def recording(path: SimulatedPath) -> DrawdownResult:
+        paths.append(path)
+        return path_drawdown(path)
+
+    monkeypatch.setattr(numba_executor, "path_drawdown", recording)
+    monkeypatch.setattr(_debt_execution, "path_drawdown", recording)
+    statistics = []
+    for materialize in (True, False):
+        executor = (
+            NumbaSimulationExecutor(materialize_timeline=materialize)
+            if generic
+            else _new_debt_executor(family, materialize)
+        )
+        statistics.append([result.statistics for result in _execute(executor, contexts)])
+    assert statistics[0] == statistics[1]
+    assert len(paths) == (2 if generic else 4)
+    for path in paths:
+        months = path.months_simulated
+        expected = (
+            withdrawals_as_contribution_flows(path.withdrawal_amounts[:months])
+            if path.net_cash_flows is None
+            else flows_from_timeline_net_cash_flows(path.net_cash_flows[:months])
+        )
+        assert len(expected) == months
+        assert any(expected)
+        assert path.flows.tolist() == list(expected)
 
 
 def _growth_dataset(growths: Sequence[Decimal]) -> Dataset:
@@ -512,6 +565,7 @@ def test_unavailable_longest_drawdown_does_not_hide_shorter_drawdown() -> None:
         failure_state=None,
         months_simulated=3,
         withdrawal_amounts=[Decimal("0")] * 3,
+        flows=np.zeros(3),
         flow_timing=FlowTiming.END,
     )
     long_drawdown = path_drawdown(path)
@@ -535,6 +589,7 @@ def test_derived_single_month_has_unavailable_drawdown() -> None:
         failure_state=None,
         months_simulated=3,
         withdrawal_amounts=[Decimal("0")] * 3,
+        flows=np.zeros(3),
         flow_timing=FlowTiming.END,
     )
     drawdown = path_drawdown(path)

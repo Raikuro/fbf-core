@@ -111,8 +111,10 @@ def simulated_debt_path(
         failure_month = int(breaches.argmax())
         failure_state = "ltv_exceeded"
     withdrawals = [withdrawal] * months
+    flows = np.full(months, -float(withdrawal), dtype=np.float64)
     if months == horizon and not final_month_withdrawal:
         withdrawals[-1] = Decimal("0")
+        flows[-1] = 0.0
     return SimulatedPath(
         values=values,
         final_value=final_value,
@@ -120,6 +122,7 @@ def simulated_debt_path(
         failure_state=failure_state,
         months_simulated=months,
         withdrawal_amounts=withdrawals,
+        flows=flows,
         flow_timing=FlowTiming.END,
         loan_balances=loan_balances,
         loan_draw_amount=loan_draw_amount,
