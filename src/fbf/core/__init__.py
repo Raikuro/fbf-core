@@ -26,7 +26,7 @@ from fbf.core.execution import (
     execute_deterministic_trajectory,
     execute_study_plan,
 )
-from fbf.core.optimization import optimize_part52, optimize_study_swr
+from fbf.core.optimization import Part52Optimum, optimize_part52, optimize_study_swr
 from fbf.core.persistence import StudyRepository, create_study_repository
 from fbf.core.study import (
     BuiltStudy,
@@ -67,6 +67,7 @@ __all__ = [
     "ResearchExecutionResult",
     "optimize_study_swr",
     "optimize_part52",
+    "Part52Optimum",
     "load_canonical_dataset",
     "build_prescribed_dataset",
     "StudyRepository",

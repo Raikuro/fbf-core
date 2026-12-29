@@ -193,6 +193,9 @@ source, fallback, or extension.
 
 ### Non-canonical and research-only artifacts
 
+- `tests/fixtures/ern/part52_author_scenarios.json` and `part52_solver_workbook_*.csv` hold the
+  author's own market data, monthly balances, and results for Part 52, copied from the cached
+  values of `Timing-Leverage-Calc.xlsx`. They are only for comparison. No tool regenerates them.
 - Projected cohort manifests are built at runtime and must not be committed.
 - `tests/fixtures/ern/cape_vintages/` holds research-only extracts of two 2017 Wayback
   Shiller `ie_data.xls` snapshots (`part1920_20170821` and `part1920_20171013`), with

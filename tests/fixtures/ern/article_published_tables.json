@@ -1,5 +1,5 @@
 {
- "note": "Values printed in the articles, for comparison only; do not change them to match our results. Transcribed from the images on 2026-12-28. Part 52 tables 01 and 02 are in part52_solver_workbook_evidence.json, and Part 20 tables 01 and 05 in part20_experiment_e_primary_source.json.",
+ "note": "Values printed in the articles, for comparison only; do not change them to match our results. Transcribed from the images on 2026-12-28. Part 52 tables 01 and 02 are in part52_author_scenarios.json, and Part 20 tables 01 and 05 in part20_experiment_e_primary_source.json.",
  "tables": {
   "part01_table01": {
    "article": "https://earlyretirementnow.com/2016/12/07/the-ultimate-guide-to-safe-withdrawal-rates-part-1-intro/",

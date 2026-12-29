@@ -17,6 +17,7 @@ Decimal engine, so the numerical conventions are never silently mixed.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import cast
@@ -277,6 +278,67 @@ class Part52FeasibilityMetrics:
     withdrawal_months: int
 
 
+def prepare_part52_metrics(
+    context: SimulationContext,
+) -> tuple[
+    Decimal,
+    Callable[
+        [float, float],
+        tuple[tuple[float, bool, int, float, int], NDArray[np.float64]],
+    ],
+]:
+    """Return the initial portfolio value and a function that runs the kernel.
+
+    The function takes the monthly withdrawal and the share of borrowing, and returns the
+    kernel output and its ``out_metrics``.  The market inputs are prepared only once, so
+    a search can call it many times.
+    """
+    if not is_part52_eligible(context):
+        raise UnsupportedConfigurationError(_unsupported_message(context))
+    if context.horizon_months is None:
+        raise ValueError("Part 52 context must declare horizon_months")
+
+    from fbf.core.execution.strategies.numba_kernel import _simulate_part52
+
+    policy = cast(Part52WithdrawalPolicy, context.withdrawal_policy)
+    first = context.dataset[0]
+    initial_value = sum(
+        (
+            holding.units * first.index_levels[holding.asset_class]
+            for holding in context.initial_portfolio.holdings
+        ),
+        Decimal("0"),
+    )
+    horizon = context.horizon_months
+    growth = _compute_growth_factors_for_part52(context, horizon)
+    rates = np.array(
+        [float(rate) for rate in _compute_monthly_rates(context, horizon)],
+        dtype=np.float64,
+    )
+    prices = _extract_equity_prices(context, horizon)
+
+    def simulate(
+        monthly_withdrawal: float, borrow_pct: float
+    ) -> tuple[tuple[float, bool, int, float, int], NDArray[np.float64]]:
+        metrics = np.zeros(4, dtype=np.float64)
+        output = _simulate_part52(
+            growth,
+            rates,
+            prices,
+            float(initial_value),
+            monthly_withdrawal,
+            float(policy.drawdown_threshold),
+            borrow_pct,
+            ltv_limit(context),
+            horizon,
+            context.ltv_enforcement,
+            out_metrics=metrics,
+        )
+        return output, metrics
+
+    return initial_value, simulate
+
+
 def evaluate_part52_feasibility(
     context: SimulationContext,
     *,
@@ -287,51 +349,18 @@ def evaluate_part52_feasibility(
     """Evaluate the workbook's fixed-parameter feasibility conditions.
 
     This function runs the production Part 52 kernel for *context* and reports
-    the three workbook metrics independently.  It does **not** run the workbook
-    Solver and does **not** optimize WR or Borrow%.
+    the three workbook metrics independently.  ``optimize_part52`` searches for the best
+    parameters.
 
     ``final_net_worth_target`` defaults to 25% of the initial portfolio, the
     workbook's ``B5*B6`` final-value target.  The caller may override it.
     """
-    if not is_part52_eligible(context):
-        raise UnsupportedConfigurationError(
-            "evaluate_part52_feasibility requires an eligible Part 52 context"
-        )
-    if context.horizon_months is None:
-        raise ValueError("Part 52 context must declare horizon_months")
-
-    from fbf.core.execution.strategies.numba_kernel import _simulate_part52
-
+    initial_value, simulate = prepare_part52_metrics(context)
     withdrawal = cast(Part52WithdrawalPolicy, context.withdrawal_policy)
-    snapshot0 = context.dataset[0]
-    initial_value = sum(
-        (
-            holding.units * snapshot0.index_levels[holding.asset_class]
-            for holding in context.initial_portfolio.holdings
-        ),
-        Decimal("0"),
-    )
     horizon = context.horizon_months
-    monthly_withdrawal = float(
-        initial_value * withdrawal.withdrawal_rate / Decimal("12")
-    )
-    metrics = np.zeros(4, dtype=np.float64)
-
-    final_value, success, failure_month, final_loan, _reason = _simulate_part52(
-        _compute_growth_factors_for_part52(context, horizon),
-        np.array(
-            [float(rate) for rate in _compute_monthly_rates(context, horizon)],
-            dtype=np.float64,
-        ),
-        _extract_equity_prices(context, horizon),
-        float(initial_value),
-        monthly_withdrawal,
-        float(withdrawal.drawdown_threshold),
+    (final_value, success, failure_month, final_loan, _), metrics = simulate(
+        float(initial_value * withdrawal.withdrawal_rate / Decimal("12")),
         float(withdrawal.borrow_pct),
-        ltv_limit(context),
-        horizon,
-        context.ltv_enforcement,
-        out_metrics=metrics,
     )
 
     target = (

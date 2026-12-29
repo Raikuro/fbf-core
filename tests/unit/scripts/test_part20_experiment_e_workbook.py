@@ -17,7 +17,6 @@ from openpyxl import load_workbook  # type: ignore[import-untyped]
 
 from tools.ern import (
     build_part20_experiment_e_workbook as builder,
-    extract_part52_solver_spec as timing_tool,
     extract_workbook_returns as swr_tool,
     validate_part20_experiment_e_workbook as validator,
 )
@@ -30,6 +29,14 @@ _PRIMARY_SOURCE_PATH = (
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _timing_workbook_sha256() -> str:
+    provenance = json.loads(
+        (_REPO_ROOT / "tests/fixtures/ern/part52_solver_workbook_1965_10.provenance.json")
+        .read_text(encoding="utf-8")
+    )
+    return str(provenance["source_sha256"])
 
 
 @pytest.fixture(scope="module")
@@ -64,7 +71,7 @@ def test_manifest_provenance_and_hashes(
     swr = workbooks["SWR_Toolbox_v2.0.xlsx"]
     timing = workbooks["Timing-Leverage-Calc.xlsx"]
     assert swr["sha256"] == swr_tool.AUTHORIZED_SWR_WORKBOOK_SHA256
-    assert timing["sha256"] == timing_tool.EXPECTED_WORKBOOK_SHA256
+    assert timing["sha256"] == _timing_workbook_sha256()
     assert swr["original_modified"] is False
     assert timing["original_modified"] is False
     assert "conceptual foundation" in swr["role"].lower()

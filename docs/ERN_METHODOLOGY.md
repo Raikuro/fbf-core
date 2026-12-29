@@ -610,7 +610,8 @@ The last month is valuation only: accrue interest, but do not draw, withdraw,
 or repay. The implementation is
 `src/fbf/core/execution/strategies/numba_kernel.py`.
 `tests/unit/execution/debt_recurrence_reference.py` checks its arithmetic, but follows the
-same order, so it is not evidence that the order is right.
+same order, so it is not evidence that the order is right. For Part 52 the evidence is the
+[author's monthly balances](#part-52-optimized-values).
 
 ### Part 52 — Timing Leverage in Retirement
 
@@ -622,8 +623,7 @@ Canonical acceptance is the published-anchor fixed-parameter feasibility surface
 | A3 | `1965-11` | Gross survival plus all three workbook feasibility conditions |
 | A10 | `1929-09` | Gross survival plus all three workbook feasibility conditions |
 
-Published optimized WR/Borrow% values are Solver outputs, reproduced only by the
-test-only [workbook model](#part-52-workbook-solver-model).
+The optimized values are in [Part 52 Optimized Values](#part-52-optimized-values).
 
 Full-universe results are diagnostics, not canonical acceptance. No article or workbook
 defines a complete Part 52 universe. Report the 1,506 historical market/CPI with
@@ -631,94 +631,36 @@ observed FFR cohort layer alongside the 1,453 workbook-native FFR sensitivity an
 the 1,739 distribution/projection layer. State the layer and dataset vintage;
 none is canonical acceptance.
 
-### Part 52 Workbook Solver Model
+### Part 52 Optimized Values
 
-The workbook `Timing-Leverage-Calc.xlsx` maximizes `Calc!B12` (monthly consumption),
-equivalently WR (`Calc!B11`), over WR and Borrow% (`Calc!B21`), subject to:
+The article maximizes the withdrawal rate over the rate and the share of the budget that is
+borrowed. The conditions are a net worth of at least $1,000 in every month, a final net worth
+of at least $250,000, and a loan of at most 50 % of the portfolio.
+[`optimize_part52`](DECISIONS.md#d044-part-52-optimizer-of-one-cohort) solves the same problem.
+The author's results are in
+[`part52_author_scenarios.json`](../tests/fixtures/ern/part52_author_scenarios.json).
 
-| Constraint | Cell |
-|---|---|
-| Minimum net worth | `S32 >= 1000` |
-| Terminal net worth | `S33 >= 250000` |
-| Maximum LTV | `B29 <= 0.50` |
-| Borrow% | `B21 <= 1` |
+| Scenario | 1965-11, author | 1965-11, ours | 1929-09, author | 1929-09, ours |
+|---|---:|---:|---:|---:|
+| No timing | 3.7763 % / 10.76 % | 3.7755 % / 10.77 % | 4.3941 % / 31.86 % | 4.3941 % / 31.86 % |
+| 20 % trigger | 3.9083 % / 41.08 % | 3.9078 % / 41.07 % | 4.6274 % / 44.23 % | 4.6274 % / 44.23 % |
+| 25 % trigger | 3.9172 % / 51.29 % | 3.9168 % / 51.28 % | 4.6612 % / 50.45 % | 4.6612 % / 50.45 % |
+| 30 % trigger | 3.9423 % / 75.73 % | 3.9418 % / 75.72 % | 4.7967 % / 68.41 % | 4.7967 % / 68.41 % |
+| 35 % trigger | 3.7263 % / 100.00 % | 3.7254 % / 100.00 % | 4.9273 % / 86.49 % | 4.9273 % / 86.49 % |
+| 25 % trigger, spread 1.25 % | 3.8670 % / 49.89 % | 3.8665 % / 49.88 % | - | - |
+| 25 % trigger, spread 2.75 % | 3.7512 % / 45.21 % | 3.7489 % / 44.85 % | - | - |
 
-The workbook sets no lower bounds, and Solver non-negativity is unchecked. Its OFFSET
-base maps the cohort to `1965-10..1995-10` (360 withdrawal months plus terminal
-valuation), one month before canonical `1965-11`; the conventions are separate. `B25`
-selects the draw/repay trigger and `M36` the debt-rate mode:
+Each cell is the rate and the share. The spread is 0.5 % unless the row says otherwise. All rates
+equal the article's two decimals.
 
-| Setting | Meaning |
-|---|---|
-| `B25=1` | Nominal SPX drawdown |
-| `B25=2` | Total-return SPX drawdown |
-| `B25=3` | Real SPX drawdown (active instance) |
-| `B25=4` | Solvency future-value comparison |
-| `M36=0`, `M36=1` | FFR plus spread (active instance), fixed real rate |
-
-Recorded active optimum: WR `0.039083138465484564`, Borrow% `0.41077504950778576`,
-monthly consumption `3256.9282054570467`, with 125 draw and 47 repayment months. It is
-not strictly feasible: terminal net worth falls short by `0.22429620166` and maximum LTV
-exceeds the limit by `2.0153e-7`.
-
-These test-only modules in `tests/support/ern/` work on the committed fixtures. None
-calls the production kernel:
-
-| Module | What it establishes |
-|---|---|
-| `part52_workbook_formula.py` | Reproduces the cached active trajectory, both case-study sheets (1965 and 1929), and the supported formula rows of the 19 named scenario summaries |
-| `part52_workbook_optimizer.py` | Scan-and-refine search; reproduces the recorded optimum within `1e-6` for WR and Borrow% |
-| `part52_workbook_grg_solver.py` | GRG-style local solver with the recovered Solver settings; same optimum within `1e-6` (WR, Borrow%) and `1e-3` (consumption) from different starts |
-| `part52_workbook_interval_evaluator.py`, `part52_workbook_certified_optimizer.py` | Certified bounds for every `B25` and `M36` value |
-| `part52_workbook_exact_optimizer.py` | [Exact global optimum](#part-52-exact-global-optimum) of the active instance |
-
-Limits:
-
-- The two search optimizers share the formula evaluator, so their agreement does not
-  validate the formula transcription, and neither proves global optimality.
-- Fixed-WR growth feasibility is not monotonic in Borrow%. At WR `0.0463` it holds at
-  Borrow% `0.975` and `0.98` but fails at `0.99` and `1.0`. The scan keeps disconnected
-  regions, but can miss one narrower than its step (Borrow% `0.025`, WR `0.0005`).
-- The scope and accepted limitations of each layer are in
-  [DECISIONS.md](DECISIONS.md): [reproduction](DECISIONS.md#part-52-solver-reproduction-scope-and-boundaries),
-  [GRG](DECISIONS.md#part-52-grg-style-solver-fidelity), and
-  [certified bounds](DECISIONS.md#part-52-certified-optimization). Implementation
-  contracts are in the module docstrings, and commands in
-  [`DEVELOPMENT.md`](DEVELOPMENT.md#7-part-52-solver-reproduction).
-
-### Part 52 Exact Global Optimum
-
-For the active workbook instance (`1965-10..1995-10`, `B25=3`, `M36=0`), an exact
-rational certificate proves the global maximum withdrawal rate and that a single
-point attains it:
-
-| Quantity | Exact value, rounded |
-|---|---|
-| WR | `0.0390831346739855368935675` |
-| Borrow% | `0.4107749398103372621942772` |
-| Active constraints | terminal net worth; LTV after the action at `t=225` |
-
-The result covers every real WR and every Borrow% up to 1, which is the workbook's
-literal Solver domain: it needs no WR cap and no lower bounds. The proof has four
-steps:
-
-1. Dividing by WR makes every constraint `WR * load(Borrow%) <= 1`. Draw and
-   repay months depend only on market data, so they are fixed.
-2. Each load is affine in Borrow% between the points where normalized debt equals
-   one month of consumption at a repay month. These points split `[0, 1]` into 48
-   closed cells.
-3. In each cell, a convex combination of at most two loads is at least `1/WR` at
-   both ends, and therefore throughout. Outside the optimal point, some load is
-   strictly greater.
-4. With negative Borrow%, debt is never positive and no repayment occurs. The
-   terminal net-worth load is then affine and decreasing, so every such point
-   admits only a lower WR.
-
-The recorded workbook point has a higher WR (`0.039083138465484564`) because it
-slightly violates two constraints. The arithmetic is exact over the recovered decimal
-strings, not over Excel's binary doubles. The solver and checker are
-`tests/support/ern/part52_workbook_exact_optimizer.py`; see
-[D042](DECISIONS.md#d042-exact-global-optimum-of-the-recovered-part-52-instance) for the scope limits.
+- **Explained difference:** the equity returns. The author's file for Part 52 has other values
+  in some months from 1968-08 on, usually corrected in the next month; its bonds and inflation
+  are ours. With the author's returns, production gives the author's rates and shares, and there is
+  no difference for 1929-09.
+- **Monthly order:** production gives the author's balances for every month of the 20 % trigger of
+  1965-11, and of both cohorts with a 4 % rate and a 25 % share. This is evidence, independent of
+  our code, of the order of interest, borrowing, withdrawal, and repayment.
+- **Not supported:** a trigger without repayment, and the test of whether the portfolio is on track.
 
 ---
 
@@ -890,14 +832,14 @@ $1,000,000 for 30 years. Loans at a real 0, 1.5, and 3 %. The portfolio is
 
 $1,000,000, 75/25, 30 years, target 25 %, loan at the federal funds rate plus a spread, loan
 limit 50 %. The author's own results for each scenario, with more decimals than the article, are in
-[`part52_solver_workbook_evidence.json`](../tests/fixtures/ern/part52_solver_workbook_evidence.json).
+[`part52_author_scenarios.json`](../tests/fixtures/ern/part52_author_scenarios.json).
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 52.1 Loan spreads (charts 01 and 02) | 3 % and 1 % loan, 1965-11 and 1929-09, spreads of 0.5, 1.25, and 2.75 %, and a real 1.5 % | ≈ | Missing | Only on a test-only model |
-| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | `ern_part52.yaml` in part; the on-track rule is missing | `test_part52_replication.py` checks that 2 published pairs are valid |
-| 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | Missing | Missing |
-| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | Missing | The same file, 1 pair |
+| 52.1 Loan spreads (charts 01 and 02) | 3 % and 1 % loan, 1965-11 and 1929-09, spreads of 0.5, 1.25, and 2.75 %, and a real 1.5 % | ≈ | Missing | The author's balances behind it: `test_part52_author_trajectory.py` |
+| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | `ern_part52.yaml` in part; the on-track rule and the trigger without repayment are missing | `test_part52_optimizer.py`, five scenarios; `test_part52_replication.py` checks that 2 published pairs are valid |
+| 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | `optimize_part52` | `test_part52_optimizer.py` |
+| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | `optimize_part52`, five scenarios | `test_part52_optimizer.py`, five scenarios; `test_part52_replication.py`, 1 pair |
 
 `test_part52_replication.py` has wrong published values. It uses 3.83 % for the 35 % trigger of
 1965, and the article says 3.73 %. It takes the borrowed share from our own search in six scenarios

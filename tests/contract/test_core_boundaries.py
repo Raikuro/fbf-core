@@ -199,6 +199,7 @@ def test_public_facade_symbols() -> None:
         "run_study",
         "optimize_study_swr",
         "optimize_part52",
+        "Part52Optimum",
         "load_canonical_dataset",
         "build_prescribed_dataset",
         "StudyRepository",

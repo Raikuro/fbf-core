@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D044, with the heading
+Cite decisions by number. A new decision takes the next number, D045, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -35,17 +35,13 @@ Cite decisions by number. A new decision takes the next number, D044, with the h
 | D023 | [Maximum LTV and Debt Failure](#maximum-ltv-and-debt-failure) |
 | D025 | [Part 52: Index-Level Drawdown and Repayment Triggers](#part-52-index-level-drawdown-and-repayment-triggers) |
 | D028 | [Part 52: Borrow% Budget Base](#part-52-borrow-budget-base) |
-| D030 | [Part 52 Solver Reproduction Scope and Boundaries](#part-52-solver-reproduction-scope-and-boundaries) |
-| D031 | [Part 52 Workbook Evidence Recovery](#part-52-workbook-evidence-recovery) |
-| D032 | [Part 52 GRG-Style Solver Fidelity](#part-52-grg-style-solver-fidelity) |
-| D033 | [Part 52 Certified Optimization](#part-52-certified-optimization) |
 | D035 | [Debt Known-Answer Cases Live with the Independent Recurrence Reference](#debt-known-answer-cases-live-with-the-independent-recurrence-reference) |
 | D036 | [Execution Engine: Numba-only](#execution-engine-numba-only) |
 | D037 | [Adopt the Shared Agent Workflow](#d037-adopt-the-shared-agent-workflow) |
 | D038 | [LibreOffice Is Not a Dependency](#d038-libreoffice-is-not-a-dependency) |
 | D040 | [Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
-| D042 | [Exact Global Optimum of the Recovered Part 52 Instance](#d042-exact-global-optimum-of-the-recovered-part-52-instance) |
 | D043 | [One Public Builder for Every Study](#d043-one-public-builder-for-every-study) |
+| D044 | [Part 52: Optimizer of One Cohort](#d044-part-52-optimizer-of-one-cohort) |
 ---
 
 ## Semantic Equivalence for Soft-Delete Restoration
@@ -296,89 +292,6 @@ value, so it stays constant across periods.
 
 ---
 
-## Part 52 Solver Reproduction Scope and Boundaries
-
-**Decision:** The Part 52 Solver reproduction is test-only evidence for the
-recovered workbook model, not production ERN methodology. It reproduces the recorded
-active optimum and the formulas behind the cached scenario summaries.
-
-**Why:** The workbook evidences exactly one Solver target. Its named scenario blocks,
-loan alternatives, and unnamed Store Results blocks are cached results without
-independent Solver configuration, so treating them as targets would add unvalidated
-scope.
-
-**Consequence:** Canonical acceptance is only the A2/A3/A10 feasibility surface described in
-[ERN methodology](ERN_METHODOLOGY.md#part-52--timing-leverage-in-retirement). A
-public API for the solvers, or their integration into production, needs its own
-scope and design decision. The model and results are in
-[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52-workbook-solver-model).
-
----
-
-## Part 52 Workbook Evidence Recovery
-
-**Decision:** `Timing-Leverage-Calc.xlsx`, identified by the SHA-256 in
-[`DATASETS.md`](../DATASETS.md#3-canonical-source-policy), is the authority for the
-Part 52 Solver evidence. `tools/ern/extract_part52_solver_spec.py` extracts it
-deterministically into the committed `tests/fixtures/ern/part52_solver_*` fixtures.
-
-**Why:** Committed fixtures let the reproduction run from a clean checkout, and
-byte-for-byte validation ties them to the workbook.
-
-**Consequence:** Never edit those fixtures by hand. The four unnamed Store Results
-blocks stay classified as non-authoritative cached summaries: only two of their 26
-columns reproduce fully under the current model.
-
----
-
-## Part 52 GRG-Style Solver Fidelity
-
-**Decision:** The test-only solver in
-`tests/support/ern/part52_workbook_grg_solver.py` reproduces the recorded optimum
-with the recovered Solver settings. It does not replay Frontline's GRG iterations.
-
-**Why:** Replay is impossible from the available evidence: the workbook stores no
-iteration trail or starting point, and the GRG internals are proprietary.
-
-**Consequence:** Only the status `kkt_certified` means convergence, and it proves a
-local optimum, never a global one. Tolerances, finite-difference steps, and
-restoration rules are implementation choices, not Frontline semantics. With the
-default configuration, `B25=4` ends in `restoration_failed`; this is an accepted
-limitation.
-
----
-
-## Part 52 Certified Optimization
-
-**Decision:** A separate test-only branch-and-bound layer certifies bounds on the
-maximum withdrawal rate for the recovered `B25=1..4` and `M36=0..1` models. Its
-primary cohort is `1965-10..1995-10`; `1929-08..1959-08` serves only as containment
-and branching evidence. Widening the domain to WR `0.10` or tightening the tolerance
-to `1e-4` requires explicit configuration.
-
-**Why:** Outward-rounded interval arithmetic gives sound bounds for every branch,
-including those that [D042](#d042-exact-global-optimum-of-the-recovered-part-52-instance)
-does not cover.
-
-**Consequence:** Read the statuses literally. `CERTIFIED_GAP` is epsilon-optimality
-only for the configured domain, model, and tolerance. `UNRESOLVED`,
-`CERTIFIED_UPPER_ONLY`, `CONTAINMENT_FAILURE`, and `UNSUPPORTED` certify neither
-optimality nor infeasibility. The configured domain is an implementation assumption,
-not a workbook limit. The full contract is in the docstrings of
-`tests/support/ern/part52_workbook_certified_optimizer.py` and
-`tests/support/ern/part52_workbook_interval_evaluator.py`.
-
-**Accepted limitations:**
-
-- An annual rate of exactly `-1` can be rejected when outward rounding puts the
-  interval below `-1`. Validation and branch evaluation both fail closed.
-- At Decimal precision 2 the certification status can vary, because candidate
-  discovery uses the scalar evaluator. Containment is unaffected.
-- The input-digit limit applies to the supplied representation, so `0.0150` can be
-  rejected although an equal, shorter `0.015` is accepted.
-
----
-
 ## Debt Known-Answer Cases Live with the Independent Recurrence Reference
 
 **Decision:** Known-answer debt transitions and sequences live with the
@@ -387,7 +300,9 @@ independent Decimal recurrence reference in
 production kernels against it or against a hand calculation.
 
 **Why:** A test that never calls production proves nothing about it. The reference uses the
-kernel's monthly order, so it checks the arithmetic, not whether the order is right.
+kernel's monthly order, so it checks the arithmetic, not whether the order is right. For
+Part 52, `test_part52_author_trajectory.py` checks the order against the author's own
+monthly balances.
 
 **Consequence:** Add debt known-answer cases to that reference and its comparison
 tests. The reference is maintained independently and is never derived from
@@ -474,30 +389,6 @@ automatically. Start the workflow by hand after a risky dependency or packaging 
 
 ---
 
-## D042. Exact Global Optimum of the Recovered Part 52 Instance
-
-**Decision:** The global optimum is proved for one instance, frozen in
-`research/part52_global_optimality/stage0/`: cohort `1965-10..1995-10`, `B25=3`,
-`M36=0`, in exact rational arithmetic over the recovered decimal strings. Floats only
-propose witnesses; a checker that never calls the solver proves them with exact
-fractions. The result and proof are in
-[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#part-52-exact-global-optimum).
-
-**Why:** The interval search of [D033](#part-52-certified-optimization) certifies only
-epsilon-optimality inside a bounded domain.
-
-**Alternatives rejected:** Tightening the interval search, because it never reaches a
-zero gap. Numerical sampling, because it proves nothing between points. Minimizing
-every cell exactly, because it takes about two minutes and only the best cell needs its
-exact minimum.
-
-**Consequence:** The proof does not cover other `B25` or `M36` values, other cohorts, or
-Excel's binary doubles, and extending it is not planned: for `B25=4` the branches depend
-on the decision variables, and for `M36=1` the monthly debt rate is irrational. The
-certificate is test-only.
-
----
-
 ## D043. One Public Builder for Every Study
 
 **Decision:** A study declares its kind through its sections, including `omy`;
@@ -513,3 +404,25 @@ market data; CAPE regime metadata does not change windows, portfolios, or result
 **Consequence:** An `omy` study uses its own original wealth, also as the withdrawal
 base, instead of the `initial_wealth` argument. A setting that an `omy` study does not
 support, such as debt, raises `ValueError`.
+
+---
+
+## D044. Part 52: Optimizer of One Cohort
+
+**Decision:** `optimize_part52` finds, for one cohort, the highest withdrawal rate and its
+share of borrowing that meet the three conditions of the article: lowest net worth, final net
+worth, and loan limit. It uses the production kernel without forced sales. For each share, it
+finds the highest valid rate by bisection. It tries 1,001 shares from 0 to 100 % and refines
+every local maximum.
+
+**Why:** With a fixed share, sales and loan grow with the rate, so there is one limit between
+valid and invalid rates. With a fixed rate, the valid shares can form separate intervals, so
+a search that follows one direction can stop at the wrong one.
+
+**Alternatives rejected:** An exact proof of the global maximum. The article gives two
+decimals, and a proof for one cohort says nothing about the others. Requiring every cohort to
+succeed, because the article optimizes one cohort at a time.
+
+**Consequence:** A maximum narrower than the step of 0.1 points could be missed. The returned
+rate is rounded down to 8 decimals, so it always meets the conditions. There is one optimizer,
+in production; tests must not add another.
