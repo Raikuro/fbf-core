@@ -43,12 +43,12 @@ explicitly; they never fall back to a legacy or `Decimal` engine.
 ## Multi-Horizon Execution
 
 Multi-horizon study grids have prefix-consistent datasets: shorter horizons
-are prefix subsets of the longest horizon. Execution runs only the
-longest-horizon context per family, then derives shorter horizons by
-truncation.
+are prefix subsets of the longest horizon. The generic executor runs only the
+longest horizon of each path, then derives the shorter ones and their drawdown
+by truncation. The debt executors run each horizon, because its last month has
+no withdrawal or loan draw, and share only the prepared market data and rates.
 
-Derived results reuse identical `MonthlySimulationResult` objects and aggregation
-semantics. Slices are cohort-aligned to preserve horizon families, and merging keeps
+Slices are cohort-aligned to preserve horizon families, and merging keeps
 plan order, so sliced execution is equivalent to whole-plan execution. The cost and
 memory figures behind this choice are in
 [`DECISIONS.md`](./DECISIONS.md#multi-horizon-execution).
@@ -227,9 +227,9 @@ without notice. Stability and import tiers are defined in
   eliminates base/fallback redundancy and precedence ambiguity.
 * **Grid-ness inferred from shape:** Rejected. Exactly one
   policy-resolution rule applies to all study kinds.
-* **Independent whole-horizon execution:** Rejected. Multi-horizon
-  derivation preserves the required semantics and makes the independent path
-  redundant.
+* **Independent whole-horizon execution:** Rejected for the generic families.
+  Multi-horizon derivation preserves the required semantics and makes the
+  independent path redundant.
 
 ---
 

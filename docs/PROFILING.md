@@ -144,7 +144,7 @@ start/end boundaries.
 
 `tools/benchmark_split.py` runs one study for each executor family, whole and split by cohorts
 and by each parameter. It checks that the results are equal, and reports time, peak memory,
-repeated work, and the fixed cost of a worker. All cases take about 11 minutes with 60 cohorts:
+repeated work, and the fixed cost of a worker. All cases take about 8 minutes with 60 cohorts:
 
 ```bash
 .venv/bin/python tools/benchmark_split.py --cohorts 60

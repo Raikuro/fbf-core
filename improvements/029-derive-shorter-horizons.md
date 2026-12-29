@@ -1,6 +1,6 @@
 # 029 - Simulate Only the Longest Horizon of Each Path
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-29
@@ -27,8 +27,13 @@ treat the last month of each horizon differently.
 - Every horizon gives the same results as when it runs alone.
 
 ## Acceptance criteria
-- [ ] The results do not change
-- [ ] Time before and after is recorded for each executor
-- [ ] The code, D005, and `docs/DESIGN.md` agree
-- [ ] D045 has new times, and its batch size is checked again
-- [ ] Automated test
+- [x] The results do not change
+- [x] Time before and after is recorded for each executor
+- [x] The code, D005, and `docs/DESIGN.md` agree
+- [x] D045 has new times, and its batch size is checked again
+- [x] Automated test
+
+## Resolution
+The generic executor derives shorter horizons and their drawdown. The debt executors keep one
+kernel run for each horizon and share the prepared rates and prices. Times are in D005 and D045;
+the batch size stays at 20,000. `tests/unit/strategies/test_horizon_derivation.py` checks it.

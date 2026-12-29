@@ -124,14 +124,28 @@ directly — `build_study_plan` normalizes it into a `ResearchPlan` of
 
 ## Multi-Horizon Execution
 
-**Decision:** Execute the longest horizon per family and derive shorter
-horizons by truncation. Derived results reuse identical objects. Work is split
-into cohort-aligned slices and merged in plan order.
+**Decision:** The generic executor simulates only the longest horizon of each path and cuts
+the shorter ones, with their drawdown, from it. The debt executors (Parts 49 and 52) run the
+kernel once for each horizon, but prepare the market data and the interest rates once. Work is
+split into cohort-aligned slices and merged in plan order.
 
-**Why:** Shorter horizons are prefixes of the longest one, so derivation cuts
-month-work by about 3× without changing semantics. Whole-plan materialization
-would hold about 0.37 MiB per unit, roughly 110 GiB for a full ERN grid; sliced
-dispatch bounds peak memory.
+**Why:** In the generic families a shorter horizon is an exact prefix of the longest one. In the
+debt families it is not: the last month of each horizon has no withdrawal, loan draw, or
+repayment. Their kernel takes microseconds, so cutting its result would save nothing; the
+expensive part is preparing the rates. Seconds for 60 cohorts, before and after, with equal
+results (2026-12-29):
+
+| Executor | Horizons | Before | After |
+|---|---:|---:|---:|
+| Constant | 4 | 5.66 | 2.69 |
+| Glidepath | 2 | 4.30 | 3.38 |
+| Part 49 | 2 | 1.28 | 0.88 |
+| Part 49, buy and hold | 2 | 1.26 | 0.86 |
+| Part 52 | 2 | 3.72 | 1.30 |
+| Rate search | 1 | 5.10 | 5.07 |
+
+A rate search has a single horizon, so it gains nothing. Whole-plan materialization would hold
+about 0.37 MiB per unit, roughly 110 GiB for a full ERN grid; sliced dispatch bounds peak memory.
 
 **Consequence:** Each Core call executes sequentially in one process. A consumer
 may run multiple calls in separate processes.
@@ -428,24 +442,25 @@ study:
 
 | Split | Constant | Glidepath | Part 49 | Part 49, buy and hold | Part 52 | Rate search |
 |---|---|---|---|---|---|---|
-| 1 cohort | 0.99 | 1.04 | 1.10 | 1.09 | 1.07 | 1.09 |
-| 5 cohorts | 0.98 | 1.01 | 1.01 | 1.01 | 1.01 | 1.02 |
-| 20 cohorts | 0.98 | 0.99 | 1.01 | 1.00 | 1.00 | 1.00 |
-| Allocation, glidepath, or strategy | 1.05 | 1.37 | 1.04 | 1.03 | - | 1.31 |
-| Withdrawal rate | 1.14 | 1.21 | 1.04 | 1.03 | 1.03 | - |
-| Horizon | 1.01 | 1.10 | 0.95 | 0.94 | 0.88 | - |
-| Final target | 2.61 | 2.73 | 1.59 | 1.57 | 1.21 | - |
-| Debt parameters | - | - | 1.07 | 1.06 | 1.02 to 1.06 | - |
-| Search iteration | - | - | - | - | - | 1.47 |
+| 1 cohort | 1.02 | 1.05 | 1.10 | 1.10 | 1.20 | 1.10 |
+| 10 cohorts | 0.97 | 1.00 | 0.98 | 0.99 | 1.00 | 1.01 |
+| 30 cohorts | 0.97 | 1.00 | 0.99 | 1.01 | 1.00 | 1.00 |
+| Allocation, glidepath, or strategy | 1.12 | 1.48 | 1.09 | 1.09 | - | 1.30 |
+| Withdrawal rate | 1.29 | 1.27 | 1.09 | 1.08 | 1.14 | - |
+| Horizon | 2.16 | 1.38 | 1.03 | 1.04 | 1.06 | - |
+| Final target | 2.21 | 2.64 | 1.89 | 1.89 | 1.52 | - |
+| Debt parameters | - | - | 1.07 | 1.07 | 1.13 to 1.28 | - |
+| Search iteration | - | - | - | - | - | 1.48 |
 
-A batch of 20,000 simulations takes from 3.5 seconds (constant) to about 26 (Part 52), so
-stopping a run loses little work. With 108,000 constant simulations, these batches took the same
-time as the whole study and lowered the peak memory from 349 to 208 MB, of which about 160 MB
-are the process itself. A new worker costs about 0.35 seconds, which would be 10 % of a short
-batch.
+A batch of 20,000 simulations takes from 1.6 seconds (constant) to about 9 (Part 52), so
+stopping a run loses little work. With 108,000 constant simulations, these batches took 5 % less
+time than the whole study and lowered the peak memory from 346 to 207 MB, of which about 160 MB
+are the process itself. Batches of half or double the size took the same time, and so did those
+of Part 52. A new worker costs about 0.35 seconds, up to 20 % of one batch.
 
-**Alternatives rejected:** Splitting by horizon. It is faster in the debt studies, but slower for
-glidepaths, and it gives very few batches. One cohort for each batch, because it costs up to 10 %.
+**Alternatives rejected:** Splitting by horizon, because it repeats the work that
+[D005](#multi-horizon-execution) saves and gives very few batches. One cohort for each batch,
+because it costs up to 20 %.
 
 **Consequence:** The size applies to results without monthly trajectories; those need about
 0.37 MB for each simulation and a smaller batch. A study with fewer simulations is one batch.
