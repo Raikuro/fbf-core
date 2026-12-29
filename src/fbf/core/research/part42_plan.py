@@ -18,7 +18,6 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.domain.policies.concrete import ConstantAllocationPolicy, FixedRealWithdrawalPolicy
-from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.study.builder import (
     BuiltStudy,
     StudyConfiguration,
@@ -29,6 +28,7 @@ from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.omy_timeline import resolve_omy_timeline
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
+from fbf.core.study.internal.social_security import build_social_security_schedule
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 
 PART42_INITIAL_WEALTH = Money(Decimal("2000000"), Currency.EUR)
@@ -64,35 +64,11 @@ def build_part42_social_security_schedule(
     period shifts the interval earlier without shifting the absolute payment
     dates.  A horizon with no payment period is rejected explicitly.
     """
-    if total_horizon_months <= 0:
-        raise ValueError("total_horizon_months must be positive")
-    if omy_months < 0:
-        raise ValueError("omy_months must be non-negative")
-    if omy_months >= total_horizon_months:
-        raise UnsupportedConfigurationError(
-            "Part 42 Social Security requires at least one retirement transition"
-        )
-    if not isinstance(start_year, int) or isinstance(start_year, bool):
-        raise TypeError("start_year must be an int")
-    if not isinstance(monthly_amount, Money):
-        raise TypeError("monthly_amount must be a Money instance")
-
-    retirement_transitions = total_horizon_months - omy_months
-    absolute_start_transition = (start_year - 1) * 12
-    start_period = absolute_start_transition - omy_months
-    end_period = retirement_transitions
-    if start_period < 0 or start_period >= end_period:
-        raise UnsupportedConfigurationError(
-            "Part 42 Social Security has no payments in this horizon: "
-            f"total_horizon_months={total_horizon_months}, "
-            f"omy_months={omy_months}, start_year={start_year}"
-        )
-
-    return ExternalCashFlowSchedule(
-        start_period=start_period,
-        end_period=end_period,
+    return build_social_security_schedule(
+        total_horizon_months=total_horizon_months,
+        omy_months=omy_months,
+        start_year=start_year,
         monthly_amount=monthly_amount,
-        horizon_transitions=retirement_transitions,
     )
 
 

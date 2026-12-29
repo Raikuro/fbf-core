@@ -259,6 +259,9 @@ def materialize_research_plan(
     loan_draw_rate: Decimal | None = None,
     expense_ratio: Decimal | None = None,
     debt_interest_rate_is_real: bool = False,
+    external_cash_flow_schedule_resolver: Callable[
+        [int], ExternalCashFlowSchedule | None
+    ] | None = None,
 ) -> ResearchPlan:
     """Build a ResearchPlan whose units take horizon and policies per parameter config.
 
@@ -396,6 +399,11 @@ def materialize_research_plan(
                     loan_draw_rate=loan_draw_rate,
                     expense_ratio=expense_ratio,
                     debt_interest_rate_is_real=debt_interest_rate_is_real,
+                    external_cash_flow_schedule=(
+                        external_cash_flow_schedule_resolver(horizon_months)
+                        if external_cash_flow_schedule_resolver is not None
+                        else None
+                    ),
                 )
             )
     return ResearchPlan(experiment_definition=experiment_def, units=tuple(units))

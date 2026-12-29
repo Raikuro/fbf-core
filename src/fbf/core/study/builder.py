@@ -25,6 +25,7 @@ from fbf.core.datasets.ern import (
     ProjectionConfig,
 )
 from fbf.core.domain.model.asset import AssetClass
+from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
@@ -904,6 +905,10 @@ class StudyConfiguration:
     omy_equity_weight: Decimal | None = None
     omy_bond_weight: Decimal | None = None
     omy_original_initial_wealth: Decimal | None = None
+    omy_duration_months: int | None = None
+    # Social Security external income (None when not configured)
+    social_security_monthly_amount: Decimal | None = None
+    social_security_start_year: int | None = None
     # Part 49 debt parameters (None when leverage is not configured)
     # debt_interest_rate is the legacy scalar; debt_interest_rate_values is the
     # new array form for grid-axis support. When values is set, it takes precedence.
@@ -939,6 +944,60 @@ class StudyConfiguration:
             raise ValueError(
                 "Incomplete omy section; missing " + ", ".join(missing_omy)
             )
+        if self.omy_duration_months is not None:
+            if isinstance(self.omy_duration_months, bool) or not isinstance(
+                self.omy_duration_months, int
+            ):
+                raise ValueError("omy.duration_months must be a positive integer")
+            if self.omy_duration_months <= 0:
+                raise ValueError("omy.duration_months must be a positive integer")
+            if missing_omy:
+                raise ValueError("omy.duration_months requires the other omy fields")
+        elif not missing_omy:
+            object.__setattr__(self, "omy_duration_months", 12)
+
+        ss_fields = (
+            self.social_security_monthly_amount,
+            self.social_security_start_year,
+        )
+        if (ss_fields[0] is None) != (ss_fields[1] is None):
+            raise ValueError(
+                "social_security.monthly_amount and social_security.start_year "
+                "must both be set"
+            )
+        if ss_fields[0] is not None:
+            if not isinstance(ss_fields[0], Decimal):
+                raise ValueError("social_security.monthly_amount must be a decimal")
+            if ss_fields[0] <= 0:
+                raise ValueError("social_security.monthly_amount must be positive")
+            if (
+                isinstance(ss_fields[1], bool)
+                or not isinstance(ss_fields[1], int)
+                or ss_fields[1] < 1
+            ):
+                raise ValueError(
+                    "social_security.start_year must be an integer at least 1"
+                )
+            debt_or_ffr_set = (
+                self.debt_interest_rate is not None
+                or self.debt_interest_rate_values is not None
+                or self.debt_ltv_limit is not None
+                or self.debt_loan_draw_rate is not None
+                or self.debt_borrow_pct is not None
+                or self.debt_borrow_pct_values is not None
+                or self.debt_drawdown_threshold is not None
+                or self.debt_drawdown_threshold_values is not None
+                or self.debt_on_track is not None
+                or self.ffr_spread is not None
+                or self.ffr_inflation_adjustment is not None
+                or self.debt_interest_rate_is_real
+                or not self.debt_repays
+                or not self.debt_ltv_enforcement
+            )
+            if debt_or_ffr_set:
+                raise ValueError(
+                    "social_security cannot be combined with debt or FFR settings"
+                )
         for index, value in enumerate(self.withdrawal_policy_values):
             validate_non_negative_decimal(
                 value, field=f"withdrawal_policy_values[{index}]"
@@ -1045,6 +1104,7 @@ class StudyConfiguration:
         withdrawal = _parse_withdrawal_section(data)
         expense_ratio = _parse_optional_decimal_scalar(data, "expense_ratio")
         omy = _parse_omy_section(data)
+        social_security = _parse_social_security_section(data)
         debt = _parse_debt_section(data)
 
         return cls(
@@ -1057,6 +1117,7 @@ class StudyConfiguration:
             **vars(allocation),
             **vars(withdrawal),
             **vars(omy),
+            **vars(social_security),
             **vars(debt),
         )
 
@@ -1357,6 +1418,7 @@ class _OmySection:
     omy_equity_weight: Decimal | None
     omy_bond_weight: Decimal | None
     omy_original_initial_wealth: Decimal | None
+    omy_duration_months: int | None
 
 
 def _parse_omy_section(data: dict[str, Any]) -> _OmySection:
@@ -1366,9 +1428,30 @@ def _parse_omy_section(data: dict[str, Any]) -> _OmySection:
     omy_equity_weight: Decimal | None = None
     omy_bond_weight: Decimal | None = None
     omy_original_initial_wealth: Decimal | None = None
+    omy_duration_months: int | None = None
     if omy_data is not None:
         if not isinstance(omy_data, dict):
             raise ValueError("omy must be a mapping")
+        unknown = set(omy_data) - {
+            "contribution_amount",
+            "equity_weight",
+            "bond_weight",
+            "original_initial_wealth",
+            "duration_months",
+        }
+        if unknown:
+            raise ValueError(
+                "omy has unknown keys: " + ", ".join(sorted(unknown))
+            )
+        if "duration_months" in omy_data:
+            raw_duration = omy_data["duration_months"]
+            if (
+                isinstance(raw_duration, bool)
+                or not isinstance(raw_duration, int)
+                or raw_duration <= 0
+            ):
+                raise ValueError("omy.duration_months must be a positive integer")
+            omy_duration_months = raw_duration
         omy_contribution_amount = _parse_optional_decimal_scalar(
             omy_data,
             "contribution_amount",
@@ -1402,12 +1485,69 @@ def _parse_omy_section(data: dict[str, Any]) -> _OmySection:
                 "omy must declare contribution_amount, equity_weight, "
                 "bond_weight, and original_initial_wealth"
             )
+        if omy_duration_months is None:
+            omy_duration_months = 12
 
     return _OmySection(
         omy_contribution_amount=omy_contribution_amount,
         omy_equity_weight=omy_equity_weight,
         omy_bond_weight=omy_bond_weight,
         omy_original_initial_wealth=omy_original_initial_wealth,
+        omy_duration_months=omy_duration_months,
+    )
+
+
+@dataclass(frozen=True)
+class _SocialSecuritySection:
+    """Social Security external-income settings."""
+
+    social_security_monthly_amount: Decimal | None
+    social_security_start_year: int | None
+
+
+def _parse_social_security_section(
+    data: dict[str, Any],
+) -> _SocialSecuritySection:
+    """Parse and validate the social_security section."""
+    raw = data.get("social_security")
+    if raw is None:
+        return _SocialSecuritySection(
+            social_security_monthly_amount=None,
+            social_security_start_year=None,
+        )
+    if not isinstance(raw, dict):
+        raise ValueError("social_security must be a mapping")
+    unknown = set(raw) - {"monthly_amount", "start_year"}
+    if unknown:
+        raise ValueError(
+            "social_security has unknown keys: " + ", ".join(sorted(unknown))
+        )
+    if "monthly_amount" not in raw or "start_year" not in raw:
+        raise ValueError(
+            "social_security.monthly_amount and social_security.start_year "
+            "are both required"
+        )
+
+    amount = _to_decimal(
+        raw["monthly_amount"],
+        "social_security.monthly_amount must be a valid decimal number",
+    )
+    if amount <= 0:
+        raise ValueError("social_security.monthly_amount must be positive")
+
+    start_year = raw["start_year"]
+    if (
+        isinstance(start_year, bool)
+        or not isinstance(start_year, int)
+        or start_year < 1
+    ):
+        raise ValueError(
+            "social_security.start_year must be an integer at least 1"
+        )
+
+    return _SocialSecuritySection(
+        social_security_monthly_amount=amount,
+        social_security_start_year=start_year,
     )
 
 
@@ -2056,6 +2196,11 @@ def build_study_plan(
                 original_initial_wealth=original_wealth,
                 fv_target_fraction=fv_target_fraction,
                 withdrawal_base=original_wealth,
+                omy_duration_months=(
+                    config.omy_duration_months
+                    if config.omy_duration_months is not None
+                    else 12
+                ),
             ),
             data_dir,
             withdrawal_frequency=withdrawal_frequency,
@@ -2165,6 +2310,31 @@ def build_study_plan(
         config, withdrawal_frequency=withdrawal_frequency
     )
 
+    external_cash_flow_schedule_resolver = None
+    if (
+        config.social_security_monthly_amount is not None
+        and config.social_security_start_year is not None
+    ):
+        from fbf.core.study.internal.social_security import (
+            build_social_security_schedule,
+        )
+
+        schedule_amount = Money(
+            config.social_security_monthly_amount,
+            initial_wealth.currency,
+        )
+        social_security_start_year = config.social_security_start_year
+
+        def external_cash_flow_schedule_resolver(
+            horizon_months: int,
+        ) -> ExternalCashFlowSchedule:
+            return build_social_security_schedule(
+                total_horizon_months=horizon_months - 1,
+                omy_months=0,
+                start_year=social_security_start_year,
+                monthly_amount=schedule_amount,
+            )
+
     experiment_def = ExperimentDefinition(
         name=config.name,
         description=config.description or config.name,
@@ -2197,6 +2367,7 @@ def build_study_plan(
         loan_draw_rate=config.debt_loan_draw_rate,
         expense_ratio=config.expense_ratio,
         debt_interest_rate_is_real=config.debt_interest_rate_is_real,
+        external_cash_flow_schedule_resolver=external_cash_flow_schedule_resolver,
     )
     return BuiltStudy(
         plan=plan,
@@ -2465,6 +2636,26 @@ def _build_omy_retirement_plan(
     # is the accumulated result for that cohort.
     dataset_cache: dict[tuple[date, int], Dataset] = {}
     units: list[PlannedSimulationUnit] = []
+    social_security_schedule: ExternalCashFlowSchedule | None = None
+    if (
+        config.base_config.social_security_monthly_amount is not None
+        and config.base_config.social_security_start_year is not None
+    ):
+        from fbf.core.study.internal.social_security import (
+            build_social_security_schedule,
+        )
+
+        start_year = config.base_config.social_security_start_year
+        social_security_schedule = build_social_security_schedule(
+            total_horizon_months=config.base_config.horizon_years[0] * 12,
+            omy_months=config.omy_duration_months,
+            start_year=start_year,
+            monthly_amount=Money(
+                config.base_config.social_security_monthly_amount,
+                config.original_initial_wealth.currency,
+            ),
+        )
+
     policy_resolver = _make_policy_resolver(
         config.base_config, withdrawal_frequency=withdrawal_frequency
     )
@@ -2500,6 +2691,7 @@ def _build_omy_retirement_plan(
                     final_value_target=final_value_target,
                     withdrawal_base=config.withdrawal_base,
                     expense_ratio=config.base_config.expense_ratio,
+                    external_cash_flow_schedule=social_security_schedule,
                 )
             )
 
