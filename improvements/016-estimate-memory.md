@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** D045; improvement 015
+- **Related:** D045
 
 ## Motivation
 The memory of a batch depends on the kind of study: 20,000 constant simulations peak at about 180 MB,
