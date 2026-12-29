@@ -5,12 +5,8 @@ independence audit (closure item 2.9): they scan BOTH production ``src/`` and
 the ``tests/`` surface so that historical test-level dependency defects cannot
 silently return.
 
-Classification of the external CLI surface: ``tests/functional/`` is the ONLY part
-of the Core suite allowed to touch the external ``sim-retire`` console script
-(black-box ERN acceptance, gated behind ``RUN_ERN_E2E`` / ``SIM_RETIRE_BIN``,
-i.e. an explicitly classified external integration requirement).  Everything
-else in Core must be runnable with no ``fbf-cli`` package, no CLI source, and
-no ``sim-retire`` executable present.
+Core tests are repository-independent: neither production nor test code may
+import a consumer package or refer to a consumer executable.
 """
 
 import ast
@@ -27,9 +23,10 @@ from fbf.core.datasets.ern import PreparedDatasetMetadata, prepare_ern_dataset
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SRC_DIR = _REPO_ROOT / "src"
 _TESTS_DIR = _REPO_ROOT / "tests"
-_FUNCTIONAL_DIR = _TESTS_DIR / "functional"
 
 _LEGACY_TOP_LEVEL = ("engine", "research", "infrastructure", "simulador_jubilacion")
+_CLI_CONSUMER_MODULES = ("cli", "fbf.cli", "fbf_cli", "fbf.ui", "fbf_ui")
+_CLI_CONSUMER_STRINGS = ("sim-retire", "SIM_RETIRE_BIN", "fbf-cli", "fbf-ui")
 
 
 def _iter_py_files(root: Path) -> list[Path]:
@@ -76,28 +73,78 @@ def test_core_tests_have_no_cli_or_legacy_imports() -> None:
             )
 
 
-def test_cli_binary_usage_confined_to_functional_suite() -> None:
-    """Core tests must not require a CLI binary outside the classified functional suite.
+def _docstring_constants(tree: ast.AST) -> set[int]:
+    """Return the identities of module, class, and function docstring literals."""
+    docstrings: set[int] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.body
+            and isinstance(node.body[0], ast.Expr)
+        ):
+            value = node.body[0].value
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                docstrings.add(id(value))
+    return docstrings
 
-    The only test helper that locates/executes the external ``sim-retire``
-    console script is ``tests/functional/cli_harness.py``.  Any test file importing
-    it must live under ``tests/functional/``.  This is the explicit
-    classification boundary for "external black-box integration" test
-    requirements.
-    """
-    importing_files: list[Path] = []
-    for p in _iter_py_files(_TESTS_DIR):
-        if p.name == "cli_harness.py":
-            continue
-        for mod in _import_targets(p):
-            if mod == "tests.functional.cli_harness":
-                importing_files.append(p)
-    for p in importing_files:
-        assert _FUNCTIONAL_DIR in p.parents, (
-            f"Test file {p} imports the external-CLI harness outside the "
-            f"tests/functional/ suite; CLI-binary usage must be confined to the "
-            f"classified black-box functional suite."
+
+def _consumer_references(path: Path) -> list[str]:
+    """Find CLI consumer imports and executable-name literals in one Python file."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    imports: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            imports.append(module)
+            imports.extend(f"{module}.{alias.name}" for alias in node.names)
+
+    references = [
+        f"import {module}"
+        for module in imports
+        if any(
+            module == prefix or module.startswith(f"{prefix}.")
+            for prefix in _CLI_CONSUMER_MODULES
         )
+    ]
+    docstrings = _docstring_constants(tree)
+    references.extend(
+        f"string literal {node.value!r} at line {node.lineno}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in docstrings
+        and any(fragment in node.value for fragment in _CLI_CONSUMER_STRINGS)
+    )
+    return references
+
+
+def test_core_sources_and_tests_have_no_consumer_references() -> None:
+    """Core source and tests must not import or refer to consumer packages or executables."""
+    self_file = Path(__file__).resolve()
+    offenders: list[str] = []
+    for root in (_SRC_DIR, _TESTS_DIR):
+        for path in _iter_py_files(root):
+            if path.resolve() == self_file:
+                continue
+            offenders.extend(
+                f"{path}: {reference}" for reference in _consumer_references(path)
+            )
+    assert offenders == [], f"Consumer references found in Core: {offenders}"
+
+
+def test_consumer_reference_scan_detects_literal_in_temporary_copy(
+    tmp_path: Path,
+) -> None:
+    """The source scanner catches a consumer literal added to a copied test file."""
+    source = _TESTS_DIR / "integration" / "ern" / "test_part2_warmup.py"
+    temporary_copy = tmp_path / source.name
+    temporary_copy.write_text(
+        source.read_text(encoding="utf-8") + '\nprobe = "SIM_RETIRE_BIN"\n',
+        encoding="utf-8",
+    )
+    assert _consumer_references(temporary_copy)
 
 
 def test_core_has_no_machine_specific_or_sibling_paths() -> None:

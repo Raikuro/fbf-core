@@ -16,17 +16,20 @@ from __future__ import annotations
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal
 
+import pytest
+
 from fbf.core.application import run_study
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.execution import ExecutionOptions
+from fbf.core.execution import ExecutionOptions, ResearchExecutionResult
 from fbf.core.study import StudyConfiguration
 
 _INITIAL_WEALTH = Decimal("1000000")
 _ANNUAL_RETURN = Decimal("0.04")
 _PROBE_RATES = (Decimal("0"), Decimal("0.04"))
+_DEPLETION_RATE = Decimal("0.0479")
 _PUBLISHED_WARMUP = {
     (30, Decimal("0")): Decimal("5.66"),
     (30, Decimal("0.5")): Decimal("4.79"),
@@ -78,7 +81,7 @@ def _warmup_config() -> StudyConfiguration:
         allocation_policy_type="ConstantAllocationPolicy",
         allocation_policy_values=(Decimal("1.0"),),
         withdrawal_policy_type="FixedRealWithdrawalPolicy",
-        withdrawal_policy_values=_PROBE_RATES,
+        withdrawal_policy_values=(*_PROBE_RATES, _DEPLETION_RATE),
         horizon_years=(30, 60),
         final_value_target_values=(Decimal("0"),),
         expense_ratio=Decimal("0"),
@@ -88,8 +91,9 @@ def _warmup_config() -> StudyConfiguration:
     )
 
 
-def test_warmup_matches_published_beginning_of_month_values() -> None:
-    result = run_study(
+@pytest.fixture(scope="module")
+def warmup_result() -> ResearchExecutionResult:
+    return run_study(
         config=_warmup_config(),
         data_dir="unused",
         initial_wealth=Money(_INITIAL_WEALTH, Currency.EUR),
@@ -99,10 +103,14 @@ def test_warmup_matches_published_beginning_of_month_values() -> None:
         dataset=_constant_return_dataset(),
     )
 
+
+def test_warmup_matches_published_beginning_of_month_values(
+    warmup_result: ResearchExecutionResult,
+) -> None:
     terminal_wealth: dict[tuple[Decimal, int], Decimal] = {}
     for unit, simulation in zip(
-        result.plan.units,
-        result.experiment_result.simulation_results,
+        warmup_result.plan.units,
+        warmup_result.experiment_result.simulation_results,
         strict=True,
     ):
         rate = Decimal(str(unit.parameter_config.values["withdrawal_rate"]))
@@ -122,3 +130,18 @@ def test_warmup_matches_published_beginning_of_month_values() -> None:
             f"horizon={horizon}, target={target}: "
             f"FBF={maximum_rate}% -> {rounded}%, published={published}%"
         )
+
+
+def test_479_percent_lasts_520_months(warmup_result: ResearchExecutionResult) -> None:
+    """The first withdrawal that the portfolio cannot pay is number 521."""
+    simulation = next(
+        simulation
+        for unit, simulation in zip(
+            warmup_result.plan.units,
+            warmup_result.experiment_result.simulation_results,
+            strict=True,
+        )
+        if Decimal(str(unit.parameter_config.values["withdrawal_rate"])) == _DEPLETION_RATE
+        and int(unit.parameter_config.values["horizon_years"]) == 60
+    )
+    assert simulation.statistics.failure_month == 521
