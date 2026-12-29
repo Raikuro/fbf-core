@@ -17,7 +17,6 @@ reused.
 | [005 - Retry only SQLite lock errors](005-retry-only-lock-errors.md) | approved | low |
 | [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | approved | low |
 | [011 - Run Parts 1, 2, and 3 as One Grid](011-shared-success-grid.md) | approved | medium |
-| [016 - Estimate the Memory of a Run before Starting It](016-estimate-memory.md) | done | high |
 | [017 - Create fbf-api to Run Studies in the Background](017-create-fbf-api.md) | approved | high |
 | [018 - Store Runs in PostgreSQL](018-store-runs-postgresql.md) | approved | high |
 | [019 - Remove SQLite Persistence from Core](019-remove-core-persistence.md) | approved | medium |

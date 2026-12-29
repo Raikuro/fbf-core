@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 16 | [Core 016](../improvements/016-estimate-memory.md) | Sets batches and workers | - |
 | 17 | [Core 011](../improvements/011-shared-success-grid.md) | First real test of the batches | - |
 | 18 | [Core 032](../improvements/032-withdrawal-frequency-ignored.md) | Changes the stored definition, so it goes before anything stores one | - |
 
@@ -25,7 +24,7 @@ different repositories that do not depend on each other can run at the same time
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
 | 19 | [Core 018](../improvements/018-store-runs-postgresql.md) | Tables for runs, batches, and results | 032 |
-| 20 | [Core 017](../improvements/017-create-fbf-api.md) | Queue, workers, states, and resume | 016, 018 |
+| 20 | [Core 017](../improvements/017-create-fbf-api.md) | Queue, workers, states, and resume | 018 |
 
 ### Block 4: Consumers
 

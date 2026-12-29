@@ -3,18 +3,19 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** card 015. `open_study`, `split_cohorts`, `run_cohort_batch`, and
-  `combine_cohort_batches` run a study definition in independent batches of cohorts
-  ([D045](docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations)).
+- **Done last:** card 016. `estimate_memory` gives the peak memory of a study before running it, and
+  `plan_workers` the batch size and the workers that fit in a limit
+  ([D046](docs/DECISIONS.md#d046-estimate-memory-from-fitted-costs)).
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing now. The review of
+- **Waiting for the owner:** whether to approve card
+  [033](improvements/033-debt-rates-as-floats.md), which lowers the memory of debt studies. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 16 of the [order of work](docs/ROADMAP.md#order-of-work): card
-  [016](improvements/016-estimate-memory.md). Card 032 is approved and goes before 018. Do not fix cards 003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
+- **Next step:** step 17 of the [order of work](docs/ROADMAP.md#order-of-work): card
+  [011](improvements/011-shared-success-grid.md). Card 032 is approved and goes before 018. Do not fix cards 003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
   has its own unit-to-context translation next to `execution/_unit_context.py`.
