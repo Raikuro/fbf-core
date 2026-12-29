@@ -85,14 +85,14 @@ changes. Commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functiona
 ## How Work Is Done
 
 The general way of working is in the private repository
-[`Raikuro/superagente-web`](https://github.com/Raikuro/superagente-web), cloned
-next to this one:
+[`Raikuro/superagente-web`](https://github.com/Raikuro/superagente-web), which
+`~/.superagente` links to:
 
-* `../superagente-web/docs/WORKFLOW.md`: roles, work cycle, integration, releases
-* `../superagente-web/docs/AGENT_CLIS.md`: external agent CLIs
-* `../superagente-web/docs/TEMPLATES.md`: formats
+* `~/.superagente/docs/WORKFLOW.md`: roles, work cycle, integration, releases
+* `~/.superagente/docs/AGENT_CLIS.md`: subagents and external agent CLIs
+* `~/.superagente/docs/TEMPLATES.md`: formats
 
-If it is missing, run `gh repo clone Raikuro/superagente-web ../superagente-web`.
+If it is missing, follow "Set Up a Computer" in that repository's `README.md`.
 Without access, the rules in this file are enough to contribute. Read only the
 document the task needs. This file wins where they differ. Read
 [`HANDOFF.md`](HANDOFF.md) before starting.
@@ -101,15 +101,11 @@ document the task needs. This file wins where they differ. Read
 
 * One worktree and branch per task: `tools/create-worktree.sh <task>`. `main` is
   only for integration and stays clean.
-* Workers make small steps on their own branch. External CLI workers do not
-  commit; the coordinator reviews and commits. Only the coordinator merges to
-  `main` and pushes, once the owner has approved the task and the gate shows no
-  new failures.
+* A change is merged to `main` only once the owner has approved the task and the
+  gate shows no new failures.
 * Never amend, rebase, force-push, or otherwise rewrite shared history without
   the owner's explicit authorization. The same applies to tags and releases.
 * Never use `git stash`.
-* At most two or three agents build or test at once across all FBF
-  repositories. Run the full suite alone.
 * When a change spans repositories, integrate `fbf-core` first, then test each
   consumer against it.
 * The version is in `pyproject.toml` and in the package's `__version__`; change

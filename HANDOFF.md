@@ -33,9 +33,6 @@ None.
   [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
 - In the primary checkout, `mypy` also reads the ignored `private_data/` and reports three errors
   there. In a worktree it passes.
-- `superagente-web` must be cloned next to this repository.
-- Quotas are in `../AGENT_AVAILABILITY.md`, outside Git. Read it before calling any
-  implementer.
 - The `.venv` uses Python 3.14, while CI uses 3.13 and runs only for releases (D040).
 - The full suite takes from 40 seconds to 4 minutes with `tools/run-tests.sh -j 6`.
 - When an assertion fails in a test that holds a large study, pytest can print the whole
