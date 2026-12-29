@@ -8,6 +8,7 @@ from fbf.core.study.builder import (
     StudyConfiguration,
     build_omy_study_plan,
     build_study_plan,
+    count_configurations,
     load_yaml,
 )
 from fbf.core.study.definition import StudyDefinition, StudyProvenance
@@ -30,6 +31,7 @@ __all__ = [
     "StudyConfiguration",
     "build_omy_study_plan",
     "build_study_plan",
+    "count_configurations",
     "BuiltStudy",
     "load_yaml",
     "ResearchPlan",

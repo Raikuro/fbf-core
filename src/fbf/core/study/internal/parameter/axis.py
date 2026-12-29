@@ -28,10 +28,7 @@ class ParameterAxis:
             raise ValueError("ParameterAxis values must be int, float, bool, or str.")
         if any(type(value) is not type(values[0]) for value in values[1:]):
             raise ValueError("ParameterAxis values must be homogeneous in scalar type.")
-        has_duplicates = any(
-            value == previous for index, value in enumerate(values) for previous in values[:index]
-        )
-        if has_duplicates:
+        if len(set(values)) != len(values):
             raise ValueError("ParameterAxis values must be unique.")
 
         object.__setattr__(self, "values", values)

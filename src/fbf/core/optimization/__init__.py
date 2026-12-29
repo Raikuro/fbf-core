@@ -18,6 +18,7 @@ from fbf.core.optimization.part52_optimizer import (
     Part52Optimum,
     optimize_part52,
 )
+from fbf.core.optimization.rate_grid import HighestRate, highest_withdrawal_rates
 from fbf.core.optimization.swr_optimizer import (
     EvaluationOutcome,
     Evaluator,
@@ -76,6 +77,8 @@ __all__ = [
     "MetricDirection",
     "RankingRule",
     "optimize_study_swr",
+    "HighestRate",
+    "highest_withdrawal_rates",
     "Part52Optimum",
     "optimize_part52",
 ]

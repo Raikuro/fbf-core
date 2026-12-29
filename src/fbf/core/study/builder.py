@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -1740,15 +1741,47 @@ def _build_unified_parameter_configs(
     if config.explicit_configurations is not None:
         return _build_configs_from_explicit(config)
 
-    axes: list[ParameterAxis] = []
+    # Keep one-element axes: the sweep engine uses them to retain the
+    # parameter in each configuration even when it has one value.
+    return ParameterSweepEngine.cartesian_product(
+        [
+            ParameterAxis(name=name, values=tuple(convert(value) for value in values))
+            for name, values, convert in _declared_axes(config)
+        ]
+    )
+
+
+def count_configurations(config: StudyConfiguration) -> int:
+    """Count the parameter configurations of a study without building any of them.
+
+    It only multiplies the lengths of the declared arrays, so it is safe for a study of any size.
+    An empty array gives 0, although such a study cannot be opened.
+    """
+    if config.experiments is not None:
+        allocations = (
+            len(config.allocation_policy_values) if config.allocation_weights is None else 1
+        )
+        return len(config.experiments) * allocations * len(config.horizon_years)
+    if config.explicit_configurations is not None:
+        targets = config.final_value_target_values
+        return (
+            len(config.explicit_configurations)
+            * len(config.withdrawal_policy_values)
+            * len(config.horizon_years)
+            * (1 if targets is None else len(targets))
+        )
+    return math.prod(len(values) for _, values, _ in _declared_axes(config))
+
+
+def _declared_axes(
+    config: StudyConfiguration,
+) -> list[tuple[str, tuple[Any, ...], Callable[[Any], Any]]]:
+    """Return the name, the declared values, and the conversion of each axis of Mode A."""
+    axes: list[tuple[str, tuple[Any, ...], Callable[[Any], Any]]] = []
 
     def add_axis(name: str, values: tuple[Any, ...] | None, convert: Callable[[Any], Any]) -> None:
         if values is not None:
-            # Keep one-element axes: the sweep engine uses them to retain the
-            # parameter in each configuration even when it has one value.
-            axes.append(
-                ParameterAxis(name=name, values=tuple(convert(value) for value in values))
-            )
+            axes.append((name, values, convert))
 
     if config.allocation_policy_type == "GlidepathAllocationPolicy":
         add_axis("glidepath_start", config.glidepath_start_values or (), float)
@@ -1788,7 +1821,7 @@ def _build_unified_parameter_configs(
     if config.debt_loan_draw_rate is not None:
         add_axis("loan_draw_rate", (config.debt_loan_draw_rate,), float)
 
-    return ParameterSweepEngine.cartesian_product(axes)
+    return axes
 
 
 def _build_configs_from_explicit(

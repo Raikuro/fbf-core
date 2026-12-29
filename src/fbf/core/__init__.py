@@ -40,7 +40,13 @@ from fbf.core.execution import (
     execute_deterministic_trajectory,
     execute_study_plan,
 )
-from fbf.core.optimization import Part52Optimum, optimize_part52, optimize_study_swr
+from fbf.core.optimization import (
+    HighestRate,
+    Part52Optimum,
+    highest_withdrawal_rates,
+    optimize_part52,
+    optimize_study_swr,
+)
 from fbf.core.persistence import StudyRepository, create_study_repository
 from fbf.core.study import (
     BuiltStudy,
@@ -56,6 +62,7 @@ from fbf.core.study import (
     StudyDefinition,
     StudyProvenance,
     build_study_plan,
+    count_configurations,
 )
 
 __version__ = "0.1.0.dev0"
@@ -84,6 +91,7 @@ __all__ = [
     "estimate_memory",
     "plan_workers",
     "build_study_plan",
+    "count_configurations",
     "BuiltStudy",
     "ResearchPlan",
     "PlannedSimulationUnit",
@@ -98,6 +106,8 @@ __all__ = [
     "execute_deterministic_trajectory",
     "ResearchExecutionResult",
     "optimize_study_swr",
+    "HighestRate",
+    "highest_withdrawal_rates",
     "optimize_part52",
     "Part52Optimum",
     "load_canonical_dataset",

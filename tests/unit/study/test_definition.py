@@ -13,7 +13,13 @@ from fbf.core.datasets.ern import ProjectionConfig
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
-from fbf.core.study.builder import StudyConfiguration, StudyExperiment, load_yaml
+from fbf.core.study.builder import (
+    StudyConfiguration,
+    StudyExperiment,
+    _build_unified_parameter_configs,
+    count_configurations,
+    load_yaml,
+)
 from fbf.core.study.definition import StudyDefinition
 
 
@@ -501,3 +507,20 @@ def test_invalid_horizons_are_rejected_in_text_and_yaml(field: str, value: Any) 
     data["cohorts"][field] = value
     with pytest.raises(ValueError, match=message):
         StudyConfiguration.from_yaml(data)
+
+
+@pytest.mark.parametrize(
+    "study", sorted(path.name for path in Path("examples/studies").glob("*.yaml"))
+)
+def test_configurations_are_counted_as_they_are_built(study: str) -> None:
+    config = _config(study)
+    assert count_configurations(config) == len(_build_unified_parameter_configs(config))
+
+
+def test_a_huge_study_is_counted_without_building_it() -> None:
+    rates = tuple(Decimal(index) / 1_000_000 for index in range(100_000))
+    config = replace(
+        _config("ern_grid.yaml"), withdrawal_policy_values=rates, final_value_target_values=rates
+    )
+    others = len(config.allocation_policy_values) * len(config.horizon_years)
+    assert count_configurations(config) == others * 10**10

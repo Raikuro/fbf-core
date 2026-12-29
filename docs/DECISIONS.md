@@ -43,6 +43,7 @@ Cite decisions by number. A new decision takes the next number, D048, with the h
 | D045 | [Split a Study by Cohorts, in Batches of 20,000 Simulations](#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations) |
 | D046 | [Estimate Memory from Fitted Costs](#d046-estimate-memory-from-fitted-costs) |
 | D047 | [One Success Grid for Parts 1, 2, and 3](#d047-one-success-grid-for-parts-1-2-and-3) |
+| D048 | [One Rate for Every Cohort Is a Study](#d048-one-rate-for-every-cohort-is-a-study) |
 
 ---
 
@@ -538,3 +539,28 @@ needs, such as the successes.
 
 **Alternatives rejected:** The same for Parts 19 and 20. They share only 24 of their 205 paths of one
 strategy and rate, and a grid of all their strategies and rates needs 265.
+
+---
+
+## D048. One Rate for Every Cohort Is a Study
+
+**Decision:** The highest withdrawal rate that a share of all the cohorts survives is read from a study
+with a grid of rates, by `highest_withdrawal_rates`. It is the highest tested rate for which it and every
+lower one reach the target. The clients use the rates from 0 to 10 % in steps of 0.001.
+
+**Why:** Each attempt of a search needs every cohort, so it cannot be split by cohorts. The study can, and
+it has a definition, a memory estimate, and batches, which a search has not. One study answers every target
+and also gives the whole curve. Compared on 2026-12-29 with `SWROptimizer`, in one process, for depletion and
+preservation, with targets of 95 % and 100 %, the rates of the 11 cases differ by less than the precision:
+
+| Portfolio, horizon, step | Simulations | Study | One search |
+|---|---:|---:|---:|
+| 75 %, 30 years, 0.001 | 211,999 | 16 s | 15 s |
+| 50 %, 60 years, 0.001 | 175,639 | 14 s | 21 s |
+| 75 %, 30 years, 0.0001 | 2,101,099 | 147 s | 19 s |
+
+**Consequence:** The rate is a multiple of the step, such as 0.043 instead of 0.042969. The searches that find
+a rate for each cohort (D044 and D045) are others, and do not change.
+
+**Alternatives rejected:** A definition, an estimate, and results only for searches. A second study with
+steps of 0.0001 around the answer: the owner decided that 0.001 is enough.
