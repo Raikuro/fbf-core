@@ -94,6 +94,8 @@ class TestOmyPlanAccumulationCaching:
         small = _small_dataset(37)
         _patch_load_canonical(small, monkeypatch)
         result = build_omy_study_plan(config, data_dir=str(tmp_path))
+        assert result.definition is None
+        assert result.provenance is None
         plan = result.plan
         # Multiple cohorts may be generated; accumulation is cached per cohort.
         # With flat prices, all cohorts get the same accumulated portfolio.

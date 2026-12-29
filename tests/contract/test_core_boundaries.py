@@ -238,6 +238,8 @@ def test_public_facade_symbols() -> None:
         "GlidepathAllocationPolicy",
         "GlidepathCadence",
         "StudyConfiguration",
+        "StudyDefinition",
+        "StudyProvenance",
         "build_study_plan",
         "ExecutionOptions",
         "execute_study_plan",

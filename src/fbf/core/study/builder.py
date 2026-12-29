@@ -7,12 +7,14 @@ CLI presentation layer and the frozen domain layer.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fbf.core.datasets import prepare_ern_dataset
 from fbf.core.datasets._monthly import add_months, normalize_dd_mm_yyyy
@@ -56,6 +58,9 @@ from fbf.core.study.plan import (
     ResearchPlan,
     materialize_research_plan,
 )
+
+if TYPE_CHECKING:
+    from fbf.core.study.definition import StudyDefinition, StudyProvenance
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -1965,6 +1970,29 @@ class BuiltStudy:
     cohorts: tuple[CohortSpecification, ...]
     param_configs: tuple[ParameterConfiguration, ...]
     dataset_metadata: PreparedDatasetMetadata | None = None
+    definition: StudyDefinition | None = None
+
+    @property
+    def provenance(self) -> StudyProvenance | None:
+        """Return reproducibility identity when definition and source metadata exist."""
+        if self.definition is None or self.dataset_metadata is None:
+            return None
+        source_hashes = sorted(
+            self.dataset_metadata.source_sha256, key=lambda pair: pair[0]
+        )
+        data_json = json.dumps(
+            source_hashes,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        from fbf.core import __version__
+        from fbf.core.study.definition import StudyProvenance
+
+        return StudyProvenance(
+            definition_hash=self.definition.definition_hash,
+            data_hash=hashlib.sha256(data_json.encode("utf-8")).hexdigest(),
+            core_version=__version__,
+        )
 
 
 def build_study_plan(
@@ -1996,6 +2024,16 @@ def build_study_plan(
     ``omy.original_initial_wealth`` replaces ``initial_wealth`` as the
     original wealth.
     """
+    definition = None
+    if dataset is None and cohort_filter is None:
+        from fbf.core.study.definition import StudyDefinition
+
+        definition = StudyDefinition(
+            config=config,
+            initial_wealth=initial_wealth,
+            withdrawal_frequency=withdrawal_frequency,
+        )
+
     if config.omy_contribution_amount is not None:
         assert config.omy_equity_weight is not None
         assert config.omy_bond_weight is not None
@@ -2007,7 +2045,7 @@ def build_study_plan(
             if config.final_value_target_values
             else Decimal("0")
         )
-        return build_omy_study_plan(
+        built = build_omy_study_plan(
             OmyStudyConfiguration(
                 base_config=config,
                 contribution_amount=Money(
@@ -2024,6 +2062,7 @@ def build_study_plan(
             dataset=dataset,
             cohort_filter=cohort_filter,
         )
+        return replace(built, definition=definition)
     dataset_metadata: PreparedDatasetMetadata | None = None
     if dataset is None:
         longest_horizon_years = _longest_horizon_years(config)
@@ -2165,6 +2204,7 @@ def build_study_plan(
         cohorts=cohorts,
         param_configs=param_configs,
         dataset_metadata=dataset_metadata,
+        definition=definition,
     )
 
 # ---------------------------------------------------------------------------

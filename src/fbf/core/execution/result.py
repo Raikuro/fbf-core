@@ -20,7 +20,7 @@ from fbf.core.execution.pipeline.simulation import ExperimentRun, SimulationResu
 from fbf.core.study.plan import ResearchPlan
 
 if TYPE_CHECKING:
-    pass
+    from fbf.core.study.definition import StudyProvenance
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +46,7 @@ class ResearchExecutionResult:
 
     plan: ResearchPlan
     experiment_result: ExperimentRun
+    provenance: StudyProvenance | None = None
 
     def __post_init__(self) -> None:
         if self.plan is None:

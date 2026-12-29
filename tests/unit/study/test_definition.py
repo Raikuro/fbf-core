@@ -1,0 +1,466 @@
+from __future__ import annotations
+
+import json
+from dataclasses import fields, replace
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from fbf.core.datasets.ern import ProjectionConfig
+from fbf.core.domain.model.money import Currency, Money
+from fbf.core.domain.policies.frequency import WithdrawalFrequency
+from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
+from fbf.core.study.builder import StudyConfiguration, StudyExperiment, load_yaml
+from fbf.core.study.definition import StudyDefinition
+
+
+def _config(name: str = "ern_part52.yaml") -> StudyConfiguration:
+    return StudyConfiguration.from_yaml(
+        load_yaml(Path("examples/studies") / name)
+    )
+
+
+def _definition(config: StudyConfiguration | None = None) -> StudyDefinition:
+    return StudyDefinition(
+        config=config or _config(),
+        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+    )
+
+
+@pytest.mark.parametrize(
+    "study",
+    (
+        "ern_part2.yaml",
+        "ern_part19.yaml",
+        "ern_part42.yaml",
+        "ern_part42_2020.yaml",
+        "ern_part52.yaml",
+    ),
+)
+def test_study_definition_round_trips_all_configuration_fields(study: str) -> None:
+    original = _definition(_config(study))
+
+    assert StudyDefinition.from_text(original.to_text()) == original
+
+
+def test_version_1_serialized_field_names_are_pinned() -> None:
+    rich_config = replace(
+        _config("ern_part2.yaml"),
+        projection_config=ProjectionConfig(),
+        experiments=(StudyExperiment("case", Decimal("0.04"), Decimal("0.5")),),
+        debt_on_track=OnTrackRule(),
+    )
+    payload = json.loads(_definition(rich_config).to_text())
+    field_message = "Changing serialized fields requires a new format version."
+    assert payload["format_version"] == 1
+    assert set(payload) == {
+        "format_version",
+        "config",
+        "initial_wealth",
+        "withdrawal_frequency",
+    }, field_message
+    assert set(payload["config"]) == {
+        "name",
+        "description",
+        "version",
+        "allocation_policy_type",
+        "allocation_policy_values",
+        "withdrawal_policy_type",
+        "withdrawal_policy_values",
+        "horizon_years",
+        "allocation_weights",
+        "cohort_horizon_years",
+        "cohort_start_date",
+        "cohort_end_date",
+        "projection_config",
+        "experiments",
+        "final_value_target_values",
+        "glidepath_start_values",
+        "glidepath_end_values",
+        "glidepath_slope_values",
+        "glidepath_mode_values",
+        "explicit_configurations",
+        "omy_contribution_amount",
+        "omy_equity_weight",
+        "omy_bond_weight",
+        "omy_original_initial_wealth",
+        "omy_duration_months",
+        "social_security_monthly_amount",
+        "social_security_start_year",
+        "debt_interest_rate",
+        "debt_interest_rate_values",
+        "debt_ltv_limit",
+        "debt_ltv_enforcement",
+        "debt_loan_draw_rate",
+        "debt_interest_rate_is_real",
+        "debt_borrow_pct",
+        "debt_borrow_pct_values",
+        "debt_drawdown_threshold",
+        "debt_drawdown_threshold_values",
+        "debt_repays",
+        "debt_on_track",
+        "ffr_spread",
+        "ffr_inflation_adjustment",
+        "expense_ratio",
+    }, field_message
+    assert set(payload["config"]["projection_config"]) == {
+        "historical_data_cutoff",
+        "end_date",
+        "phase_months",
+        "equity_annual",
+        "equity_annual_after",
+        "bond_annual",
+        "bond_annual_after",
+        "inflation",
+        "ffr",
+    }, field_message
+    assert set(payload["config"]["projection_config"]["inflation"]) == {
+        "mode",
+        "annual_rate",
+    }, field_message
+    assert set(payload["config"]["projection_config"]["ffr"]) == {
+        "mode",
+        "constant_rate",
+    }, field_message
+    assert set(payload["config"]["experiments"][0]) == {
+        "id",
+        "withdrawal_rate",
+        "final_value_target",
+    }, field_message
+    assert set(payload["config"]["debt_on_track"]) == {
+        "portfolio_return",
+        "loan_rate",
+        "final_value_target",
+    }, field_message
+    assert set(payload["initial_wealth"]) == {"amount", "currency"}, field_message
+
+
+def test_round_trip_covers_optional_configuration_fields() -> None:
+    config = replace(
+        _config("ern_part2.yaml"),
+        allocation_weights=(("equity", Decimal("0.6")), ("bond", Decimal("0.4"))),
+        cohort_horizon_years=20,
+        cohort_start_date=date(1920, 1, 1),
+        cohort_end_date=date(2020, 1, 1),
+        projection_config=ProjectionConfig(),
+        experiments=(StudyExperiment("case", Decimal("0.04"), Decimal("0.5")),),
+        final_value_target_values=(Decimal("0.5"),),
+        glidepath_start_values=(Decimal("0.8"),),
+        glidepath_end_values=(Decimal("0.4"),),
+        glidepath_slope_values=(Decimal("0.5"),),
+        glidepath_mode_values=("linear",),
+        explicit_configurations=({"equity_allocation": 0.6},),
+        debt_interest_rate=Decimal("0.01"),
+        debt_interest_rate_values=(Decimal("0.01"),),
+        debt_ltv_limit=Decimal("0.5"),
+        debt_loan_draw_rate=Decimal("0.01"),
+        debt_borrow_pct=Decimal("0.5"),
+        debt_borrow_pct_values=(Decimal("0.5"),),
+        debt_drawdown_threshold=Decimal("0.2"),
+        debt_drawdown_threshold_values=(Decimal("0.2"),),
+        ffr_spread=Decimal("0.005"),
+        ffr_inflation_adjustment=Decimal("0.02"),
+        expense_ratio=Decimal("0.001"),
+    )
+
+    definition = _definition(config)
+    assert StudyDefinition.from_text(definition.to_text()) == definition
+
+
+def test_on_track_rule_round_trips_without_drawdown_threshold() -> None:
+    config = replace(
+        _config("ern_part2.yaml"),
+        debt_on_track=OnTrackRule(),
+    )
+    definition = _definition(config)
+    assert StudyDefinition.from_text(definition.to_text()) == definition
+
+
+def test_decimal_text_is_canonical_without_context_rounding() -> None:
+    base = _definition()
+    first = replace(
+        base,
+        config=replace(
+            base.config,
+            withdrawal_policy_values=(Decimal("0.040"),),
+        ),
+        initial_wealth=Money(Decimal("-0"), Currency.EUR),
+    )
+    second = replace(
+        base,
+        config=replace(
+            base.config,
+            withdrawal_policy_values=(Decimal("0.04"),),
+        ),
+        initial_wealth=Money(Decimal("0"), Currency.EUR),
+    )
+    assert first.to_text() == second.to_text()
+    assert first.definition_hash == second.definition_hash
+    assert '"0.04"' in first.to_text()
+    assert '"amount": "0"' in first.to_text()
+    exact = Decimal("123456789012345678901234567890.12345678901234567890")
+    config = replace(base.config, withdrawal_policy_values=(exact,))
+    assert _definition(config).config.withdrawal_policy_values == (exact,)
+    assert StudyDefinition.from_text(_definition(config).to_text()).config == config
+
+    exponent = replace(
+        base.config,
+        withdrawal_policy_values=(Decimal("1E+2"),),
+    )
+    plain = replace(base.config, withdrawal_policy_values=(Decimal("100"),))
+    assert _definition(exponent).to_text() == _definition(plain).to_text()
+
+
+def test_decimal_with_a_huge_exponent_is_refused() -> None:
+    payload = json.loads(_definition().to_text())
+    payload["initial_wealth"]["amount"] = "1E+999999"
+    with pytest.raises(ValueError, match="exponent is out of range"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+
+def test_invalid_json_has_a_path() -> None:
+    with pytest.raises(ValueError, match=r"\$: invalid JSON"):
+        StudyDefinition.from_text("{")
+    with pytest.raises(ValueError, match=r"\$: invalid JSON"):
+        StudyDefinition.from_text('{"value": NaN}')
+
+    payload = json.loads(_definition().to_text())
+    del payload["config"]
+    with pytest.raises(ValueError, match=r"\$\.config: missing key"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+
+def test_unknown_version_and_keys_are_rejected() -> None:
+    payload = json.loads(_definition().to_text())
+    payload["format_version"] = 2
+    with pytest.raises(ValueError, match=r"\$\.format_version: unsupported"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+    payload = json.loads(_definition().to_text())
+    payload["unexpected"] = True
+    with pytest.raises(ValueError, match=r"\$\.unexpected: unknown key"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+    del payload["unexpected"]
+    payload["format_version"] = 1
+    del payload["config"]["description"]
+    with pytest.raises(ValueError, match=r"\$\.config\.description: missing key"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+
+def test_wrong_json_value_types_are_rejected() -> None:
+    payload = json.loads(_definition().to_text())
+    payload["config"]["projection_config"] = {
+        "historical_data_cutoff": None,
+        "end_date": None,
+        "phase_months": True,
+        "equity_annual": "0.04",
+        "equity_annual_after": "0.055",
+        "bond_annual": "0.025",
+        "bond_annual_after": "0.0225",
+        "inflation": {"mode": "zero", "annual_rate": "0"},
+        "ffr": {"mode": "last_observed_at_cutoff", "constant_rate": None},
+    }
+    with pytest.raises(
+        ValueError, match=r"\$\.config\.projection_config\.phase_months: expected int"
+    ):
+        StudyDefinition.from_text(json.dumps(payload))
+
+    payload["config"]["projection_config"]["phase_months"] = 120
+    payload["config"]["projection_config"]["equity_annual"] = 0.04
+    with pytest.raises(
+        ValueError,
+        match=r"\$\.config\.projection_config\.equity_annual: expected Decimal",
+    ):
+        StudyDefinition.from_text(json.dumps(payload))
+
+
+def test_refuses_unrepresentable_values_at_construction() -> None:
+    base = _config()
+    for invalid in (Decimal("NaN"), Decimal("Infinity"), Decimal("-Infinity")):
+        with pytest.raises(ValueError, match="finite"):
+            StudyDefinition(
+                replace(base, explicit_configurations=({"custom": invalid},)),
+                Money(Decimal("1"), Currency.EUR),
+            )
+
+    with pytest.raises(ValueError, match="datetime is not supported"):
+        StudyDefinition(
+            replace(base, cohort_start_date=datetime(2020, 1, 1)),
+            Money(Decimal("1"), Currency.EUR),
+        )
+    with pytest.raises(ValueError, match="unsupported explicit configuration value"):
+        StudyDefinition(
+            replace(base, explicit_configurations=({"custom": object()},)),
+            Money(Decimal("1"), Currency.EUR),
+        )
+    with pytest.raises(ValueError, match="represented exactly as a float"):
+        StudyDefinition(
+            replace(
+                base,
+                explicit_configurations=(
+                    {"custom": Decimal("0.1234567890123456789")},
+                ),
+            ),
+            Money(Decimal("1"), Currency.EUR),
+        )
+    for invalid_float in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="float must be finite"):
+            StudyDefinition(
+                replace(base, explicit_configurations=({"custom": invalid_float},)),
+                Money(Decimal("1"), Currency.EUR),
+            )
+
+    exact_decimal = StudyDefinition(
+        replace(base, explicit_configurations=({"custom": Decimal("0.6")},)),
+        Money(Decimal("1"), Currency.EUR),
+    )
+    explicit_value = json.loads(exact_decimal.to_text())["config"][
+        "explicit_configurations"
+    ][0]["custom"]
+    assert type(explicit_value) is float
+    assert explicit_value == 0.6
+
+
+def _changed_decimal_axis(values: tuple[Decimal, ...] | None) -> tuple[Decimal, ...]:
+    if not values:
+        return (Decimal("0.001"),)
+    return (values[0] + Decimal("0.001"), *values[1:])
+
+
+def _changed_weights(
+    values: tuple[tuple[str, Decimal], ...] | None,
+) -> tuple[tuple[str, Decimal], ...]:
+    if not values:
+        return (("equity", Decimal("0.6")),)
+    return ((values[0][0], values[0][1] + Decimal("0.01")), *values[1:])
+
+
+def test_hash_changes_when_any_configuration_field_changes() -> None:
+    config = replace(
+        _config("ern_part42_2020.yaml"),
+        debt_interest_rate=Decimal("0.01"),
+    )
+    changes: dict[str, Any] = {
+        "name": lambda value: value + "-changed",
+        "description": lambda value: value + "-changed",
+        "version": lambda value: value + "-changed",
+        "allocation_policy_type": lambda value: value + "-changed",
+        "allocation_policy_values": _changed_decimal_axis,
+        "withdrawal_policy_type": lambda value: value + "-changed",
+        "withdrawal_policy_values": _changed_decimal_axis,
+        "horizon_years": lambda value: (value[0] + 1,),
+        "allocation_weights": _changed_weights,
+        "cohort_horizon_years": lambda value: 2 if value is None else value + 1,
+        "cohort_start_date": lambda value: (
+            date(1871, 1, 1) if value is None else value + timedelta(days=1)
+        ),
+        "cohort_end_date": lambda value: (
+            date(1871, 2, 1) if value is None else value + timedelta(days=1)
+        ),
+        "projection_config": lambda value: (
+            ProjectionConfig()
+            if value is None
+            else replace(value, phase_months=value.phase_months + 1)
+        ),
+        "experiments": lambda value: (
+            (StudyExperiment("changed", Decimal("0.04"), Decimal("0.5")),)
+            if value is None
+            else (replace(value[0], id=value[0].id + "-changed"), *value[1:])
+        ),
+        "final_value_target_values": _changed_decimal_axis,
+        "glidepath_start_values": _changed_decimal_axis,
+        "glidepath_end_values": _changed_decimal_axis,
+        "glidepath_slope_values": _changed_decimal_axis,
+        "glidepath_mode_values": lambda value: (
+            ("linear",) if value is None else (value[0] + "-changed", *value[1:])
+        ),
+        "explicit_configurations": lambda value: (
+            ({"equity_allocation": 0.6},)
+            if value is None
+            else ({"changed": True}, *value[1:])
+        ),
+        "omy_contribution_amount": lambda value: (
+            Decimal("1") if value is None else value + Decimal("1")
+        ),
+        "omy_equity_weight": lambda value: (
+            Decimal("0.6") if value is None else value + Decimal("0.01")
+        ),
+        "omy_bond_weight": lambda value: (
+            Decimal("0.4") if value is None else value + Decimal("0.01")
+        ),
+        "omy_original_initial_wealth": lambda value: (
+            Decimal("100") if value is None else value + Decimal("1")
+        ),
+        "omy_duration_months": lambda value: value + 12,
+        "social_security_monthly_amount": lambda value: value + Decimal("1"),
+        "social_security_start_year": lambda value: value + 1,
+        "debt_interest_rate": lambda value: (
+            Decimal("0.01") if value is None else value + Decimal("0.001")
+        ),
+        "debt_interest_rate_values": _changed_decimal_axis,
+        "debt_ltv_limit": lambda value: (
+            Decimal("0.5") if value is None else value - Decimal("0.01")
+        ),
+        "debt_ltv_enforcement": lambda value: not value,
+        "debt_loan_draw_rate": lambda value: (
+            Decimal("0.01") if value is None else value + Decimal("0.001")
+        ),
+        "debt_interest_rate_is_real": lambda value: not value,
+        "debt_borrow_pct": lambda value: (
+            Decimal("0.5") if value is None else value - Decimal("0.01")
+        ),
+        "debt_borrow_pct_values": _changed_decimal_axis,
+        "debt_drawdown_threshold": lambda value: (
+            Decimal("0.5") if value is None else value - Decimal("0.01")
+        ),
+        "debt_drawdown_threshold_values": _changed_decimal_axis,
+        "debt_repays": lambda value: not value,
+        "debt_on_track": lambda value: (
+            OnTrackRule()
+            if value is None
+            else replace(value, loan_rate=value.loan_rate + Decimal("0.01"))
+        ),
+        "ffr_spread": lambda value: (
+            Decimal("0.01") if value is None else value + Decimal("0.001")
+        ),
+        "ffr_inflation_adjustment": lambda value: (
+            Decimal("0.01") if value is None else value + Decimal("0.001")
+        ),
+        "expense_ratio": lambda value: (
+            Decimal("0.01") if value is None else value + Decimal("0.001")
+        ),
+    }
+    field_names = {field.name for field in fields(StudyConfiguration)}
+    assert set(changes) == field_names, (
+        "Add a hash-change case for every configuration field."
+    )
+    # Social Security cannot be combined with debt, so its fields have their own base.
+    with_income = replace(
+        config,
+        debt_interest_rate=None,
+        social_security_monthly_amount=Decimal("3000"),
+        social_security_start_year=31,
+    )
+    for field_name, change in changes.items():
+        base = with_income if field_name.startswith("social_security_") else config
+        changed = replace(base, **{field_name: change(getattr(base, field_name))})
+        assert (
+            _definition(changed).definition_hash != _definition(base).definition_hash
+        ), field_name
+
+
+def test_hash_changes_for_initial_wealth_and_frequency() -> None:
+    original = _definition()
+    assert replace(
+        original,
+        initial_wealth=Money(Decimal("1000001"), Currency.EUR),
+    ).definition_hash != original.definition_hash
+    assert replace(
+        original,
+        withdrawal_frequency=WithdrawalFrequency.ANNUAL,
+    ).definition_hash != original.definition_hash
+    assert json.loads(original.to_text())["initial_wealth"]["currency"] == "EUR"

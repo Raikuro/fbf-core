@@ -95,6 +95,7 @@ def _strip_result_timelines(result: ResearchExecutionResult) -> ResearchExecutio
     return ResearchExecutionResult(
         plan=result.plan,
         experiment_result=summary_run,
+        provenance=result.provenance,
     )
 
 

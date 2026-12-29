@@ -39,6 +39,8 @@ from fbf.core.study import (
     PlannedSimulationUnit,
     ResearchPlan,
     StudyConfiguration,
+    StudyDefinition,
+    StudyProvenance,
     build_study_plan,
 )
 
@@ -50,6 +52,8 @@ __all__ = [
     "GlidepathAllocationPolicy",
     "GlidepathCadence",
     "StudyConfiguration",
+    "StudyDefinition",
+    "StudyProvenance",
     "run_study",
     "build_study_plan",
     "BuiltStudy",

@@ -10,6 +10,7 @@ from fbf.core.study.builder import (
     build_study_plan,
     load_yaml,
 )
+from fbf.core.study.definition import StudyDefinition, StudyProvenance
 from fbf.core.study.internal.accumulation import (
     AccumulationResult,
     run_accumulation_phase,
@@ -41,4 +42,6 @@ __all__ = [
     "ParameterScalar",
     "ExperimentDefinition",
     "run_accumulation_phase",
+    "StudyDefinition",
+    "StudyProvenance",
 ]
