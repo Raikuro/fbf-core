@@ -2,7 +2,7 @@
 """Regenerate or verify the Part 20 market-first counterfactual artifact.
 
 The experiment is sensitivity evidence only.  It evaluates the 46 historical
-Part 19/20 Experiments A-D anchors under the workbook recurrence
+Part 19/20 Experiments A-D anchors under the withdrawal-first recurrence
 ``V <- (V - C) * g`` and the market-first recurrence ``V <- V * g - C``.
 
 The committed artifact consists of:

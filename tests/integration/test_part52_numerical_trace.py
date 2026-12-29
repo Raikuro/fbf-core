@@ -251,7 +251,7 @@ def test_complete_numerical_trace() -> None:
     # Interest accrues BEFORE repayment (seq 26 < seq 32)
     expected_interest_m3 = expected_loan_balance_m2 * INTEREST_RATE / Decimal("12")
     loan_balance_after_interest_m3 = expected_loan_balance_m2 + expected_interest_m3
-    # Workbook repayment is MIN(Y, C): the monthly budget repays the loan
+    # Repayment is min(Y, C): the monthly budget repays the loan
     # until it is cleared.  The loan after interest is below C here.
     repayment_m3 = min(BUDGET, loan_balance_after_interest_m3)
     expected_loan_balance_after_repayment = loan_balance_after_interest_m3 - repayment_m3

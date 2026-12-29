@@ -1,10 +1,10 @@
 """Differential validation for the Numba executor.
 
 Verifies that the NumbaSimulationExecutor produces results matching the
-workbook SCR methodology for fixed-real withdrawals through the real execution
+independent SCR methodology for fixed-real withdrawals through the real execution
 architecture, and that constant-nominal withdrawals match an independent
-Decimal recurrence. The workbook oracle implements the exact formulas from
-SWR_Toolbox_v2.0.xlsx for static allocations (ConstantAllocationPolicy +
+Decimal recurrence. The oracle implements the exact formulas
+for static allocations (ConstantAllocationPolicy +
 FixedRealWithdrawalPolicy, FV=0).
 """
 
@@ -42,10 +42,10 @@ from fbf.core.execution.strategies.eligibility import (
 )
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
 from fbf.core.study.builder import build_initial_portfolio
-from tests.unit.strategies.workbook_oracle_test_helper import (
-    WorkbookOracleResult,
-    compute_workbook_oracle_result,
-    make_workbook_test_context,
+from tests.unit.strategies.fixed_real_oracle_test_helper import (
+    FixedRealOracleResult,
+    compute_fixed_real_oracle_result,
+    make_oracle_test_context,
 )
 
 _EQ = AssetClass(id="equity", name="", description="")
@@ -162,15 +162,15 @@ def _make_context_on_dataset(
     )
 
 
-# --- Workbook oracle helpers ---
+# --- Oracle helpers ---
 
-def _make_context_workbook(
+def _make_oracle_context(
     horizon: int,
     w: float = 0.5,
     r: float = 0.04,
 ) -> SimulationContext:
-    """Create a context with horizon+1 snapshots for workbook validation."""
-    return make_workbook_test_context(horizon, w, r)
+    """Create a context with horizon+1 snapshots for oracle validation."""
+    return make_oracle_test_context(horizon, w, r)
 
 
 def _run_numba(
@@ -195,8 +195,8 @@ def _run_numba(
     return results
 
 
-def _assert_matches_workbook(
-    oracle: WorkbookOracleResult,
+def _assert_matches_oracle(
+    oracle: FixedRealOracleResult,
     numba: tuple[bool, int | None, Decimal, int],
     label: str,
 ) -> None:
@@ -219,86 +219,86 @@ def _assert_matches_workbook(
         )
 
 
-class TestNumbaExecutorVsWorkbookOracle:
-    """Test Numba executor against workbook oracle for static allocations."""
+class TestNumbaExecutorVsOracle:
+    """Test Numba executor against independent oracle for static allocations."""
 
     def test_flat_market_single_context(self) -> None:
-        ctx = _make_context_workbook(horizon=720, w=0.5, r=0.04)
-        oracle = compute_workbook_oracle_result(ctx)
+        ctx = _make_oracle_context(horizon=720, w=0.5, r=0.04)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
         assert len(numba) == 1
-        _assert_matches_workbook(oracle, numba[0], "flat_720m")
+        _assert_matches_oracle(oracle, numba[0], "flat_720m")
 
     def test_flat_market_multiple_horizons(self) -> None:
-        contexts = [_make_context_workbook(horizon=h, w=0.6, r=0.03) for h in [12, 60, 360, 720]]
+        contexts = [_make_oracle_context(horizon=h, w=0.6, r=0.03) for h in [12, 60, 360, 720]]
         numba = _run_numba(contexts)
         assert len(numba) == 4
         for i, h in enumerate([12, 60, 360, 720]):
             ctx = contexts[i]
-            oracle = compute_workbook_oracle_result(ctx)
-            _assert_matches_workbook(oracle, numba[i], f"multi_horizon_{h}m")
+            oracle = compute_fixed_real_oracle_result(ctx)
+            _assert_matches_oracle(oracle, numba[i], f"multi_horizon_{h}m")
 
     def test_equity_only(self) -> None:
-        ctx = _make_context_workbook(horizon=240, w=1.0, r=0.04)
-        oracle = compute_workbook_oracle_result(ctx)
+        ctx = _make_oracle_context(horizon=240, w=1.0, r=0.04)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "equity_only_240m")
+        _assert_matches_oracle(oracle, numba[0], "equity_only_240m")
 
     def test_bond_only(self) -> None:
-        ctx = _make_context_workbook(horizon=240, w=0.0, r=0.02)
-        oracle = compute_workbook_oracle_result(ctx)
+        ctx = _make_oracle_context(horizon=240, w=0.0, r=0.02)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "bond_only_240m")
+        _assert_matches_oracle(oracle, numba[0], "bond_only_240m")
 
     def test_high_withdrawal_depletes(self) -> None:
-        ctx = _make_context_workbook(horizon=120, w=0.5, r=0.20)
-        oracle = compute_workbook_oracle_result(ctx)
+        ctx = _make_oracle_context(horizon=120, w=0.5, r=0.20)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "high_withdrawal_depletes")
+        _assert_matches_oracle(oracle, numba[0], "high_withdrawal_depletes")
 
     def test_zero_withdrawal(self) -> None:
-        ctx = _make_context_workbook(horizon=240, w=0.7, r=0.0)
-        oracle = compute_workbook_oracle_result(ctx)
+        ctx = _make_oracle_context(horizon=240, w=0.7, r=0.0)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "zero_withdrawal")
+        _assert_matches_oracle(oracle, numba[0], "zero_withdrawal")
 
     def test_different_allocations(self) -> None:
         for w in [0.0, 0.25, 0.5, 0.75, 1.0]:
-            ctx = _make_context_workbook(horizon=360, w=w, r=0.04)
-            oracle = compute_workbook_oracle_result(ctx)
+            ctx = _make_oracle_context(horizon=360, w=w, r=0.04)
+            oracle = compute_fixed_real_oracle_result(ctx)
             numba = _run_numba([ctx])
-            _assert_matches_workbook(oracle, numba[0], f"alloc_{w}")
+            _assert_matches_oracle(oracle, numba[0], f"alloc_{w}")
 
     def test_different_rates(self) -> None:
         for r in [0.0, 0.02, 0.03, 0.04, 0.05, 0.08]:
-            ctx = _make_context_workbook(horizon=360, w=0.6, r=r)
-            oracle = compute_workbook_oracle_result(ctx)
+            ctx = _make_oracle_context(horizon=360, w=0.6, r=r)
+            oracle = compute_fixed_real_oracle_result(ctx)
             numba = _run_numba([ctx])
-            _assert_matches_workbook(oracle, numba[0], f"rate_{r}")
+            _assert_matches_oracle(oracle, numba[0], f"rate_{r}")
 
     def test_grouping_derives_shorter_horizons(self) -> None:
         contexts = [
-            _make_context_workbook(horizon=720, w=0.5, r=0.04),
-            _make_context_workbook(horizon=360, w=0.5, r=0.04),
+            _make_oracle_context(horizon=720, w=0.5, r=0.04),
+            _make_oracle_context(horizon=360, w=0.5, r=0.04),
         ]
         numba = _run_numba(contexts)
         assert len(numba) == 2
         for i, h in enumerate([720, 360]):
             ctx = contexts[i]
-            oracle = compute_workbook_oracle_result(ctx)
-            _assert_matches_workbook(oracle, numba[i], f"group_{h}m")
+            oracle = compute_fixed_real_oracle_result(ctx)
+            _assert_matches_oracle(oracle, numba[i], f"group_{h}m")
 
-class TestNumbaExecutorRandomizedVsWorkbook:
+class TestNumbaExecutorRandomizedVsOracle:
     @pytest.mark.parametrize("seed", range(30))
     def test_random_trajectories(self, seed: int) -> None:
         rng = random.Random(seed)
         ew = rng.uniform(0.0, 1.0)
         wr = rng.uniform(0.0, 0.10)
         horizon = rng.choice([12, 60, 120, 240, 360, 720])
-        ctx = _make_context_workbook(horizon=horizon, w=ew, r=wr)
-        oracle = compute_workbook_oracle_result(ctx)
+        ctx = _make_oracle_context(horizon=horizon, w=ew, r=wr)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], f"random_s{seed}")
+        _assert_matches_oracle(oracle, numba[0], f"random_s{seed}")
 
     @pytest.mark.parametrize("seed", range(15))
     def test_random_multi_context_groups(self, seed: int) -> None:
@@ -306,13 +306,13 @@ class TestNumbaExecutorRandomizedVsWorkbook:
         ew = rng.uniform(0.2, 0.8)
         wr = rng.uniform(0.01, 0.06)
         horizons = sorted(rng.sample([12, 60, 120, 240, 360, 720], k=rng.randint(2, 4)))
-        contexts = [_make_context_workbook(horizon=h, w=ew, r=wr) for h in horizons]
+        contexts = [_make_oracle_context(horizon=h, w=ew, r=wr) for h in horizons]
         numba = _run_numba(contexts)
         assert len(numba) == len(contexts)
         for i, h in enumerate(horizons):
             ctx = contexts[i]
-            oracle = compute_workbook_oracle_result(ctx)
-            _assert_matches_workbook(oracle, numba[i], f"random_group_s{seed}_h{h}")
+            oracle = compute_fixed_real_oracle_result(ctx)
+            _assert_matches_oracle(oracle, numba[i], f"random_group_s{seed}_h{h}")
 
 
 def _constant_nominal_recurrence(
@@ -400,12 +400,12 @@ def _wb_ctx(
     eq_return: float = 0.0,
     bd_return: float = 0.0,
 ) -> SimulationContext:
-    """Workbook context with explicit constant asset returns and no fee.
+    """Oracle context with explicit constant asset returns and no fee.
 
     Fee is fixed at zero so these boundary tests isolate the terminal-period
     convention (order and count) from fee handling.
     """
-    return make_workbook_test_context(
+    return make_oracle_test_context(
         horizon,
         w=w,
         r=r,
@@ -415,10 +415,10 @@ def _wb_ctx(
     )
 
 
-class TestWorkbookConventionBoundaries:
-    """Boundary behaviour of the workbook terminal convention.
+class TestFixedRealConventionBoundaries:
+    """Boundary behaviour of the terminal convention.
 
-    The workbook (``SWR_Toolbox_v2.0.xlsx`` ``Case Study``) withdraws before
+    The recurrence withdraws before
     growing, for exactly ``horizon_months - 1`` periods, compounding the final
     period's return.  These cases pin the minimum horizon, exact depletion,
     withdrawal exceeding available wealth, and the terminal period.
@@ -427,9 +427,9 @@ class TestWorkbookConventionBoundaries:
     def test_minimum_horizon_one_period(self) -> None:
         # horizon_months == 2 -> exactly one withdrawal and one growth period.
         ctx = _wb_ctx(horizon=2, w=0.5, r=0.05, eq_return=0.006, bd_return=0.002)
-        oracle = compute_workbook_oracle_result(ctx)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "min_horizon")
+        _assert_matches_oracle(oracle, numba[0], "min_horizon")
 
         v0 = Decimal("1000000")
         port_ret = Decimal("0.5") * Decimal("0.006") + Decimal("0.5") * Decimal("0.002")
@@ -441,9 +441,9 @@ class TestWorkbookConventionBoundaries:
         # horizon_months == 3 -> two periods; the second period's return must be
         # compounded (withdraw-then-grow) rather than dropped.
         ctx = _wb_ctx(horizon=3, w=0.5, r=0.04, eq_return=0.01, bd_return=0.0)
-        oracle = compute_workbook_oracle_result(ctx)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "terminal_period")
+        _assert_matches_oracle(oracle, numba[0], "terminal_period")
 
         v0 = Decimal("1000000")
         g = Decimal("1") + Decimal("0.5") * Decimal("0.01")
@@ -457,9 +457,9 @@ class TestWorkbookConventionBoundaries:
         # (SCR == rate), not a shortfall.
         periods = 100
         ctx = _wb_ctx(horizon=periods + 1, w=0.5, r=0.12)
-        oracle = compute_workbook_oracle_result(ctx)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "exact_depletion")
+        _assert_matches_oracle(oracle, numba[0], "exact_depletion")
 
         assert oracle.scr == Decimal("0.12")
         assert oracle.success is True
@@ -469,9 +469,9 @@ class TestWorkbookConventionBoundaries:
         # Same zero-return setup, but the horizon outlives the funds: the
         # portfolio hits exactly zero before the horizon and then fails.
         ctx = _wb_ctx(horizon=151, w=0.5, r=0.12)
-        oracle = compute_workbook_oracle_result(ctx)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "exact_depletion_shortfall")
+        _assert_matches_oracle(oracle, numba[0], "exact_depletion_shortfall")
 
         assert oracle.scr == Decimal("0.08")  # 12 / 150 periods
         assert oracle.success is False
@@ -483,9 +483,9 @@ class TestWorkbookConventionBoundaries:
     def test_withdrawal_exceeding_available_wealth(self) -> None:
         # Zero returns: rate far above the SCR depletes the portfolio early.
         ctx = _wb_ctx(horizon=101, w=0.5, r=0.30)
-        oracle = compute_workbook_oracle_result(ctx)
+        oracle = compute_fixed_real_oracle_result(ctx)
         numba = _run_numba([ctx])
-        _assert_matches_workbook(oracle, numba[0], "withdrawal_exceeds_wealth")
+        _assert_matches_oracle(oracle, numba[0], "withdrawal_exceeds_wealth")
 
         assert oracle.success is False
         assert oracle.final_wealth == Decimal("0")

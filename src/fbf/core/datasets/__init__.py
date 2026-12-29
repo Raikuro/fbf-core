@@ -6,8 +6,7 @@ Provides:
 - ``build_prescribed_dataset`` — builds a Dataset from a prescribed
   deterministic ReturnSequence for research/experiment use.
 
-Canonical production source: ``SWR_Toolbox_v2.0.xlsx``, ``Asset Returns``
-sheet, extracted exactly by ``tools/ern/extract_workbook_returns.py``.
+The canonical production source is the CSV files described in ``DATASETS.md``.
 """
 
 from __future__ import annotations

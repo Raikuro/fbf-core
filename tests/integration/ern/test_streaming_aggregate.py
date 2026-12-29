@@ -3,7 +3,7 @@
 This is a routine regression test, not a full-grid E2E. It executes a
 production subset (four representative cells across all 1,739 cohorts),
 streams it in multiple slices, persists and reloads it, and compares every
-per-cell aggregate against the workbook-derived oracle with exact Decimal
+per-cell aggregate against the independent oracle with exact Decimal
 equality.
 """
 
@@ -37,7 +37,7 @@ from fbf.core.study import BuiltStudy, StudyConfiguration, build_study_plan
 from tests.support.ern.constants import (
     CANONICAL_DATA_DIR,
     COHORTS_PER_CELL,
-    WORKBOOK_ORACLE_CSV,
+    SWR_GRID_ORACLE_CSV,
     OracleTable,
     load_oracle_table,
 )
@@ -129,7 +129,7 @@ def _expected_cell_keys() -> set[_AggregateKey]:
     }
 
 
-def _assert_matches_workbook(
+def _assert_matches_oracle(
     aggregates: dict[_AggregateKey, _Aggregate], oracle: OracleTable
 ) -> None:
     assert set(aggregates) == _expected_cell_keys()
@@ -139,13 +139,13 @@ def _assert_matches_workbook(
         assert success_pct == Decimal(oracle[(weight, horizon)][rate])
 
 
-def test_streaming_aggregate_matches_workbook_oracle_and_persistence(
+def test_streaming_aggregate_matches_independent_oracle_and_persistence(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("numba")
 
     built = _build_subset_plan()
-    oracle = load_oracle_table(WORKBOOK_ORACLE_CSV)
+    oracle = load_oracle_table(SWR_GRID_ORACLE_CSV)
     options = ExecutionOptions(
         summary_only=True,
     )
@@ -200,7 +200,7 @@ def test_streaming_aggregate_matches_workbook_oracle_and_persistence(
     assert attempt.completed_units == _EXPECTED_UNITS
 
     streaming = _aggregate(units, results)
-    _assert_matches_workbook(streaming, oracle)
+    _assert_matches_oracle(streaming, oracle)
 
     expected_successes = sum(successes for _, successes, _ in streaming.values())
     completed = repo.complete_execution(
@@ -226,12 +226,12 @@ def test_streaming_aggregate_matches_workbook_oracle_and_persistence(
     assert len(loaded.plan.units) == _EXPECTED_UNITS
     assert len(loaded.results) == _EXPECTED_UNITS
     loaded_aggregates = _aggregate(loaded.plan.units, loaded.results)
-    _assert_matches_workbook(loaded_aggregates, oracle)
+    _assert_matches_oracle(loaded_aggregates, oracle)
     assert loaded_aggregates == streaming
 
     whole_plan = execute_study_plan(built, options)
     assert len(whole_plan.plan.units) == _EXPECTED_UNITS
     assert len(whole_plan.results) == _EXPECTED_UNITS
     whole_plan_aggregates = _aggregate(whole_plan.plan.units, whole_plan.results)
-    _assert_matches_workbook(whole_plan_aggregates, oracle)
+    _assert_matches_oracle(whole_plan_aggregates, oracle)
     assert whole_plan_aggregates == streaming

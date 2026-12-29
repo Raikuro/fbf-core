@@ -55,7 +55,7 @@ def author_context(
     debt_interest_rate_is_real: bool = False,
 ) -> SimulationContext:
     """Return one cohort with the author's market data."""
-    rows = read_rows(f"part52_solver_workbook_{first_withdrawal:%Y_%m}.csv")
+    rows = read_rows(f"part52_author_{first_withdrawal:%Y_%m}.csv")
     cpi = [Decimal(row["cpi"]) for row in rows]
     levels = {
         asset: [Decimal(row[column]) / price for row, price in zip(rows, cpi, strict=True)]

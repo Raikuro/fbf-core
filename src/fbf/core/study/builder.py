@@ -142,7 +142,7 @@ def build_interest_rate_schedule(
     (ERN Part 52 convention), month T's interest uses the FFR observed at
     month T-1.
 
-    For real-terms datasets (CPI=0), the ERN spreadsheet's CPI adjustment
+    For real-terms datasets (CPI=0), the CPI adjustment
     (CPI_prev/CPI_curr) collapses to 1. The nominal FFR must therefore be
     converted to real terms by subtracting expected inflation. When
     inflation_adjustment is provided, the schedule rate is
@@ -163,7 +163,7 @@ def build_interest_rate_schedule(
         Number of months to lag the FFR observation (default 0).
         ERN Part 52 uses lag_months=1: month T uses FFR from month T-1.
         At T=0, the rate at the cohort's start date is a filler because the
-        ERN workbook accrues no interest at T=0, so that rate is never consumed.
+        path accrues no interest at T=0, so that rate is never consumed.
         The FFR dataset is dated on day 1 of each month.
     inflation_adjustment:
         Expected annual inflation to subtract from nominal FFR to obtain

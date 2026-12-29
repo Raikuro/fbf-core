@@ -74,7 +74,7 @@ def is_part52_eligible(context: SimulationContext) -> bool:
         return False
     if context.allocation_policy.allocations is not None:
         # Explicit N-asset allocations are only supported by the fixed-real
-        # workbook path; Part52 uses the generic fixed-real workbook path.
+        # fixed-real path; Part52 uses the generic fixed-real path.
         return False
     if not isinstance(context.withdrawal_policy, Part52WithdrawalPolicy):
         return False
@@ -257,15 +257,13 @@ def _extract_equity_prices(
 
 @dataclass(frozen=True)
 class Part52FeasibilityMetrics:
-    """Workbook-aligned fixed-parameter feasibility metrics for one Part 52 unit.
+    """Fixed-parameter feasibility metrics for one Part 52 unit.
 
-    The three financial conditions mirror ``Timing-Leverage-Calc.xlsx``
-    ``Calc``:
+    The three financial conditions are those of the article:
 
-    - ``S32 = MIN(U40:U400)`` with ``U = S - T`` (beginning-of-month net worth)
-    - ``S33 = S400 - T400`` (terminal net worth)
-    - ``B29 = MAX(AB40:AB400)`` with ``AB = Y/Z`` (post-withdrawal loan / gross
-      portfolio)
+    - the lowest beginning-of-month net worth, terminal month included
+    - the terminal net worth
+    - the largest post-withdrawal loan / gross portfolio, terminal month included
 
     ``gross_survival`` is the existing production success predicate and is
     deliberately separate from ``feasible``.
@@ -374,14 +372,14 @@ def evaluate_part52_feasibility(
     final_net_worth_target: Decimal | None = None,
     max_loan_to_portfolio_limit: Decimal = Decimal("0.5"),
 ) -> Part52FeasibilityMetrics:
-    """Evaluate the workbook's fixed-parameter feasibility conditions.
+    """Evaluate the article's fixed-parameter feasibility conditions.
 
     This function runs the production Part 52 kernel for *context* and reports
-    the three workbook metrics independently.  ``optimize_part52`` searches for the best
+    the three metrics independently.  ``optimize_part52`` searches for the best
     parameters.
 
     ``final_net_worth_target`` defaults to 25% of the initial portfolio, the
-    workbook's ``B5*B6`` final-value target.  The caller may override it.
+    article's final-value target.  The caller may override it.
     """
     initial_value, simulate = prepare_part52_metrics(context)
     withdrawal = cast(Part52WithdrawalPolicy, context.withdrawal_policy)
@@ -480,7 +478,7 @@ def _simulate(
         float(policy.on_track.loan_rate) if policy.on_track is not None else 0.01,
         float(policy.on_track.final_value_target) if policy.on_track is not None else 0.25,
     )
-    # The workbook's final row is a terminal valuation: it applies growth and
+    # The final month is a terminal valuation: it applies growth and
     # interest but takes no withdrawal.
     return simulated_debt_path(
         output,

@@ -5,7 +5,7 @@ The full production grid is:
     5 weights x 9 rates x 2 horizons x 5 final-value targets
     x 1,739 cohorts = 450 cells / 782,550 units
 
-Retained validation covers the FV=0 cross-check against the Part 1 workbook
+Retained validation covers the FV=0 cross-check against the Part 1 grid
 oracle and the four Part 2 success-rate anchors stated in the article. The
 anchors are checked against the current verified canonical dataset. The cohort
 window ends at the article's September 2016 boundary, but the run uses current
@@ -31,7 +31,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import ExecutionOptions
 from fbf.core.study import StudyConfiguration
 from tests.support.ern.constants import (
-    WORKBOOK_ORACLE_CSV,
+    SWR_GRID_ORACLE_CSV,
     OracleTable,
     load_oracle_table,
 )
@@ -145,8 +145,8 @@ def part2_execution(part2_config: StudyConfiguration) -> Part2Execution:
 
 
 @pytest.fixture(scope="session")
-def part1_workbook_oracle() -> OracleTable:
-    return load_oracle_table(WORKBOOK_ORACLE_CSV)
+def part1_grid_oracle() -> OracleTable:
+    return load_oracle_table(SWR_GRID_ORACLE_CSV)
 
 
 @pytest.fixture(scope="session")
@@ -155,9 +155,9 @@ def canonical_dataset() -> Dataset:
 
 
 @pytest.mark.ern_e2e
-def test_part2_fv0_matches_part1_workbook_oracle(
+def test_part2_fv0_matches_part1_grid_oracle(
     part2_execution: Part2Execution,
-    part1_workbook_oracle: OracleTable,
+    part1_grid_oracle: OracleTable,
 ) -> None:
     fv0_keys = tuple(
         (weight, rate, horizon, Decimal("0.0"))
@@ -176,7 +176,7 @@ def test_part2_fv0_matches_part1_workbook_oracle(
         actual_pct = (
             Decimal(success_count) / Decimal(COHORTS_PER_CELL) * Decimal("100")
         ).quantize(Decimal("1"), rounding=ROUND_HALF_EVEN)
-        expected_pct = part1_workbook_oracle[(float(weight), horizon)][float(rate)]
+        expected_pct = part1_grid_oracle[(float(weight), horizon)][float(rate)]
         if actual_pct != Decimal(expected_pct):
             mismatches.append((key, actual_pct, expected_pct))
 
@@ -190,7 +190,7 @@ def test_part2_fv0_matches_part1_workbook_oracle(
     print("=" * 62)
 
     assert not mismatches, (
-        f"{len(mismatches)} FV=0 Part 2 cells differ from the Part 1 workbook oracle"
+        f"{len(mismatches)} FV=0 Part 2 cells differ from the Part 1 grid oracle"
     )
 
 

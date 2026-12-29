@@ -55,7 +55,7 @@ def _run(context: SimulationContext) -> list[tuple[float, float, float, bool]]:
 
 
 def test_trigger_and_repayment_match_every_month() -> None:
-    expected = read_rows("part52_solver_workbook_1965_10_trajectory.csv")
+    expected = read_rows("part52_author_1965_10_trajectory.csv")
     months = _run(
         author_context(
             date(1965, 10, 1),
@@ -145,7 +145,7 @@ def test_borrowing_every_month_matches_every_month(
     first_withdrawal: date, spread: str, column: str
 ) -> None:
     expected = read_rows(
-        f"part52_solver_workbook_{first_withdrawal:%Y_%m}_case_study.csv"
+        f"part52_author_{first_withdrawal:%Y_%m}_monthly.csv"
     )
     months = _run(
         author_context(

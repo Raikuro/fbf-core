@@ -59,8 +59,8 @@ def validate_borrow_pct(value: Decimal, *, field: str = "borrow_pct") -> Decimal
     """Validate the Part 52 loan-funded budget fraction.
 
     ``borrow_pct`` is the fraction of the monthly spending budget funded by
-    the margin loan.  The canonical workbook constrains it to ``[0, 1]``;
-    values outside that interval imply unmodelled residual cash or negative
+    the margin loan.  It must be in ``[0, 1]``; values
+    outside that interval imply unmodelled residual cash or negative
     borrowing.
     """
     if not isinstance(value, Decimal):

@@ -7,10 +7,8 @@ all 18 published Experiment E anchors.  Published anchors live only on the
 sheets (``Simulation``, ``Withdrawals``, ``Alternatives`` candidates) must not
 depend on the published anchor values.
 
-The authorized SWR_Toolbox_v2.0.xlsx workbook is the conceptual foundation for
-the annual withdrawal-before-return recurrence and asset-level rebalancing
-representation.  The original workbooks are never modified or redistributed by
-this tool.
+All inputs come from the article: the annual returns, the parameters, and the
+published anchors.
 
 The workbook contains formulas only: openpyxl does not calculate them, and the
 spreadsheet application that opens the file does. The output is a transient
@@ -52,8 +50,6 @@ _PRIMARY_SOURCE = (
     _REPO_ROOT / "tests" / "fixtures" / "ern" / "part20_experiment_e_primary_source.json"
 )
 
-_SWR_WORKBOOK_SHA256 = "d393e898a918e179d381768b187c8d5b54f58050500190b9e69403321acdf2c6"
-_TIMING_WORKBOOK_SHA256 = "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38"
 
 _SHEET_NAMES = (
     "Source",
@@ -346,7 +342,7 @@ def _build_source_sheet(
         ),
         (
             "Workbook provenance",
-            "Original workbooks remain unmodified; the generated manifest "
+            "All inputs come from the article; the generated manifest "
             "accompanies the transient workbook.",
         ),
     ]
@@ -1644,27 +1640,6 @@ def _manifest(
                 "url": raw_source["source"]["url"],
                 "published_date": raw_source["source"]["published_date"],
                 "retrieved_date": raw_source["source"]["retrieved_date"],
-            },
-            "workbooks": {
-                "SWR_Toolbox_v2.0.xlsx": {
-                    "sha256": _SWR_WORKBOOK_SHA256,
-                    "role": (
-                        "Conceptual foundation: inspected Asset Returns and Case Study sheets; "
-                        "the generated Experiment E workbook adopts a "
-                        "beginning-of-year withdrawal, rebalance, end-of-period "
-                        "return recurrence and asset-level funding layout. "
-                        "No workbook file content is embedded or modified."
-                    ),
-                    "original_modified": False,
-                },
-                "Timing-Leverage-Calc.xlsx": {
-                    "sha256": _TIMING_WORKBOOK_SHA256,
-                    "role": (
-                        "Inspected Part 52 leveraged/timing solver workbook; not an Experiment E "
-                        "foundation and not used for Experiment E values."
-                    ),
-                    "original_modified": False,
-                },
             },
         },
         "shared_source_dependencies": {

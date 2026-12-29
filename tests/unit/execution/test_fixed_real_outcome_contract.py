@@ -1,14 +1,14 @@
-"""Cross-path contract for the workbook outcome.
+"""Cross-path contract for the fixed-real outcome.
 
-For these non-debt workbook paths, ``failure_month`` marks a terminal
+For these non-debt fixed-real paths, ``failure_month`` marks a terminal
 operational failure (the portfolio reaching zero). Debt paths can also report
 the first LTV breach while continuing to calculate later months. Failure is
 never inferred from ``SCR < rate`` or merely from a failed success criterion.
 
 These tests exercise the Numba executor and require it to agree on ``success`` /
 ``failure_month`` / ``failure_state`` / ``months_simulated`` with the
-authoritative workbook recurrence (``SWR_Toolbox_v2.0.xlsx`` ``Case Study``:
-withdraw before growth; fee embedded additively in returns).
+authoritative withdrawal-first recurrence (withdraw before growth; fee
+embedded additively in returns).
 """
 
 from __future__ import annotations
@@ -86,13 +86,13 @@ def _context(horizon: int, rate: Decimal) -> SimulationContext:
 def _definition(context: SimulationContext) -> EngineExperimentDefinition:
     return EngineExperimentDefinition(
         name="wb-outcome",
-        description="workbook outcome contract",
+        description="fixed-real outcome contract",
         simulation_contexts=(context,),
     )
 
 
 def _expected_depletion_month(rate: Decimal, horizon: int) -> int | None:
-    """Independent workbook recurrence: withdraw before growth, flat returns.
+    """Independent withdrawal-first recurrence: withdraw before growth, flat returns.
 
     Returns the reported month (0-based period index + 1, month 0 being the
     pre-retirement snapshot) or ``None`` when the trajectory survives.
@@ -108,7 +108,7 @@ def _expected_depletion_month(rate: Decimal, horizon: int) -> int | None:
 
 
 @pytest.mark.parametrize("horizon,rate", _SCENARIOS)
-def test_workbook_outcome_matches_independent_recurrence(
+def test_fixed_real_outcome_matches_independent_recurrence(
     horizon: int, rate: Decimal
 ) -> None:
     context = _context(horizon, rate)

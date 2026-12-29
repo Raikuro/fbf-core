@@ -4,7 +4,7 @@ The manifest is derived from historical CAPE observations and a prepared
 market dataset.  It is never persisted with projection-dependent horizons.
 
 Four-regime Part 3 classification uses the previous month's Shiller CAPE
-(``CAPE_{t-1}``), matching the workbook's ``CAPE (lag 1M)`` convention.
+(``CAPE_{t-1}``), the one-month lag convention.
 ``cape_available`` and ``cape_value`` describe cohort-month CAPE, while
 ``cape_regime`` is independently determined by prior-month CAPE.  A cohort
 without a prior-month observation receives no four-regime classification;
@@ -182,7 +182,7 @@ def build_effective_manifest(
             "and runtime projection metadata"
         ),
         market_source=(
-            "SWR_Toolbox_v2.0.xlsx Asset Returns!Q (spx_tr_real.csv)"
+            "spx_tr_real.csv"
         ),
         cape_source="cape_shiller.csv",
         fee=float(fee),

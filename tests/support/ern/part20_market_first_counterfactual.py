@@ -2,7 +2,7 @@
 
 This module reproduces the temporary sensitivity experiment recorded in
 ``docs/DECISIONS.md``: the same 46 historical Experiments A-D anchors are
-evaluated under the workbook recurrence and under a market-first recurrence.
+evaluated under the withdrawal-first recurrence and under a market-first recurrence.
 
 The harness is deliberately independent of the production simulation path for
 the recurrence itself:

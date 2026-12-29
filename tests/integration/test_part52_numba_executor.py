@@ -39,9 +39,9 @@ from tests.unit.execution.debt_recurrence_reference import (
     compute_monthly_rates,
     simulate_part52_reference,
 )
-from tests.unit.execution.workbook_scr_reference import (
-    compute_workbook_growth_factors,
-    compute_workbook_scr,
+from tests.unit.execution.scr_reference import (
+    compute_reference_growth_factors,
+    compute_reference_scr,
 )
 
 _InterestRateSchedule = tuple[Decimal, ...] | None | EllipsisType
@@ -1135,8 +1135,8 @@ class TestPart52ExpenseRatioIndependentValidation:
     def test_fee_model_matches_additive_formula(self) -> None:
         """Validate that fee is applied additively in growth factors: g' = g - fee/12.
 
-        This test uses the workbook SCR reference module (independent implementation)
-        to verify the fee model matches the workbook methodology:
+        This test uses the SCR reference module (independent implementation)
+        to verify the fee model matches the additive methodology:
         weighted_return - fee/12.
         """
         # Create a dataset with 0.5% equity return, 0.2% bond return
@@ -1148,8 +1148,8 @@ class TestPart52ExpenseRatioIndependentValidation:
         )
         ctx = _make_context(dataset, 12, expense_ratio=Decimal("0.0005"))
 
-        # Compute growth factors using the independent workbook SCR reference
-        P, initial_value = compute_workbook_growth_factors(ctx, 12)
+        # Compute growth factors using the independent SCR reference
+        P, initial_value = compute_reference_growth_factors(ctx, 12)
 
         # Verify fee is embedded in growth factors
         # Month 1 growth factor: 0.75*0.005 + 0.25*0.002 - 0.0005/12
@@ -1162,13 +1162,13 @@ class TestPart52ExpenseRatioIndependentValidation:
         expected_g1 = Decimal("1") + expected_monthly_return
 
         # P[1] = P[0] * (1 + r0) = 1 * (1 + r0)
-        # compute_workbook_growth_factors returns P dict with P[0]=1, P[1]=1+r0
+        # compute_reference_growth_factors returns P dict with P[0]=1, P[1]=1+r0
         assert abs(P[1] - expected_g1) < Decimal("1e-10"), (
             f"Fee not embedded correctly: P[1]={P[1]}, expected={expected_g1}"
         )
 
         # Verify SCR computation uses fee-embedded P
-        scr = compute_workbook_scr(P, 0, 12, Decimal("0.0005"))
+        scr = compute_reference_scr(P, 0, 12, Decimal("0.0005"))
         # SCR should be computable and reasonable
         assert scr > Decimal("0")
 
@@ -1182,11 +1182,11 @@ class TestPart52ExpenseRatioIndependentValidation:
         ctx_zero = _make_context(dataset, 12, expense_ratio=Decimal("0"))
         ctx_fee = _make_context(dataset, 12, expense_ratio=Decimal("0.0005"))
 
-        P_zero, _ = compute_workbook_growth_factors(ctx_zero, 12)
-        P_fee, _ = compute_workbook_growth_factors(ctx_fee, 12)
+        P_zero, _ = compute_reference_growth_factors(ctx_zero, 12)
+        P_fee, _ = compute_reference_growth_factors(ctx_fee, 12)
 
-        scr_zero = compute_workbook_scr(P_zero, 0, 12, Decimal("0"))
-        scr_fee = compute_workbook_scr(P_fee, 0, 12, Decimal("0.0005"))
+        scr_zero = compute_reference_scr(P_zero, 0, 12, Decimal("0"))
+        scr_fee = compute_reference_scr(P_fee, 0, 12, Decimal("0.0005"))
 
         # Higher fee should reduce SCR
         assert scr_fee < scr_zero, f"Fee should reduce SCR: {scr_fee} >= {scr_zero}"

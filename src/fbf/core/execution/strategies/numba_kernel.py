@@ -10,7 +10,7 @@ oracle's monthly pipeline using float64 arithmetic:
 with withdrawal before growth and growth applied only for ``m < horizon - 1``
 unless the kernel's documented recurrence states otherwise.
 
-Kernels cover workbook fixed-real and net-cash-flow trajectories, constant
+Kernels cover fixed-real and net-cash-flow trajectories, constant
 nominal withdrawals, escalating withdrawals, buy-and-hold drift, and the
 Part 49 / Part 52 leverage trajectories.  Growth-factor helpers cover static
 and time-varying (glidepath) equity weights.
@@ -37,16 +37,14 @@ from numpy.typing import NDArray
 
 
 @numba.njit(cache=True)
-def _simulate_trajectory_workbook(
+def _simulate_trajectory_fixed_real(
     growth_factors: NDArray[np.float64],
     initial_value: float,
     withdrawal_monthly: float,
     horizon: int,
     out_values: NDArray[np.float64] | None = None,
 ) -> tuple[float, bool, int, float]:
-    """Simulate one trajectory with the SWR Toolbox workbook recurrence.
-
-    Matches ``SWR_Toolbox_v2.0.xlsx`` ``Case Study``:
+    """Simulate one trajectory with the withdrawal-first recurrence::
 
         P(t) = (P(t-1) - W(t)) * (1 + R(t))    for t = 1 .. horizon
 
@@ -54,8 +52,8 @@ def _simulate_trajectory_workbook(
     final period is compounded (the trajectory is reported at the *end* of the
     final month).  ``growth_factors[m]`` is ``1 + R(t)`` for the ``m``-th
     (0-based) period and is applied *after* the withdrawal, so all ``horizon``
-    entries are used.  This matches the workbook SCR recurrence and the
-    canonical ERN oracle.
+    entries are used.  This matches the canonical ERN
+    oracle.
 
     Depletion semantics match the Decimal oracle: when the portfolio value is
     insufficient to cover the withdrawal, the remaining value is 0 (all
@@ -96,7 +94,7 @@ def _simulate_trajectory_workbook(
 
 
 @numba.njit(cache=True)
-def _simulate_trajectory_workbook_net_flows(
+def _simulate_trajectory_fixed_real_net_flows(
     growth_factors: NDArray[np.float64],
     initial_value: float,
     withdrawal_monthly: float,
@@ -106,7 +104,7 @@ def _simulate_trajectory_workbook_net_flows(
     horizon: int,
     out_values: NDArray[np.float64] | None = None,
 ) -> tuple[float, bool, int, float]:
-    """Simulate the workbook recurrence with a signed external cash flow.
+    """Simulate the withdrawal-first recurrence with a signed external cash flow.
 
     The base withdrawal ``C`` is unchanged.  During the external interval the
     net cash flow is ``N = C - external_monthly``.  A positive ``N`` is a net
@@ -219,7 +217,7 @@ def _simulate_trajectory_escalating(
     ``annual=False`` the annual amount is divided by twelve and taken every
     month.
 
-    The recurrence follows the workbook (beginning-of-period) convention used
+    The recurrence follows the beginning-of-period convention used
     by the other Numba kernels::
 
         V_0 = initial_value
@@ -313,7 +311,7 @@ def _simulate_trajectory_buy_and_hold(
                 w_{m+1} = w_m * g_e / G
                 V_{m+1} = V_m * (G - fee_m)
 
-    The fee follows the workbook additive convention: the monthly expense is
+    The fee follows the additive convention: the monthly expense is
     subtracted from the blended gross return *after* the withdrawal.  Weight
     drift uses the gross blended return because the portfolio-level fee does
     not change the relative asset holdings.  The recurrence follows the same
@@ -521,20 +519,20 @@ def _simulate_part52(
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one Part52 trajectory using the scalar recurrence.
 
-    The recurrence replicates the workbook's canonical trajectory semantics:
+    The recurrence follows the author's calculation for the article:
     compound real total-return drawdown, FFR-based interest accrual, loan
     draw/repay, cash-first consumption, and optional LTV enforcement.
 
-    The final loop iteration is the terminal valuation point.  The workbook
-    executes withdrawals in rows ``40:399`` and uses row ``400`` only for
-    terminal growth/interest.  Therefore the kernel accrues interest and
+    The final loop iteration is the terminal valuation point.  A path
+    of 361 valuation months has 360 withdrawals, and its last month has only
+    growth and interest.  Therefore the kernel accrues interest and
     records the terminal valuation at ``m == horizon - 1``, but performs no
     draw, withdrawal, or repayment there.
 
-    Repayment follows ``Calc!X/W/Y`` with the canonical base-case payback of
-    one monthly budget (``B22=1``): the portfolio pays ``C + MIN(Y,C)`` and the
-    loan falls by ``MIN(Y,C)``.  Reducing the loan without the corresponding
-    portfolio outflow is not workbook-faithful.
+    Repayment is at most one monthly budget: the portfolio pays
+    ``C + min(Y, C)`` and the loan ``Y`` falls by ``min(Y, C)``.  Reducing the
+    loan without the corresponding portfolio outflow would contradict the author's
+    balances.
 
     Parameters
     ----------
@@ -576,9 +574,9 @@ def _simulate_part52(
     success, reason is ``_PART52_SUCCESS`` and failure_month is -1.
 
     ``out_metrics``, when provided, receives:
-        [0] minimum beginning-of-month net worth (workbook ``S32``)
-        [1] maximum post-withdrawal loan/gross-portfolio ratio (``B29``)
-        [2] final net worth (``S33``)
+        [0] minimum beginning-of-month net worth
+        [1] maximum post-withdrawal loan/gross-portfolio ratio
+        [2] final net worth
         [3] 1.0 on gross survival, 0.0 otherwise
     """
     # --- Initial state (month 0) ---
@@ -596,8 +594,8 @@ def _simulate_part52(
             interest = Y * monthly_rates[m]
             Y += interest
 
-        # Workbook `U = S - T`: beginning-of-month net worth, before the
-        # cash-flow decision.  This is the quantity behind `S32`.
+        # Beginning-of-month net worth (portfolio minus loan), before the
+        # cash-flow decision.
         nw_pre = V - Y
         if nw_pre < min_nw:
             min_nw = nw_pre
@@ -653,7 +651,7 @@ def _simulate_part52(
                     V = 0.0
 
             # --- Loan repayment ---
-            # Workbook base case (B22=1): repayment = MIN(Y, C).
+            # Repayment = min(Y, C): at most one monthly budget.
             # The portfolio pays C for consumption AND the repayment.
             if repays and is_repay and Y > 0.0:
                 repayment = withdrawal_monthly
@@ -664,8 +662,8 @@ def _simulate_part52(
                     V = 0.0
                 Y -= repayment
 
-        # Workbook `AB = IF(Z>0, Y/Z, 1.01)`: post-withdrawal loan / gross
-        # portfolio.  Record it before any optional LTV liquidation so the
+        # Post-withdrawal loan / gross portfolio, or 1.01 when no portfolio is
+        # left.  Record it before any optional LTV liquidation so the
         # observed feasibility metric is not hidden by enforcement.
         lp = Y / V if V > 0.0 else 1.01
         if lp > max_lp:

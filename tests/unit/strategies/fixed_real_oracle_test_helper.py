@@ -1,7 +1,7 @@
-"""Workbook oracle helper for tests.
+"""Fixed-real oracle helper for tests.
 
-Computes expected workbook SCR results for validation against production code.
-This is independent of production execution and implements the exact workbook formulas.
+Computes expected SCR results for validation against production code.
+This is independent of production execution and implements the exact formulas.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from fbf.core.study.builder import build_initial_portfolio
 
 
 @dataclass(frozen=True)
-class WorkbookOracleResult:
-    """Expected result from workbook methodology."""
+class FixedRealOracleResult:
+    """Expected result from the independent calculation."""
     success: bool
     failure_month: int | None
     final_wealth: Decimal
@@ -29,10 +29,10 @@ class WorkbookOracleResult:
     scr: Decimal
 
 
-def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracleResult:
-    """Compute expected workbook result for a context.
+def compute_fixed_real_oracle_result(context: SimulationContext) -> FixedRealOracleResult:
+    """Compute expected result for a context.
 
-    The workbook convention (``SWR_Toolbox_v2.0.xlsx`` ``Case Study``) counts
+    The convention counts
     ``horizon_months - 1`` return / withdrawal periods because
     ``context.horizon_months`` includes the pre-retirement snapshot.  Each
     period withdraws before growing, and the final period's return is
@@ -58,7 +58,7 @@ def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracle
 
     w_eq = allocation.equity_allocation
     if w_eq is None:
-        raise ValueError("Workbook oracle supports only the legacy two-asset form")
+        raise ValueError("The oracle supports only the legacy two-asset form")
     fee_annual = context.expense_ratio or Decimal("0")
     fee_monthly = fee_annual / Decimal("12")
     target_rate = withdrawal.withdrawal_rate
@@ -79,27 +79,27 @@ def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracle
         eq_returns.append(eq_ret)
         bd_returns.append(bd_ret)
 
-    # Compute workbook SCR
-    scr = _compute_workbook_scr_from_returns(eq_returns, bd_returns, w_eq, fee_monthly)
+    # Compute the SCR
+    scr = _compute_reference_scr_from_returns(eq_returns, bd_returns, w_eq, fee_monthly)
 
     success = scr >= target_rate
 
-    # Compute workbook trajectory for final wealth
+    # Compute the trajectory for final wealth
     initial_value = _compute_initial_value(context)
     monthly_withdrawal = initial_value * target_rate / Decimal("12")
 
-    final_wealth, failure = _simulate_workbook_trajectory(
+    final_wealth, failure = _simulate_oracle_trajectory(
         eq_returns, bd_returns, w_eq, fee_monthly, initial_value,
         monthly_withdrawal, periods,
     )
     # The operational terminal failure month comes from the trajectory itself
-    # (the workbook model defines no SCR-derived failure month).  The trajectory
+    # (the model defines no SCR-derived failure month).  The trajectory
     # uses a 0-based period index, so the reported month is ``period + 1`` to
     # match ``fast_path`` (month 0 is the pre-retirement snapshot).
     failure_month = None if failure is None else failure + 1
     months_simulated = horizon if failure_month is None else failure_month
 
-    return WorkbookOracleResult(
+    return FixedRealOracleResult(
         success=success,
         failure_month=failure_month,
         final_wealth=final_wealth,
@@ -108,13 +108,13 @@ def compute_workbook_oracle_result(context: SimulationContext) -> WorkbookOracle
     )
 
 
-def _compute_workbook_scr_from_returns(
+def _compute_reference_scr_from_returns(
     eq_returns: Sequence[Decimal],
     bd_returns: Sequence[Decimal],
     w_eq: Decimal,
     fee_monthly: Decimal,
 ) -> Decimal:
-    """Compute workbook SCR from return sequences.
+    """Compute the SCR from return sequences.
 
     SCR = 1 / (Sum_{t=0..T-1} 1/P[t]) * 12
 
@@ -147,7 +147,7 @@ def _compute_initial_value(context: SimulationContext) -> Decimal:
     return initial_value
 
 
-def _simulate_workbook_trajectory(
+def _simulate_oracle_trajectory(
     eq_returns: Sequence[Decimal],
     bd_returns: Sequence[Decimal],
     w_eq: Decimal,
@@ -156,7 +156,7 @@ def _simulate_workbook_trajectory(
     monthly_withdrawal: Decimal,
     horizon: int,
 ) -> tuple[Decimal, int | None]:
-    """Simulate the workbook trajectory (withdraw first, then grow).
+    """Simulate the trajectory (withdraw first, then grow).
 
     Returns ``(final_wealth, failure_month)`` where ``failure_month`` is the
     0-based month of depletion or ``None`` if the withdrawal is sustainable for
@@ -175,7 +175,7 @@ def _simulate_workbook_trajectory(
     return V, None
 
 
-def make_workbook_test_context(
+def make_oracle_test_context(
     horizon: int,
     w: float = 0.5,
     r: float = 0.04,
@@ -183,7 +183,7 @@ def make_workbook_test_context(
     bond_return: float = 0.002,
     fee_annual: float = 0.0005,
 ) -> SimulationContext:
-    """Create a test context with horizon+1 snapshots for workbook validation.
+    """Create a test context with horizon+1 snapshots for oracle validation.
 
     Snapshot index levels are gross market levels (``equity_return`` /
     ``bond_return``), matching production datasets.  The annual ``fee_annual``
@@ -201,7 +201,7 @@ def make_workbook_test_context(
     equity_return_dec = Decimal(str(equity_return))
     bond_return_dec = Decimal(str(bond_return))
 
-    for _ in range(horizon + 1):  # horizon+1 snapshots for workbook
+    for _ in range(horizon + 1):  # horizon+1 snapshots for the oracle
         snapshots.append(
             MarketSnapshot(
                 date=d,

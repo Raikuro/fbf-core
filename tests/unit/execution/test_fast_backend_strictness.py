@@ -376,7 +376,7 @@ def test_auto_rejects_unsupported_workload() -> None:
         _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))
 
 
-def test_fixed_real_static_uses_workbook_recurrence_regardless_of_target() -> None:
+def test_fixed_real_static_uses_fixed_real_recurrence_regardless_of_target() -> None:
     allocation = ConstantAllocationPolicy(
         allocations={
             "equity": Decimal("0.5"),
@@ -387,15 +387,15 @@ def test_fixed_real_static_uses_workbook_recurrence_regardless_of_target() -> No
     dataset = _make_dataset(include_gold=True)
     portfolio = _three_asset_portfolio()
 
-    workbook_built = _make_built_study(
+    reference_built = _make_built_study(
         allocation,
         FixedRealWithdrawalPolicy(Decimal("0.04")),
         portfolio=portfolio,
         dataset=dataset,
     )
-    workbook_context = _extract_simulation_contexts(workbook_built.plan)[0]
-    assert is_constant_allocation_eligible(workbook_context)
-    assert is_numba_context_eligible(workbook_context)
+    oracle_context = _extract_simulation_contexts(reference_built.plan)[0]
+    assert is_constant_allocation_eligible(oracle_context)
+    assert is_numba_context_eligible(oracle_context)
 
     target_built = _make_built_study(
         allocation,

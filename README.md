@@ -7,6 +7,10 @@ dependencies**. It provides a Decimal domain model, a Numba-backed simulation
 engine (optional `numba` extra), study planning, SWR optimization, ERN oracle
 tooling, and SQLite persistence.
 
+Its studies reproduce eight articles of the Safe Withdrawal Rate Series by Karsten Jeske
+("Big ERN"), of [Early Retirement Now](https://earlyretirementnow.com/). The articles are listed in
+[`docs/REFERENCES.md`](./docs/REFERENCES.md).
+
 ---
 
 ## Installation
@@ -74,7 +78,7 @@ pip install -e ".[dev]"
 tools/check.sh   # lint, types, and tests
 ```
 
-Full setup, extraction, regeneration, and validation workflows are in
+Full setup, regeneration, and validation workflows are in
 [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md).
 
 ---
@@ -90,9 +94,10 @@ Full setup, extraction, regeneration, and validation workflows are in
 | [`docs/PROFILING.md`](./docs/PROFILING.md) | Profiling and timing instrumentation |
 | [`DATASETS.md`](./DATASETS.md) | Dataset inventory, source policy, provenance, and frozen artifacts |
 | [`docs/ERN_METHODOLOGY.md`](./docs/ERN_METHODOLOGY.md) | ERN methodology, published anchors, and acceptance categories |
+| [`docs/REFERENCES.md`](./docs/REFERENCES.md) | The eight articles, their author, and the sources of the data |
 | [`docs/UNEXPLAINED_DIFFERENCES.md`](./docs/UNEXPLAINED_DIFFERENCES.md) | Temporary: differences from the articles still to be reviewed |
-| [`docs/EXPERIMENT_E_WORKBOOK.md`](./docs/EXPERIMENT_E_WORKBOOK.md) | On-demand Experiment E Excel verification workbook, formulas, provenance, and validation |
-| [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development, extraction, regeneration, and validation workflows |
+| [`docs/EXPERIMENT_E_WORKBOOK.md`](./docs/EXPERIMENT_E_WORKBOOK.md) | Workbook that recalculates Experiment E of Part 20 with formulas, generated on demand |
+| [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development, regeneration, and validation workflows |
 | [`HANDOFF.md`](./HANDOFF.md) | Current state and next step |
 | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Plan by version |
 | [`improvements/`](./improvements/README.md) | Open work: ideas, tasks, and known defects |

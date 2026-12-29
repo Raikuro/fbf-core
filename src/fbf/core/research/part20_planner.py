@@ -7,15 +7,15 @@ the Part 20 baseline audit.
 CAPE conditioning is applied at the research boundary: populations are
 selected from manifest metadata before units are built.  No CAPE data
 enters the engine.  Part 20 uses the prior month's Shiller CAPE
-(``CAPE_{t-1} > 20``), matching the workbook's one-month-lag convention.
+(``CAPE_{t-1} > 20``), the one-month-lag convention.
 
 Per-cohort horizons are clamped to the manifest ``max_horizon_months``,
 which counts *return months*.  Because the first return of a cohort is
 the cohort month itself, each sliced dataset starts at the prior month's
 snapshot and therefore contains ``effective_return_months + 1`` snapshots
-(the base snapshot plus one snapshot per return).  This mirrors the
-workbook, where the final cohort (2015-12, 720 returns) needs the
-2015-11 base snapshot.
+(the base snapshot plus one snapshot per return).  For
+example, the final cohort (2015-12, 720 returns) needs the 2015-11 base
+snapshot.
 
 Part 19/20 shared abstraction: DEFERRED (T2.1 architecture decision).
 """
@@ -64,7 +64,7 @@ __all__ = [
 
 PART20_INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
 
-# Workbook ``Parameters & Main Results!B32`` (0.05% annual, applied monthly).
+# Expense ratio of the articles (0.05% annual, applied monthly).
 PART20_EXPENSE_RATIO = Decimal("0.0005")
 
 
@@ -97,7 +97,7 @@ def build_cohort_populations(manifest: CohortManifest) -> Part20CohortPopulation
     Filtering rules (frozen audit methodology):
     - market-available cohorts form the executable universe (1,739);
     - CAPE conditioning uses the prior month's CAPE value
-      (``CAPE_{t-1}``), matching the workbook's one-month lag;
+      (``CAPE_{t-1}``), a one-month lag;
     - cohorts without prior-month CAPE are excluded from both panels;
     - ``classify_cape_binary`` implements CAPE > 20 vs CAPE <= 20.
 
@@ -260,8 +260,7 @@ class Part20ExecutionContext:
 
         ``horizon_months`` counts snapshots, including the base snapshot.
         The cohort month's return therefore uses the transition from the
-        base snapshot to the first cohort-month snapshot, matching the
-        workbook's return indexing.
+        base snapshot to the first cohort-month snapshot.
         """
         key = (cohort_date, horizon_months)
         cached = self._dataset_cache.get(key)
@@ -317,7 +316,7 @@ class Part20ExecutionContext:
         ordered strategy-major by the caller.  Per-cohort horizons are
         clamped via :meth:`effective_horizon`; the ``ExperimentDefinition``
         carries the requested (longest) horizon.  Every unit receives the
-        workbook annual expense ratio exactly once.
+        annual expense ratio exactly once.
         """
         if not rows:
             raise ValueError("rows must be non-empty")

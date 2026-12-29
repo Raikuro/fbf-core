@@ -30,7 +30,7 @@ Cite decisions by number. A new decision takes the next number, D045, with the h
 | D008 | [ERN Oracle as Canonical Ground Truth](#ern-oracle-as-canonical-ground-truth) |
 | D009 | [Evaluation Dimensions vs Simulation Dimensions](#evaluation-dimensions-vs-simulation-dimensions) |
 | D011 | [Binary CAPE Classification for Part 20](#binary-cape-classification-for-part-20) |
-| D015 | [Experiment E Excel Verification Is an On-Demand Shared-Source Calculation Cross-Check](#experiment-e-excel-verification-is-an-on-demand-shared-source-calculation-cross-check) |
+| D015 | [Where the Data Comes From, and What the Repository Says of It](#d015-where-the-data-comes-from-and-what-the-repository-says-of-it) |
 | D016 | [Differences from Published Values Are Expected and Classified](#d016-differences-from-published-values-are-expected-and-classified) |
 | D023 | [Maximum LTV and Debt Failure](#maximum-ltv-and-debt-failure) |
 | D025 | [Part 52: Index-Level Drawdown and Repayment Triggers](#part-52-index-level-drawdown-and-repayment-triggers) |
@@ -38,7 +38,7 @@ Cite decisions by number. A new decision takes the next number, D045, with the h
 | D035 | [Debt Known-Answer Cases Live with the Independent Recurrence Reference](#debt-known-answer-cases-live-with-the-independent-recurrence-reference) |
 | D036 | [Execution Engine: Numba-only](#execution-engine-numba-only) |
 | D037 | [Adopt the Shared Agent Workflow](#d037-adopt-the-shared-agent-workflow) |
-| D038 | [LibreOffice Is Not a Dependency](#d038-libreoffice-is-not-a-dependency) |
+| D038 | [Experiment E Workbook: Generated on Demand, without LibreOffice](#d038-experiment-e-workbook-generated-on-demand-without-libreoffice) |
 | D040 | [Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
 | D043 | [One Public Builder for Every Study](#d043-one-public-builder-for-every-study) |
 | D044 | [Part 52: Optimizer of One Cohort](#d044-part-52-optimizer-of-one-cohort) |
@@ -161,7 +161,7 @@ evidence from an oracle, a source, or a test showing why the new result is right
 
 ## ERN Oracle as Canonical Ground Truth
 
-**Decision:** The independent ERN and workbook oracles are canonical ground
+**Decision:** The independent ERN oracles are canonical ground
 truth for their respective methodologies. Production conformance is validated
 against independent `Decimal` or hand-calculated oracles, not by routing
 production through a second engine.
@@ -196,7 +196,7 @@ was rejected because the measured overhead did not justify the API complexity
 and correctness risk.
 
 **Consequence:** Future evaluation-only dimensions must follow the same
-pattern. The generic Numba fixed-real path uses the workbook recurrence for
+pattern. The generic Numba fixed-real path uses the withdrawal-first recurrence for
 every context regardless of target.
 
 ---
@@ -226,22 +226,24 @@ values fail fast rather than defaulting to a regime.
 
 ---
 
-## Experiment E Excel Verification Is an On-Demand Shared-Source Calculation Cross-Check
+## D015. Where the Data Comes From, and What the Repository Says of It
 
-**Decision:** `tools/ern/build_part20_experiment_e_workbook.py` generates the
-formula-driven Experiment E workbook and its manifest on demand, and
-`tools/ern/validate_part20_experiment_e_workbook.py` validates them. They are
-transient files under the ignored `build/ern/part20_experiment_e/`, never
-repository deliverables. Published anchors appear only on the `Source` sheet;
-every calculated output is a live formula.
+**Decision:** The repository credits the articles and their author in
+[`REFERENCES.md`](REFERENCES.md), and describes each data file by its content and by the article it
+supports. It does not name the author's working files or cite their cells. The detailed
+provenance and the tools that extracted the data are kept outside Git.
+`tests/contract/test_no_private_sources.py` enforces it.
 
-**Why:** A second calculation engine makes the arithmetic auditable in spreadsheet
-formulas. The workbook shares the article-derived inputs with Python, so it is a
-calculation cross-check, not independent evidence of the article tables.
+**Why:** Those files are the author's working material, not part of this project. The articles are the
+published reference.
 
-**Consequence:** The article remains the authority for published values. See
-[`EXPERIMENT_E_WORKBOOK.md`](EXPERIMENT_E_WORKBOOK.md) for structure and
-validation, and [D038](#d038-libreoffice-is-not-a-dependency) for recalculation.
+**Alternatives rejected:** Keeping the extraction tools without the names, because they cannot run
+without those files. Presenting the data as if its origin were unknown, or taken directly from
+Shiller or FRED, because that is not true.
+
+**Consequence:** Nobody else can trace the values to their source, and
+[`DATASETS.md`](../DATASETS.md#3-canonical-source-policy) says so. Integrity is still checked by
+hash. The Git history keeps the earlier mentions.
 
 ---
 
@@ -355,21 +357,24 @@ owner's explicit authorization.
 
 ---
 
-## D038. LibreOffice Is Not a Dependency
+## D038. Experiment E Workbook: Generated on Demand, without LibreOffice
 
-**Decision:** No tool or test may require LibreOffice. The Experiment E builder writes
-formulas only. The validator checks the manifest and formulas, and checks calculated
-values only when given a copy saved by a spreadsheet application (`--recalculated`).
+**Decision:** `tools/ern/build_part20_experiment_e_workbook.py` generates a workbook that recalculates
+Experiment E with formulas, and `tools/ern/validate_part20_experiment_e_workbook.py` validates it.
+Both write to the ignored `build/ern/part20_experiment_e/`, never to tracked files. No tool or test
+may require LibreOffice: the validator checks calculated values only when given a copy saved by a
+spreadsheet application (`--recalculated`).
 
-**Why:** The suite must run on any machine, including CI.
-`tests/unit/research/test_part20_experiment_e.py` verifies the same 18 anchors with an
-independent recurrence.
+**Why:** A second calculation engine makes the arithmetic auditable. The suite must run on any
+machine, including CI. `tests/unit/research/test_part20_experiment_e.py` verifies the same 18 anchors
+with an independent recurrence.
 
 **Alternatives rejected:** Installing LibreOffice in CI, or skipping the tests when it
 is missing. Both keep the dependency.
 
-**Consequence:** Anyone who changes the workbook's formulas must check a recalculated
-copy by hand, including anchor mutation, input sensitivity, and ordering.
+**Consequence:** The article remains the authority: the workbook shares its inputs with Python, so it
+is a cross-check, not independent evidence. Anyone who changes its formulas must check a recalculated
+copy by hand. See [`EXPERIMENT_E_WORKBOOK.md`](EXPERIMENT_E_WORKBOOK.md).
 
 ---
 

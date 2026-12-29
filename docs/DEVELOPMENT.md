@@ -45,38 +45,12 @@ default. Do not enable them as part of routine changes.
 
 ---
 
-## 3. Canonical Extraction
+## 3. Canonical Data
 
-### Market, CPI, and CAPE
-
-`tools/ern/extract_workbook_returns.py` verifies the authorized workbook hash,
-reads cached values only, and writes the canonical CSVs plus provenance:
-
-```bash
-.venv/bin/python tools/ern/extract_workbook_returns.py \
-  --workbook /path/to/SWR_Toolbox_v2.0.xlsx \
-  --output-dir /tmp/ern-canonical-review
-```
-
-The default output is a gitignored review bundle under
-`data/outputs/ern-extraction/`. After review and explicit authorization, place
-the five canonical CSVs and their sidecars in `data/inputs/ern/`, auxiliary
-nominal inputs in `data/inputs/ern/extraction/`, and fixture/oracle files in
-`tests/fixtures/ern/`. Do not overwrite datasets as part of routine
-development.
-
-### Historical FFR
-
-`tools/ern/extract_ffr_from_workbook.py` extracts the workbook-native
-historical segment and appends the frozen FRED extension:
-
-```bash
-.venv/bin/python tools/ern/extract_ffr_from_workbook.py \
-  --workbook /path/to/Timing-Leverage-Calc.xlsx
-```
-
-`data/inputs/ern/ffr.csv` is frozen. Do not regenerate it without explicit
-authorization.
+The canonical CSV files are frozen, and the repository has no tool that regenerates them (D015).
+[`DATASETS.md`](../DATASETS.md#3-canonical-source-policy) describes each file, and
+`tests/integration/test_ern_data_provenance.py` checks its hash. Do not change `data/inputs/ern/`
+without explicit authorization.
 
 ---
 
@@ -85,25 +59,24 @@ authorization.
 ### Cohort manifest
 
 `tools/ern/build_cohort_manifest.py` builds the runtime effective Part 3/19/20
-manifest from canonical historical CAPE, market, and CPI artifacts. It requires
-workbook provenance and uses the same preparation pipeline as production. The
+manifest from canonical historical CAPE, market, and CPI artifacts. It checks
+each input against its provenance sidecar and uses the same preparation pipeline as production. The
 manifest is projection-dependent and must not be committed; `--output` is for
 temporary inspection only:
 
 ```bash
 .venv/bin/python tools/ern/build_cohort_manifest.py \
-  --data-dir /tmp/ern-canonical-review \
-  --output /tmp/ern-canonical-review/effective_manifest.json
+  --output /tmp/effective_manifest.json
 ```
 
-### Workbook conformance oracle
+### SWR grid oracle
 
-`tools/ern/workbook_oracle.py` regenerates the workbook-derived conformance
-matrix from `workbook_returns.csv` in `tests/fixtures/ern/`:
+`tools/ern/swr_grid_oracle.py` regenerates the independent conformance
+matrix from `reference_returns.csv` in `tests/fixtures/ern/`:
 
 ```bash
-.venv/bin/python tools/ern/workbook_oracle.py
-.venv/bin/python tools/ern/workbook_oracle.py --validate
+.venv/bin/python tools/ern/swr_grid_oracle.py
+.venv/bin/python tools/ern/swr_grid_oracle.py --validate
 ```
 
 ### Published tables
@@ -125,7 +98,7 @@ the ignored default location `build/ern/part20_experiment_e/`. It uses openpyxl
 calculated when the workbook is opened. The
 workbook is not a repository deliverable and is not required for normal project
 operation; explicit `--output`/`--workbook` and `--manifest` paths remain
-supported. Do not modify the original SWR Toolbox or Timing workbooks:
+supported.
 
 ```bash
 .venv/bin/python tools/ern/build_part20_experiment_e_workbook.py
@@ -179,7 +152,7 @@ changing any expected value.
 
 Only after explicit authorization:
 
-1. Extract to a temporary directory and review CSV/provenance output.
+1. Prepare the new files and their provenance sidecars in a temporary directory and review them.
 2. Build the runtime effective manifest to a temporary path and review it.
 3. Replace only approved artifacts.
 4. Re-derive structural populations and review published-anchor differences.

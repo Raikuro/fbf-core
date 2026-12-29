@@ -37,7 +37,7 @@ the canonical market data:
     g_m = w_m * equity_return[m] + (1 - w_m) * bond_return[m]
 
 where w_m is the equity weight after rebalancing at month m.  Fixed-real
-withdrawals use the workbook timing; escalating withdrawals keep their own
+withdrawals use the withdrawal-first timing; escalating withdrawals keep their own
 documented timing.  The two contracts are evaluated separately.
 
 Growth-factor caching
@@ -112,8 +112,8 @@ from fbf.core.execution.strategies.numba_kernel import (
     _simulate_trajectory_buy_and_hold,
     _simulate_trajectory_constant_nominal,
     _simulate_trajectory_escalating,
-    _simulate_trajectory_workbook,
-    _simulate_trajectory_workbook_net_flows,
+    _simulate_trajectory_fixed_real,
+    _simulate_trajectory_fixed_real_net_flows,
     compute_growth_factors_varying_weights_batch,
 )
 
@@ -197,7 +197,7 @@ def _is_constant_nominal_eligible(context: SimulationContext) -> bool:
         return False
     if context.allocation_policy.allocations is not None:
         # Explicit N-asset allocations are only supported by the fixed-real
-        # workbook path; constant-nominal rejects them.
+        # fixed-real path; constant-nominal rejects them.
         return False
     if not isinstance(context.withdrawal_policy, ConstantWithdrawalPolicy):
         return False
@@ -218,7 +218,7 @@ def _is_escalating_eligible(context: SimulationContext) -> bool:
         return False
     if context.allocation_policy.allocations is not None:
         # Explicit N-asset allocations are only supported by the fixed-real
-        # workbook path; escalating rejects them.
+        # fixed-real path; escalating rejects them.
         return False
     if not isinstance(context.withdrawal_policy, EscalatingWithdrawalPolicy):
         return False
@@ -231,7 +231,7 @@ def _is_glidepath_escalating_eligible(context: SimulationContext) -> bool:
     The combined capability uses the documented escalating-withdrawal timing
     (withdrawal before growth, no growth after the final withdrawal) while the
     glidepath target weight advances according to its own cadence.  It is a
-    separate contract from the workbook fixed-real glidepath path.
+    separate contract from the fixed-real glidepath path.
     """
     if context.external_cash_flow_schedule is not None:
         return False
@@ -268,7 +268,7 @@ def _is_buy_and_hold_eligible(context: SimulationContext) -> bool:
     Eligibility requires the buy-and-hold allocation policy (no periodic
     rebalancing), a monthly constant-real withdrawal policy, a sufficient
     dataset, and a two-asset (equity + bond) portfolio.  Expense ratios use the
-    workbook additive convention (``blended_return - fee/12``) inside the kernel; the
+    additive convention (``blended_return - fee/12``) inside the kernel; the
     legacy buy-and-hold fee path was removed, so there is no stale-base
     correction to reproduce.
 
@@ -325,9 +325,9 @@ def is_numba_context_eligible(context: SimulationContext) -> bool:
     requires one of the generic Numba policy families and rejects context
     features that the generic kernels do not model.
 
-    Every fixed-real constant-allocation context uses the workbook recurrence.
+    Every fixed-real constant-allocation context uses the withdrawal-first recurrence.
     The final-value target is an evaluation dimension and does not affect
-    admission or the simulated path.  Workbook contexts use ``v0`` as their
+    admission or the simulated path.  Fixed-real contexts use ``v0`` as their
     explicit starting value and do not require it to equal ``initial_wealth``.
     """
     return _admitted_family(context) is not None
@@ -673,11 +673,11 @@ class NumbaSimulationExecutor(SimulationExecutor):
         growth = self._market.static_growth[gf_cache_key(context)]
         schedule = context.external_cash_flow_schedule
         if schedule is None:
-            return _workbook_path(growth, float(v0), withdrawal, horizon)
+            return _fixed_real_path(growth, float(v0), withdrawal, horizon)
 
         periods = horizon - 1
         values = np.empty(horizon, dtype=np.float64)
-        final_value, _, fail_period, _ = _simulate_trajectory_workbook_net_flows(
+        final_value, _, fail_period, _ = _simulate_trajectory_fixed_real_net_flows(
             growth[:periods],
             float(v0),
             withdrawal,
@@ -687,7 +687,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
             periods,
             values,
         )
-        path = _workbook_result(values, final_value, fail_period, withdrawal)
+        path = _fixed_real_result(values, final_value, fail_period, withdrawal)
         currency = context.initial_wealth.currency
         base_withdrawal = Money(Decimal(str(withdrawal)), currency)
         net_cash_flows = [Money(Decimal("0"), currency)]
@@ -703,7 +703,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
         Active advancement uses the nominal equity index and its peak since the
         cohort's first snapshot. Passive advancement follows its cadence.
         """
-        path = _workbook_path(
+        path = _fixed_real_path(
             self._glidepath_gf_cache[_glidepath_gf_cache_key(context)],
             float(_initial_portfolio_value(context)),
             _fixed_real_monthly_withdrawal(context, context.initial_wealth.amount),
@@ -802,24 +802,24 @@ def _fixed_real_monthly_withdrawal(context: SimulationContext, default_base: Dec
     return float(base) * float(policy.withdrawal_rate) / 12.0
 
 
-def _workbook_path(
+def _fixed_real_path(
     growth: NDArray[np.float64], v0: float, withdrawal: float, horizon: int
 ) -> SimulatedPath:
-    """Run the workbook recurrence for *horizon* monthly snapshots."""
+    """Run the withdrawal-first recurrence for *horizon* monthly snapshots."""
     periods = horizon - 1
     values = np.empty(horizon, dtype=np.float64)
-    final_value, _, fail_period, _ = _simulate_trajectory_workbook(
+    final_value, _, fail_period, _ = _simulate_trajectory_fixed_real(
         growth[:periods], v0, withdrawal, periods, values
     )
-    return _workbook_result(values, final_value, fail_period, withdrawal)
+    return _fixed_real_result(values, final_value, fail_period, withdrawal)
 
 
-def _workbook_result(
+def _fixed_real_result(
     values: NDArray[np.float64], final_value: float, fail_period: int, withdrawal: float
 ) -> SimulatedPath:
-    """Interpret the output of a workbook kernel.
+    """Interpret the output of a fixed-real kernel.
 
-    Workbook convention (SWR Toolbox ``Case Study``): the horizon includes the
+    The horizon includes the
     pre-retirement snapshot, so there are ``horizon - 1`` withdrawal and return
     periods.  Each period withdraws before growth and the last return is
     compounded.  Month 0 has no withdrawal, and the reported failure month is the

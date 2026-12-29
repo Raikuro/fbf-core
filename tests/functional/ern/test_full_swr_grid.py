@@ -1,7 +1,7 @@
 """Full ERN SWR Grid production-conformance E2E.
 
 Executes the full ERN SWR grid through the public application boundary using
-the production dataset and the workbook-derived oracle:
+the production dataset and the independent oracle:
 
     5 equity weights × 9 withdrawal rates × 4 horizons × 1,739 cohorts = 313,020 units
 
@@ -13,9 +13,9 @@ Validates at three levels:
 2. **Computational execution** — the 313,020 units are executed through
    the real simulation path and produce real outcomes.
 
-3. **Production conformance** — every cell matches the workbook-derived
-   oracle table (``tests/fixtures/ern/workbook_oracle_table.csv``) with exact
-   Decimal equality.  The oracle uses the workbook's T cohort terms and
+3. **Production conformance** — every cell matches the independent
+   oracle table (``tests/fixtures/ern/swr_grid_oracle.csv``) with exact
+   Decimal equality.  The oracle uses T cohort terms and
    additive fee.
 
 The published-ERN historical target is retired and is not an active validation
@@ -26,7 +26,7 @@ The grid runs in summary-only mode: no SQLite study database is created and
 per-month timelines are never materialized.
 
 Test execution model:
-- ``test_full_grid_matches_workbook_oracle``: production E2E (gated by ``RUN_ERN_E2E=1``).
+- ``test_full_grid_matches_independent_oracle``: production E2E (gated by ``RUN_ERN_E2E=1``).
 
 Canonical E2E tests are gated behind ``RUN_ERN_E2E=1`` via the centralized
 skip hook in ``tests/conftest.py``.  They are NOT part of the normal ``pytest`` invocation.
@@ -48,7 +48,7 @@ from fbf.core.execution import ExecutionOptions
 from fbf.core.study import StudyConfiguration
 from tests.support.ern.constants import (
     COHORTS_PER_CELL,
-    WORKBOOK_ORACLE_CSV,
+    SWR_GRID_ORACLE_CSV,
     OracleTable,
     load_oracle_table,
 )
@@ -113,8 +113,8 @@ def data_dir() -> Path:
 
 
 @pytest.fixture(scope="session")
-def workbook_oracle() -> OracleTable:
-    return load_oracle_table(WORKBOOK_ORACLE_CSV)
+def grid_oracle() -> OracleTable:
+    return load_oracle_table(SWR_GRID_ORACLE_CSV)
 
 
 @pytest.fixture(scope="session")
@@ -168,8 +168,8 @@ def canonical_execution(data_dir: Path) -> GridResult:
 
 
 @pytest.mark.ern_e2e
-def test_full_grid_matches_workbook_oracle(
-    canonical_execution: GridResult, workbook_oracle: OracleTable
+def test_full_grid_matches_independent_oracle(
+    canonical_execution: GridResult, grid_oracle: OracleTable
 ) -> None:
     """Full production grid (5 weights × 9 rates × 4 horizons = 180 cells).
 
@@ -177,7 +177,7 @@ def test_full_grid_matches_workbook_oracle(
     boundary using the production dataset and FAST backend. Validates:
     - 313,020 total units executed
     - 180 cells covering the exact parameter space
-    - Every cell matches the workbook-derived oracle with exact Decimal equality
+    - Every cell matches the independent oracle with exact Decimal equality
     """
     # --- Structural invariants ---
     assert canonical_execution["actual_units"] == FULL_GRID_UNITS, (
@@ -220,7 +220,7 @@ def test_full_grid_matches_workbook_oracle(
 
     for key, success_rate in sorted(canonical_execution["cell_success_rates"].items()):
         weight, rate, horizon, _fv = key
-        expected_pct = workbook_oracle[(weight, horizon)][rate]
+        expected_pct = grid_oracle[(weight, horizon)][rate]
         actual_pct = (
             Decimal(str(success_rate)) * Decimal("100")
         ).quantize(Decimal("1"), rounding=_ROUNDING)
@@ -252,21 +252,21 @@ def test_full_grid_matches_workbook_oracle(
         print("Cells outside exact Decimal equality: 0")
     print("=" * 62)
 
-    # All cells must match the workbook-derived oracle exactly
+    # All cells must match the independent oracle exactly
     assert len(canonical_execution["cell_keys"]) == FULL_GRID_CELLS
     assert worst_diff == 0, f"mismatched cells: {sorted(outside, reverse=True)}"
 
 
 @pytest.mark.ern_e2e
-def test_smoke_cell_matches_workbook_oracle(
+def test_smoke_cell_matches_independent_oracle(
     data_dir: Path,
-    workbook_oracle: OracleTable,
+    grid_oracle: OracleTable,
 ) -> None:
-    """Minimal production smoke cell reproduces the workbook oracle (95%).
+    """Minimal production smoke cell reproduces the independent oracle (95%).
 
     Single cell: weight=0.5, rate=4%, horizon=30y, FV=0.0
     Uses FAST backend with the 60-year production cohort universe (1739 cohorts).
-    Compares success rate against the workbook-derived oracle.
+    Compares success rate against the independent oracle.
     """
     smoke_yaml = """
 metadata:
@@ -298,9 +298,9 @@ expense_ratio: 0.0005
     assert len(result.experiment_result.simulation_results) == COHORTS_PER_CELL
     assert len(result.plan.units) == COHORTS_PER_CELL
 
-    # Workbook oracle: weight=0.5, horizon=30, rate=0.04 -> 95%
+    # Independent oracle: weight=0.5, horizon=30, rate=0.04 -> 95%
     # Compare success rate (rate-based, not count-based)
-    oracle_pct = workbook_oracle[(0.5, 30)][0.04]
+    oracle_pct = grid_oracle[(0.5, 30)][0.04]
     success_rate = sum(
         1 for r in result.experiment_result.simulation_results if r.statistics.success
     ) / COHORTS_PER_CELL

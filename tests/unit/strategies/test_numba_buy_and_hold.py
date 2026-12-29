@@ -201,7 +201,7 @@ def _bh_recurrence(
 ) -> tuple[Decimal, bool, int | None, Decimal]:
     """Independent Decimal unit-tracking buy-and-hold recurrence.
 
-    The expense ratio follows the workbook additive convention: the monthly
+    The expense ratio follows the additive convention: the monthly
     fee is subtracted from the blended gross return after the withdrawal.
     Weight drift uses the gross blended return, so the fee does not alter the
     relative asset holdings.
@@ -357,7 +357,7 @@ class TestBuyAndHoldKernelHandCalculated:
 class TestBuyAndHoldKernelFee:
     def test_additive_fee_is_not_multiplicative(self) -> None:
         # Both assets earn 10%/month; a 12%/year fee is 1%/month.  The
-        # workbook convention gives 1.10 - 0.01 = 1.09, not
+        # additive convention gives 1.10 - 0.01 = 1.09, not
         # 1.10 * (1 - 0.01) = 1.089.
         eq = np.array([1.10, 1.10], dtype=np.float64)
         bd = np.array([1.10, 1.10], dtype=np.float64)

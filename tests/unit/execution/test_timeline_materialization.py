@@ -125,7 +125,7 @@ def test_materialize_and_summary_only_are_mutually_exclusive() -> None:
         ExecutionOptions(materialize_timeline=True, summary_only=True)
 
 
-def test_workbook_timeline_matches_decimal_oracle() -> None:
+def test_fixed_real_timeline_matches_decimal_oracle() -> None:
     horizon = 24
     dataset = _dataset(horizon, Decimal("0.006"), Decimal("0.002"))
     context = _context(dataset, horizon)
@@ -149,14 +149,14 @@ def test_workbook_timeline_matches_decimal_oracle() -> None:
     assert abs(result.statistics.final_wealth.amount - expected[-1]) < Decimal("0.01")
 
 
-def test_positive_fv_target_uses_workbook_timeline() -> None:
+def test_positive_fv_target_uses_fixed_real_timeline() -> None:
     horizon = 12
     dataset = _dataset(horizon, Decimal("0.006"), Decimal("0.002"))
     context = _context(dataset, horizon, final_value_target=Decimal("0.5"))
     result = _run(context, materialize=True)
     timeline = result.timeline.monthly_results
 
-    # Independent workbook recurrence: month 0 is pre-retirement
+    # Independent withdrawal-first recurrence: month 0 is pre-retirement
     # (no withdrawal), then withdraw before growth.
     v0 = _initial_value(context)
     c = v0 * Decimal("0.04") / Decimal("12")

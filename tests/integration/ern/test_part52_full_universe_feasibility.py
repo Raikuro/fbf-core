@@ -2,7 +2,7 @@
 
 This module checks that the production feasibility helper can account for the
 entire A10 distribution universe, that its gross-survival result agrees with
-the success of the study for every unit, and that the three workbook constraints
+the success of the study for every unit, and that the three financial constraints
 are combined consistently. It also groups the metrics by the documented
 coverage layers so the gross-survival and feasibility counts are not conflated
 with historical-data coverage.
@@ -14,7 +14,7 @@ and their exact group sizes are owned by
 ``tests/integration/test_part52_cohort_coverage.py``.
 
 The resolved reporting hierarchy is: historical-market (``1,506``) primary,
-workbook-FFR (``1,453``) sensitivity, distribution (``1,739``) projection-only,
+author-FFR (``1,453``) sensitivity, distribution (``1,739``) projection-only,
 and legacy terminal (``1,452``) retired.
 """
 
@@ -47,7 +47,7 @@ INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
 EXPECTED_UNITS = 1739
 SIMULATION_HORIZON_MONTHS = 30 * 12
 MARKET_HISTORY_END = date(2026, 6, 1)
-FFR_WORKBOOK_END = date(2021, 12, 1)
+AUTHOR_FFR_END = date(2021, 12, 1)
 MIN_NET_WORTH_TARGET = Decimal("1000")
 FINAL_NET_WORTH_TARGET = Decimal("250000")
 FINAL_NET_WORTH_TARGET_TOLERANCE = Decimal("0.01")
@@ -212,19 +212,19 @@ def test_a10_full_universe_and_coverage_layer_accounting(
         for index, unit in enumerate(built.plan.units)
         if _terminal_snapshot_date(unit.cohort.start_date) <= MARKET_HISTORY_END
     )
-    workbook_ffr_indices = tuple(
+    author_ffr_indices = tuple(
         index
         for index, unit in enumerate(built.plan.units)
-        if _latest_consumed_ffr_date(unit.cohort.start_date) <= FFR_WORKBOOK_END
+        if _latest_consumed_ffr_date(unit.cohort.start_date) <= AUTHOR_FFR_END
     )
     legacy_terminal_indices = tuple(
         index
         for index, unit in enumerate(built.plan.units)
-        if _terminal_snapshot_date(unit.cohort.start_date) <= FFR_WORKBOOK_END
+        if _terminal_snapshot_date(unit.cohort.start_date) <= AUTHOR_FFR_END
     )
 
-    assert set(legacy_terminal_indices) <= set(workbook_ffr_indices)
-    assert set(workbook_ffr_indices) <= set(historical_market_indices)
+    assert set(legacy_terminal_indices) <= set(author_ffr_indices)
+    assert set(author_ffr_indices) <= set(historical_market_indices)
     assert set(historical_market_indices) <= set(range(len(metrics)))
 
     layers = (
@@ -234,8 +234,8 @@ def test_a10_full_universe_and_coverage_layer_accounting(
             tuple(metrics[index] for index in historical_market_indices),
         ),
         _summarize(
-            "workbook_ffr",
-            tuple(metrics[index] for index in workbook_ffr_indices),
+            "author_ffr",
+            tuple(metrics[index] for index in author_ffr_indices),
         ),
         _summarize(
             "legacy_terminal_2021_12",

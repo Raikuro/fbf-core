@@ -22,25 +22,25 @@
     },
     "counterfactual_artifact": {
       "path": "tests/fixtures/ern/part20_market_first_counterfactual.json",
-      "sha256": "5c7831fc31aadc82fa83789164f6fe3bd07cf292a18f497fe0ed1afac37cb83f"
+      "sha256": "92896381a2b341becf4d365ddb39913c7bc683f8b2a956a696efef34aa9aab11"
     },
     "counterfactual_cohorts": {
       "path": "tests/fixtures/ern/part20_market_first_counterfactual_cohorts.csv.gz",
       "sha256": "46335ebf61ebde9d3897f105e958c1a150fc528bf644c932b3209294446f292c"
     },
-    "manifest_sha256": "e78b7562fb82c6b87749cb2173dd44c3e71ea45da41d0d6ad025504ddfcda962",
+    "manifest_sha256": "5b068b3f68c8e5c70024d4175696e52312b1db18492dfe5eebc72a7fd84b8cf1",
     "dataset_dir": "data/inputs/ern",
     "dataset_files": {
       "bond_10y_tr_real.csv": "253d7633e51cbbe5bcb2a4dc30514c9bc0acdbcd6be80f4dfa6d17efa9f52f45",
-      "bond_10y_tr_real.provenance.json": "e16fe0f2a9c9f12b91c78bfa27f5bc71d63998796723c94d4198f89aafe3e427",
+      "bond_10y_tr_real.provenance.json": "a70c1add170c09d27fbc4c319e62443e44a825d75ceddee518db3940792f77cd",
       "cape_shiller.csv": "8b486b95f4ec332923c71a8abef306b89d5d0eddc2dd1755541c66fddd9d8c59",
-      "cape_shiller.provenance.json": "b2845a584a08276e0abc16c506aa793588d8b23c38667bdb91f717f72db3f096",
+      "cape_shiller.provenance.json": "95d9946617b034ebb11512c2f4ccef2d01aeebb3db3ffbe076704aa5b3a53eae",
       "cpi.csv": "6ee118c2c3d3101304fa72cc386228aea02fe43efd71bcba5b79ebc4a11d5c47",
-      "cpi.provenance.json": "90a21d69fe34bda20dec0420a2ee7ca6f860198563964928755e8abc83ed0cff",
+      "cpi.provenance.json": "caaed61c4f26a7a456cbfad383b92da1d3e5d05b4b6abfbe76664ca05618e986",
       "ffr.csv": "98591457d5d03867bd81992d43b57a6cabc4ce967f3ec9324676216abbf2f5f1",
-      "ffr.provenance.json": "319e9e19a069255d22becdbdf1dd97a27ff174af7a0fcc14d68182dbda682db8",
+      "ffr.provenance.json": "a64b35e5215b754ace07dc577ed1bf5b1930234ffb562db20e13ef5facdacc3b",
       "spx_tr_real.csv": "b3e9054e2744f2db773476058fa7d94d2dbc075a573328bbe8ae55bfe158d04e",
-      "spx_tr_real.provenance.json": "9870cc722cfc4cfe7e184c3fdf28d298c1765e91683f5c832a4945bfd9bda519"
+      "spx_tr_real.provenance.json": "75dd37fbe0a11c55db6dac34181f74fc7a528e6916fe07894890e481994dd949"
     }
   },
   "baseline": {
@@ -73,7 +73,7 @@
       "D04"
     ],
     "dataset_vintages": {
-      "canonical_ern_workbook_2026_06": {
+      "canonical_ern_2026_06": {
         "data_dir": "data/inputs/ern",
         "historical_data_cutoff": "2026-06-01",
         "projection_start": "2026-07-01",
@@ -88,7 +88,7 @@
         "expense_ratio": "0.0005",
         "cape": {
           "source": "data/inputs/ern/cape_shiller.csv",
-          "vintage": "current canonical SWR_Toolbox_v2.0.xlsx extraction through 2026-06; not a recovered 2017 publication vintage",
+          "vintage": "current canonical series through 2026-06; not a recovered 2017 publication vintage",
           "conditioning": "prior-month CAPE > 20; first cohort uses its own CAPE when no prior observation exists",
           "threshold": ">20"
         },
@@ -127,7 +127,7 @@
         "relative_error_percent": "0.9",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C01",
@@ -152,7 +152,7 @@
         "relative_error_percent": "22.6",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C02",
@@ -177,7 +177,7 @@
         "relative_error_percent": "20.0",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C04",
@@ -202,7 +202,7 @@
         "relative_error_percent": "33.3",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C05",
@@ -227,7 +227,7 @@
         "relative_error_percent": "19.2",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C07",
@@ -252,7 +252,7 @@
         "relative_error_percent": "36.6",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C08",
@@ -277,7 +277,7 @@
         "relative_error_percent": "42.2",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C09",
@@ -302,7 +302,7 @@
         "relative_error_percent": "13.7",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C10",
@@ -327,7 +327,7 @@
         "relative_error_percent": "9.0",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C11",
@@ -352,7 +352,7 @@
         "relative_error_percent": "30.0",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C12",
@@ -377,7 +377,7 @@
         "relative_error_percent": "7.1",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C15",
@@ -402,7 +402,7 @@
         "relative_error_percent": "1.1",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C16",
@@ -427,7 +427,7 @@
         "relative_error_percent": "8.0",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C17",
@@ -452,7 +452,7 @@
         "relative_error_percent": "5.2",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C19",
@@ -477,7 +477,7 @@
         "relative_error_percent": "3.6",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C22",
@@ -502,7 +502,7 @@
         "relative_error_percent": "11.8",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C23",
@@ -527,7 +527,7 @@
         "relative_error_percent": "17.4",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "C24",
@@ -552,7 +552,7 @@
         "relative_error_percent": "24.8",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       },
       {
         "id": "D04",
@@ -577,7 +577,7 @@
         "relative_error_percent": "1.2",
         "classification": "UNEXPLAINED DIFFERENCE",
         "attribution": "UNATTRIBUTED",
-        "dataset_vintage": "canonical_ern_workbook_2026_06"
+        "dataset_vintage": "canonical_ern_2026_06"
       }
     ]
   },
@@ -637,7 +637,7 @@
         "status": "untested",
         "previously_tested": false,
         "prior_evidence": [
-          "Canonical historical returns and CPI are exact workbook-derived series and are validated against the workbook; no alternative construction is currently admitted as canonical."
+          "Canonical historical returns and CPI are exact series compiled by the author of the articles; no alternative construction is currently admitted as canonical."
         ],
         "outstanding": [
           "No controlled comparison has substituted a provenance-backed 2017 return or CPI vintage, or varied only CPI/return construction conventions, while holding CAPE, population, projection, and fee fixed.",

@@ -12,12 +12,6 @@ the owner decides which version each card enters.
 The owner decides the order. Start a step only when the ones it needs are closed. Steps of
 different repositories that do not depend on each other can run at the same time.
 
-### Block 1: Verify
-
-| Step | Card | Why here | Needs |
-|---:|---|---|---|
-| 12 | [Core 013](../improvements/013-credit-articles.md) | Removes the references to the spreadsheets | - |
-
 ### Block 2: Prepare
 
 | Step | Card | Why here | Needs |
@@ -53,7 +47,7 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 27 | [Core 019](../improvements/019-remove-core-persistence.md) | Closes 003 to 005 | CLI 008, UI 007 |
 | 28 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | 014 |
-| 29 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | 013 |
+| 29 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | - |
 
 Steps 18 and 19 are done together: creating the repository is the first part of 017.
 
