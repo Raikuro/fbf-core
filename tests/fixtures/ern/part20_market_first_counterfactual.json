@@ -967,7 +967,7 @@
       "withdrawal_rate": null
     }
   ],
-  "cohorts_csv_gz_sha256": "6e0e4c4955f8ad9ed1ecfe0c9d8030bbe75670bfceb20289e22ef7c146bce9c0",
+  "cohorts_csv_gz_sha256": "46335ebf61ebde9d3897f105e958c1a150fc528bf644c932b3209294446f292c",
   "meta": {
     "baseline_recurrence": "V <- (V - C) * g",
     "classification_order": [

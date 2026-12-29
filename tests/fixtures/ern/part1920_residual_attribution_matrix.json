@@ -22,11 +22,11 @@
     },
     "counterfactual_artifact": {
       "path": "tests/fixtures/ern/part20_market_first_counterfactual.json",
-      "sha256": "832de4b4bc2d471dc5a2d350e9fdbf19e21c36d2c99918ce777f1dba73efa626"
+      "sha256": "5c7831fc31aadc82fa83789164f6fe3bd07cf292a18f497fe0ed1afac37cb83f"
     },
     "counterfactual_cohorts": {
       "path": "tests/fixtures/ern/part20_market_first_counterfactual_cohorts.csv.gz",
-      "sha256": "6e0e4c4955f8ad9ed1ecfe0c9d8030bbe75670bfceb20289e22ef7c146bce9c0"
+      "sha256": "46335ebf61ebde9d3897f105e958c1a150fc528bf644c932b3209294446f292c"
     },
     "manifest_sha256": "e78b7562fb82c6b87749cb2173dd44c3e71ea45da41d0d6ad025504ddfcda962",
     "dataset_dir": "data/inputs/ern",

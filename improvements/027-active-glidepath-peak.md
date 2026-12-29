@@ -1,6 +1,6 @@
 # 027 - Use the Peak of the Articles in Active Glidepaths
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -59,6 +59,13 @@ No new input is needed: the real returns multiplied by the CPI give the nominal 
 - The engine equals the independent calculation in every cell of Part 20.
 
 ## Acceptance criteria
-- [ ] At least 80 % of the 504 active withdrawal rates are within 0.01 points
-- [ ] Part 52 does not change
-- [ ] Automated test
+- [x] At least 80 % of the 504 active withdrawal rates are within 0.01 points
+- [x] Part 52 does not change
+- [x] Automated test
+
+## Resolution
+Both executors take the peak of the nominal index since the first month of the cohort. Of the 504
+active withdrawal rates, 419 (83 %) are within 0.01 points, and the engine equals the independent
+calculation in the 320 cells of Part 20. Part 52 and the state of each snapshot keep the real index.
+Levels closer than 1e-9 count as equal: the published index does not change from August to
+September 1951, and rounding would make it fall. In the residual study the baseline is 22/5/19.

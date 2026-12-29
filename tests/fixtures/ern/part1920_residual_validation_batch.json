@@ -2426,10 +2426,10 @@
     }
   ],
   "provenance": {
-    "batch_fixture_sha256": "ad8b642a3aafc241aaa57dcd9529ea80199115dac34db951239cba85ea400e75",
+    "batch_fixture_sha256": "5d4092c1e25c0be42e1aaafc39deafef24a03b1cf8ef4241b44b82b554584085",
     "canonical_audit_fixture_sha256": "4c0c6f8896406e1daa8741c85c92551b3b0e9516524f096c80336eb109666818",
     "cape_vintage_provenance_sha256": "09f72c65df2b607f44ada5bfbb5607fa43d663c182981181bc32caf2e1443232",
-    "cohorts_fixture_sha256": "6e0e4c4955f8ad9ed1ecfe0c9d8030bbe75670bfceb20289e22ef7c146bce9c0",
+    "cohorts_fixture_sha256": "46335ebf61ebde9d3897f105e958c1a150fc528bf644c932b3209294446f292c",
     "selectors_sha256": "6e3510e932850eee03f1188f71813f5aa4cceb641004c0b361ec464b29b188b0"
   },
   "provenance_audit": {

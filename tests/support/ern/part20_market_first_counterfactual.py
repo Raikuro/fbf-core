@@ -41,8 +41,10 @@ from fbf.core.domain.policies.concrete import (
     resolve_target_weights,
 )
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy
-from fbf.core.execution._glidepath import equity_weight_sequence
-from fbf.core.execution.strategies.numba_executor import _extract_is_underwater
+from fbf.core.execution._glidepath import (
+    active_glidepath_underwater_flags,
+    equity_weight_sequence,
+)
 from fbf.core.execution.strategies.numba_kernel import (
     _compute_growth_factors_numpy,
     compute_growth_factors_varying_weights_batch,
@@ -224,7 +226,11 @@ class GrowthFactorCache:
             )
         else:
             glidepath = cast(GlidepathAllocationPolicy, policy)
-            is_underwater = _extract_is_underwater(dataset, periods)
+            is_underwater = (
+                active_glidepath_underwater_flags(dataset, periods)
+                if glidepath.mode == "active"
+                else ()
+            )
             glide_weights_decimal = equity_weight_sequence(
                 glidepath, is_underwater, periods
             )

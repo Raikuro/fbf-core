@@ -6,6 +6,10 @@ from decimal import Decimal
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
 
+# Rounded real returns times the CPI give the nominal index within 3e-10, so equal months
+# such as August and September 1951 differ slightly. The smallest true fall is 6e-7.
+_EQUAL_LEVELS = Decimal("1e-9")
+
 
 def active_glidepath_underwater_flags(dataset: Dataset, months: int) -> list[bool]:
     """Tell which of the first *months* months close below the peak of an active glidepath.
@@ -27,7 +31,7 @@ def active_glidepath_underwater_flags(dataset: Dataset, months: int) -> list[boo
                 raise ValueError(f"Invalid CPI level at {snapshot.date.isoformat()}")
             level *= snapshot.inflation_cumulative
         peak = max(peak, level)
-        flags.append(level < peak)
+        flags.append(level < peak * (1 - _EQUAL_LEVELS))
     return flags
 
 

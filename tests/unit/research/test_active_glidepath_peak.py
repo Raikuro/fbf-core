@@ -6,7 +6,9 @@ import json
 
 import numpy as np
 
-from tests.support.ern.constants import FIXTURE_DATA_DIR
+from fbf.core.datasets import load_canonical_dataset
+from fbf.core.execution._glidepath import active_glidepath_underwater_flags
+from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
 from tools.ern import compare_published_tables as comparison
 
 RATE_TABLES = ("part19_table01", "part20_table02", "part20_table03", "part20_table06")
@@ -38,3 +40,16 @@ def test_nominal_peak_since_the_retirement_fits_the_published_rates() -> None:
     assert total == 504
     assert close >= 0.8 * total
     assert _close_active_rates(nominal_peak=False)[0] < 0.4 * total
+
+
+def test_every_cohort_is_underwater_in_the_months_of_the_published_nominal_index() -> None:
+    dataset = load_canonical_dataset(CANONICAL_DATA_DIR)
+    level = comparison.Glidepaths.load(
+        comparison.Market.load(), comparison.CURRENT, nominal_peak=True
+    ).level
+    for cohort in range(0, len(comparison.COHORTS), 7):
+        start = dataset.snapshots[cohort].date
+        flags = active_glidepath_underwater_flags(dataset.slice(start, 720), 720)
+        path = level[cohort : cohort + 720]
+        expected = path < np.maximum.accumulate(path) * (1 - 1e-12)
+        assert flags == expected.tolist(), start

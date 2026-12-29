@@ -293,8 +293,8 @@ class TestPart19ExperimentB:
         """Anchor 1: static_075 failsafe = 3.25% for HIGH / 60Y / FV0.
 
         Per audit protocol: UNEXPLAINED DIFFERENCE with methodological hypothesis.
-        FBF and ERN both use withdrawal-first ordering and the CPI-adjusted real
-        ATH; residual differences may come from data vintage or rounding.
+        FBF and ERN both use withdrawal-first ordering; residual differences may
+        come from data vintage or rounding.
         """
         cell = next(
             c for c in experiment_b_cells

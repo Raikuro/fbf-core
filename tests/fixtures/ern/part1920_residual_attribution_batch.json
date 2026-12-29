@@ -7519,9 +7519,9 @@
       "spx_tr_real.csv": "b3e9054e2744f2db773476058fa7d94d2dbc075a573328bbe8ae55bfe158d04e",
       "spx_tr_real.provenance.json": "9870cc722cfc4cfe7e184c3fdf28d298c1765e91683f5c832a4945bfd9bda519"
     },
-    "market_first_artifact_sha256": "832de4b4bc2d471dc5a2d350e9fdbf19e21c36d2c99918ce777f1dba73efa626",
-    "market_first_cohorts_sha256": "6e0e4c4955f8ad9ed1ecfe0c9d8030bbe75670bfceb20289e22ef7c146bce9c0",
-    "matrix_fixture_sha256": "9f59e88727cafe82bb1944ea96c1fd8be640dbbd3046427f88ec1eab41f1790e",
+    "market_first_artifact_sha256": "5c7831fc31aadc82fa83789164f6fe3bd07cf292a18f497fe0ed1afac37cb83f",
+    "market_first_cohorts_sha256": "46335ebf61ebde9d3897f105e958c1a150fc528bf644c932b3209294446f292c",
+    "matrix_fixture_sha256": "a3a0301284d04bec82331e64ebf616de27068e62dedb9ef8730823cbaf168210",
     "selector_fixture_sha256": "6e3510e932850eee03f1188f71813f5aa4cceb641004c0b361ec464b29b188b0"
   },
   "residual_ledger": [

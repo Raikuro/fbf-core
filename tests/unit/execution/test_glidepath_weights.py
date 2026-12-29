@@ -124,7 +124,7 @@ def test_active_flags_use_nominal_peak_since_first_snapshot() -> None:
     ]
 
 
-def test_active_flags_start_peak_at_cohort_snapshot_and_use_exact_decimal() -> None:
+def test_active_flags_start_peak_at_cohort_snapshot() -> None:
     # The historical peak is above this slice, but only a decline from the
     # slice's own 95 nominal peak advances it.
     dataset = _dataset(["90", "95", "94.999"], ["1", "1", "1"])
@@ -162,6 +162,11 @@ def test_deterministic_target_weights_match_nominal_active_sequence() -> None:
 def test_deflation_creates_a_fall_of_the_nominal_index() -> None:
     dataset = _dataset(["100", "101", "102"], ["1", "0.98", "1"])
     assert active_glidepath_underwater_flags(dataset, 3) == [False, True, False]
+
+
+def test_rounding_of_an_equal_nominal_level_is_not_a_fall() -> None:
+    dataset = _dataset(["100", "99.99999999999", "99.9999"], ["1", "1", "1"])
+    assert active_glidepath_underwater_flags(dataset, 3) == [False, False, True]
 
 
 def test_active_flags_without_cpi_use_the_index_levels() -> None:
