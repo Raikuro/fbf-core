@@ -2,7 +2,7 @@
 
 This module checks that the production feasibility helper can account for the
 entire A10 distribution universe, that its gross-survival result agrees with
-the oracle execution for every unit, and that the three workbook constraints
+the success of the study for every unit, and that the three workbook constraints
 are combined consistently. It also groups the metrics by the documented
 coverage layers so the gross-survival and feasibility counts are not conflated
 with historical-data coverage.
@@ -80,8 +80,8 @@ class FeasibilityLayer:
 def _build_a10_config() -> StudyConfiguration:
     """Published 1929 scenario that borrows every month, with rounded values.
 
-    It sets no loan limit: a study with one fails every path that exceeds it, while
-    ``gross_survival`` leaves the limit to ``max_loan_to_portfolio_ok``.
+    It keeps the default loan limit of 100%: the limit of 50% is only a constraint of the
+    optimizer, which ``max_loan_to_portfolio_ok`` checks.
     """
     return StudyConfiguration(
         name="ERN_Part52_A10_full_universe_feasibility",
@@ -177,9 +177,11 @@ def test_a10_full_universe_feasibility_matches_oracle_gross_survival(
         zip(metrics, oracle_successes, strict=True)
     ):
         start_date = built.plan.units[index].cohort.start_date
-        assert metric.gross_survival is oracle_success, (
-            f"gross-survival mismatch at unit {index} ({start_date}): "
-            f"helper={metric.gross_survival}, oracle={oracle_success}"
+        # A study also fails a path whose loan exceeds its portfolio (D023).
+        expected = metric.gross_survival and metric.max_loan_to_portfolio <= 1
+        assert expected is oracle_success, (
+            f"success mismatch at unit {index} ({start_date}): "
+            f"helper={expected}, oracle={oracle_success}"
         )
         assert metric.feasible == (
             metric.gross_survival
