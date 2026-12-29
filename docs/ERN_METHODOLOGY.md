@@ -365,12 +365,10 @@ Published Experiment B evidence (CAPE > 20):
 | Configuration | Published |
 |---|---:|
 | Static 75% failsafe | 3.25% |
-| 60→100% glidepath failsafe | 3.42%-3.47% |
+| 60→100% glidepath failsafe, 0.3% and 0.4% passive | 3.44% and 3.42% |
+| Same, 0.3% and 0.4% active | 3.42% and 3.47% |
 | Static 80% 5th percentile | 3.47% |
-| 60→100% glidepath 5th percentile | 3.57%-3.63% |
-
-Ranges reflect distinct 60→100% variants. Compare at displayed precision; do not
-invent tolerance where unrounded values are unpublished.
+| 60→100% glidepath 5th percentile, 0.3% and 0.4% passive | 3.61% and 3.57% |
 
 Part 19 publishes 24 glidepath configurations and Part 20 publishes 32.
 Hypothesis A, which reverses the sourced withdrawal-before-return order, is rejected. The market-first counterfactual improves 4 classifications, worsens 14,
@@ -402,16 +400,27 @@ against a calculation that does not use the engine. One unit is the last digit s
   100 %, 0.4 %, active" fits a slope of 0.3 % within 0.01 points, except for the cohort of 2000,
   which depends most on the future returns and differs by 0.05.
 
-The future returns are an assumption, because the article only calls them "conservative". We use
-the default ones of the project. The result depends on them: with those of Part 1, 232 fixed and
-560 passive values are equal, and with those of Part 42, 198 and 587.
+The article only calls its future returns "conservative", so the studies use the default ones of
+the project. The result depends on them: with those of Part 1, 232 fixed and 560 passive values
+are equal, and with those of Part 42, 198 and 587.
+
+**Probable data of the author:** 3.5 % for equity and 2 % for bonds in the first ten years, then
+the 6.6 % and 2.6 % of Part 1, with the CAPE that was public in 2017. We found the returns by
+fitting the fixed shares, and they also improve the glidepaths, which were not in the fit. The
+published failure rates are multiples of 1/415, the number of cohorts above 20 with that CAPE;
+the current one gives 416. The article confirms none of this, so no study in
+`examples/` uses it. Only the [classification](#classification-of-the-published-values) does.
 
 ### Part 19/20 residual differences
 
-The baseline for the 46 anchors of Experiments A–D is `22 REPRODUCED / 5 EXPLAINED /
-19 UNEXPLAINED / 0 CAPABILITY GAP`. The 19 residual anchors are classified
-`UNATTRIBUTED`; per-anchor evidence is in the
-`tests/fixtures/ern/part1920_residual_*.json` fixtures.
+An older study covers 46 of the 69 values of Experiments A to D in
+`tests/fixtures/ern_part20_e2e_audit.yaml`: 10, 7, 25, and 4 of the 10, 11, 42, and 6. It took them
+from the list of an earlier report, made to test the order of withdrawal and return. No rule left
+the other 23 out. The [classification](#classification-of-the-published-values) covers all
+2,096 values of both articles and is the current answer.
+
+With current data the study gives `22 REPRODUCED / 5 EXPLAINED / 19 UNEXPLAINED / 0 CAPABILITY
+GAP`. Its evidence is in the `tests/fixtures/ern/part1920_residual_*.json` fixtures.
 
 What the primary sources establish:
 
@@ -509,21 +518,22 @@ are supported by this adapter.
 ### Part 42 — One More Year Syndrome
 
 The published tables agree with an independent calculation that uses the return assumptions
-of the article, the 0.05 % fee, and data to 2020-12, which is assumed:
+of the article, the 0.05 % fee, and data to 2020-12, which is assumed. The author's own returns of
+2022 differ from ours in 218 months, usually by a value corrected in the next month
+([`author_returns_2022.csv`](../tests/fixtures/ern/author_returns_2022.csv)). They explain most of
+the differences:
 
-| Table | Values | Agreement |
-|---|---:|---|
-| 05, failsafe budget by decade | 90 | 28 within $5; the largest difference is 0.55 % |
-| 01, failures of the 4 % rule | 100 | 74 equal, 8 one tenth away, 18 between 0.2 and 0.7 points away |
+| Table | Values | With our returns | With the author's |
+|---|---:|---|---|
+| 05, failsafe budget by decade | 90 | 28 within $5; up to 0.55 % | 63 within $5; up to 0.11 % |
+| 01, failures of the 4 % rule | 100 | 74 equal, 18 over 0.1 points away | 90 equal |
 
-The cause of the rest is [not known](UNEXPLAINED_DIFFERENCES.md). CAPE is that of the month
-before the first month of retirement, and the distance from the peak uses the real total
-return index. Repeat it with `python tools/ern/compare_published_tables.py`.
+The [rest](UNEXPLAINED_DIFFERENCES.md) is small. CAPE is that of the month before the first month of
+retirement, and the distance from the peak uses the real total return index.
 
-The production studies agree with the published values within the same margins. With these
-assumptions, `test_part42_published_tables.py` checks that the failures of the 4 % rule over all
-cohorts are within 0.3 points in the ten scenarios, and that each budget by decade lies between
-0.6 % below the published one and $5 above it.
+The production studies give the budgets of the independent calculation: in the ten scenarios, the
+same cohorts fail the 4 % rule, and the lowest budget of every decade is the same within one part
+in 10^9 (`test_part42_published_tables.py`).
 
 The canonical fixed-horizon timeline counts are 361 snapshots for 30Y + 12m
 (13 accumulation, 349 retirement, 348 retirement transitions), 601 for 50Y +
@@ -563,7 +573,7 @@ interest of `r / 12`, an independent calculation gives:
 | 1929-09, loan only at 3 %, month 238: portfolio | 1,185,000 | 1,185,205 |
 | Same: loan | 1,085,000 | 1,084,953 |
 | 1929-09, 3 % and 1 %: six loan ratios | | All equal |
-| 1965-11, 3 % and 1 %: six loan ratios | | 0.02 to 0.06 points above |
+| 1965-11, 3 % and 1 %: six loan ratios | | 0.02 to 0.06 points above; equal with the [author's returns](#part-42--one-more-year-syndrome) |
 | 1965-11, 2 % and 2 %, interest of 0 and 3 %: loan ratios | 71.60 and 93.11 % | 71.62 and 93.13 % |
 
 An interest of `(1 + r)^(1/12) - 1` does not fit: the first loan would be 1,080,200.
@@ -615,21 +625,25 @@ same order, so it is not evidence that the order is right. For Part 52 the evide
 
 ### Part 52 — Timing Leverage in Retirement
 
-Canonical acceptance is the published-anchor fixed-parameter feasibility surface:
+The engine runs every loan rule of the article: no timing, a trigger on the fall of the index with
+or without repayment, and a test of whether the portfolio is on track. With the rates and shares
+of the author's 18 scenarios, `test_part52_replication.py` gives his final portfolio, final loan,
+lowest net worth, and largest loan to portfolio. The balances of 1929-09 differ by less than
+$0.08. Those of 1965-11 differ by up to $3,330 because of the
+[equity returns](#part-52-optimized-values).
 
-| Anchor | Retirement | Requirement |
-|---|---|---|
-| A2 | `1965-11` | Gross survival plus all three workbook feasibility conditions |
-| A3 | `1965-11` | Gross survival plus all three workbook feasibility conditions |
-| A10 | `1929-09` | Gross survival plus all three workbook feasibility conditions |
+The test runs each scenario for all 1,739 cohorts and records how many survive. That is not an
+acceptance criterion: the article optimizes one cohort at a time, and says nothing of the others.
+Of the 1,739 cohorts, 1,506 end within the market data and 1,453 within the author's federal funds
+rates; the others depend on projections.
 
-The optimized values are in [Part 52 Optimized Values](#part-52-optimized-values).
+**On-track rule:** the portfolio is on track if a projection to the end of the 30 years leaves more
+than 25 % of the initial wealth. The projection grows the portfolio at a real 4 % and the loan at a
+real 1 %, and pays every withdrawal from the portfolio. If it is on track, it pays the withdrawals
+and repays the loan; if not, it borrows.
 
-Full-universe results are diagnostics, not canonical acceptance. No article or workbook
-defines a complete Part 52 universe. Report the 1,506 historical market/CPI with
-observed FFR cohort layer alongside the 1,453 workbook-native FFR sensitivity and
-the 1,739 distribution/projection layer. State the layer and dataset vintage;
-none is canonical acceptance.
+**Real 1.5 % loan:** the author compounds it, with a monthly rate of `1.015^(1/12) - 1`. The engine
+divides the annual rate by 12, as in every other loan, so the equal annual rate is 1.4898 %.
 
 ### Part 52 Optimized Values
 
@@ -647,11 +661,13 @@ The author's results are in
 | 25 % trigger | 3.9172 % / 51.29 % | 3.9167 % / 51.28 % | 4.6612 % / 50.45 % | 4.6612 % / 50.45 % |
 | 30 % trigger | 3.9423 % / 75.73 % | 3.9418 % / 75.72 % | 4.7967 % / 68.41 % | 4.7967 % / 68.41 % |
 | 35 % trigger | 3.7263 % / 100.00 % | 3.7254 % / 100.00 % | 4.9273 % / 86.49 % | 4.9273 % / 86.49 % |
+| 20 % trigger without repayment | 3.8449 % / 26.48 % | 3.8439 % / 26.48 % | 4.5311 % / 35.22 % | 4.5311 % / 35.22 % |
+| On track | 3.7926 % / 16.26 % | 3.8294 % / 40.51 % | 4.5215 % / 100.00 % | 4.5549 % / 67.79 % |
 | 25 % trigger, spread 1.25 % | 3.8670 % / 49.89 % | 3.8665 % / 49.88 % | - | - |
 | 25 % trigger, spread 2.75 % | 3.7512 % / 45.21 % | 3.7489 % / 44.85 % | - | - |
 
 Each cell is the rate and the share. The spread is 0.5 % unless the row says otherwise. All rates
-equal the article's two decimals.
+equal the article's two decimals, except the two on track.
 
 - **Explained difference:** the equity returns. The author's file for Part 52 has other values
   in some months from 1968-08 on, usually corrected in the next month; its bonds and inflation
@@ -660,7 +676,9 @@ equal the article's two decimals.
 - **Monthly order:** production gives the author's balances for every month of the 20 % trigger of
   1965-11, and of both cohorts with a 4 % rate and a 25 % share. This is evidence, independent of
   our code, of the order of interest, borrowing, withdrawal, and repayment.
-- **Not supported:** a trigger without repayment, and the test of whether the portfolio is on track.
+- **On track:** the author's pairs are valid, and production gives his balances, but there are
+  better ones. With this rule the largest rate jumps as the share changes, and his solver stopped
+  at a local maximum. The published values, 3.79 and 4.52 %, are therefore not the optimum.
 
 ---
 
@@ -689,15 +707,43 @@ tables are in
 Values read from a chart without printed numbers are approximate and marked `≈`.
 
 - **Run** is the study or research path that calculates the experiment. **Test** is the one
-  that compares it with published values. "Missing" means that nothing does.
-- **Checked** means that
-  [`compare_published_tables.py`](../tools/ern/compare_published_tables.py), which does not
-  use the engine, reproduces the values from our data. It shows that the data and the method
-  are right, not that the engine is.
+  that compares it with published values. Two tests cover most of the tables together:
+  - **C**, `test_article_classification.py`, compares every value and statement with
+    [`compare_published_tables.py`](../tools/ern/compare_published_tables.py), which does not use
+    the engine.
+  - **E**, `test_article_rates.py`, checks that the engine gives the same largest withdrawal rate
+    in every cohort, within one part in 10^9.
 - All use real monthly returns, a 0.05 % annual fee, and cohorts from 1871-02 to 2015-12,
   unless the row says otherwise.
 
-[Improvement 010](../improvements/010-article-tests-in-core.md) writes the missing tests.
+### Classification of the published values
+
+A value is **reproduced** if ours is at most 0.01 points or $0.01 away before rounding, or half
+of the last digit in a table that shows fewer digits. It is **explained** if the probable data of the
+author reproduces it: his [returns of 2022](#part-42--one-more-year-syndrome) for Part 42, Part 49,
+and the updated table of Part 2, and the
+[fitted future returns](#parts-19-and-20-with-article-data) for Parts 19 and 20. The updated table
+of Part 2 needs fitted returns too: 4 and 1.5 %, then 6.6 and 2.6 %. The others are
+[unexplained](UNEXPLAINED_DIFFERENCES.md).
+
+| Table | Values | Reproduced | Explained | Unexplained | Largest unexplained |
+|---|---:|---:|---:|---:|---:|
+| Part 1, table 01 | 180 | 162 | 0 | 18 | 0.77 points |
+| Part 2, table 01 | 450 | 425 | 0 | 25 | 0.81 points |
+| Part 2, updated table | 200 | 85 | 74 | 41 | 0.56 points |
+| Part 19, table 01 | 330 | 268 | 44 | 18 | 0.04 points |
+| Part 19, table 02 | 24 | 15 | 9 | 0 | - |
+| Part 20, table 02 | 410 | 369 | 25 | 16 | 0.04 points |
+| Part 20, table 03 | 410 | 366 | 15 | 29 | 0.06 points |
+| Part 20, table 04 | 430 | 276 | 50 | 104 | 2.3 points |
+| Part 20, table 06 | 492 | 355 | 81 | 56 | 0.05 points |
+| Part 42, table 05 | 90 | 6 | 44 | 40 | $88 |
+| Part 42, table 01 | 100 | 74 | 16 | 10 | 0.23 points |
+| Part 49, chart 01 | 12 | 11 | 1 | 0 | - |
+| Part 49, loan ratios | 15 | 6 | 9 | 0 | - |
+| **Total** | 3,143 | 2,418 | 368 | 357 | |
+
+The values of Part 20, tables 01 and 05, and of Part 52 have their own tests, listed below.
 
 ### Data cutoff and future returns
 
@@ -742,27 +788,27 @@ For Part 3, see the [decomposition](#controlled-decomposition-of-the-canonical-2
 
 Effect of the assumed cutoffs: in Part 2, one month earlier gives 412 equal values, and one month
 later 352. In Part 3, any cutoff from 2016-07 to 2016-11 gives the same percentages, except 0.06
-points in one. In Part 42, others fit [worse](UNEXPLAINED_DIFFERENCES.md).
+points in one. In Part 42, 2020-10, 2020-11, and 2021-01 fit worse.
 
-`test_article_data_published_tables.py` compares the engine with Parts 1, 2, and 20, and
-`test_part42_published_tables.py` with Part 42.
+`test_article_data_published_tables.py` runs the studies of Parts 1, 2, and 20, and
+`test_part42_published_tables.py` that of Part 42.
 
 ### Part 1
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 1.1 Success table | 5 equity shares, 9 rates from 3 to 5 %, 30 to 60 years, target 0 | 180 values | `ern_grid.yaml`, `ern_grid_2016.yaml` | `test_article_data_published_tables.py`, within one point. Checked: 162 equal, 18 one point away |
-| 1.2 Rate of each cohort (two charts) | 80/20, 30 and 60 years, target 0 | ≈; the 60-year rate is on average over 1 point lower, and about 0.5 when rates are low | Missing | Missing |
+| 1.1 Success table | 5 equity shares, 9 rates from 3 to 5 %, 30 to 60 years, target 0 | 180 values | `ern_grid.yaml`, `ern_grid_2016.yaml` | `test_article_data_published_tables.py`, within one point; C, E |
+| 1.2 Rate of each cohort (two charts) | 80/20, 30 and 60 years, target 0 | ≈; the 60-year rate is on average over 1 point lower, and about 0.5 when rates are low | `part20_planner.py` | C, E |
 
 ### Part 2
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 2.1 Constant return | 4 % real return, 30 and 60 years, targets 0, 50, and 100 % | 5.66, 4.79, 4.33, 4.12, 3.92 %; at 4.79 % the money lasts 520 months | Synthetic dataset | `test_part2_warmup.py`; the 520 months are missing |
-| 2.2 Success table | As 1.1, 30 and 60 years, targets 0 to 100 % in steps of 25 | 450 values | `ern_part2.yaml`, `ern_part2_2016.yaml` | `test_article_data_published_tables.py`, within one point. Checked: 425 equal, 25 one point away |
-| 2.3 Success by equity share (two charts) | 3.5 and 4 %, 21 shares, 30 and 60 years, targets 0 and 100 % | ≈; the values at 5 shares are in 2.2 | Missing: 2.2 has 5 of the 21 shares | Missing |
-| 2.4 Depletion against preservation (two charts) | 80/20, rate of each cohort, targets 0 and 100 %, 30 and 60 years | Median distance: about 1.25 points in 30 years and 0.19 in 60 | Missing | Missing |
-| 2.5 Updated table | As 1.1, data to 2023-05 | 20 failsafe rates and 180 success rates | Missing | Missing. The failsafe rates are equal with any of our future returns; the success rates depend on them |
+| 2.1 Constant return | 4 % real return, 30 and 60 years, targets 0, 50, and 100 % | 5.66, 4.79, 4.33, 4.12, 3.92 %; at 4.79 % the money lasts 520 months | Synthetic dataset | `test_part2_warmup.py` |
+| 2.2 Success table | As 1.1, 30 and 60 years, targets 0 to 100 % in steps of 25 | 450 values | `ern_part2.yaml`, `ern_part2_2016.yaml` | `test_article_data_published_tables.py`, within one point; C, E |
+| 2.3 Success by equity share (two charts) | 3.5 and 4 %, 21 shares, 30 and 60 years, targets 0 and 100 % | ≈; the values at 5 shares are in 2.2 | `part20_planner.py` | C, E |
+| 2.4 Depletion against preservation (two charts) | 80/20, rate of each cohort, targets 0 and 100 %, 30 and 60 years | Median distance: about 1.25 points in 30 years and 0.19 in 60 | `part20_planner.py` | C, E |
+| 2.5 Updated table | As 1.1, data to 2023-05 | 20 failsafe rates and 180 success rates | `part20_planner.py` | C, E. All failsafe rates are reproduced |
 
 ### Part 3
 
@@ -770,10 +816,10 @@ All use 21 equity shares, 30 and 60 years, and four CAPE groups. The curves are 
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `part3_2016.yaml` | `test_part3_canonical_ern_replication.py`; the curves are missing |
+| 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `part3_2016.yaml` | `test_part3_canonical_ern_replication.py`; C, E |
 | 3.2 (B) | 4 %, target 50 % | 71 %, 60 years | Same | Same |
-| 3.3 (C) | 3.5 %, target 50 % | 96 % for all; 88 % for CAPE 20 to 30; 100 % below 20 | Same | Same; the 100 % is missing |
-| 3.4 (D) | 3.25 %, target 50 % | 97 %; close to 100 % with 80 to 90 % equity | Same | Same; the second value is missing |
+| 3.3 (C) | 3.5 %, target 50 % | 96 % for all; 88 % for CAPE 20 to 30; 100 % below 20 | Same | Same. "100 %" is 99.6 to 99.9 %: one or two cohorts of 1,323 fail |
+| 3.4 (D) | 3.25 %, target 50 % | 97 %; close to 100 % with 80 to 90 % equity | Same | Same |
 
 ### Part 19
 
@@ -781,10 +827,10 @@ All use 60 years. Strategies: static shares and 24 glidepaths.
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 19.1 Failure rates (two charts) | 3.5 %, 27 strategies, 3 targets, all cohorts and CAPE > 20 | ≈; target 0 with CAPE > 20 is exact in 20.4 | `ern_part19.yaml` | Missing: `test_part19_canonical_ern_replication.py` compares with our own Part 20 |
-| 19.2 Rate percentiles (table 01) | 9 static shares and 24 glidepaths, target 0, all cohorts and CAPE > 20 | 330 values | `part19_pipeline.py` | `test_part19_experiment_b_e2e.py`, 4 groups. It gives the ends of a range to the wrong glidepaths: 0.3 % passive is 3.44 and 3.61, and 0.4 % passive 3.42 and 3.57 |
-| 19.3 Sample active paths (chart) | 60 to 100 %, 0.4 %, January cohorts of 1965 to 1980 | ≈ | Missing | Missing |
-| 19.4 Market peaks and bottoms (table 02) | 4 strategies, 6 dates | 24 values | Missing | Missing |
+| 19.1 Failure rates (two charts) | 3.5 %, 27 strategies, 3 targets, all cohorts and CAPE > 20 | ≈; target 0 with CAPE > 20 is exact in 20.4 | `ern_part19.yaml` | C, E; `test_part19_canonical_ern_replication.py`, all cells with current data |
+| 19.2 Rate percentiles (table 01) | 9 static shares and 24 glidepaths, target 0, all cohorts and CAPE > 20 | 330 values | `part19_pipeline.py` | C, E; `test_part19_experiment_b_e2e.py`, all values with current data |
+| 19.3 Sample active paths (chart) | 60 to 100 %, 0.4 %, January cohorts of 1965 to 1980 | ≈ | `part20_planner.py` | No published numbers to compare. E checks the rates of these paths |
+| 19.4 Market peaks and bottoms (table 02) | 4 strategies, 6 dates | 24 values | `part20_planner.py` | C, E |
 
 ### Part 20
 
@@ -793,10 +839,10 @@ Same data as Part 19. 9 static shares and 32 glidepaths.
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 20.1 Ten-year case (tables 01 and 05) | Annual, two orders of returns, no fee | 18 chosen values | `part20_experiment_e.py` | `test_part20_e2e_audit.py`, all equal |
-| 20.2 Rate percentiles, 60 years (table 02) | CAPE above and below 20, target 0 | 410 values | `part20_pipeline.py` | Same file, 10 values |
-| 20.3 Rate percentiles, 30 years (table 03) | Same | 410 values | Same | Same file, 11 values |
-| 20.4 Failure rates (table 04) | 3 to 4 %, 30 and 60 years, CAPE > 20, 11 static shares | 430 values | Same, and `ern_part20_2017.yaml` | Same file, 42 values, and `test_article_data_published_tables.py`, the 200 of passive glidepaths; it also checks that all 320 cells equal the independent calculation |
-| 20.5 Final targets (table 06) | 60 years, CAPE > 20, targets 0, 50, and 100 % | 492 values | Same | Same file, 6 values |
+| 20.2 Rate percentiles, 60 years (table 02) | CAPE above and below 20, target 0 | 410 values | `part20_pipeline.py` | C, E; `test_part20_e2e_audit.py`, 10 values with current data |
+| 20.3 Rate percentiles, 30 years (table 03) | Same | 410 values | Same | Same, 11 values |
+| 20.4 Failure rates (table 04) | 3 to 4 %, 30 and 60 years, CAPE > 20, 11 static shares | 430 values | Same, and `ern_part20_2017.yaml` | Same, 42 values; `test_article_data_published_tables.py`, the study |
+| 20.5 Final targets (table 06) | 60 years, CAPE > 20, targets 0, 50, and 100 % | 492 values | Same | Same, 6 values |
 
 ### Part 42
 
@@ -806,9 +852,9 @@ delay, with one more year, and with $5,000 a month in that year; the last also w
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 42.1 Failsafe budget by decade (tables 02 to 05) | Ten scenarios, 9 decades | 90 values | `run_failsafe_search` | `test_part42_published_tables.py`. [Checked](#part-42--one-more-year-syndrome) |
-| 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | `run_fixed_swr`; it does not group cohorts | Same file, only the group of all cohorts. [Checked](#part-42--one-more-year-syndrome) |
-| 42.3 Months of delay that make 4 % safe | 50 years with pension and contributions | 18 months | Missing | Missing. Checked: $79,842 with 17 months and $80,297 with 18 |
+| 42.1 Failsafe budget by decade (tables 02 to 05) | Ten scenarios, 9 decades | 90 values | `run_failsafe_search` | C; `test_part42_published_tables.py` |
+| 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | `run_fixed_swr`; it does not group cohorts | Same |
+| 42.3 Months of delay that make 4 % safe | 50 years with pension and contributions | 18 months | Part 42 planner | `test_part42_published_tables.py`: $79,842 with 17 months and $80,297 with 18 |
 
 `ern_part42.yaml` is a grid of our own, with rates and shares that the article does not use.
 
@@ -820,12 +866,12 @@ $1,000,000 for 30 years. Loans at a real 0, 1.5, and 3 %. The portfolio is
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 49.1 Loan size (table 01) | 6 loans, 3 interest rates | 18 values | `part49_preliminary.py` | `test_part49_preliminary.py` |
-| 49.2 Growth without withdrawals (chart 01) | 75/25 and 100/0, cohorts of 1925 to 1990 | Multiples 2.63, 6.07, 13.25 and 3.23, 8.00, 26.42 | Missing | Missing. The independent calculation gives 2.63, 6.08, 13.25 and 3.23, 8.01, 26.42 |
+| 49.2 Growth without withdrawals (chart 01) | 75/25 and 100/0, cohorts of 1925 to 1990 | Multiples 2.63, 6.07, 13.25 and 3.23, 8.00, 26.42 | Study without withdrawals | C; `test_part49_canonical_bf.py` |
 | 49.3 Loan only, 1965-11 (chart 02) | 4 % loan, 75/25 and 100/0, 1.5 and 3 % | The loan passes the portfolio in months 180 to 200 | `test_part49_canonical_bf.py` | Same file |
-| 49.4 Loan only, 1929-09 (chart 03) | Same | Month 238: 1,185,000 and 1,085,000; 100/0 fails after 12 years | Same | Same, without the 12 years. Checked: 1,185,205 and 1,084,953 |
-| 49.5 2 % and 2 % loan, 1965-11 (chart 04) | 75/25 | 3 ratios | Same | Same. Checked, except [one value](#part-49--using-leverage-in-retirement) |
-| 49.6 3 % and 1 % loan, 1965-11 (chart 05) | 75/25 | 6 ratios | Same | Same. Checked within 0.06 points |
-| 49.7 3 % and 1 % loan, 1929-09 (chart 06) | 75/25 | 6 ratios | Same | Same. Checked: all equal |
+| 49.4 Loan only, 1929-09 (chart 03) | Same | Month 238: 1,185,000 and 1,085,000; 100/0 fails after 12 years | Same | Same: 1,185,205 and 1,084,953, and month 149 |
+| 49.5 2 % and 2 % loan, 1965-11 (chart 04) | 75/25 | 3 ratios | Same | C; same file. One value is a [mistake of the article](#part-49--using-leverage-in-retirement) |
+| 49.6 3 % and 1 % loan, 1965-11 (chart 05) | 75/25 | 6 ratios | Same | C; same file |
+| 49.7 3 % and 1 % loan, 1929-09 (chart 06) | 75/25 | 6 ratios | Same | C; same file |
 | 49.8 "Never failed" | 3 % and 1 % loan, all cohorts | No failures | Same, and `ern_part49.yaml` | Same |
 
 ### Part 52
@@ -836,23 +882,10 @@ limit 50 %. The author's own results for each scenario, with more decimals than 
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 52.1 Loan spreads (charts 01 and 02) | 3 % and 1 % loan, 1965-11 and 1929-09, spreads of 0.5, 1.25, and 2.75 %, and a real 1.5 % | ≈ | Missing | The author's balances behind it: `test_part52_author_trajectory.py` |
-| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | `ern_part52.yaml` in part; the on-track rule and the trigger without repayment are missing | `test_part52_optimizer.py`, five scenarios; `test_part52_replication.py` checks that 2 published pairs are valid |
+| 52.1 Loan spreads (charts 01 and 02) | 3 % and 1 % loan, 1965-11 and 1929-09, spreads of 0.5, 1.25, and 2.75 %, and a real 1.5 % | ≈ | Part 52 kernel | `test_part52_author_trajectory.py`, every month of the balances behind the charts |
+| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | `optimize_part52` | `test_part52_optimizer.py`, rates and shares; `test_part52_replication.py`, balances |
 | 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | `optimize_part52` | `test_part52_optimizer.py` |
-| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | `optimize_part52`, five scenarios | `test_part52_optimizer.py`, five scenarios; `test_part52_replication.py`, 1 pair |
-
-`test_part52_replication.py` has wrong published values. It uses 3.83 % for the 35 % trigger of
-1965, and the article says 3.73 %. It takes the borrowed share from our own search in six scenarios
-where the author's value is known:
-
-| Scenario | In the test | Author |
-|---|---:|---:|
-| 1965, 25 % trigger, spread 0.5 % | 10 % | 51.29 % |
-| 1965, 25 % trigger, spread 1.25 % | 5 % | 49.89 % |
-| 1965, 25 % trigger, spread 2.75 % | 0 % | 45.21 % |
-| 1965, 30 % trigger | 10 % | 75.73 % |
-| 1965, 35 % trigger | 0 % | 100 % |
-| 1929, 35 % trigger | 50 % | 86.49 % |
+| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | `optimize_part52` | Same as 52.2 |
 
 ### Left out
 
@@ -868,5 +901,4 @@ where the author's value is known:
 The start date of a run is the month of the **first withdrawal**, taken at that month's close,
 so it is one month before the label of the article ([Cohort window](#cohort-window)). The
 November 1965 cohort is the run that starts in 1965-10, and September 1929 is 1929-08. The
-tests of Part 52 select 1965-11 and 1929-09, which are the December and October cohorts. The
 month matters: in 49.4 the portfolio is 1,185,205 with the right one and 1,303,934 with the next.

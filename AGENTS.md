@@ -38,9 +38,8 @@ library, and ERN oracle. See [`README.md`](README.md) for project overview and
    dataset paths; discovery is explicit via `data_dir` (see `DATASETS.md`).
 10. **No machine-specific absolute paths** (`/tmp/`, `/home/`, `/Users/`,
     `C:\`) in `src/` or `tests/`; tests use `tmp_path`.
-11. **External CLI-binary use is confined to `tests/functional/`.** The
-    black-box ERN harness is the only test surface allowed to drive the
-    installed `sim-retire` binary.
+11. **No Core test uses a consumer.** Tests run studies through the Core API, never
+    through a CLI, an UI, or another repository.
 
 ---
 
@@ -149,8 +148,8 @@ Stop. Record the state in `HANDOFF.md` and do nothing else first.
 
 * Unit: `tests/unit/<layer>/test_<module>.py`
 * Integration: `tests/integration/`
-* Functional: `tests/functional/` (public application/CLI boundary; canonical
-  ERN scenarios in `tests/functional/ern/`)
+* Functional: `tests/functional/` (public Core API; canonical ERN scenarios in
+  `tests/functional/ern/`)
 * Contract: `tests/contract/`
 * Benchmarks: `tests/benchmarks/`
 

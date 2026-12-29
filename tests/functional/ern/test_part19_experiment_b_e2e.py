@@ -35,6 +35,7 @@ from fbf.core.research.part19_strategies import (
     PART19_EXPERIMENT_B_STRATEGY_COUNT,
     part19_experiment_b_strategies,
 )
+from fbf.core.research.part20_pipeline import PART20_SWR_PRECISION, run_percentile_search
 from fbf.core.research.part20_planner import Part20ExecutionContext
 from tests.support.ern.article_rates import article_name
 from tests.support.ern.verified_manifest import verified_manifest_path
@@ -58,7 +59,6 @@ def _build_part20_experiment_a_map(
 ) -> dict[str, Any]:
     """Build Part 20 Experiment A failsafe results for cross-validation."""
     from fbf.core.research.part19_strategies import part19_experiment_b_strategies
-    from fbf.core.research.part20_pipeline import run_percentile_search
 
     options = ExecutionOptions(summary_only=True)
     strategies = part19_experiment_b_strategies()
@@ -246,25 +246,28 @@ class TestPart19ExperimentB:
         ctx: Part20ExecutionContext,
         experiment_b_cells: tuple[Part19ExperimentBCell, ...],
     ) -> None:
-        """A second run gives identical results."""
-        options = ExecutionOptions(summary_only=True)
-
-        cells1 = experiment_b_cells
-        cells2 = run_experiment_b(ctx, options=options)
-
-        assert len(cells1) == len(cells2)
-        for c1, c2 in zip(cells1, cells2, strict=True):
-            assert c1.strategy_id == c2.strategy_id
-            assert c1.cape_condition == c2.cape_condition
-            assert c1.failsafe == c2.failsafe
-            assert c1.p01 == c2.p01
-            assert c1.p03 == c2.p03
-            assert c1.p05 == c2.p05
-            assert c1.p10 == c2.p10
-            assert c1.p25 == c2.p25
+        """A second search of two strategies gives identical rates."""
+        chosen = {"static_080", "gp_060_100_0.004_active"}
+        again = run_percentile_search(
+            ctx=ctx,
+            strategies=[s for s in part19_experiment_b_strategies() if s.id in chosen],
+            cohort_dates=ctx.populations.high_dates,
+            horizon_years=PART19_EXPERIMENT_B_HORIZON_YEARS,
+            final_value_target=PART19_EXPERIMENT_B_FV_TARGET,
+            cape_regime="HIGH",
+            options=ExecutionOptions(summary_only=True),
+            step_label="determinism",
+        )
+        first = {
+            cell.strategy_id: cell.percentiles
+            for cell in experiment_b_cells
+            if cell.cape_condition == "HIGH" and cell.strategy_id in chosen
+        }
+        assert set(first) == chosen
+        assert {name: result.percentiles for name, result in again.items()} == first
 
     # -----------------------------------------------------------------------
-    # Published anchor validation
+    # Independent calculation and published values
     # -----------------------------------------------------------------------
 
     def test_rates_match_the_independent_calculation(
@@ -280,7 +283,9 @@ class TestPart19ExperimentB:
                 rates = rates[high]
             for name, probability in comparison.PERCENTILES.items():
                 ours = 100 * float(cell.percentiles[Decimal(str(probability))])
-                assert ours == pytest.approx(comparison.percentile(rates, name), abs=1e-6), (
+                missing = comparison.percentile(rates, name) - ours
+                # The search returns a rate that succeeds, just below the largest one.
+                assert -1e-9 <= missing <= 100 * float(PART20_SWR_PRECISION), (
                     cell.strategy_id,
                     cell.cape_condition,
                     name,

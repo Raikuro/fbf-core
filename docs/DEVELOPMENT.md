@@ -151,26 +151,22 @@ structure, shared-source provenance, and validation scope.
 
 Functional scenarios are defined as YAML studies in `examples/studies/` and
 `tests/fixtures/` when stored as files, or built directly as
-`StudyConfiguration` objects in test code. They are executed through the public
-application boundary (`fbf.core.application.run_study`) or the `sim-retire`
-CLI, never through private simulation functions.
-
-The `sim-retire` console script is provided by the sibling `fbf-cli`
-repository, not by `fbf-core` itself; binary resolution (via `SIM_RETIRE_BIN`,
-the interpreter directory, a sibling `fbf-cli/.venv/bin/sim-retire`, or `PATH`)
-depends on that repository being present. `fbf-core` does not contain or
-independently guarantee `sim-retire` behavior. CLI-binary use is confined to
-the `tests/functional/` suite (see `tests/functional/cli_harness.py`).
+`StudyConfiguration` objects in test code. They run through the Core API, never
+through a consumer. `tests/functional/ern/` compares the results with the articles; the list
+of experiments and their tests is in
+[`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#4-article-experiments).
 
 ```bash
-# Fast functional/supporting tests
-.venv/bin/pytest tests/functional/ -p no:cacheprovider
+# Everything, with the heavyweight tests (manual only, alone, under a memory limit)
+RUN_ERN_E2E=1 systemd-run --user --scope -p MemoryMax=10G tools/run-tests.sh -j 4
 
-# Full canonical and research validation (manual only)
-RUN_ERN_E2E=1 .venv/bin/pytest tests/functional/ -v
+# One file
+RUN_ERN_E2E=1 tools/run-tests.sh tests/functional/ern/test_part42_published_tables.py
 ```
 
-`RUN_ERN_E2E=1` is the only gate for heavyweight ERN workloads.
+`RUN_ERN_E2E=1` is the only gate for heavyweight ERN workloads. The first command took 34
+minutes and up to 3.9 GB on 2026-12-29, with 174 test files and no failures left. The slowest
+files are `test_part20_e2e_audit.py` and `test_part19_experiment_b_e2e.py`.
 
 Expected results are either published anchors, structural invariants, or
 canonical regression results. See

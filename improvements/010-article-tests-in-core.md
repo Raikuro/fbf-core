@@ -1,6 +1,6 @@
 # 010 - Test Every Article in Core
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -45,6 +45,6 @@ that needs its result read it.
 - A contract test: no test in Core uses a consumer.
 
 ## Acceptance criteria
-- [ ] Every experiment in the list has a test, or a written reason not to
-- [ ] Core tests need no other repository
-- [ ] The full run has a recorded result, time, and peak memory
+- [x] Every experiment in the list has a test, or a written reason not to
+- [x] Core tests need no other repository
+- [x] The full run has a recorded result, time, and peak memory

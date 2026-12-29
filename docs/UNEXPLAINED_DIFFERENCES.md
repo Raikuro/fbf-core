@@ -8,46 +8,39 @@ links to it, when it is empty.
 For each one, record the case, the published value, ours, what was ruled out, and how to
 repeat it.
 
-## 1. Part 42: budgets from the 1940s on, and failures over 50 years
+The [classification](ERN_METHODOLOGY.md#classification-of-the-published-values) counts the values
+of entries 1 to 3. To list them, run `python tools/ern/compare_published_tables.py`. The engine
+gives the same results as that calculation, so the cause is in the data or in a rule that the
+article does not state.
 
-- **Case:** the ten scenarios of the article, with its return assumptions, the 0.05 % fee, and
-  data to 2020-12. The values come from a calculation that does not use our engine; the engine
-  agrees with the article within the same margins.
-- **Budgets by decade (table 05):** the 1920s and 1930s and most of the 1940s agree within $5.
-  Later decades are always lower in ours, by up to 0.55 % in the 1990s and 2000s.
-- **Failures of the 4 % rule (table 01):** 18 of 100 values differ by 0.2 to 0.7 points, 14 of
-  them in the scenarios of 50 years without a pension or with it but no extra year. Examples:
+## 1. Parts 1 and 2: success rates one point away
 
-  | Scenario and group | Article | Ours |
-  |---|---:|---:|
-  | 50 years, all cohorts | 12.2 % | 12.4 % |
-  | 50 years, CAPE > 20 | 31.8 % | 32.2 % |
-  | 50 years with one more year, CAPE > 20 | 22.4 % | 23.1 % |
+- **Case:** 18 of 180 values of Part 1 and 25 of 450 of Part 2, with the cutoff and the future
+  returns that Part 1 states. Before rounding, the largest differences are 0.77 and 0.81 points,
+  about 14 of 1,739 cohorts.
+- **Updated table of Part 2 (data to 2023-05):** the 20 failsafe rates are reproduced, but 41 of the
+  180 success rates are not, by up to 0.56 points. The article does not state its future returns.
+- **Ruled out:** the author's returns of 2022, which do not improve the first tables as a whole,
+  and cutoffs one month earlier or later in Part 2.
+- **Possible cause, not confirmed:** the return data of 2016, which we do not have.
 
-- **Ruled out:** cutoffs of 2020-09, 2020-11, and 2021-01, which fit worse, and a CAPE without
+## 2. Parts 19 and 20: small differences
+
+- **Case:** 223 of 2,096 values, even with the
+  [probable data of the author](ERN_METHODOLOGY.md#parts-19-and-20-with-article-data): 119 withdrawal
+  rates, by at most 0.061 points, and 104 failure rates, by at most 2.3 points.
+- **Possible causes, not confirmed:** the exact future returns, which the article only calls
+  "conservative", and later revisions of the return data.
+
+## 3. Part 42: small differences
+
+- **Case:** 40 of 90 budgets, by at most $88 a year (0.11 %), and 10 of 100 failure rates, by at most
+  0.23 points, even with the author's returns of 2022.
+- **Ruled out:** cutoffs of 2020-10, 2020-11, and 2021-01, which fit worse, and a CAPE without
   the lag of one month.
-- **Possible cause, not confirmed:** later revisions of the return data.
-- **Not stated by the article:** its data cutoff.
-- **Repeat:** `python tools/ern/compare_published_tables.py`, with `--part42-cutoff YYYY-MM` for
-  another cutoff.
+- **Possible cause, not confirmed:** the article is of January 2021, and those returns are of 2022.
 
-## 2. Parts 19 and 20: small differences that the data of the time does not remove
-
-- **Case:** the 2,096 values of the tables of both articles, with data to 2017-07 and the default
-  future returns of the project.
-- **Active glidepaths:** 78 of 630 values are more than one unit away.
-- **Fixed shares and passive glidepaths:** 224 of 1,466 values are more than one unit away, by at
-  most 0.10 points in a withdrawal rate and 3.5 points in a failure rate. The largest are the
-  failures at 4 % over 60 years of the glidepaths from 20 to 60 %.
-- **Possible causes, not confirmed:** the future returns, which the article only calls
-  "conservative", and later revisions of the data.
-- **Older study:** 19 of 46 values chosen from the same tables are classified as unexplained with
-  current data, in
-  [Part 19/20 residual differences](ERN_METHODOLOGY.md#part-1920-residual-differences).
-- **Repeat:** `python tools/ern/compare_published_tables.py`. The conclusions are in
-  [Parts 19 and 20 with article data](ERN_METHODOLOGY.md#parts-19-and-20-with-article-data).
-
-## 3. Part 63: worst real drawdown of the 75/25 portfolio
+## 4. Part 63: worst real drawdown of the 75/25 portfolio
 
 No study reproduces Part 63. This is only a check of the data and of the drawdown calculation.
 

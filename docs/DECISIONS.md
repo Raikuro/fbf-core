@@ -424,6 +424,7 @@ a search that follows one direction can stop at the wrong one.
 decimals, and a proof for one cohort says nothing about the others. Requiring every cohort to
 succeed, because the article optimizes one cohort at a time.
 
-**Consequence:** A maximum narrower than the step of 0.1 points could be missed. The returned
+**Consequence:** With the on-track rule, it finds better pairs than the article, which stops at a
+local maximum. A maximum narrower than the step of 0.1 points could be missed. The returned
 rate is rounded down to 8 decimals, so it always meets the conditions. There is one optimizer,
 in production; tests must not add another.

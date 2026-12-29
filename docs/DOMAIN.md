@@ -160,6 +160,10 @@ Part 52 evaluation.
   `debt_interest_rate` are non-negative with no upper bound. Zero is valid, and
   withdrawal rates above `1` remain valid.
 * `borrow_pct` and `drawdown_threshold` are inclusive `[0, 1]`.
+* In Part 52, `debt.repays: false` keeps the loan when the index is back at its peak. The
+  on-track rule (`debt.on_track`) replaces the threshold, and always repays.
+* In Part 52, `debt.interest_rate_is_real` needs a fixed rate: with a rate schedule, the run
+  fails.
 * `ltv_limit` is inclusive `[0, 1]`. Without a value it is `1`: the loan may equal the
   portfolio but not exceed it. See
   [D023](DECISIONS.md#maximum-ltv-and-debt-failure).
