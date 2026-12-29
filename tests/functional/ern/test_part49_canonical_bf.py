@@ -141,6 +141,21 @@ def _published_ratios() -> list[tuple[str, Decimal, Decimal, int, tuple[Decimal,
     ]
 
 
+@pytest.fixture(scope="module")
+def experiment_c_observe_only_result() -> ResearchExecutionResult:
+    return _run(
+        _config(
+            equity=(Decimal("0.75"), Decimal("1.0")),
+            rates=(Decimal("0.015"), Decimal("0.03")),
+            withdrawal_rate=Decimal("0"),
+            loan_draw_rate=Decimal("0.04"),
+            ltv_enforcement=False,
+        ),
+        _single_cohort(1929, 8),
+        materialize_timeline=True,
+    )
+
+
 def _ratio_before_month(
     simulation: SimulationResult,
     month_number: int,
@@ -208,19 +223,11 @@ def test_experiment_b_enforcement_is_terminal() -> None:
 
 
 @pytest.mark.ern_e2e
-def test_experiment_c_chart_reproduction_observe_only() -> None:
+def test_experiment_c_chart_reproduction_observe_only(
+    experiment_c_observe_only_result: ResearchExecutionResult,
+) -> None:
     """Mode 1: Sep 1929 chart reproduction, no forced liquidation."""
-    result = _run(
-        _config(
-            equity=(Decimal("0.75"), Decimal("1.0")),
-            rates=(Decimal("0.015"), Decimal("0.03")),
-            withdrawal_rate=Decimal("0"),
-            loan_draw_rate=Decimal("0.04"),
-            ltv_enforcement=False,
-        ),
-        _single_cohort(1929, 8),
-        materialize_timeline=True,
-    )
+    result = experiment_c_observe_only_result
 
     anchor = _find(result, Decimal("0.75"), Decimal("0.03"))
     assert anchor.timeline is not None
@@ -241,6 +248,30 @@ def test_experiment_c_chart_reproduction_observe_only() -> None:
     assert len(one_and_half.timeline.monthly_results) == 361
     assert one_and_half.timeline.monthly_results[238].debt_snapshot is not None
     assert one_and_half.timeline.monthly_results[238].debt_snapshot.loan_balance > _ZERO
+
+
+@pytest.mark.ern_e2e
+def test_experiment_c_full_equity_loan_only_crossing_months(
+    experiment_c_observe_only_result: ResearchExecutionResult,
+) -> None:
+    """The loan passes the 1929 portfolio of only equity after 12 years, at 3% interest."""
+    crossing_indices = {
+        rate: _first_portfolio_below_loan(
+            _find(experiment_c_observe_only_result, Decimal("1.0"), rate)
+        )
+        for rate in (Decimal("0.015"), Decimal("0.03"))
+    }
+    # The helper returns a zero-based timeline index; article month numbers start at 1.
+    crossing_months = {
+        rate: index + 1
+        for rate, index in crossing_indices.items()
+        if index is not None
+    }
+    three_percent_month = crossing_months[Decimal("0.03")]
+    assert 133 <= three_percent_month <= 156, (
+        f"interest=3%: crossing month={three_percent_month}; "
+        f"all measured crossing months={crossing_months}"
+    )
 
 
 @pytest.mark.ern_e2e
@@ -364,3 +395,76 @@ def test_experiment_f_historical_4pct_universe() -> None:
     assert Counter((equity, rate) for _, equity, rate, _, _ in failures) == Counter(
         {(1.0, 0.0): 4, (1.0, 0.015): 4, (1.0, 0.03): 6}
     )
+
+
+@pytest.mark.ern_e2e
+def test_chart01_final_real_value_matches_published_table() -> None:
+    """Minimum, median, and maximum of the cohorts from 1925 to 1990.
+
+    All values are within 0.01, except the median multiple of 75/25: 6.082 against 6.07. The
+    returns that the author used in 2022 give 6.073.
+    """
+    result = _run(
+        _config(
+            equity=(Decimal("0.75"), Decimal("1.0")),
+            rates=(Decimal("0"),),
+            withdrawal_rate=_ZERO,
+            loan_draw_rate=_ZERO,
+            ltv_enforcement=False,
+        ),
+        lambda cohort: date(1924, 12, 1) <= cohort.start_date <= date(1990, 11, 1),
+        materialize_timeline=False,
+    )
+    assert len(result.plan.units) == 2 * 792
+    assert len(result.experiment_result.simulation_results) == 2 * 792
+
+    multiples: dict[Decimal, list[Decimal]] = {
+        Decimal("0.75"): [],
+        Decimal("1.0"): [],
+    }
+    for unit, simulation in zip(
+        result.plan.units,
+        result.experiment_result.simulation_results,
+        strict=True,
+    ):
+        equity = Decimal(str(unit.parameter_config.values["equity_allocation"]))
+        multiples[equity].append(
+            simulation.statistics.final_wealth.amount / _INITIAL_WEALTH.amount
+        )
+    assert all(len(values) == 792 for values in multiples.values())
+
+    table = json.loads(_PUBLISHED_TABLES.read_text(encoding="utf-8"))["tables"][
+        "part49_chart01_table"
+    ]
+    published = {row[0][0]: row[1] for row in table["rows"]}
+    mismatches: list[str] = []
+    for allocation, multiple_column, return_column in (
+        (Decimal("0.75"), 0, 2),
+        (Decimal("1.0"), 1, 3),
+    ):
+        ordered = sorted(multiples[allocation])
+        measured = {
+            "min": ordered[0],
+            "median": (ordered[395] + ordered[396]) / Decimal("2"),
+            "max": ordered[-1],
+        }
+        for statistic, actual_multiple in measured.items():
+            expected_multiple = Decimal(str(published[statistic][multiple_column]))
+            multiple_difference = abs(actual_multiple - expected_multiple)
+            if multiple_difference > Decimal("0.0125"):
+                mismatches.append(
+                    f"{allocation=} {statistic=} multiple={actual_multiple} "
+                    f"published={expected_multiple} difference={multiple_difference}"
+                )
+
+            annual_return = (
+                actual_multiple ** (Decimal("1") / Decimal("30")) - Decimal("1")
+            ) * Decimal("100")
+            expected_return = Decimal(str(published[statistic][return_column]))
+            return_difference = abs(annual_return - expected_return)
+            if return_difference > Decimal("0.01"):
+                mismatches.append(
+                    f"{allocation=} {statistic=} annual_return={annual_return} "
+                    f"published={expected_return} difference={return_difference}"
+                )
+    assert mismatches == [], f"Chart 01 published-table differences: {mismatches}"
