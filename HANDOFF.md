@@ -6,7 +6,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Done last:** step 21. `fbf-cli` is only a client of `fbf-api`: it no longer runs or stores studies, and does
   not import `fbf.core.execution` or `fbf.core.persistence`.
 - **In progress:** nothing.
-- **Waiting for the owner:** the proposed card `fbf-cli` 010, and one question in `fbf-cli` 007. The review of
+- **Waiting for the owner:** nothing now. `fbf-cli` 010 needs a review of the studies before the decision. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
