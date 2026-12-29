@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D045, with the heading
+Cite decisions by number. A new decision takes the next number, D046, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -41,6 +41,7 @@ Cite decisions by number. A new decision takes the next number, D045, with the h
 | D040 | [Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
 | D043 | [One Public Builder for Every Study](#d043-one-public-builder-for-every-study) |
 | D044 | [Part 52: Optimizer of One Cohort](#d044-part-52-optimizer-of-one-cohort) |
+| D045 | [Split a Study by Cohorts, in Batches of 20,000 Simulations](#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations) |
 
 ---
 
@@ -411,3 +412,40 @@ succeed, because the article optimizes one cohort at a time.
 local maximum. A maximum narrower than the step of 0.1 points could be missed. The returned
 rate is rounded down to 8 decimals, so it always meets the conditions. There is one optimizer,
 in production; tests must not add another.
+
+---
+
+## D045. Split a Study by Cohorts, in Batches of 20,000 Simulations
+
+**Decision:** A study is divided only by cohort. A batch takes whole cohorts, with all their
+parameters, until it has about 20,000 simulations. In a withdrawal-rate search, each iteration
+of each strategy and cohort counts as one simulation, and all the iterations of a cohort stay in
+the same batch. A worker process runs many batches; it is not started again for each one.
+
+**Why:** Only the split by cohort repeats no work, and it gives equal results in every executor.
+Measured on 2026-12-29 with `tools/benchmark_split.py --cohorts 60`, as time against the whole
+study:
+
+| Split | Constant | Glidepath | Part 49 | Part 49, buy and hold | Part 52 | Rate search |
+|---|---|---|---|---|---|---|
+| 1 cohort | 0.99 | 1.04 | 1.10 | 1.09 | 1.07 | 1.09 |
+| 5 cohorts | 0.98 | 1.01 | 1.01 | 1.01 | 1.01 | 1.02 |
+| 20 cohorts | 0.98 | 0.99 | 1.01 | 1.00 | 1.00 | 1.00 |
+| Allocation, glidepath, or strategy | 1.05 | 1.37 | 1.04 | 1.03 | - | 1.31 |
+| Withdrawal rate | 1.14 | 1.21 | 1.04 | 1.03 | 1.03 | - |
+| Horizon | 1.01 | 1.10 | 0.95 | 0.94 | 0.88 | - |
+| Final target | 2.61 | 2.73 | 1.59 | 1.57 | 1.21 | - |
+| Debt parameters | - | - | 1.07 | 1.06 | 1.02 to 1.06 | - |
+| Search iteration | - | - | - | - | - | 1.47 |
+
+A batch of 20,000 simulations takes from 3.5 seconds (constant) to about 26 (Part 52), so
+stopping a run loses little work. With 108,000 constant simulations, these batches took the same
+time as the whole study and lowered the peak memory from 349 to 208 MB, of which about 160 MB
+are the process itself. A new worker costs about 0.35 seconds, which would be 10 % of a short
+batch.
+
+**Alternatives rejected:** Splitting by horizon. It is faster in the debt studies, but slower for
+glidepaths, and it gives very few batches. One cohort for each batch, because it costs up to 10 %.
+
+**Consequence:** The size applies to results without monthly trajectories; those need about
+0.37 MB for each simulation and a smaller batch. A study with fewer simulations is one batch.

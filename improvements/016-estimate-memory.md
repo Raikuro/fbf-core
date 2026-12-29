@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
-- **Related:** improvements 007, 015
+- **Related:** D045; improvement 015
 
 ## Motivation
 A user needs to know whether a study fits in the computer before starting it. Measured on

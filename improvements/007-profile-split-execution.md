@@ -1,6 +1,6 @@
 # 007 - Profile How Splitting a Study Affects Performance
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -31,6 +31,10 @@ Timings vary between machines. Tests should check counts of repeated work, not s
 - Splitting by cohort computes no additional trajectories.
 
 ## Acceptance criteria
-- [ ] One command compares whole and split execution for every executor family
-- [ ] The split axis and the batch size are recorded in a decision, with the measurements
-- [ ] Automated test
+- [x] One command compares whole and split execution for every executor family
+- [x] The split axis and the batch size are recorded in a decision, with the measurements
+- [x] Automated test
+
+## Resolution
+`tools/benchmark_split.py` compares the splits, and D045 records the decision. The executor now
+also counts the cache hits and misses of glidepath growth factors.

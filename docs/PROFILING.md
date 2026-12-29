@@ -140,6 +140,20 @@ and `/proc/self/status` for current RSS (Linux). When enabled via
 `CompositeProfiler(memory_profiling=True)`, it captures RSS at phase
 start/end boundaries.
 
+## Comparing Ways to Split a Study
+
+`tools/benchmark_split.py` runs one study for each executor family, whole and split by cohorts
+and by each parameter. It checks that the results are equal, and reports time, peak memory,
+repeated work, and the fixed cost of a worker. All cases take about 11 minutes with 60 cohorts:
+
+```bash
+.venv/bin/python tools/benchmark_split.py --cohorts 60
+.venv/bin/python tools/benchmark_split.py --case part52 --cohorts 20 --repeat 1
+```
+
+Do not run it next to another heavy process. The conclusions are in
+[D045](DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
+
 ## Output Formats
 
 ### Flat Report
