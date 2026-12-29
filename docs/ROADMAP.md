@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 16 | [Core 011](../improvements/011-shared-success-grid.md) | First real test of the batches | - |
 | 17 | [Core 032](../improvements/032-withdrawal-frequency-ignored.md) | Changes the stored definition, so it goes before anything stores one | - |
 | 18 | [Core 033](../improvements/033-debt-rates-as-floats.md) | Changes the memory costs, so it goes before the workers use them | - |
 

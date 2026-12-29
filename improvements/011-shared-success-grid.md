@@ -1,10 +1,10 @@
 # 011 - Run Parts 1, 2, and 3 as One Grid
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
-- **Related:** improvements 010, 015
+- **Related:** D045, D047
 
 ## Motivation
 The three articles read success rates from the same simulations. Part 2 omits the 40- and
@@ -27,5 +27,10 @@ Check whether Parts 19 and 20 can share their 60-year paths in the same way.
 - The shared grid gives the same results as the separate studies on common cells.
 
 ## Acceptance criteria
-- [ ] One run supplies the success tables of the three articles
-- [ ] Time and peak memory are recorded
+- [x] One run supplies the success tables of the three articles
+- [x] Time and peak memory are recorded
+
+## Resolution
+`ern_success_grid_2016.yaml` and `test_success_grid.py`, with the costs in D047. The grid takes 251 s of
+processor time and not 13 minutes, but the three separate studies take 73 s, so it is worth it for its
+extra cells and not to save time. Parts 19 and 20 share too few paths to do the same.

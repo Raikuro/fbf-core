@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D047, with the heading
+Cite decisions by number. A new decision takes the next number, D048, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -42,6 +42,7 @@ Cite decisions by number. A new decision takes the next number, D047, with the h
 | D044 | [Part 52: Optimizer of One Cohort](#d044-part-52-optimizer-of-one-cohort) |
 | D045 | [Split a Study by Cohorts, in Batches of 20,000 Simulations](#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations) |
 | D046 | [Estimate Memory from Fitted Costs](#d046-estimate-memory-from-fitted-costs) |
+| D047 | [One Success Grid for Parts 1, 2, and 3](#d047-one-success-grid-for-parts-1-2-and-3) |
 
 ---
 
@@ -506,3 +507,32 @@ and so no estimate.
 
 **Alternatives rejected:** Measuring a small batch of each study before running it, because it takes
 seconds and the fixed part hides the rest.
+
+---
+
+## D047. One Success Grid for Parts 1, 2, and 3
+
+**Decision:** `ern_success_grid_2016.yaml` holds every success rate of the three articles: 21 equity
+shares, 9 rates, 4 horizons, 5 targets, and 1,739 cohorts, which is 6,573,420 simulations. It uses the
+data and the future returns of Part 1. The CAPE groups of Part 3 are applied to its results. The
+separate studies stay, and so do the withdrawal rate of each cohort, the constant return of Part 2, and
+its updated table, which uses other data.
+
+**Why:** One run answers for the three articles and also gives the cells that none of them has. It
+equals the separate studies in every common cell and cohort. Measured on 2026-12-29, in batches of
+22,680 simulations:
+
+| Run | Simulations | Processor time | Time with 4 workers | Peak of a worker |
+|---|---:|---:|---:|---:|
+| Success grid | 6,573,420 | 251 s | 63 s | 198 MiB, estimated 217 |
+| The three separate studies | 1,387,722 | 73 s | 19 s | 221 MiB |
+
+**Consequence:** The cells that no separate study has, 3,112 of 3,780, have no other check.
+The grid does not replace a separate study to save time: for the cells of the articles
+alone, the three studies take less than a third of the time. Whole, it would need about 12 GiB, so it
+runs in [batches](#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations). The outcomes of all
+the simulations do not fit in most computers either, so each worker must return only what its reader
+needs, such as the successes.
+
+**Alternatives rejected:** The same for Parts 19 and 20. They share only 24 of their 205 paths of one
+strategy and rate, and a grid of all their strategies and rates needs 265.

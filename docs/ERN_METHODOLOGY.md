@@ -807,14 +807,17 @@ Effect of the assumed cutoffs: in Part 2, one month earlier gives 412 equal valu
 later 352. In Part 3, any cutoff from 2016-07 to 2016-11 gives the same percentages, except 0.06
 points in one. In Part 42, 2020-10, 2020-11, and 2021-01 fit worse.
 
-`test_article_data_published_tables.py` runs the studies of Parts 1, 2, and 20, and
+`ern_success_grid_2016.yaml` holds all the cells of the studies of Parts 1, 2, and 3 with these data
+([D047](DECISIONS.md#d047-one-success-grid-for-parts-1-2-and-3)). `test_success_grid.py` runs it once,
+checks the published values of the three articles, and compares it with the separate studies.
+`test_article_data_published_tables.py` runs the study of Part 20, and
 `test_part42_published_tables.py` that of Part 42.
 
 ### Part 1
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 1.1 Success table | 5 equity shares, 9 rates from 3 to 5 %, 30 to 60 years, target 0 | 180 values | `ern_grid.yaml`, `ern_grid_2016.yaml` | `test_article_data_published_tables.py`, within one point; C, E |
+| 1.1 Success table | 5 equity shares, 9 rates from 3 to 5 %, 30 to 60 years, target 0 | 180 values | `ern_grid.yaml`, `ern_grid_2016.yaml`, `ern_success_grid_2016.yaml` | `test_success_grid.py`, within one point; C, E |
 | 1.2 Rate of each cohort (two charts) | 80/20, 30 and 60 years, target 0 | ≈; the 60-year rate is on average over 1 point lower, and about 0.5 when rates are low | `part20_planner.py` | C, E |
 
 ### Part 2
@@ -822,7 +825,7 @@ points in one. In Part 42, 2020-10, 2020-11, and 2021-01 fit worse.
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 2.1 Constant return | 4 % real return, 30 and 60 years, targets 0, 50, and 100 % | 5.66, 4.79, 4.33, 4.12, 3.92 %; at 4.79 % the money lasts 520 months | Synthetic dataset | `test_part2_warmup.py` |
-| 2.2 Success table | As 1.1, 30 and 60 years, targets 0 to 100 % in steps of 25 | 450 values | `ern_part2.yaml`, `ern_part2_2016.yaml` | `test_article_data_published_tables.py`, within one point; C, E |
+| 2.2 Success table | As 1.1, 30 and 60 years, targets 0 to 100 % in steps of 25 | 450 values | `ern_part2.yaml`, `ern_part2_2016.yaml`, `ern_success_grid_2016.yaml` | `test_success_grid.py`, within one point; C, E |
 | 2.3 Success by equity share (two charts) | 3.5 and 4 %, 21 shares, 30 and 60 years, targets 0 and 100 % | ≈; the values at 5 shares are in 2.2 | `part20_planner.py` | C, E |
 | 2.4 Depletion against preservation (two charts) | 80/20, rate of each cohort, targets 0 and 100 %, 30 and 60 years | Median distance: about 1.25 points in 30 years and 0.19 in 60 | `part20_planner.py` | C, E |
 | 2.5 Updated table | As 1.1, data to 2023-05 | 20 failsafe rates and 180 success rates | `part20_planner.py` | C, E. All failsafe rates are reproduced |
@@ -833,7 +836,7 @@ All use 21 equity shares, 30 and 60 years, and four CAPE groups. The curves are 
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `part3_2016.yaml` | `test_part3_canonical_ern_replication.py`; C, E |
+| 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `part3_2016.yaml`, `ern_success_grid_2016.yaml` | `test_part3_canonical_ern_replication.py`, `test_success_grid.py`; C, E |
 | 3.2 (B) | 4 %, target 50 % | 71 %, 60 years | Same | Same |
 | 3.3 (C) | 3.5 %, target 50 % | 96 % for all; 88 % for CAPE 20 to 30; 100 % below 20 | Same | Same. "100 %" is 99.6 to 99.9 %: one or two cohorts of 1,323 fail |
 | 3.4 (D) | 3.25 %, target 50 % | 97 %; close to 100 % with 80 to 90 % equity | Same | Same |

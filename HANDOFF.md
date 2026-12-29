@@ -3,9 +3,9 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** card 016. `estimate_memory` gives the peak memory of a study before running it, and
-  `plan_workers` the batch size and the workers that fit in a limit
-  ([D046](docs/DECISIONS.md#d046-estimate-memory-from-fitted-costs)).
+- **Done last:** card 011. `ern_success_grid_2016.yaml` gives the success tables of Parts 1, 2, and 3 in
+  one run, in batches and with several processes
+  ([D047](docs/DECISIONS.md#d047-one-success-grid-for-parts-1-2-and-3)).
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing now. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
@@ -13,9 +13,9 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 16 of the [order of work](docs/ROADMAP.md#order-of-work): card
-  [011](improvements/011-shared-success-grid.md). Cards 032 and
-  [033](improvements/033-debt-rates-as-floats.md) are approved and go before 018. Do not fix cards 003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
+- **Next step:** step 17 of the [order of work](docs/ROADMAP.md#order-of-work): card
+  [032](improvements/032-withdrawal-frequency-ignored.md), and then
+  [033](improvements/033-debt-rates-as-floats.md). Both go before 018. Do not fix cards 003 to 005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
   has its own unit-to-context translation next to `execution/_unit_context.py`.
@@ -27,7 +27,8 @@ None.
 ## Environment notes
 
 - The full gated suite last passed on 2026-12-29, before cards 010, 013, 007, 029, 030,
-  031, and 014 were merged. Cards 013, 007, and 014 changed no calculation. Cards 029 to 031 changed the executors:
+  031, and 014 were merged. Cards 013, 007, and 014 changed no calculation. Card 011 added only a study and tests, and its
+  gated tests pass. Cards 029 to 031 changed the executors:
   the normal suite passes, and the full results of the benchmark studies are bit-for-bit equal to
   those of the old code, but the gated tests were not run. Card 015 split the
   loading, cohort, and plan steps of the builder: the 13 shipped studies, complete, give the same
