@@ -38,7 +38,6 @@ Cite decisions by number. A new decision takes the next number, D045, with the h
 | D035 | [Debt Known-Answer Cases Live with the Independent Recurrence Reference](#debt-known-answer-cases-live-with-the-independent-recurrence-reference) |
 | D036 | [Execution Engine: Numba-only](#execution-engine-numba-only) |
 | D037 | [Adopt the Shared Agent Workflow](#d037-adopt-the-shared-agent-workflow) |
-| D038 | [Experiment E Workbook: Generated on Demand, without LibreOffice](#d038-experiment-e-workbook-generated-on-demand-without-libreoffice) |
 | D040 | [Run CI Only for Releases and Use Development Versions](#d040-run-ci-only-for-releases-and-use-development-versions) |
 | D043 | [One Public Builder for Every Study](#d043-one-public-builder-for-every-study) |
 | D044 | [Part 52: Optimizer of One Cohort](#d044-part-52-optimizer-of-one-cohort) |
@@ -354,27 +353,6 @@ switch to a paid API key. Public contributors cannot see the general guides, so
 `AGENTS.md` must be enough on its own. The reference is not pinned: a change there
 applies to every project at once. Rewriting history, tagging, and publishing need the
 owner's explicit authorization.
-
----
-
-## D038. Experiment E Workbook: Generated on Demand, without LibreOffice
-
-**Decision:** `tools/ern/build_part20_experiment_e_workbook.py` generates a workbook that recalculates
-Experiment E with formulas, and `tools/ern/validate_part20_experiment_e_workbook.py` validates it.
-Both write to the ignored `build/ern/part20_experiment_e/`, never to tracked files. No tool or test
-may require LibreOffice: the validator checks calculated values only when given a copy saved by a
-spreadsheet application (`--recalculated`).
-
-**Why:** A second calculation engine makes the arithmetic auditable. The suite must run on any
-machine, including CI. `tests/unit/research/test_part20_experiment_e.py` verifies the same 18 anchors
-with an independent recurrence.
-
-**Alternatives rejected:** Installing LibreOffice in CI, or skipping the tests when it
-is missing. Both keep the dependency.
-
-**Consequence:** The article remains the authority: the workbook shares its inputs with Python, so it
-is a cross-check, not independent evidence. Anyone who changes its formulas must check a recalculated
-copy by hand. See [`EXPERIMENT_E_WORKBOOK.md`](EXPERIMENT_E_WORKBOOK.md).
 
 ---
 

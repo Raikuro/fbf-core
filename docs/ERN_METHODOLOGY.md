@@ -529,10 +529,8 @@ hashes, exact cells, subtotals, quotes) is in
 [`part20_experiment_e_primary_source.json`](../tests/fixtures/ern/part20_experiment_e_primary_source.json).
 The canonical audit accepts all 18 anchors as `REPRODUCED`. An independent annual
 recurrence matches them with maximum raw residuals of `$0.4227` and `0.0364 pp`, within
-the half-quanta of `$0.50` and `0.05 pp`. The on-demand
-[workbook](EXPERIMENT_E_WORKBOOK.md) is a second calculation engine for the same
-article-derived inputs, not independent evidence. Only the four prescribed cases
-are supported by this adapter.
+the half-quanta of `$0.50` and `0.05 pp`. Only the four prescribed cases are supported by
+this adapter.
 
 ### Part 42 — One More Year Syndrome
 

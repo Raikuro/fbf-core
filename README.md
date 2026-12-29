@@ -96,7 +96,6 @@ Full setup, regeneration, and validation workflows are in
 | [`docs/ERN_METHODOLOGY.md`](./docs/ERN_METHODOLOGY.md) | ERN methodology, published anchors, and acceptance categories |
 | [`docs/REFERENCES.md`](./docs/REFERENCES.md) | The eight articles, their author, and the sources of the data |
 | [`docs/UNEXPLAINED_DIFFERENCES.md`](./docs/UNEXPLAINED_DIFFERENCES.md) | Temporary: differences from the articles still to be reviewed |
-| [`docs/EXPERIMENT_E_WORKBOOK.md`](./docs/EXPERIMENT_E_WORKBOOK.md) | Workbook that recalculates Experiment E of Part 20 with formulas, generated on demand |
 | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development, regeneration, and validation workflows |
 | [`HANDOFF.md`](./HANDOFF.md) | Current state and next step |
 | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Plan by version |

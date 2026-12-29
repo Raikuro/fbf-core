@@ -6,11 +6,12 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Done last:** card 013. The articles and their author are credited in
   [`docs/REFERENCES.md`](docs/REFERENCES.md), and the data is described by its content (D015). The
   detailed provenance and the extraction tools are only in the ignored `private_data/ern-provenance/`
-  of the primary checkout, and in the Git history.
+  of the primary checkout, and in the Git history. The Experiment E workbook was also removed: the
+  tests in `tests/unit/research/test_part20_experiment_e.py` check the same 18 values.
 - **In progress:** nothing.
-- **Waiting for the owner:** one answer that blocks nothing: the review of
-  [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md); add to it any difference
-  from an article that has no explanation.
+- **Waiting for the owner:** nothing. The review of
+  [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
+  roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.

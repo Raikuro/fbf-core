@@ -49,6 +49,12 @@ different repositories that do not depend on each other can run at the same time
 | 28 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | 014 |
 | 29 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | - |
 
+### Block 6: Last review
+
+| Step | Work | Why here | Needs |
+|---:|---|---|---|
+| 30 | Go through [`UNEXPLAINED_DIFFERENCES.md`](UNEXPLAINED_DIFFERENCES.md) again, then the owner reviews what is left | The earlier steps may explain some of them | All the others |
+
 Steps 18 and 19 are done together: creating the repository is the first part of 017.
 
 The [article tests](DEVELOPMENT.md#5-functional-validation) run again after blocks 2 and 5, because both change how studies

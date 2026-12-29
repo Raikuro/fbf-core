@@ -89,35 +89,6 @@ article. It takes about 10 seconds:
 .venv/bin/python tools/ern/compare_published_tables.py
 ```
 
-### Experiment E on-demand verification workbook
-
-`tools/ern/build_part20_experiment_e_workbook.py` generates the transient
-formula-driven Experiment E verification workbook and provenance manifest under
-the ignored default location `build/ern/part20_experiment_e/`. It uses openpyxl
-(development dependency) and needs no spreadsheet application: formulas are
-calculated when the workbook is opened. The
-workbook is not a repository deliverable and is not required for normal project
-operation; explicit `--output`/`--workbook` and `--manifest` paths remain
-supported.
-
-```bash
-.venv/bin/python tools/ern/build_part20_experiment_e_workbook.py
-.venv/bin/python tools/ern/validate_part20_experiment_e_workbook.py
-```
-
-The workbook test suite generates its own temporary workbook and manifest under
-`tmp_path_factory` instead of reading a repository artifact:
-
-```bash
-.venv/bin/pytest -p no:cacheprovider tests/unit/scripts/test_part20_experiment_e_workbook.py
-```
-
-To check the calculated values too, open the workbook in a spreadsheet
-application, save a copy, and pass it to the validator with `--recalculated`.
-
-See [`EXPERIMENT_E_WORKBOOK.md`](EXPERIMENT_E_WORKBOOK.md) for workbook
-structure, shared-source provenance, and validation scope.
-
 ---
 
 ## 5. Functional Validation
