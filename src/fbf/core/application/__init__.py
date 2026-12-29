@@ -13,6 +13,13 @@ from fbf.core.application.cohort_batches import (
     run_cohort_batch,
     split_cohorts,
 )
+from fbf.core.application.memory_estimate import (
+    MemoryEstimate,
+    OutputMode,
+    WorkerPlan,
+    estimate_memory,
+    plan_workers,
+)
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
 from fbf.core.execution import ExecutionOptions, ResearchExecutionResult, execute_study_plan
@@ -79,6 +86,11 @@ __all__ = [
     "split_cohorts",
     "run_cohort_batch",
     "combine_cohort_batches",
+    "OutputMode",
+    "MemoryEstimate",
+    "WorkerPlan",
+    "estimate_memory",
+    "plan_workers",
     "ExecutionOptions",
     "ResearchExecutionResult",
     "StudyConfiguration",
