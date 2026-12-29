@@ -1,6 +1,6 @@
 # 023 - Optimize Part 52 in Production and Remove the Test-Only Optimizers
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -48,7 +48,18 @@ Do step 3 before 013, because it removes many of the spreadsheet references.
 - The solution meets the three conditions, and a slightly higher rate does not.
 
 ## Acceptance criteria
-- [ ] Production finds the optimized values of Part 52 without receiving them as input
-- [ ] No optimizer exists only for the tests
-- [ ] D030 to D033 and D042 are deleted
-- [ ] Automated test
+- [x] Production finds the optimized values of Part 52 without receiving them as input
+- [x] No optimizer exists only for the tests
+- [x] D030 to D033 and D042 are deleted
+- [x] Automated test
+
+## Resolution
+`optimize_part52` replaces `Part52Evaluator` (D044). Its rates equal the two decimals of the
+article in the twelve scenarios that the kernel supports. On the author's market data it gave
+the global optimum that the exact test-only solver had proved: rate 0.03908313467 and share
+0.41077493981.
+
+The author's monthly balances replace the test-only formulas as the independent check of the
+order of interest, borrowing, withdrawal, and repayment. The fixtures with those balances and
+their market data stay for that reason. A trigger without repayment, the on-track rule, and a
+loan at a real rate are not supported and pass to 010.

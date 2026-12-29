@@ -128,6 +128,17 @@ def test_returns_none_when_the_target_is_out_of_reach() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "field",
+    ["min_net_worth_target", "final_net_worth_target", "max_loan_to_portfolio_limit"],
+)
+@pytest.mark.parametrize("value", [Decimal("NaN"), Decimal("-1")])
+def test_rejects_an_invalid_condition(field: str, value: Decimal) -> None:
+    conditions = {field: value}
+    with pytest.raises(ValueError, match=field):
+        optimize_part52_context(_context((100,) * 5), **conditions)
+
+
 def test_rejects_a_context_that_is_not_part52() -> None:
     context = replace(_context((100,) * 5), interest_rate=None)
     with pytest.raises(UnsupportedConfigurationError):

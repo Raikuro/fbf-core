@@ -29,6 +29,10 @@ list identifies them.
 `ern_part20_e2e_audit.yaml` has 69 published values for experiments A to D, all equal to the
 article, but the study of residual differences covers 46. Find out why, and classify all of them.
 
+Part 52 has three cases that the engine cannot run: a trigger without repayment (3.84 % for
+1965-11 and 4.53 % for 1929-09), the test of whether the portfolio is on track, and a loan at
+a real 1.5 %. The Part 52 executor ignores `debt_interest_rate_is_real` without an error.
+
 Remove the CLI harness and the rules that allow it. Run each study once and let every test
 that needs its result read it.
 

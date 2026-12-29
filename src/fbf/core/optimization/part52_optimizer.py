@@ -16,6 +16,10 @@ from typing import cast
 
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies.part52_withdrawal import Part52WithdrawalPolicy
+from fbf.core.domain.validation import (
+    validate_non_negative_decimal,
+    validate_unit_interval_decimal,
+)
 from fbf.core.execution import _extract_simulation_contexts
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.part52_numba_executor import (
@@ -63,6 +67,11 @@ def optimize_part52_context(
     initial_value, simulate = prepare_part52_metrics(context)
     if final_net_worth_target is None:
         final_net_worth_target = initial_value * Decimal("0.25")
+    validate_non_negative_decimal(min_net_worth_target, field="min_net_worth_target")
+    validate_non_negative_decimal(final_net_worth_target, field="final_net_worth_target")
+    validate_unit_interval_decimal(
+        max_loan_to_portfolio_limit, field="max_loan_to_portfolio_limit"
+    )
     monthly_base = float(initial_value) / 12.0
     lowest = float(min_net_worth_target)
     final = float(final_net_worth_target)
