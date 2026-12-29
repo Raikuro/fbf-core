@@ -456,7 +456,7 @@ A batch of 20,000 simulations takes from 1.6 seconds (constant) to about 9 (Part
 stopping a run loses little work. With 108,000 constant simulations, these batches took 5 % less
 time than the whole study and lowered the peak memory from 346 to 207 MB, of which about 160 MB
 are the process itself. Batches of half or double the size took the same time, and so did those
-of Part 52. A new worker costs about 0.35 seconds, up to 20 % of one batch.
+of Part 52. A new worker costs about 0.35 seconds, about 20 % of the shortest batch.
 
 **Alternatives rejected:** Splitting by horizon, because it repeats the work that
 [D005](#multi-horizon-execution) saves and gives very few batches. One cohort for each batch,

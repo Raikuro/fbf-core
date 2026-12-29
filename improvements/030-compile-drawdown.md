@@ -8,7 +8,7 @@
 
 ## Motivation
 `compute_drawdown` in `src/fbf/core/execution/strategies/drawdown.py` is a Python loop over the
-months of each path, and the largest part of the execution time: before D005 was applied, a
+months of each path, and the largest part of the execution time: before card 029, a
 profile gave it about 70 % of the time of constant studies and 60 % of glidepaths. A Numba
 prototype of the same loop took 2.6 microseconds for each path of 721 months instead of 392, with
 bit-for-bit equal drawdowns in 600 random paths.
