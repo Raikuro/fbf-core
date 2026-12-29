@@ -1,17 +1,17 @@
-"""P1.12R remediation regression: workbook timeline and conformance targets.
+"""P1.12R remediation regression: timeline and conformance targets.
 
 The engine remediation changed the cohort window from ``d_c..d_{c+T-1}`` (old,
 defective: initial withdrawal deferred until d_c, T observations) to the literal
 ERN window ``d_{c-1}..d_{c+T-1}`` (initial withdrawal at the previous month's
 closing price, T+1 observations, T return intervals).  These tests pin the
-production timeline against the workbook methodology: additive monthly fee,
-withdrawal before growth, historical returns through June 2026 and workbook
+production timeline against the methodology of the articles: additive monthly fee,
+withdrawal before growth, historical returns through June 2026 and canonical
 projection rates.
 
-The boundary cell 0% equity / 3.25% / 30y is 77% under workbook methodology.
+The boundary cell 0% equity / 3.25% / 30y is 77% under this methodology.
 The retired published-ERN target was 79%, but it is not an active validation
-target.  The production engine must match the workbook cell percentage and
-agree with the workbook calculation cohort by cohort.
+target.  The production engine must match the cell percentage of the oracle and
+agree with the independent calculation cohort by cohort.
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ def _units_by_horizon(plan: ResearchPlan) -> dict[int, list[PlannedSimulationUni
 
 
 def _oracle_cell_ok(weight: float, rate: float, horizon_years: int) -> list[bool]:
-    """Per-cohort workbook success for a cell using the canonical dataset.
+    """Per-cohort independent success for a cell using the canonical dataset.
 
     The cohort windows are 0-based and match the production plan: cohort
     ``start`` begins at dataset snapshot ``start`` and uses returns through
@@ -219,16 +219,16 @@ def test_plan_exposes_pre_retirement_snapshot(grid_plan: BuiltStudy) -> None:
         ((1929, 9), date(1929, 8, 1), date(1959, 8, 1)),
     ],
 )
-def test_workbook_retirement_label_uses_pre_retirement_snapshot(
+def test_retirement_label_uses_pre_retirement_snapshot(
     grid_plan: BuiltStudy,
     retirement_label: tuple[int, int],
     expected_start: date,
     expected_terminal: date,
 ) -> None:
-    """Workbook retirement label W maps to runtime start W-1.
+    """Retirement label W maps to runtime start W-1.
 
     The initial snapshot is the pre-retirement month, and the 361 observations
-    cover T=0..360 through the workbook's terminal month.
+    cover T=0..360 through the terminal month.
     """
     units = _units_by_horizon(grid_plan.plan)[HORIZON_MONTHS[30]]
     unit = next(
@@ -266,15 +266,15 @@ def test_ffr_lag_uses_pre_retirement_snapshot() -> None:
     assert schedule[1] != rate_map[date(1965, 11, 1)] + spread
 
 
-def test_boundary_cohort_306_matches_workbook(
+def test_boundary_cohort_306_matches_oracle(
     grid_plan: BuiltStudy,
 ) -> None:
     """Cohort 306 (0% / 3.25% / 30y) is a precision boundary.
 
     The engine's cohort 306 retires in August-1896 (base snapshot 1896-07-01).
-    With exact workbook returns the closed-form SCR is 3.2506386%, marginally
-    above the 3.25% withdrawal rate.  The Numba engine follows the workbook and
-    classifies the cohort as a success.  The workbook cell is 77%.
+    With exact canonical returns the closed-form SCR is 3.2506386%, marginally
+    above the 3.25% withdrawal rate.  The Numba engine follows the same rule and
+    classifies the cohort as a success.  The oracle cell is 77%.
     """
     by_horizon = _units_by_horizon(grid_plan.plan)
     unit = by_horizon[HORIZON_MONTHS[30]][306]
@@ -298,10 +298,10 @@ def test_boundary_cohort_306_matches_workbook(
     assert result.statistics.months_simulated == HORIZON_MONTHS[30]
 
 
-def test_workbook_cells_match_per_cohort(grid_plan: BuiltStudy) -> None:
-    """Nine cells match the workbook calculation exactly cohort by cohort.
+def test_oracle_cells_match_per_cohort(grid_plan: BuiltStudy) -> None:
+    """Nine cells match the independent calculation exactly cohort by cohort.
 
-    Production and this workbook calculation use the same canonical dataset,
+    Production and this calculation use the same canonical dataset,
     additive monthly fee, and beginning-of-month withdrawal semantics, so any
     per-cohort difference is a regression rather than an acceptable envelope.
     """
@@ -313,12 +313,12 @@ def test_workbook_cells_match_per_cohort(grid_plan: BuiltStudy) -> None:
         oracle_ok = _oracle_cell_ok(weight, rate, horizon_years)
         mismatches = [
             index
-            for index, (engine, workbook) in enumerate(
+            for index, (engine, oracle) in enumerate(
                 zip(engine_ok, oracle_ok, strict=True)
             )
-            if engine != workbook
+            if engine != oracle
         ]
         assert not mismatches, (
-            f"{weight}/{rate}/{horizon_years}y: engine differs from workbook "
+            f"{weight}/{rate}/{horizon_years}y: engine differs from the oracle "
             f"for cohort indices {mismatches[:10]}"
         )

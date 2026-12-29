@@ -14,27 +14,15 @@ classification, acceptance threshold, or tolerance.
 
 ---
 
-## Foundation and Provenance
+## Inputs
 
-Both original workbooks stay unmodified:
+The inputs come from the article: the published anchors are in
+[`tests/fixtures/ern/part20_experiment_e_primary_source.json`](../tests/fixtures/ern/part20_experiment_e_primary_source.json),
+and the annual returns are the stylized ones of the article.
 
-| Workbook | SHA-256 | Role |
-|---|---|---|
-| `SWR_Toolbox_v2.0.xlsx` | `d393e898a918e179d381768b187c8d5b54f58050500190b9e69403321acdf2c6` | Conceptual foundation: `Asset Returns` and `Case Study` sheets informed the withdrawal-before-return recurrence, rebalancing representation, and asset-level layout. No workbook content is embedded or modified. |
-| `Timing-Leverage-Calc.xlsx` | `e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38` | Part 52 Solver workbook; not used for Experiment E. |
-
-Neither original workbook contains Experiment E or Table 01/05 labels, cells, or
-anchor values. The SWR workbook's `Case Study` is a distinct 600-month monthly
-60→80% glidepath with a `0.05%` fee, not the article's 10-year annual fee-free
-table reproduction. The generated workbook therefore uses the SWR workbook as
-a structural/formula foundation only; its Experiment E inputs come from the
-article-derived fixture
-[`tests/fixtures/ern/part20_experiment_e_primary_source.json`](../tests/fixtures/ern/part20_experiment_e_primary_source.json)
-and the article's stylized annual returns.
-
-Python and Excel use independent calculation engines (Decimal research adapter
-vs spreadsheet formulas), but both consume the same article-derived annual
-return assumptions and published anchors. This workbook is an independent
+Python and the workbook use independent calculation engines (Decimal research adapter
+and spreadsheet formulas), but both consume the same article-derived annual
+return assumptions and published anchors. The workbook is an independent
 calculation-engine cross-check, not independent evidence of the article tables
 themselves.
 
@@ -129,8 +117,7 @@ save a copy as `.xlsx`, and pass it to the validator:
 
 With a recalculated copy, the validator checks:
 
-- Workbook manifest hashes, workbook formula counts, source fixture hash, and
-  original workbook provenance hashes.
+- Workbook manifest hashes, workbook formula counts, and source fixture hash.
 - All 18 anchors classify `REPRODUCED`; max raw USD residual is `$0.422688`
   (within `$0.50`) and max raw share residual is `0.036394 pp` (within
   `0.05 pp`); max quantized residual is `0`.
@@ -158,8 +145,8 @@ check them by hand on a recalculated copy:
 ## Scope Limits
 
 - The workbook implements the annual published-table convention using the
-  article's stylized annual returns, not a historical monthly path or the SWR
-  Toolbox historical dataset.
+  article's stylized annual returns, not a historical monthly path or the canonical
+  historical dataset.
 - The expense ratio is fixed at `0%` for the published Table 01/05 reproduction.
   Nonzero-fee historical methodology is outside this workbook's scope.
 - The ordering selector changes gross-sale mechanics; net funding attribution

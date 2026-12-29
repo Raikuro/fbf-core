@@ -96,7 +96,7 @@ class TestCapeBinaryFromManifest:
     def test_missing_cape_not_in_manifest(self) -> None:
         """Cohorts without CAPE in manifest have cape_available=false.
 
-        With workbook Shiller CAPE, all 1739 cohorts now have CAPE available.
+        With the canonical Shiller CAPE, all 1739 cohorts now have CAPE available.
         This test verifies the new state.
         """
         manifest = self._load_manifest()
@@ -105,10 +105,10 @@ class TestCapeBinaryFromManifest:
         assert len(no_cape) == 0, f"Expected 0 cohorts without CAPE, got {len(no_cape)}"
 
     def test_1997_2001_cohorts_are_high(self) -> None:
-        """1997-2001 cohorts should be HIGH under workbook Shiller CAPE.
+        """1997-2001 cohorts should be HIGH under the canonical Shiller CAPE.
 
         Previously these were LOW/MODERATE under FBF's Shiller CAPE.
-        Workbook Shiller CAPE for 1997-2001 ranges from ~27 to ~44.
+        The canonical Shiller CAPE for 1997-2001 ranges from ~27 to ~44.
         """
         manifest = self._load_manifest()
         for entry in manifest["cohorts"]:
@@ -143,7 +143,7 @@ class TestCapeBinaryCohortStart:
         assert first["start_month_index"] == 0
 
     def test_cape_at_start_is_correct(self) -> None:
-        """The CAPE value at cohort start is the exact canonical workbook value."""
+        """The CAPE value at cohort start is the exact canonical value."""
         import csv
         from pathlib import Path
 

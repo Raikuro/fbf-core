@@ -1,11 +1,11 @@
 """ERN forward-projection constants and boundary behaviour.
 
-Source: SWR Toolbox v2.0 workbook, Parameters & Main Results B787:B790.
+Source: docs/ERN_METHODOLOGY.md, "Forward projection".
 
 Verifies:
 - First phase (months 1–120): 4.0% equity, 2.5% bonds
 - Second phase (month 121+): 5.5% equity, 2.25% bonds
-- Annual-to-monthly conversion matches workbook cached values
+- Annual-to-monthly conversion matches known values
 - June 2026 uses historical data; July 2026 uses forward projection
 - Phase boundary: Jul 2026 – Jun 2036, then Jul 2036 onward
 """
@@ -43,7 +43,7 @@ _DATA_DIR = Path("data/inputs/ern")
 
 
 class TestForwardConstants:
-    """Verify constants match the SWR Toolbox v2.0 workbook."""
+    """Verify constants match the documented projection."""
 
     def test_equity_forward_first_phase(self) -> None:
         """First-phase equity = 4.0% real p.a."""
@@ -74,10 +74,10 @@ class TestForwardConstants:
             ("0.0225", Decimal("0.001855937535")),
         ],
     )
-    def test_monthly_conversion_matches_workbook(
+    def test_monthly_conversion_matches_known_values(
         self, annual_rate: str, expected_monthly: Decimal
     ) -> None:
-        """Monthly conversion matches Asset Returns cached values."""
+        """Monthly conversion matches the known values."""
         monthly = (
             (Decimal("1") + Decimal(annual_rate)) ** (Decimal("1") / Decimal("12"))
             - Decimal("1")
@@ -87,7 +87,7 @@ class TestForwardConstants:
     def test_projection_starts_july_2026(self) -> None:
         """Historical data ends June 2026; forward projection begins July 2026.
 
-        The workbook's Asset Returns sheet contains actual historical observations
+        The canonical series contains actual historical observations
         through June 2026. Projection begins at the first month after historical
         data ends.
         """

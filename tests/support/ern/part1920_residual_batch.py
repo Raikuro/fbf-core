@@ -305,7 +305,7 @@ def variant_specs() -> tuple[VariantSpec, ...]:
             source_supported=False,
             support_basis=(
                 "Source-availability boundary of recovered Shiller archives; the "
-                "canonical workbook includes undocumented 1871-1880 CAPE values, "
+                "canonical series includes undocumented 1871-1880 CAPE values, "
                 "so this is diagnostic rather than a published population rule."
             ),
             population_rule="cape_observable_1881_plus",
@@ -1079,13 +1079,13 @@ def _return_cpi_control(specs: Mapping[str, VariantSpec]) -> dict[str, Any]:
         "available_vintages": [
             {
                 "id": "canonical_2026_06",
-                "source_file": "SWR_Toolbox_v2.0.xlsx",
+                "source_file": "data/inputs/ern/spx_tr_real.csv",
                 "source_sha256": sidecar("spx_tr_real.provenance.json")[
-                    "source_sha256"
+                    "artifact_sha256"
                 ],
                 "equity_bond_date_range": "1871-02-01 to 2026-06-01",
                 "cpi_date_range": "1871-01-01 to 2026-06-01",
-                "transformation": "none; workbook cached values extracted directly",
+                "transformation": "none; canonical values used directly",
             }
         ],
         "searched_artifact_locations": [
@@ -1114,7 +1114,7 @@ def _return_cpi_control(specs: Mapping[str, VariantSpec]) -> dict[str, Any]:
         "limitation": (
             "No provenance-backed 2017 return or CPI vintage artifact analogous "
             "to the recovered CAPE fixtures exists in the repository. Canonical "
-            "workbook inputs are therefore held fixed; cutoff coverage is tested "
+            "inputs are therefore held fixed; cutoff coverage is tested "
             "by truncation only, and no replacement return/CPI series is derived "
             "from nominal indices."
         ),
@@ -1231,11 +1231,11 @@ def build_batch() -> dict[str, Any]:
                 "equity_projection": "4.0% first 120 months, 5.5% after",
                 "bond_projection": "2.5% first 120 months, 2.25% after",
                 "inflation_projection": "zero cumulative inflation after cutoff",
-                "cape_vintage": "canonical workbook Cape Shiller",
+                "cape_vintage": "canonical Shiller CAPE",
                 "cape_conditioning": "prior-month CAPE > 20",
                 "cohort_window": "1871-02-01 to 2015-12-01",
                 "fee": "0.0005 additive annual",
-                "ordering": "withdrawal first; production workbook recurrence",
+                "ordering": "withdrawal first; production recurrence",
                 "aggregation": (
                     "one observation per cohort; failure count over eligible HIGH "
                     "population; percentile SWR sorted[floor(p*n)]; display "

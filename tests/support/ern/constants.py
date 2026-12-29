@@ -4,9 +4,9 @@ Canonical production inputs live in ``data/inputs/ern/``; auxiliary extraction
 inputs live in ``data/inputs/ern/extraction/``. Pinned oracle matrices and
 regression fixtures live in ``tests/fixtures/ern/``.
 
-- ``swr_grid_oracle.csv``           pinned workbook-conformance oracle matrix.
+- ``swr_grid_oracle.csv``           pinned matrix of the independent SWR grid oracle.
 
-Production data is workbook-derived.
+Production data is described in ``DATASETS.md``.
 """
 
 from __future__ import annotations

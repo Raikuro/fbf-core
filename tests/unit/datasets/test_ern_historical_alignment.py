@@ -1,14 +1,14 @@
-"""ERN historical interval alignment against the SWR Toolbox v2.0 workbook.
+"""ERN historical interval alignment against the canonical CSV files.
 
 These tests pin the loader's monthly indexing:
 
 * the synthetic base snapshot is the raw fee-free ``d_{-1}`` level implied by
   the February 1871 gross return;
 * each historical snapshot interval uses the return dated the same month as
-  the workbook row;
+  the CSV row;
 * June 2026 is the last historical return and July 2026 is the first
   projection month;
-* the first workbook cohort's SCR agrees with ``tools/ern/swr_grid_oracle.py``.
+* the first cohort's SCR agrees with ``tools/ern/swr_grid_oracle.py``.
 """
 
 from __future__ import annotations
@@ -163,10 +163,10 @@ def test_may_june_july_2026_transition(dataset: Dataset) -> None:
 
 
 @pytest.mark.parametrize("weight", [Decimal("0"), Decimal("0.5"), Decimal("1")])
-def test_first_cohort_scr_matches_workbook_oracle(
+def test_first_cohort_scr_matches_grid_oracle(
     dataset: Dataset, weight: Decimal
 ) -> None:
-    """First-cohort 30y SCR agrees with the standalone workbook oracle."""
+    """First-cohort 30y SCR agrees with the standalone grid oracle."""
     loader_eq = [
         _asset_level(dataset.snapshots[m + 1], "equity")
         / _asset_level(dataset.snapshots[m], "equity")

@@ -3,7 +3,7 @@
 This is a routine regression test, not a full-grid E2E. It executes a
 production subset (four representative cells across all 1,739 cohorts),
 streams it in multiple slices, persists and reloads it, and compares every
-per-cell aggregate against the workbook-derived oracle with exact Decimal
+per-cell aggregate against the independent oracle with exact Decimal
 equality.
 """
 
@@ -139,7 +139,7 @@ def _assert_matches_oracle(
         assert success_pct == Decimal(oracle[(weight, horizon)][rate])
 
 
-def test_streaming_aggregate_matches_workbook_oracle_and_persistence(
+def test_streaming_aggregate_matches_independent_oracle_and_persistence(
     tmp_path: Path,
 ) -> None:
     pytest.importorskip("numba")

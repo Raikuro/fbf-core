@@ -300,7 +300,7 @@ def test_real_ffr_known_values() -> None:
 def test_build_schedule_lag_months_1_at_dataset_boundary() -> None:
     """Verify lag_months=1 works when start_date equals the earliest FFR date.
 
-    The ERN workbook never accrues interest at T=0 (loan_balance=0), so the
+    The author's calculation never accrues interest at T=0 (loan_balance=0), so the
     rate at schedule[0] is a construction filler that is never consumed. When
     lag_months=1 and start_date is the earliest available FFR date, the lagged
     date for T=0 (one month before start) does not exist. The builder must not

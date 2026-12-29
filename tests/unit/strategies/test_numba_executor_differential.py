@@ -1,10 +1,10 @@
 """Differential validation for the Numba executor.
 
 Verifies that the NumbaSimulationExecutor produces results matching the
-workbook SCR methodology for fixed-real withdrawals through the real execution
+independent SCR methodology for fixed-real withdrawals through the real execution
 architecture, and that constant-nominal withdrawals match an independent
-Decimal recurrence. The workbook oracle implements the exact formulas from
-SWR_Toolbox_v2.0.xlsx for static allocations (ConstantAllocationPolicy +
+Decimal recurrence. The oracle implements the exact formulas
+for static allocations (ConstantAllocationPolicy +
 FixedRealWithdrawalPolicy, FV=0).
 """
 
@@ -162,14 +162,14 @@ def _make_context_on_dataset(
     )
 
 
-# --- Workbook oracle helpers ---
+# --- Oracle helpers ---
 
 def _make_oracle_context(
     horizon: int,
     w: float = 0.5,
     r: float = 0.04,
 ) -> SimulationContext:
-    """Create a context with horizon+1 snapshots for workbook validation."""
+    """Create a context with horizon+1 snapshots for oracle validation."""
     return make_oracle_test_context(horizon, w, r)
 
 
@@ -220,7 +220,7 @@ def _assert_matches_oracle(
 
 
 class TestNumbaExecutorVsOracle:
-    """Test Numba executor against workbook oracle for static allocations."""
+    """Test Numba executor against independent oracle for static allocations."""
 
     def test_flat_market_single_context(self) -> None:
         ctx = _make_oracle_context(horizon=720, w=0.5, r=0.04)
@@ -400,7 +400,7 @@ def _wb_ctx(
     eq_return: float = 0.0,
     bd_return: float = 0.0,
 ) -> SimulationContext:
-    """Workbook context with explicit constant asset returns and no fee.
+    """Oracle context with explicit constant asset returns and no fee.
 
     Fee is fixed at zero so these boundary tests isolate the terminal-period
     convention (order and count) from fee handling.
@@ -416,9 +416,9 @@ def _wb_ctx(
 
 
 class TestFixedRealConventionBoundaries:
-    """Boundary behaviour of the workbook terminal convention.
+    """Boundary behaviour of the terminal convention.
 
-    The workbook (``SWR_Toolbox_v2.0.xlsx`` ``Case Study``) withdraws before
+    The recurrence withdraws before
     growing, for exactly ``horizon_months - 1`` periods, compounding the final
     period's return.  These cases pin the minimum horizon, exact depletion,
     withdrawal exceeding available wealth, and the terminal period.

@@ -52,7 +52,7 @@ and no monorepo layer.
   fixed-real, constant-nominal, escalating, buy-and-hold, and glidepath policy
   families. The engine is fail-closed: an unsupported configuration raises
   `UnsupportedConfigurationError` rather than falling back to another engine.
-* **Workbook-aligned recurrence** — withdrawals precede growth, the fee model
+* **Withdrawal-first recurrence** — withdrawals precede growth, the fee model
   is additive, and horizon derivation shares trajectory prefixes where the
   supported kernels define identical semantics.
 * **Sequential execution** — each Core call executes sequentially in one process.
@@ -291,7 +291,7 @@ When escalating withdrawals are combined with a glidepath allocation, the
 withdrawal timing above is preserved. The glidepath target advances according to
 its configured cadence (`MONTHLY`, or annually at `m // 12` boundaries) and is
 rebalanced monthly before each growth period. This combined path is distinct
-from the workbook fixed-real glidepath recurrence and from the deterministic
+from the fixed-real glidepath recurrence and from the deterministic
 Experiment E adapter, which retain their own contracts.
 
 The failure boundary is intentional: a scheduled withdrawal **strictly greater**

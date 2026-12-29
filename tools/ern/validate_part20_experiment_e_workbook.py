@@ -497,10 +497,6 @@ def _validate_manifest(
         errors.append(f"Manifest article source does not exist: {article_path}")
     elif article.get("sha256") != _sha256(article_path):
         errors.append("Manifest article source sha256 does not match fixture")
-    workbooks = manifest.get("sources", {}).get("workbooks", {})
-    for name in ("SWR_Toolbox_v2.0.xlsx", "Timing-Leverage-Calc.xlsx"):
-        if name not in workbooks:
-            errors.append(f"Manifest missing original workbook provenance for {name}")
 
 
 def _has_uncalculated_formulas(formula_wb: Workbook, value_wb: Workbook) -> bool:

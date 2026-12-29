@@ -114,64 +114,45 @@ repeat this mapping.
 Equity and bond CSV roles are fixed by the canonical loader: weight `w` means
 `w` equity and `1 - w` bond. Equity-derived state (ATH, underwater, drawdown)
 follows the semantic equity role. Do not derive `spx_tr_real.csv` or
-`bond_10y_tr_real.csv` from nominal indices and CPI; the workbook stores the
-real-return columns directly and derivation changes exact oracle values.
+`bond_10y_tr_real.csv` from nominal indices and CPI: the real returns are
+canonical, and derivation changes exact oracle values.
 
 ---
 
 ## 3. Canonical Source Policy
 
-The authorized Excel workbooks are the sole source of truth for production ERN
-data. Extraction reads cached values only; no formula is re-evaluated, rounded,
-normalized, or reconstructed.
+The author of the [ERN articles](docs/REFERENCES.md) compiled the market, CPI, and CAPE series and the
+federal funds rate to 2021-12. The project uses those values exactly: nothing is rounded,
+normalized, reconstructed, or filled in. Other datasets, Shiller raw archives, and external series
+must not fill, extend, correct, or replace them. The FFR extension below is the only exception.
 
-| Workbook | SHA-256 | Role |
+**Limit:** the detailed provenance of these series is kept outside the repository. A reader can check
+that the files have not changed, but cannot trace their values to the original source.
+
+| Output | Observations | Meaning |
 |---|---|---|
-| `SWR_Toolbox_v2.0.xlsx` | `d393e898a918e179d381768b187c8d5b54f58050500190b9e69403321acdf2c6` | Market returns, CPI, CAPE |
-| `Timing-Leverage-Calc.xlsx` | `e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38` | Historical FFR segment |
+| `spx_tr_real.csv` | 1,865, `1871-02..2026-06` | S&P 500 total-return real return |
+| `bond_10y_tr_real.csv` | 1,865, `1871-02..2026-06` | 10-year bond total-return real return |
+| `spx_tr.csv` | 1,866, `1871-01..2026-06` | S&P 500 total-return nominal index |
+| `bm10.csv` | 1,866, `1871-01..2026-06` | 10-year bond cumulative nominal index |
+| `cpi.csv` | 1,866, `1871-01..2026-06` | CPI level |
+| `cape_shiller.csv` | 1,866, `1871-01..2026-06` | Shiller CAPE; canonical CAPE source |
+| `reference_returns.csv` | 1,865, `1871-02..2026-06` | Both real returns in one file, for the oracle |
 
-If a workbook is missing or its hash differs, extraction stops. Legacy
-datasets, Shiller raw archives, Google-Sheet exports, and external series must
-not fill, extend, correct, or replace workbook data. The frozen FFR extension
-below is the only documented exception.
+Raw Shiller files and merged series are not canonical CAPE sources. The exact 2016 Shiller vintage
+and the origin of the `1871-1880` values cannot be established. The archived 2016 snapshot is not
+proven identical to the data the author used; Shiller's files omit pre-1881 CAPE, which cannot be
+reconstructed without undocumented earnings history.
 
-### SWR workbook outputs
-
-`SWR_Toolbox_v2.0.xlsx`, sheet `Asset Returns`:
-
-| Output | Source | Meaning |
-|---|---|---|
-| `spx_tr_real.csv` | `Q` (`Q7:Q1871`) | S&P 500 total-return real return |
-| `bond_10y_tr_real.csv` | `R` (`R7:R1871`) | 10-year bond total-return real return |
-| `spx_tr.csv` | `F` (`F6:F1871`) | S&P 500 total-return nominal index |
-| `bm10.csv` | `G` (`G6:G1871`) | 10-year bond cumulative nominal index |
-| `cpi.csv` | `E` (`E6:E1871`) | CPI level |
-| `cape_shiller.csv` | `O` (`O6:O1871`) | Shiller CAPE; canonical CAPE source |
-| `reference_returns.csv` | `Q` and `R` | Exact combined oracle fixture |
-
-CAPE is **workbook-only**: `SWR_Toolbox_v2.0.xlsx`, sheet `Asset Returns`,
-column `O` (`O6:O1871`; 1,866 observations; `1871-01..2026-06`). Raw Shiller
-files and merged series are not canonical CAPE sources.
-
-The exact 2016 Shiller vintage and the origin of the `1871-1880` values cannot be
-established. The archived 2016 snapshot is not proven identical to the author's
-file; Shiller's files omit pre-1881 CAPE, which cannot be reconstructed without
-undocumented earnings history. The workbook
-extraction remains canonical.
-
-Each workbook-generated canonical output has a sibling
-`<name>.provenance.json` recording source workbook, sheet, column/cells,
-observation count, date range, artifact hash, and validation result. CAPE
-provenance additionally records the extraction tool/version and explicit
-no-merge transformations.
+Each file has a sibling `<name>.provenance.json` with its description, observation count, date
+range, and SHA-256. `tests/integration/test_ern_data_provenance.py` pins the same values, so a file
+cannot change together with its sidecar without a failure.
 
 ### FFR frozen exception
 
-`ffr.csv` is a separate canonical rate series. Its historical segment
-(`1871-01..2021-12`, 1,812 observations) is extracted from
-`Timing-Leverage-Calc.xlsx`, sheet `Return Data`, column `K` (`K4:K1815`).
-Column `K` is the workbook splice `IF(ISNUMBER(M),M,N)`: Federal Funds Rate
-where available, otherwise the short-term yield.
+`ffr.csv` is a separate canonical rate series. Its historical segment (`1871-01..2021-12`, 1,812
+observations) was compiled by the author for Part 52: the Federal Funds Rate where available, and
+otherwise a short-term yield.
 
 The `2022-01..2026-08` extension comes from the frozen FRED `FEDFUNDS`
 snapshot at `data/inputs/ern/extraction/FEDFUNDS.csv`, recorded separately in
@@ -182,20 +163,18 @@ during a run.
 
 `ffr.csv` is frozen by SHA-256
 `98591457d5d03867bd81992d43b57a6cabc4ce967f3ec9324676216abbf2f5f1`.
-Workbook `M` matches the raw FRED series after `/100` for all 810 overlapping
-months (`1954-07..2021-12`). The workbook's pre-1954 short-term-yield fallback
-column `N` has no documented upstream vintage. This is a fidelity limitation;
-external reconstruction must not replace it.
+The historical segment matches the raw FRED series after `/100` for all 810 overlapping
+months (`1954-07..2021-12`). The short-term yield used before 1954-07 has no documented
+upstream vintage. This is a fidelity limitation; external reconstruction must not replace it.
 
-The SWR workbook's cash-return index (`Asset Returns!I`) is a T-bill
-total-return series, not a federal funds rate. It must not be used as an FFR
+A T-bill total-return series is not a federal funds rate. It must not be used as an FFR
 source, fallback, or extension.
 
 ### Non-canonical and research-only artifacts
 
 - `tests/fixtures/ern/part52_author_scenarios.json` and `part52_author_*.csv` hold the
-  author's own market data, monthly balances, and results for Part 52, copied from the cached
-  values of `Timing-Leverage-Calc.xlsx`. They are only for comparison. No tool regenerates them.
+  author's own market data, monthly balances, and results for Part 52. They are only for
+  comparison. No tool regenerates them.
 - Projected cohort manifests are built at runtime and must not be committed.
 - `tests/fixtures/ern/cape_vintages/` holds research-only extracts of two 2017 Wayback
   Shiller `ie_data.xls` snapshots (`part1920_20170821` and `part1920_20171013`), with
@@ -207,10 +186,10 @@ source, fallback, or extension.
 
 ## 4. Certification Target
 
-The production E2E compares the engine only with the workbook matrix
-`tests/fixtures/ern/swr_grid_oracle.csv` (T terms, additive fee), generated from
-the canonical workbook output. Changing production data requires re-certifying that
-oracle; it never re-baselines published anchors.
+The production E2E compares the engine only with the matrix
+`tests/fixtures/ern/swr_grid_oracle.csv` (T terms, additive fee), which
+`tools/ern/swr_grid_oracle.py` generates from `reference_returns.csv` without the engine.
+Changing production data requires re-certifying that oracle; it never re-baselines published anchors.
 
 ---
 
@@ -221,7 +200,6 @@ Do not modify without separate explicit authorization:
 - `data/inputs/ern/ffr.csv`
 - `data/inputs/ern/ffr.provenance.json`
 - `data/inputs/ern/extraction/FEDFUNDS.csv`
-- the Timing workbook historical FFR segment
 - `tests/fixtures/ern/reference_returns.csv`
 - `tests/fixtures/ern/reference_returns.provenance.json`
 - `tests/fixtures/ern/swr_grid_oracle.csv`

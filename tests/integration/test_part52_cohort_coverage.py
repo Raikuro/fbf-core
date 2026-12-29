@@ -1,10 +1,10 @@
 """Part 52 coverage layers and FFR provenance.
 
-The workbook ``Distribution of Final Value`` sheet defines 1,739 retirement
+The canonical 60-year universe has 1,739 retirement
 labels (1871-02..2015-12), but it is stale relative to the underlying data:
-the SWR Toolbox historical returns/CPI end at 2026-06, and the separate FFR
-workbook ``Return Data!K`` ends at 2021-12.  These tests pin the distinct
-coverage boundaries so they are not conflated with a "full workbook" claim.
+the historical returns/CPI end at 2026-06, and the separate FFR
+series compiled by the author ends at 2021-12.  These tests pin the distinct
+coverage boundaries so they are not conflated with a "full history" claim.
 They do not replace the research-validation execution suite or its
 gross-survival assertions.
 """
@@ -177,7 +177,7 @@ def test_legacy_2021_12_and_outside_cohort_counts(
     full_cohorts: tuple[CohortSpecification, ...],
     legacy_terminal_cohorts: tuple[CohortSpecification, ...],
 ) -> None:
-    """The full 60-year set maps to the workbook's 1,739 retirement labels.
+    """The full 60-year set maps to the 1,739 retirement labels.
 
     Runtime cohort starts precede the canonical 1871-02..2015-12 retirement labels.
     """
@@ -221,8 +221,8 @@ def test_historical_market_coverage_layers(
 ) -> None:
     """Historical market/CPI coverage is 1,505 cohorts, not the legacy 1,451.
 
-    The SWR Toolbox historical series end at 2026-06.  The 1,451 subset is a
-    one-month-stricter legacy filter tied to the separate FFR workbook end.
+    The historical market series end at 2026-06.  The 1,451 subset is a
+    one-month-stricter legacy filter tied to the end of the author FFR series.
     """
     market_covered = tuple(
         cohort for cohort in full_cohorts if _has_complete_market_history(cohort)
@@ -284,7 +284,7 @@ def test_a10_a11_loan_rate_schedule_uses_n_for_299_months() -> None:
     assert schedule[300] == rate_by_date[M_START] + Decimal("0.005")
 
 
-def test_workbook_m_segment_matches_raw_fedfunds_within_tolerance() -> None:
+def test_author_ffr_segment_matches_raw_fedfunds_within_tolerance() -> None:
     ffr = dict(load_ffr_rates(str(DATA_DIR)))
     raw = _load_raw_fedfunds()
     segment = tuple(rate_date for rate_date in ffr if M_START <= rate_date <= AUTHOR_FFR_END)
@@ -303,9 +303,6 @@ def test_ffr_artifact_is_frozen_and_hash_pinned() -> None:
     raw_sha = hashlib.sha256((EXTRACTION_DIR / "FEDFUNDS.csv").read_bytes()).hexdigest()
 
     assert provenance["artifact_sha256"] == artifact_sha
-    assert provenance["historical"]["source_sha256"] == (
-        "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38"
-    )
     assert provenance["extension"]["source_sha256"] == raw_sha
 
     rates = load_ffr_rates(str(DATA_DIR))

@@ -1,10 +1,10 @@
-"""Independent Decimal reference for workbook SCR calculations.
+"""Independent Decimal reference for SCR calculations.
 
-Test-only oracle.  This module computes the workbook SCR methodology with exact
+Test-only oracle.  This module computes the SCR methodology with exact
 Decimal arithmetic and deliberately does not import the production Numba engine.
 It must not be used as a production execution path.
 
-Workbook Methodology (SWR_Toolbox_v2.0.xlsx):
+Methodology:
 - Monthly portfolio returns have fee EMBEDDED: AF_t = w_eq*eq_ret + w_bd*bd_ret - fee/12
 - SCR = 1 / (Sum_{t=0..T-1} 1/P[t]) * 12  (for basic ERN: ct_r=0, ct_s=1, FV=0)
   Where P[t] = cumulative growth factor with fee embedded
@@ -26,7 +26,7 @@ from fbf.core.execution.pipeline.simulation_context import SimulationContext
 
 
 class InsufficientDataError(ValueError):
-    """Raised when dataset doesn't have enough snapshots for workbook SCR."""
+    """Raised when dataset doesn't have enough snapshots for the SCR."""
     pass
 
 
@@ -43,7 +43,7 @@ def compute_reference_growth_factors(
     """
     allocation = context.allocation_policy
     if not isinstance(allocation, ConstantAllocationPolicy):
-        raise NotImplementedError("Only ConstantAllocationPolicy supported for workbook SCR")
+        raise NotImplementedError("Only ConstantAllocationPolicy supported for the reference SCR")
     asset_classes = tuple(
         holding.asset_class for holding in context.initial_portfolio.holdings
     )
@@ -54,7 +54,7 @@ def compute_reference_growth_factors(
     snapshots = context.dataset.snapshots
     if len(snapshots) < horizon + 1:
         raise InsufficientDataError(
-            f"Dataset has {len(snapshots)} snapshots, need {horizon + 1} for workbook SCR"
+            f"Dataset has {len(snapshots)} snapshots, need {horizon + 1} for the reference SCR"
         )
 
     fee_annual = context.expense_ratio or Decimal("0")
@@ -93,7 +93,7 @@ def compute_reference_scr(
     ct_r: Decimal = Decimal("0"),
     ct_s: Decimal = Decimal("1"),
 ) -> Decimal:
-    """Compute SCR using workbook formula (fee embedded in P).
+    """Compute SCR using the closed formula (fee embedded in P).
 
     For basic ERN (ct_r=0, ct_s=1, FV=0):
     SCR = 1 / (Sum_{t=0..T-1} 1/P[t]) * 12
@@ -127,7 +127,7 @@ def reference_scr_success(
     target_rate: Decimal,
     fee_annual: Decimal = Decimal("0.0005"),
 ) -> bool:
-    """Check if a context's cohort succeeds using workbook SCR methodology.
+    """Check if a context's cohort succeeds using the reference SCR methodology.
 
     Success if SCR >= target_rate.
 

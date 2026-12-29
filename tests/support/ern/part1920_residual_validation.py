@@ -350,7 +350,7 @@ def _snapshot_audit(provenance: dict[str, Any]) -> dict[str, Any]:
                 ),
                 (
                     "The article prose does not explicitly state a one-month "
-                    "CAPE lag; prior-month selection is the project workbook "
+                    "CAPE lag; prior-month selection is the project "
                     "convention."
                 ),
                 "Historical Shiller CAPE values are revised across archive dates.",
@@ -361,7 +361,7 @@ def _snapshot_audit(provenance: dict[str, Any]) -> dict[str, Any]:
             ],
             "unavailable_information": [
                 "Exact Shiller file used by the article author.",
-                "Exact CAPE lag implementation in the author's workbook.",
+                "Exact CAPE lag implementation of the author.",
                 "Publication-era return and CPI dataset vintages.",
                 "Author cohort-level result rows and table-generation code.",
                 "Exact author retirement-date aggregation population count.",

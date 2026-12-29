@@ -5,7 +5,7 @@ The full production grid is:
     5 weights x 9 rates x 2 horizons x 5 final-value targets
     x 1,739 cohorts = 450 cells / 782,550 units
 
-Retained validation covers the FV=0 cross-check against the Part 1 workbook
+Retained validation covers the FV=0 cross-check against the Part 1 grid
 oracle and the four Part 2 success-rate anchors stated in the article. The
 anchors are checked against the current verified canonical dataset. The cohort
 window ends at the article's September 2016 boundary, but the run uses current
@@ -190,7 +190,7 @@ def test_part2_fv0_matches_part1_grid_oracle(
     print("=" * 62)
 
     assert not mismatches, (
-        f"{len(mismatches)} FV=0 Part 2 cells differ from the Part 1 workbook oracle"
+        f"{len(mismatches)} FV=0 Part 2 cells differ from the Part 1 grid oracle"
     )
 
 

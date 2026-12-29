@@ -290,7 +290,7 @@ def simulate_part52_reference(
                         value = _ZERO
 
                 if is_repayment and loan > 0:
-                    # Workbook base case (B22=1): portfolio pays C + MIN(loan,C).
+                    # Repayment of at most one budget: portfolio pays C + MIN(loan,C).
                     repayment = budget if budget < loan else loan
                     value -= repayment
                     if value < 0:

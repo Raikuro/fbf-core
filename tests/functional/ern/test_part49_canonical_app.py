@@ -213,7 +213,7 @@ def test_part49_canonical_app_current_data(
     - Leverage cells validated with directional assertions
       (higher interest does not increase success)
 
-    Production conformance is validated separately against the workbook-derived
+    Production conformance is validated separately against the independent
     oracle.
     """
     # === Level 1: Structural coverage ===

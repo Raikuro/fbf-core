@@ -6,7 +6,7 @@ intra-year weight drift while still rebalancing at the configured cadence
 (annual by default in Experiment E).  Withdrawals and rebalances occur at the
 beginning of a period, after the prior period's growth and fee deduction.
 
-The kernel implements the workbook fee convention:
+The kernel implements this fee convention:
 
     fee_t = V_{t-1} * expense_ratio / 12
     V_t   = V_{t-1} * (1 + g_t) - fee_t - W_t

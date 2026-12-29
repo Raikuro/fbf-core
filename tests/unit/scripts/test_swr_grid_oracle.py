@@ -1,4 +1,4 @@
-"""Focused tests for the standalone workbook-conformance oracle tool."""
+"""Focused tests for the standalone SWR grid oracle tool."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def test_load_real_returns_stops_after_june_2026(tmp_path: Path) -> None:
     assert r_bd == [Decimal("0.05"), Decimal("0.06")]
 
 
-def test_projection_matches_workbook_phase_boundary_and_end() -> None:
+def test_projection_matches_phase_boundary_and_end() -> None:
     """Projection starts July 2026, switches after month 120, and ends Nov 2075."""
     r_eq, r_bd = wo.load_real_returns(_FIXTURE_DATA_DIR)
     eq, bd = wo.build_extended(r_eq, r_bd)
@@ -89,10 +89,10 @@ def test_projection_matches_workbook_phase_boundary_and_end() -> None:
         ("0.0225", "0.001855937535"),
     ],
 )
-def test_monthly_conversion_matches_workbook_cached_values(
+def test_monthly_conversion_matches_known_values(
     annual_return: str, expected_monthly: str
 ) -> None:
-    """Annual-to-monthly conversion matches the workbook's cached formulas."""
+    """Annual-to-monthly conversion matches known values."""
     monthly = wo._monthly_return(Decimal(annual_return))
     assert monthly.quantize(Decimal("0.000000000001")) == Decimal(expected_monthly)
 
@@ -115,7 +115,7 @@ def test_expense_ratio_is_additive_to_weighted_monthly_return() -> None:
     assert actual < zero_fee
 
 
-def test_workbook_fixture_matches_canonical_production_columns() -> None:
+def test_reference_fixture_matches_canonical_production_columns() -> None:
     """The combined fixture and the production real-return CSVs stay in sync."""
     with open(_FIXTURE_DATA_DIR / "reference_returns.csv", newline="", encoding="utf-8") as f:
         combined = list(csv.DictReader(f))
@@ -137,23 +137,23 @@ def test_workbook_fixture_matches_canonical_production_columns() -> None:
     assert len(combined) == 1865
 
 
-def test_first_cohort_scr_matches_workbook_scr_time_series() -> None:
-    """First cohort (75/25, 50y) matches the workbook's cached SCR value."""
+def test_first_cohort_scr_matches_known_value() -> None:
+    """First cohort (75/25, 50y) matches the author's SCR value."""
     r_eq, r_bd = wo.load_real_returns(_FIXTURE_DATA_DIR)
     eq, bd = wo.build_extended(r_eq, r_bd)
     scr = wo.compute_reference_scr(eq, bd, Decimal("0.75"), 0, 600)
     assert scr.quantize(Decimal("0.0000000001")) == Decimal("0.0778554756")
 
 
-def test_boundary_cell_matches_workbook_exact_returns() -> None:
-    """0% equity / 30y / 3.25% is 77% with exact workbook returns."""
+def test_boundary_cell_matches_exact_returns() -> None:
+    """0% equity / 30y / 3.25% is 77% with exact canonical returns."""
     r_eq, r_bd = wo.load_real_returns(_FIXTURE_DATA_DIR)
     eq, bd = wo.build_extended(r_eq, r_bd)
     assert wo.success_rate(eq, bd, Decimal("0"), 360, Decimal("0.0325")) == 77
 
 
 def test_committed_swr_grid_oracle_uses_exact_fixture() -> None:
-    """The pinned workbook matrix reflects the exact workbook returns."""
+    """The pinned matrix reflects the exact canonical returns."""
     with open(
         _FIXTURE_DATA_DIR / "swr_grid_oracle.csv", newline="", encoding="utf-8"
     ) as f:

@@ -2,7 +2,7 @@
 
 The combined capability keeps two established contracts separate:
 
-* Escalating withdrawals use the documented non-workbook timing: withdrawal
+* Escalating withdrawals use the documented separate timing: withdrawal
   before growth, escalation at ``m // 12``, and no growth after the final
   withdrawal.
 * Glidepath weights advance according to their own cadence: monthly, or at the

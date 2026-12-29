@@ -216,7 +216,7 @@ def test_constant_nominal_family_neutralizes_withdrawals() -> None:
     _assert_neutralized_withdrawals(context)
 
 
-def test_workbook_drawdown_tracks_flow_adjusted_loss() -> None:
+def test_fixed_real_drawdown_tracks_flow_adjusted_loss() -> None:
     horizon = 12
     returns = [
         Decimal("0.10"),
@@ -319,7 +319,7 @@ def test_deterministic_drawdowns_are_flow_adjusted() -> None:
         for month in result.timeline[1:]
     )
 
-def test_workbook_external_cash_flows_are_neutralized() -> None:
+def test_fixed_real_external_cash_flows_are_neutralized() -> None:
     horizon = 12
     returns = [
         Decimal("0.05"),

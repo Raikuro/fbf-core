@@ -1,11 +1,11 @@
 """Part 52 coverage-layer semantics.
 
-The 1,739-row distribution sheet, the 1,506 historical-market layer, the 1,453
-workbook-FFR layer, and the 1,452 legacy-terminal subset describe different
+The 1,739-cohort distribution, the 1,506 historical-market layer, the 1,453
+author-FFR layer, and the 1,452 legacy-terminal subset describe different
 data-availability boundaries. They are not interchangeable.
 
 The resolved Part 52 policy uses the 1,506 historical-market layer as the
-primary historical diagnostic, the 1,453 workbook-FFR layer as the mandatory
+primary historical diagnostic, the 1,453 author-FFR layer as the mandatory
 sensitivity, and the 1,739 distribution layer as projection-only. The 1,452
 legacy terminal filter is retired from eligibility policy.
 
@@ -154,7 +154,7 @@ def test_legacy_and_author_ffr_layers_are_fully_historical(
     """Both full-history layers differ only by the legacy terminal boundary.
 
     The 1,451-cohort layer is one cohort stricter than the 1,452-cohort layer.
-    That cohort (1992-01) consumes workbook-native FFR through 2021-12 but has a
+    That cohort (1992-01) consumes author-compiled FFR through 2021-12 but has a
     2022-01 terminal snapshot, which is still historical market/CPI data.
     """
     legacy_terminal = coverage_layers["legacy_terminal_2021_12"]
@@ -169,10 +169,10 @@ def test_legacy_and_author_ffr_layers_are_fully_historical(
 def test_historical_market_layer_uses_fred_extension_not_forward_fill(
     coverage_layers: dict[str, frozenset[date]],
 ) -> None:
-    """The 1,505 layer is historical market/CPI but not fully workbook-native FFR.
+    """The 1,505 layer is historical market/CPI but not fully author-compiled FFR.
 
     Its extra 53 cohorts consume actual FRED FFR through 2026-08, not the
-    workbook series through 2021-12. No cohort in this layer requires
+    author series through 2021-12. No cohort in this layer requires
     forward-filled FFR after 2026-08.
     """
     historical_market = coverage_layers["historical_market"]

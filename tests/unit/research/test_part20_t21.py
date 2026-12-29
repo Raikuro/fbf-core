@@ -400,7 +400,7 @@ class TestCohortPopulations:
 
 class TestTimelineAlignmentExecution:
     def test_unit_matches_fixed_real_recurrence(self) -> None:
-        """Fee and prior-month indexing reproduce the workbook recurrence."""
+        """Fee and prior-month indexing reproduce the withdrawal-first recurrence."""
         from datetime import date
 
         from fbf.core.datasets import load_canonical_dataset

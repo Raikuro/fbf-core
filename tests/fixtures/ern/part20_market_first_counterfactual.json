@@ -992,19 +992,19 @@
     "dataset_dir": "data/inputs/ern",
     "dataset_files": {
       "bond_10y_tr_real.csv": "253d7633e51cbbe5bcb2a4dc30514c9bc0acdbcd6be80f4dfa6d17efa9f52f45",
-      "bond_10y_tr_real.provenance.json": "e16fe0f2a9c9f12b91c78bfa27f5bc71d63998796723c94d4198f89aafe3e427",
+      "bond_10y_tr_real.provenance.json": "a70c1add170c09d27fbc4c319e62443e44a825d75ceddee518db3940792f77cd",
       "cape_shiller.csv": "8b486b95f4ec332923c71a8abef306b89d5d0eddc2dd1755541c66fddd9d8c59",
-      "cape_shiller.provenance.json": "b2845a584a08276e0abc16c506aa793588d8b23c38667bdb91f717f72db3f096",
+      "cape_shiller.provenance.json": "95d9946617b034ebb11512c2f4ccef2d01aeebb3db3ffbe076704aa5b3a53eae",
       "cpi.csv": "6ee118c2c3d3101304fa72cc386228aea02fe43efd71bcba5b79ebc4a11d5c47",
-      "cpi.provenance.json": "90a21d69fe34bda20dec0420a2ee7ca6f860198563964928755e8abc83ed0cff",
+      "cpi.provenance.json": "caaed61c4f26a7a456cbfad383b92da1d3e5d05b4b6abfbe76664ca05618e986",
       "ffr.csv": "98591457d5d03867bd81992d43b57a6cabc4ce967f3ec9324676216abbf2f5f1",
-      "ffr.provenance.json": "319e9e19a069255d22becdbdf1dd97a27ff174af7a0fcc14d68182dbda682db8",
+      "ffr.provenance.json": "a64b35e5215b754ace07dc577ed1bf5b1930234ffb562db20e13ef5facdacc3b",
       "spx_tr_real.csv": "b3e9054e2744f2db773476058fa7d94d2dbc075a573328bbe8ae55bfe158d04e",
-      "spx_tr_real.provenance.json": "9870cc722cfc4cfe7e184c3fdf28d298c1765e91683f5c832a4945bfd9bda519"
+      "spx_tr_real.provenance.json": "75dd37fbe0a11c55db6dac34181f74fc7a528e6916fe07894890e481994dd949"
     },
     "expense_ratio": "0.0005",
     "initial_wealth": "1000000",
-    "manifest_sha256": "e78b7562fb82c6b87749cb2173dd44c3e71ea45da41d0d6ad025504ddfcda962",
+    "manifest_sha256": "5b068b3f68c8e5c70024d4175696e52312b1db18492dfe5eebc72a7fd84b8cf1",
     "selector_fixture_sha256": "6e3510e932850eee03f1188f71813f5aa4cceb641004c0b361ec464b29b188b0"
   },
   "schema_version": 1,

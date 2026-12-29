@@ -1,4 +1,4 @@
-"""Tests for workbook-aligned Part 52 fixed-parameter feasibility metrics."""
+"""Tests for Part 52 fixed-parameter feasibility metrics."""
 
 from __future__ import annotations
 

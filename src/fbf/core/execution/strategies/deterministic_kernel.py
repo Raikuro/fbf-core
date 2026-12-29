@@ -9,8 +9,8 @@ end-of-period value:
     V_t = V_{t-1} * (1 + g_t) - V_{t-1} * fee_annual / 12 - W_t
 
 where ``g_t`` is the portfolio return between ``t-1`` and ``t``.  This is the
-workbook convention used by ``SWR_Toolbox_v2.0.xlsx`` (``Case Study`` and
-``Asset Returns``), not the legacy stale-base expense correction.
+additive convention of the ERN studies, not the legacy stale-base expense
+correction.
 
 When no rebalance is due, a withdrawal sells both holdings pro rata so their
 units fall by the ratio of remaining to pre-withdrawal value.  This preserves

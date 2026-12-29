@@ -1,40 +1,22 @@
 {
+  "schema_version": "3.0",
   "artifact": "ffr.csv",
+  "description": "Monthly annualized short-term interest rates, decimal per annum, supporting ERN Part 52. Historical values through 2021-12 were compiled by the article author; post-2021 values extend the series with public FRED FEDFUNDS data.",
   "artifact_sha256": "98591457d5d03867bd81992d43b57a6cabc4ce967f3ec9324676216abbf2f5f1",
-  "schema_version": "2.0",
-  "historical": {
-    "source_file": "Timing-Leverage-Calc.xlsx",
-    "source_url": "https://earlyretirementnow.com/wp-content/uploads/2022/03/Timing-Leverage-Calc.xlsx",
-    "source_sha256": "e0a0dbea11543809b2f2e8544cc84e21a19e0ca864d8ef3664135b945bbcda38",
-    "source_created": "2022-03-12T17:11:40Z",
-    "source_modified": "2022-03-21T20:16:41Z",
-    "source_sheet": "Return Data",
-    "source_cells": "K4:K1815",
-    "source_formula": "=IF(ISNUMBER(M4),M4,N4)",
-    "source_date_format": "year (column A), month (column B)",
-    "source_numeric_type": "cached Excel value, rendered as Python float shortest round-trip decimal",
-    "extraction_method": "Direct cached-value extraction; the workbook XML value is parsed as Decimal and rendered with Python float shortest round-trip representation. K formulas are validated, including shared-formula masters. No formula re-evaluation or financial reconstruction.",
-    "observation_count": 1812,
-    "date_range": "1871-01-01 to 2021-12-01",
-    "fallback": {
-      "source_column": "N",
-      "header": "Short-term Yield (p.a.)",
-      "date_range": "1871-01-01 to 1954-06-01",
-      "upstream_source": "not documented in workbook",
-      "vintage": "not documented in workbook"
-    },
-    "validation_result": "PASS"
-  },
   "observation_count": 1868,
   "date_range": "1871-01-01 to 2026-08-01",
-  "validation_result": "PASS",
-  "notes": "Historical segment is the workbook's spliced FFR/3M-yield series. The post-2021 extension is FRED FEDFUNDS and is not part of the original workbook.",
   "limitations": [
-    "FRED extension acquisition metadata (download date, request URL/query, retrieval tool) is not recorded in the repository.",
-    "The workbook does not document the upstream source or vintage of column N."
+    "Before 1954-07 the series is a short-term yield whose upstream source is not documented.",
+    "FRED extension acquisition metadata (download date, request URL/query, retrieval tool) is not recorded in the repository."
   ],
+  "historical": {
+    "description": "Historical monthly annualized short-term rate series through 2021-12. Before 1954-07 it is a short-term yield whose upstream source is not documented.",
+    "source": "Compiled by the author of the Early Retirement Now articles; see docs/REFERENCES.md. The detailed provenance is kept outside the repository.",
+    "observation_count": 1812,
+    "date_range": "1871-01-01 to 2021-12-01"
+  },
   "extension": {
-    "source_file": "data/ern/raw/FEDFUNDS.csv",
+    "source_file": "data/inputs/ern/extraction/FEDFUNDS.csv",
     "source_series_id": "FEDFUNDS",
     "source_url": "https://fred.stlouisfed.org/series/FEDFUNDS",
     "source_field": "FEDFUNDS",

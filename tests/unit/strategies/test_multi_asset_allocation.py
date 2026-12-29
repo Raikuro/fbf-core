@@ -111,7 +111,7 @@ def _oracle(
     rate: Decimal,
     fee: Decimal,
 ) -> tuple[Decimal, bool, Decimal]:
-    """Independent Decimal reproduction of the workbook SCR methodology."""
+    """Independent Decimal reproduction of the SCR methodology."""
     snapshots = dataset.snapshots
     n_assets = Decimal(len(_ASSETS))
     initial_value = sum(

@@ -173,7 +173,8 @@ and corresponding consumer dependency-pin updates.
 | Durable decisions, accepted limitations, and decision-specific rejected alternatives | `docs/DECISIONS.md` |
 | ERN methodology, anchors, and acceptance categories | `docs/ERN_METHODOLOGY.md` |
 | Dataset distribution, sources, provenance, and frozen artifacts | `DATASETS.md` |
-| Development, extraction, regeneration, and validation workflows | `docs/DEVELOPMENT.md` |
+| Articles reproduced, their author, and credits | `docs/REFERENCES.md` |
+| Development, regeneration, and validation workflows | `docs/DEVELOPMENT.md` |
 | Profiling and timing instrumentation | `docs/PROFILING.md` |
 | Open work: ideas, tasks, and known defects | `improvements/` |
 | Plan by version | `docs/ROADMAP.md` |

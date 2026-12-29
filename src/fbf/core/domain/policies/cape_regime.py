@@ -18,7 +18,7 @@ Boundary behaviour is explicit:
 
 The classifier operates on the observation supplied by the caller.  Part 3
 supplies the previous month's Shiller CAPE (``CAPE_{t-1}``), matching the
-workbook's ``CAPE (lag 1M)`` convention, never a future CAPE value.
+one-month lag convention, never a future CAPE value.
 """
 
 from __future__ import annotations

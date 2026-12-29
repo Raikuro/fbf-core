@@ -1862,7 +1862,7 @@
         "statement": "The Glidepath simulations in Part 19 and 20 were done with Matlab. I will not share the code at this point."
       },
       "cape_conditioning": {
-        "lag_limit": "Article prose says CAPE at the start of retirement but does not establish prior-month versus same-month CAPE conditioning; prior-month CAPE is the project workbook convention.",
+        "lag_limit": "Article prose says CAPE at the start of retirement but does not establish prior-month versus same-month CAPE conditioning; prior-month CAPE is the project convention.",
         "same_month_diagnostic": {
           "cutoff_recovered_displayed_results": {
             "A03": "3.47",
@@ -1887,7 +1887,7 @@
       "cohort_population": {
         "article_statements": "Part 1 says 1739 start dates between February 1, 1871 and December 1, 2016; Part 8 says 1,700+ cohorts starting between 1871 and 2015; Part 19 says retirement dates from January 1871 to December 2015 and 1,700+ cohorts.",
         "limits": "Article prose does not state an exact HIGH-CAPE count, an exact cohort ledger, or an explicit reason for excluding January 1871.",
-        "reconciliation": "January 1871 through December 2015 contains 1740 calendar months. The workbook and executable FBF population begin at 1871-02, giving 1739 cohorts because the canonical return series starts in February 1871. Part 1's December 2016 endpoint is inconsistent with its 1739 count and with the workbook's December 2015 end."
+        "reconciliation": "January 1871 through December 2015 contains 1740 calendar months. The canonical data and executable FBF population begin at 1871-02, giving 1739 cohorts because the canonical return series starts in February 1871. Part 1's December 2016 endpoint is inconsistent with its 1739 count and with the author's December 2015 end."
       },
       "forward_projection": {
         "article_statement": "Part 19 states only 'conservative return forecasts for bonds and stocks beyond July 2017'; Part 20 does not state numerical forward assumptions.",
@@ -1964,12 +1964,12 @@
     ]
   },
   "provenance": {
-    "batch_fixture_sha256": "5d4092c1e25c0be42e1aaafc39deafef24a03b1cf8ef4241b44b82b554584085",
+    "batch_fixture_sha256": "ebc6fd64e1e0d5a111f622b9a9cfc89c32d4024f4abef37e557fefeb8fd1444b",
     "canonical_audit_fixture_sha256": "4c0c6f8896406e1daa8741c85c92551b3b0e9516524f096c80336eb109666818",
-    "cape_vintage_provenance_sha256": "09f72c65df2b607f44ada5bfbb5607fa43d663c182981181bc32caf2e1443232",
+    "cape_vintage_provenance_sha256": "8c5b816af2977f2077b22f9c8da396fbf87b65ad8277c14a44dd87cc5e492a19",
     "cohorts_fixture_sha256": "46335ebf61ebde9d3897f105e958c1a150fc528bf644c932b3209294446f292c",
     "selectors_sha256": "6e3510e932850eee03f1188f71813f5aa4cceb641004c0b361ec464b29b188b0",
-    "validation_fixture_sha256": "4dc3d1b8851e70651e234af85d55950a2d48cc40a20194f0ab7de8803a315eee"
+    "validation_fixture_sha256": "9182e9045f228076b1019b47246712969bc85510a2d95386d17d1b0f72309963"
   },
   "schema_version": 1,
   "todo_acceptance_review": {

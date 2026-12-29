@@ -3,7 +3,7 @@
 Exercises the complete path:
   ExperimentDefinition → ResearchPlan → Executor → Numba execution → Results
 
-Verifies that the optimized backend matches the workbook oracle for the
+Verifies that the optimized backend matches the independent oracle for the
 supported cases (static allocations with FixedRealWithdrawalPolicy).
 """
 
@@ -35,7 +35,7 @@ from tests.unit.strategies.fixed_real_oracle_test_helper import (
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
 
-# Float64 precision tolerance for Numba vs Decimal workbook oracle
+# Float64 precision tolerance for Numba vs Decimal independent oracle
 # Numba uses float64 (~15-17 decimal digits) which can accumulate ~0.1% error over 360 months
 WEALTH_TOLERANCE = Decimal("10.0")
 
@@ -118,7 +118,7 @@ def _build_plan(
                         allocation_policy=ConstantAllocationPolicy(Decimal(str(w))),
                         withdrawal_policy=FixedRealWithdrawalPolicy(Decimal(str(r))),
                         initial_portfolio=portfolio,
-                        dataset=dataset.slice(cohort.start_date, h + 1),  # +1 for workbook
+                        dataset=dataset.slice(cohort.start_date, h + 1),  # +1: terminal value
                         horizon_months=h,
                     )
                     units.append(unit)
@@ -130,7 +130,7 @@ def _build_plan(
 
 
 def _compute_oracle_results(plan: ResearchPlan) -> list[FixedRealOracleResult]:
-    """Compute expected workbook oracle results for all units in plan."""
+    """Compute expected oracle results for all units in plan."""
     results = []
     default_horizon = plan.experiment_definition.horizon_months
     for unit in plan.units:
@@ -186,10 +186,10 @@ def _assert_matches_oracle(
 
 
 class TestNumbaE2EVsOracle:
-    """Small black-box E2E through the real study path vs workbook oracle."""
+    """Small black-box E2E through the real study path vs independent oracle."""
 
-    def test_numba_via_sequential_matches_workbook(self) -> None:
-        """Run plan through Numba and compare against workbook oracle."""
+    def test_numba_via_sequential_matches_oracle(self) -> None:
+        """Run plan through Numba and compare against independent oracle."""
         _, plan = _build_plan()
 
         oracle_results = _compute_oracle_results(plan)
@@ -201,8 +201,8 @@ class TestNumbaE2EVsOracle:
         for i, (oracle, numba) in enumerate(zip(oracle_results, numba_results, strict=True)):
             _assert_matches_oracle(oracle, numba, f"sequential_e2e[{i}]")
 
-    def test_execute_study_plan_numba_mode_matches_workbook(self) -> None:
-        """Test the execute_study_plan API against the workbook oracle."""
+    def test_execute_study_plan_numba_mode_matches_oracle(self) -> None:
+        """Test the execute_study_plan API against the independent oracle."""
         _, plan = _build_plan(cohorts=1, weights=[0.6], rates=[0.04], horizons=[120])
 
         built = BuiltStudy(

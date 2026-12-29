@@ -1,7 +1,6 @@
-"""Differential validation: glidepath Numba path vs workbook recurrence.
+"""Differential validation: glidepath Numba path vs withdrawal-first recurrence.
 
-The shared timing mechanics come from ``SWR_Toolbox_v2.0.xlsx``
-(``Case Study``) and ``Timing-Leverage-Calc.xlsx`` (``Calc``):
+The shared timing mechanics are:
 
     P(t) = (P(t-1) - W(t)) * (1 + R(t))
 
@@ -10,7 +9,7 @@ compounded, and the pre-retirement snapshot is the base row (no withdrawal).
 The context horizon therefore contains ``horizon - 1`` withdrawal / growth
 periods.
 
-The glidepath weight sequence itself is the simulator extension: the workbook
+The glidepath weight sequence itself is the simulator extension: the reference
 uses a fixed 120-month linear transition, while active ERN glidepaths use the
 nominal index peak since the cohort's first snapshot. These tests validate the
 shared recurrence against an independent Decimal model.
@@ -108,7 +107,7 @@ def _build_context(
 ) -> SimulationContext:
     start = dataset[0].date
     return SimulationContext(
-        experiment_name="glidepath-workbook",
+        experiment_name="glidepath-recurrence",
         cohort="test",
         start_date=start,
         horizon_months=len(dataset.snapshots),
@@ -128,8 +127,8 @@ def _build_context(
 def _run(context: SimulationContext) -> SimulationResult:
     executor = NumbaSimulationExecutor(materialize_timeline=True)
     definition = EngineExperimentDefinition(
-        name="glidepath-workbook",
-        description="glidepath workbook differential",
+        name="glidepath-recurrence",
+        description="glidepath recurrence differential",
         simulation_contexts=(context,),
     )
     return executor.execute(definition).simulation_results[0]
@@ -159,7 +158,7 @@ def _fixed_real_recurrence(
     withdrawal_rate: Decimal,
     fee: Decimal,
 ) -> tuple[Decimal, bool, int | None, list[Decimal]]:
-    """Independent Decimal implementation of the workbook recurrence.
+    """Independent Decimal implementation of the withdrawal-first recurrence.
 
     Returns ``(final_value, success, failure_month, withdrawals)`` where
     ``failure_month`` uses the base-row convention (first period is month 1).
@@ -354,7 +353,7 @@ def test_fixed_real_glidepath_groups_by_withdrawal_rate() -> None:
 
     executor = NumbaSimulationExecutor()
     definition = EngineExperimentDefinition(
-        name="glidepath-workbook",
+        name="glidepath-recurrence",
         description="withdrawal-rate grouping regression",
         simulation_contexts=(low_rate, high_rate),
     )
@@ -408,7 +407,7 @@ def test_fixed_real_glidepath_groups_by_cadence() -> None:
 
     executor = NumbaSimulationExecutor()
     definition = EngineExperimentDefinition(
-        name="glidepath-workbook",
+        name="glidepath-recurrence",
         description="cadence grouping regression",
         simulation_contexts=(monthly_ctx, annual_ctx),
     )

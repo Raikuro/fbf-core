@@ -6,9 +6,8 @@ Reconstructs the runtime Dataset from canonical CSV sources:
 - ``bond_10y_tr_real.csv`` — 10-Year Bond Market real returns (ISO date format)
 - ``cpi.csv`` — CPI levels (ISO date format, used for interest-rate inflation adjustment)
 
-Source: ``SWR_Toolbox_v2.0.xlsx``, ``Asset Returns`` sheet, extracted exactly
-by ``tools/ern/extract_reference_returns.py``. The workbook is the single source
-of truth for production ERN data.
+The author of the ERN articles compiled these series (see ``DATASETS.md``). The CSV
+files are the single source of truth for production ERN data.
 
 The loader owns all CSV-specific details: filenames, forward-projection
 rules, and derived market state (ATH, underwater).  The dataset contains
@@ -60,11 +59,11 @@ _CANONICAL_ASSET_IDS = frozenset({"equity", "bond"})
 _FIRST_HISTORICAL_RETURN_DATE = date(1871, 2, 1)
 
 # The dataset is fee-free; expense ratios are applied by the execution layer.
-# The base snapshot level is derived from the first workbook return so the
-# first interval reproduces the workbook's February 1871 return exactly.
+# The base snapshot level is derived from the first historical return so the
+# first interval reproduces the February 1871 return exactly.
 
 # ---------------------------------------------------------------------------
-# Forward projection constants (SWR Toolbox v2.0 workbook, Parameters B787:B790)
+# Forward projection constants (see docs/ERN_METHODOLOGY.md, "Forward projection")
 # ---------------------------------------------------------------------------
 
 _EQUITY_FORWARD_ANNUAL = Decimal("0.04")  # 4.0% real p.a. for first 120 months
@@ -72,7 +71,7 @@ _EQUITY_FORWARD_ANNUAL_AFTER = Decimal("0.055")  # 5.5% real p.a. after month 12
 _BOND_FORWARD_ANNUAL = Decimal("0.025")  # 2.5% real p.a. for first 120 months
 _BOND_FORWARD_ANNUAL_AFTER = Decimal("0.0225")  # 2.25% real p.a. after month 120
 _FORWARD_PHASE_MONTHS = 120  # 10 years = 120 months
-# Historical data boundary: actual observations through 2026-06 (per SWR Toolbox v2.0 workbook).
+# Historical data boundary: actual observations through 2026-06.
 # Projection begins at 2026-07.
 _HISTORICAL_END = datetime(2026, 7, 1)  # first forward month
 _PROJECTION_END = datetime(2075, 12, 1)
@@ -517,7 +516,7 @@ def _build_ern_dataset(
 
     The first return row must be February 1871.  The base snapshot
     (1871-01-31) is derived from that return, so the first interval reproduces
-    the workbook value exactly.  Historical returns are consumed through the
+    the CSV value exactly.  Historical returns are consumed through the
     month before ``historical_end``; projection begins at ``historical_end``.
 
     The synthetic base snapshot uses the CPI observation dated 1871-01-01.
@@ -581,7 +580,7 @@ def _build_ern_dataset(
             )
         )
 
-    # Base snapshot (index 0, 1871-01-31), implied by the first workbook return.
+    # Base snapshot (index 0, 1871-01-31), implied by the first historical return.
     with localcontext() as base_context:
         base_context.prec = 50
         equity_base_snapshot = _EQUITY_BASE / (_ONE + equity_returns[0][1])
@@ -605,7 +604,7 @@ def _build_ern_dataset(
 
     # Historical period (1871-03 through the month before historical_end).
     # Each snapshot interval uses the return dated the same month as the
-    # workbook row (e.g. the 1871-03-01 snapshot uses the 1871-03-01 return).
+    # CSV row (e.g. the 1871-03-01 snapshot uses the 1871-03-01 return).
     current_date = datetime(1871, 3, 1)
     while current_date < historical_end:
         date_key = current_date.strftime("%Y-%m-%d")
@@ -636,7 +635,7 @@ def _build_ern_dataset(
         else:
             current_date = current_date.replace(month=current_date.month + 1)
 
-    # Forward projection.  Use the same extended precision as the workbook
+    # Forward projection.  Use the same extended precision as the SWR grid
     # oracle so the two implementations agree.
     with localcontext() as _projection_context:
         _projection_context.prec = 50

@@ -2,7 +2,7 @@
 
 This module checks that the production feasibility helper can account for the
 entire A10 distribution universe, that its gross-survival result agrees with
-the success of the study for every unit, and that the three workbook constraints
+the success of the study for every unit, and that the three financial constraints
 are combined consistently. It also groups the metrics by the documented
 coverage layers so the gross-survival and feasibility counts are not conflated
 with historical-data coverage.
@@ -14,7 +14,7 @@ and their exact group sizes are owned by
 ``tests/integration/test_part52_cohort_coverage.py``.
 
 The resolved reporting hierarchy is: historical-market (``1,506``) primary,
-workbook-FFR (``1,453``) sensitivity, distribution (``1,739``) projection-only,
+author-FFR (``1,453``) sensitivity, distribution (``1,739``) projection-only,
 and legacy terminal (``1,452``) retired.
 """
 

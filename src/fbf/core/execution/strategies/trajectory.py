@@ -18,7 +18,7 @@ Reconstruction rules:
 * ``portfolio`` holds ``AssetHolding`` units that revalue to the captured
   value at the month's own snapshot prices, using canonical asset order
   ``(id, name, description)`` with the residual assigned to the last asset
-  (mirroring the workbook SCR model).
+  (mirroring the SCR model of the reference oracle).
 * ``allocation`` is the *actual* weight vector (drifting for buy-and-hold);
   ``allocation_target`` is the policy's target vector.
 * ``cash_balance`` is zero: withdrawals consume any borrowed cash first, so the
@@ -170,7 +170,7 @@ def build_simulation_timeline(
     """Reconstruct a ``SimulationTimeline`` from captured kernel arrays.
 
     ``values[m]`` is the recorded portfolio value at ``context.dataset[m]``.
-    Its timing depends on the kernel: workbook and fixed-real trajectories
+    Its timing depends on the kernel: fixed-real trajectories
     record end-of-period values, while the beginning-of-period kernels record
     post-withdrawal values.  ``drawdowns`` carries the optional values computed
     from that same path; ``None`` means unavailable, not zero.  Only the first

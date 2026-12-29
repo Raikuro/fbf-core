@@ -1,4 +1,4 @@
-"""Differential tests for the Numba net-cash-flow workbook kernel."""
+"""Differential tests for the Numba net-cash-flow fixed-real kernel."""
 
 from __future__ import annotations
 

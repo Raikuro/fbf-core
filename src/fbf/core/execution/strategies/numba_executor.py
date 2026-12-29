@@ -37,7 +37,7 @@ the canonical market data:
     g_m = w_m * equity_return[m] + (1 - w_m) * bond_return[m]
 
 where w_m is the equity weight after rebalancing at month m.  Fixed-real
-withdrawals use the workbook timing; escalating withdrawals keep their own
+withdrawals use the withdrawal-first timing; escalating withdrawals keep their own
 documented timing.  The two contracts are evaluated separately.
 
 Growth-factor caching
@@ -197,7 +197,7 @@ def _is_constant_nominal_eligible(context: SimulationContext) -> bool:
         return False
     if context.allocation_policy.allocations is not None:
         # Explicit N-asset allocations are only supported by the fixed-real
-        # workbook path; constant-nominal rejects them.
+        # fixed-real path; constant-nominal rejects them.
         return False
     if not isinstance(context.withdrawal_policy, ConstantWithdrawalPolicy):
         return False
@@ -218,7 +218,7 @@ def _is_escalating_eligible(context: SimulationContext) -> bool:
         return False
     if context.allocation_policy.allocations is not None:
         # Explicit N-asset allocations are only supported by the fixed-real
-        # workbook path; escalating rejects them.
+        # fixed-real path; escalating rejects them.
         return False
     if not isinstance(context.withdrawal_policy, EscalatingWithdrawalPolicy):
         return False
@@ -231,7 +231,7 @@ def _is_glidepath_escalating_eligible(context: SimulationContext) -> bool:
     The combined capability uses the documented escalating-withdrawal timing
     (withdrawal before growth, no growth after the final withdrawal) while the
     glidepath target weight advances according to its own cadence.  It is a
-    separate contract from the workbook fixed-real glidepath path.
+    separate contract from the fixed-real glidepath path.
     """
     if context.external_cash_flow_schedule is not None:
         return False
@@ -268,7 +268,7 @@ def _is_buy_and_hold_eligible(context: SimulationContext) -> bool:
     Eligibility requires the buy-and-hold allocation policy (no periodic
     rebalancing), a monthly constant-real withdrawal policy, a sufficient
     dataset, and a two-asset (equity + bond) portfolio.  Expense ratios use the
-    workbook additive convention (``blended_return - fee/12``) inside the kernel; the
+    additive convention (``blended_return - fee/12``) inside the kernel; the
     legacy buy-and-hold fee path was removed, so there is no stale-base
     correction to reproduce.
 
@@ -325,9 +325,9 @@ def is_numba_context_eligible(context: SimulationContext) -> bool:
     requires one of the generic Numba policy families and rejects context
     features that the generic kernels do not model.
 
-    Every fixed-real constant-allocation context uses the workbook recurrence.
+    Every fixed-real constant-allocation context uses the withdrawal-first recurrence.
     The final-value target is an evaluation dimension and does not affect
-    admission or the simulated path.  Workbook contexts use ``v0`` as their
+    admission or the simulated path.  Fixed-real contexts use ``v0`` as their
     explicit starting value and do not require it to equal ``initial_wealth``.
     """
     return _admitted_family(context) is not None
@@ -805,7 +805,7 @@ def _fixed_real_monthly_withdrawal(context: SimulationContext, default_base: Dec
 def _fixed_real_path(
     growth: NDArray[np.float64], v0: float, withdrawal: float, horizon: int
 ) -> SimulatedPath:
-    """Run the workbook recurrence for *horizon* monthly snapshots."""
+    """Run the withdrawal-first recurrence for *horizon* monthly snapshots."""
     periods = horizon - 1
     values = np.empty(horizon, dtype=np.float64)
     final_value, _, fail_period, _ = _simulate_trajectory_fixed_real(
@@ -817,9 +817,9 @@ def _fixed_real_path(
 def _fixed_real_result(
     values: NDArray[np.float64], final_value: float, fail_period: int, withdrawal: float
 ) -> SimulatedPath:
-    """Interpret the output of a workbook kernel.
+    """Interpret the output of a fixed-real kernel.
 
-    Workbook convention (SWR Toolbox ``Case Study``): the horizon includes the
+    The horizon includes the
     pre-retirement snapshot, so there are ``horizon - 1`` withdrawal and return
     periods.  Each period withdraws before growth and the last return is
     compounded.  Month 0 has no withdrawal, and the reported failure month is the

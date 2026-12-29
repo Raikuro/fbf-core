@@ -2426,9 +2426,9 @@
     }
   ],
   "provenance": {
-    "batch_fixture_sha256": "5d4092c1e25c0be42e1aaafc39deafef24a03b1cf8ef4241b44b82b554584085",
+    "batch_fixture_sha256": "ebc6fd64e1e0d5a111f622b9a9cfc89c32d4024f4abef37e557fefeb8fd1444b",
     "canonical_audit_fixture_sha256": "4c0c6f8896406e1daa8741c85c92551b3b0e9516524f096c80336eb109666818",
-    "cape_vintage_provenance_sha256": "09f72c65df2b607f44ada5bfbb5607fa43d663c182981181bc32caf2e1443232",
+    "cape_vintage_provenance_sha256": "8c5b816af2977f2077b22f9c8da396fbf87b65ad8277c14a44dd87cc5e492a19",
     "cohorts_fixture_sha256": "46335ebf61ebde9d3897f105e958c1a150fc528bf644c932b3209294446f292c",
     "selectors_sha256": "6e3510e932850eee03f1188f71813f5aa4cceb641004c0b361ec464b29b188b0"
   },
@@ -2506,14 +2506,14 @@
       ],
       "limits": [
         "The exact file used by the article author is not proven identical to any archived snapshot.",
-        "The article prose does not explicitly state a one-month CAPE lag; prior-month selection is the project workbook convention.",
+        "The article prose does not explicitly state a one-month CAPE lag; prior-month selection is the project convention.",
         "Historical Shiller CAPE values are revised across archive dates.",
         "No publication-era return/CPI vintage archive is available for additional attribution."
       ],
       "supported": true,
       "unavailable_information": [
         "Exact Shiller file used by the article author.",
-        "Exact CAPE lag implementation in the author's workbook.",
+        "Exact CAPE lag implementation of the author.",
         "Publication-era return and CPI dataset vintages.",
         "Author cohort-level result rows and table-generation code.",
         "Exact author retirement-date aggregation population count."
@@ -2561,9 +2561,9 @@
     "primary_source": {
       "cape_calculation_statement": "Shiller's ie_data.xls monthly CAPE series is the upstream calculation; FBF consumes the CAPE column directly and does not recompute, smooth, or inflation-adjust it.",
       "cape_definition": "Direct Shiller monthly CAPE column from ie_data.xls; no additional FBF smoothing or inflation adjustment.",
-      "cape_lag_evidence_limit": "Article prose does not establish prior-month versus same-month CAPE conditioning. Prior-month CAPE is a project-workbook convention; exact cutoff/recovered display reproduction is conditional on this convention and unstated Part 19/20 forward-projection parameters.",
+      "cape_lag_evidence_limit": "Article prose does not establish prior-month versus same-month CAPE conditioning. Prior-month CAPE is a project convention; exact cutoff/recovered display reproduction is conditional on this convention and unstated Part 19/20 forward-projection parameters.",
       "cape_lag_explicit_in_article_prose": false,
-      "cape_lag_project_convention": "Prior-month Shiller CAPE for each cohort start in the workbook convention used by the research harness; the article describes CAPE at the start of retirement but does not spell out a one-month lag.",
+      "cape_lag_project_convention": "Prior-month Shiller CAPE for each cohort start in the convention used by the research harness; the article describes CAPE at the start of retirement but does not spell out a one-month lag.",
       "cohort_window_article_prose": "January 1871 through December 2015 (roughly 1,700+ retirement months).",
       "cohort_window_project_convention": [
         "1871-02-01",

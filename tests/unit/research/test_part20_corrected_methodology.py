@@ -3,7 +3,7 @@
 Regression tests for Part 20 corrected methodology.
 
 Tests that protect:
-1. CAPE classification using workbook-aligned Shiller CAPE (cape_shiller.csv)
+1. CAPE classification using the canonical Shiller CAPE (cape_shiller.csv)
 2. Historical data boundary at 2026-06 (not 2016-10)
 3. Key cohort outcomes
 4. Corrected anchor cell results
@@ -68,10 +68,10 @@ class TestCorrectedMethodology:
         cls.ctx = Part20ExecutionContext.create(MANIFEST_PATH, cls.dataset)
         cls.cache = {}
 
-    def test_cape_classification_matches_workbook(self) -> None:
-        """Verify CAPE classification matches workbook Shiller CAPE semantics.
+    def test_cape_classification_matches_canonical_series(self) -> None:
+        """Verify CAPE classification matches the canonical Shiller CAPE semantics.
 
-        The workbook classifies 1997-2001 cohorts as HIGH/EXTREME (CAPE >= 20).
+        The canonical series classifies 1997-2001 cohorts as HIGH/EXTREME (CAPE >= 20).
         Previously these were LOW/MODERATE in FBF's manifest.
         """
         # Check key cohorts that changed regime
@@ -206,7 +206,7 @@ class TestCorrectedMethodology:
     def test_static_100_4pct_60y_corrected(self) -> None:
         """Test corrected static_100 @ 4% 60Y failure rate.
 
-        With workbook alignment (fee, prior-month returns, lagged CAPE):
+        With the corrected methodology (fee, prior-month returns, lagged CAPE):
         ~30.4% failure.  Published ERN: 33.5% failure.
         """
         strat = next(s for s in self.strategies if s.id == "static_100")
@@ -230,7 +230,7 @@ class TestCorrectedMethodology:
     def test_gp_030_070_4pct_60y_corrected(self) -> None:
         """Test corrected gp_030_070 @ 4% 60Y failure rate.
 
-        With workbook alignment (fee, prior-month returns, lagged CAPE):
+        With the corrected methodology (fee, prior-month returns, lagged CAPE):
         ~35.1% failure.  Published: 32.5%.
         """
         strat = next(s for s in self.strategies if s.id == "gp_030_070_0.00111_passive")
@@ -254,7 +254,7 @@ class TestCorrectedMethodology:
     def test_static_080_3p75_60y_corrected(self) -> None:
         """Test corrected static_080 @ 3.75% 60Y failure rate.
 
-        With workbook alignment (fee, prior-month returns, lagged CAPE):
+        With the corrected methodology (fee, prior-month returns, lagged CAPE):
         ~21.4% failure.  Published: 5.5%.
         """
         strat = next(s for s in self.strategies if s.id == "static_080")

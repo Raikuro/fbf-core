@@ -149,7 +149,7 @@ class TestManifestLoading:
         first = manifest.cohorts[0]
         assert first.cohort_date == "1871-02-01"
         assert first.market_available is True
-        # With workbook Shiller CAPE, CAPE is now available from 1871-02-01
+        # With the canonical Shiller CAPE, CAPE is now available from 1871-02-01
         assert first.cape_available is True
         assert first.cape_value is not None
         assert first.cape_regime == "BELOW_15"

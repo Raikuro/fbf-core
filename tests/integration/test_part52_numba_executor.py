@@ -1135,8 +1135,8 @@ class TestPart52ExpenseRatioIndependentValidation:
     def test_fee_model_matches_additive_formula(self) -> None:
         """Validate that fee is applied additively in growth factors: g' = g - fee/12.
 
-        This test uses the workbook SCR reference module (independent implementation)
-        to verify the fee model matches the workbook methodology:
+        This test uses the SCR reference module (independent implementation)
+        to verify the fee model matches the additive methodology:
         weighted_return - fee/12.
         """
         # Create a dataset with 0.5% equity return, 0.2% bond return
@@ -1148,7 +1148,7 @@ class TestPart52ExpenseRatioIndependentValidation:
         )
         ctx = _make_context(dataset, 12, expense_ratio=Decimal("0.0005"))
 
-        # Compute growth factors using the independent workbook SCR reference
+        # Compute growth factors using the independent SCR reference
         P, initial_value = compute_reference_growth_factors(ctx, 12)
 
         # Verify fee is embedded in growth factors

@@ -197,10 +197,10 @@ _SOURCE_REVIEW: dict[str, Any] = {
             ),
             "reconciliation": (
                 "January 1871 through December 2015 contains 1740 calendar months. "
-                "The workbook and executable FBF population begin at 1871-02, "
+                "The canonical data and executable FBF population begin at 1871-02, "
                 "giving 1739 cohorts because the canonical return series starts "
                 "in February 1871. Part 1's December 2016 endpoint is inconsistent "
-                "with its 1739 count and with the workbook's December 2015 end."
+                "with its 1739 count and with the author's December 2015 end."
             ),
             "limits": (
                 "Article prose does not state an exact HIGH-CAPE count, an exact "
@@ -288,7 +288,7 @@ _SOURCE_REVIEW: dict[str, Any] = {
             "lag_limit": (
                 "Article prose says CAPE at the start of retirement but does not "
                 "establish prior-month versus same-month CAPE conditioning; "
-                "prior-month CAPE is the project workbook convention."
+                "prior-month CAPE is the project convention."
             ),
             "same_month_diagnostic": _SAME_MONTH_CAPE_DIAGNOSTIC,
         },

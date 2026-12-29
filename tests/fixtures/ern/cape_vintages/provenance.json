@@ -20,8 +20,8 @@
     "part_19_author_code_statement": "The Glidepath simulations in Part 19 and 20 were done with Matlab. I will not share the code at this point.",
     "part_19_author_code_statement_context": "Author reply to a reader asking whether the analysis was performed programmatically.",
     "cape_lag_explicit_in_article_prose": false,
-    "cape_lag_project_convention": "Prior-month Shiller CAPE for each cohort start in the workbook convention used by the research harness; the article describes CAPE at the start of retirement but does not spell out a one-month lag.",
-    "cape_lag_evidence_limit": "Article prose does not establish prior-month versus same-month CAPE conditioning. Prior-month CAPE is a project-workbook convention; exact cutoff/recovered display reproduction is conditional on this convention and unstated Part 19/20 forward-projection parameters.",
+    "cape_lag_project_convention": "Prior-month Shiller CAPE for each cohort start in the convention used by the research harness; the article describes CAPE at the start of retirement but does not spell out a one-month lag.",
+    "cape_lag_evidence_limit": "Article prose does not establish prior-month versus same-month CAPE conditioning. Prior-month CAPE is a project convention; exact cutoff/recovered display reproduction is conditional on this convention and unstated Part 19/20 forward-projection parameters.",
     "cape_definition": "Direct Shiller monthly CAPE column from ie_data.xls; no additional FBF smoothing or inflation adjustment.",
     "cape_calculation_statement": "Shiller's ie_data.xls monthly CAPE series is the upstream calculation; FBF consumes the CAPE column directly and does not recompute, smooth, or inflation-adjust it.",
     "threshold": "HIGH if CAPE > 20; LOW if CAPE <= 20.",
@@ -34,7 +34,7 @@
   },
   "canonical_dataset": {
     "path": "data/inputs/ern/cape_shiller.csv",
-    "note": "Current canonical CAPE series carried by the ERN workbook; not replaced by these fixtures."
+    "note": "Current canonical CAPE series; not replaced by these fixtures."
   },
   "snapshots": [
     {
