@@ -7,8 +7,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   Part 49 fell from 468 to 231 MiB and that of Part 52 from 374 to 298, with equal results, and the
   memory costs are fitted again ([D046](docs/DECISIONS.md#d046-estimate-memory-from-fitted-costs)).
 - **In progress:** nothing.
-- **Waiting for the owner:** permission to run the gated article tests, which the
-  [roadmap](docs/ROADMAP.md#order-of-work) puts before block 3 (about 34 minutes, alone). The review of
+- **Waiting for the owner:** nothing now. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
@@ -27,13 +26,7 @@ None.
 
 ## Environment notes
 
-- The full gated suite last passed on 2026-12-29, before cards 010, 013, 007, 029, 030,
-  031, and 014 were merged. Cards 013, 007, and 014 changed no calculation. Card 011 added only a study and tests, and its
-  gated tests pass. Cards 029 to 031 changed the executors:
-  the normal suite passes, and the full results of the benchmark studies are bit-for-bit equal to
-  those of the old code, but the gated tests were not run. The same holds for card 033. Card 015 split the
-  loading, cohort, and plan steps of the builder: the 13 shipped studies, complete, give the same
-  results as before. Time and memory are in
+- The full gated suite last passed on 2026-12-29, on commit `b522c79`, with card 033 merged. Time and memory are in
   [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
 - In the primary checkout, `mypy` also reads the ignored `private_data/` and reports three errors
   there. In a worktree it passes.

@@ -102,15 +102,16 @@ of experiments and their tests is in
 
 ```bash
 # Everything, with the heavyweight tests (manual only, alone, under a memory limit)
-RUN_ERN_E2E=1 systemd-run --user --scope -p MemoryMax=10G tools/run-tests.sh -j 4
+RUN_ERN_E2E=1 systemd-run --user --scope -p MemoryMax=9G tools/run-tests.sh -j 6
 
 # One file
 RUN_ERN_E2E=1 tools/run-tests.sh tests/functional/ern/test_part42_published_tables.py
 ```
 
-`RUN_ERN_E2E=1` is the only gate for heavyweight ERN workloads. The first command took 34
-minutes and up to 3.9 GB on 2026-12-29, with 174 test files and no failures left. The slowest
-files are `test_part20_e2e_audit.py` and `test_part19_experiment_b_e2e.py`.
+`RUN_ERN_E2E=1` is the only gate for heavyweight ERN workloads. The first command, with
+`-j 6`, took 7.5 minutes and up to 4.0 GB on 2026-12-29, with 184 test files and no failures. The
+slowest files are `test_article_rates.py`, which takes almost all that time, and
+`test_part20_e2e_audit.py`.
 
 Expected results are either published anchors, structural invariants, or
 canonical regression results. See
