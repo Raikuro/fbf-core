@@ -3,12 +3,12 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** card 030. A Numba kernel calculates the drawdown
-  ([D005](docs/DECISIONS.md#multi-horizon-execution) has the times). Batches stay at about 20,000
-  simulations ([D045](docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations)).
+- **Done last:** card 031. The drawdown reads its flows as floats, and a rate search takes half
+  the time ([D005](docs/DECISIONS.md#multi-horizon-execution) has the times). Batches stay at about
+  20,000 simulations
+  ([D045](docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations)).
 - **In progress:** nothing.
-- **Waiting for the owner:** whether to approve card
-  [031](improvements/031-withdrawals-as-floats.md), and do it before 014. The review of
+- **Waiting for the owner:** nothing now. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
@@ -26,8 +26,8 @@ None.
 
 ## Environment notes
 
-- The full gated suite last passed on 2026-12-29, before cards 010, 013, 007, 029, and 030
-  were merged. Cards 013 and 007 changed no calculation. Cards 029 and 030 changed the executors:
+- The full gated suite last passed on 2026-12-29, before cards 010, 013, 007, 029, 030, and
+  031 were merged. Cards 013 and 007 changed no calculation. Cards 029 to 031 changed the executors:
   the normal suite passes, and the full results of the benchmark studies are bit-for-bit equal to
   those of the old code, but the gated tests were not run. Time and memory are in
   [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
