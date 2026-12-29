@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import pickle
 import subprocess
 import sys
 from dataclasses import asdict, replace
@@ -84,11 +86,12 @@ def measure(
     config: str | dict[str, Any], mode: str, units: int
 ) -> tuple[Any, int]:
     """Run one measured batch in a new process and return its estimate and peak bytes."""
-    payload = {"config": _config_payload(config), "mode": mode, "units": units}
+    # Pickle, because the overrides may hold decimals and other values of the configuration.
+    payload = pickle.dumps({"config": _config_payload(config), "mode": mode, "units": units})
     completed = subprocess.run(
-        [sys.executable, __file__, "--probe", json.dumps(payload)],
+        [sys.executable, __file__, "--probe", base64.b64encode(payload).decode()],
         check=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
         text=True,
     )
     from fbf.core.application.memory_estimate import MemoryEstimate
@@ -117,7 +120,7 @@ def main() -> int:
     parser.add_argument("--probe", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.probe:
-        request = json.loads(args.probe)
+        request = pickle.loads(base64.b64decode(args.probe))
         report = _measure_here(request["config"], request["mode"], request["units"])
         print(json.dumps({key: value for key, value in report.items() if key != "result"}))
         return 0

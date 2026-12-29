@@ -18,6 +18,7 @@ from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
+from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
 from fbf.core.execution import (
     _DEFAULT_MATERIALIZED_SLICE_UNITS,
     _DEFAULT_SUMMARY_SLICE_UNITS,
@@ -198,11 +199,46 @@ def test_each_interest_rate_and_allocation_adds_monthly_series() -> None:
     assert bytes_of(equity_allocation=0.8) - another_withdrawal == 12.5 * 13 * 1100
 
 
-def test_omy_duration_is_added_to_each_horizon() -> None:
-    study = _study(omy=True)
+def test_the_federal_funds_schedule_counts_once_per_horizon_in_any_study() -> None:
+    def bytes_of(policy: str, spread: Decimal | None) -> int:
+        study = _study(
+            cohort_count=1000, withdrawal_policy_type=policy, ffr_spread=spread
+        )
+        return estimate_memory(study).batch_bytes
 
-    assert estimate_memory(study).batch_bytes == 184_553_031
-    assert estimate_memory(study, OutputMode.MONTHLY).batch_bytes == 184_616_556
+    for policy in ("FixedRealWithdrawalPolicy", "Part52WithdrawalPolicy"):
+        assert (
+            bytes_of(policy, Decimal("0.005")) - bytes_of(policy, None) == 144 * 13 * 1100
+        )
+
+
+def test_each_horizon_has_its_own_market_series_with_the_on_track_rule() -> None:
+    configurations = tuple(
+        {"equity_allocation": 0.6, "withdrawal_rate": 0.04, "horizon_years": years}
+        for years in (1, 2)
+    )
+    shared = _study(
+        cohort_count=1000,
+        withdrawal_policy_type="Part52WithdrawalPolicy",
+        configurations=configurations,
+    )
+    config = replace(shared.definition.config, debt_on_track=OnTrackRule())
+    on_track = replace(shared, definition=replace(shared.definition, config=config))
+
+    # The 13 months of the short horizon: prices and one growth series.
+    assert (
+        estimate_memory(on_track).batch_bytes - estimate_memory(shared).batch_bytes
+        == (31 + 12.5) * 13 * 1100
+    )
+
+
+def test_the_extra_working_months_are_not_simulated() -> None:
+    study = _study(omy=True, configurations=({"equity_allocation": 0.6, "withdrawal_rate": 0.04,
+                                              "horizon_years": 2},))
+    twelve_months_less = _study()
+
+    for mode in OutputMode:
+        assert estimate_memory(study, mode) == estimate_memory(twelve_months_less, mode)
 
 
 def test_targets_share_monthly_paths_but_horizons_add_paths() -> None:

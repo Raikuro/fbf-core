@@ -31,8 +31,8 @@ _GROWTH_MONTH_BYTES = Fraction(21, 2)  # growth-series monthly state
 _DEBT_BASE_BYTES = 1822  # debt executor state
 _DEBT_UNIT_BYTES = 2243  # debt summary results
 _DEBT_GROWTH_MONTH_BYTES = Fraction(25, 2)  # debt growth-series state
-_FFR_HORIZON_MONTH_BYTES = 281  # floating-rate state
-_RATE_HORIZON_MONTH_BYTES = 137  # debt-rate state
+_SCHEDULE_MONTH_BYTES = 144  # federal funds schedule of one horizon
+_RATE_MONTH_BYTES = 137  # monthly rates of one interest rate and horizon
 _MONTHLY_GENERAL_PATH_BYTES = 2310  # materialized general path
 _MONTHLY_PART49_PATH_BYTES = 3150  # materialized Part 49 path
 _MONTHLY_PART52_PATH_BYTES = 2340  # materialized Part 52 path
@@ -79,12 +79,8 @@ class WorkerPlan:
 
 
 def _months(study: OpenStudy, horizon_years: int) -> int:
-    extra = (
-        study.definition.config.omy_duration_months or 0
-        if study.definition.config.omy_contribution_amount is not None
-        else 0
-    )
-    return horizon_years * 12 + 1 + extra
+    """Months of one path. In an OMY study the extra work is part of the horizon."""
+    return horizon_years * 12 + 1 - (study.definition.config.omy_duration_months or 0)
 
 
 def _horizon_years(values: Mapping[str, object]) -> int:
@@ -128,25 +124,24 @@ def _cohort_bytes(study: OpenStudy, mode: OutputMode) -> Fraction:
         paths[path] = months_by_horizon[_horizon_years(values)]
     interest_rates = {values.get("interest_rate") for values in configurations}
 
-    policy = WithdrawalPolicyType.from_yaml_name(
-        study.definition.config.withdrawal_policy_type
-    )
+    config = study.definition.config
+    policy = WithdrawalPolicyType.from_yaml_name(config.withdrawal_policy_type)
+    # With the on-track rule, a horizon cannot use the market series of a longer one.
+    market_months = horizon_months if config.debt_on_track is not None else longest
     if policy in (WithdrawalPolicyType.PART49, WithdrawalPolicyType.PART52):
         per_cohort = Fraction(_DEBT_BASE_BYTES + _DEBT_UNIT_BYTES * units)
-        per_cohort += _MONTH_BYTES * longest
-        per_cohort += _DEBT_GROWTH_MONTH_BYTES * len(growth_series) * longest
-        if study.definition.config.ffr_spread is not None:
-            per_cohort += _FFR_HORIZON_MONTH_BYTES * horizon_months
-        else:
-            per_cohort += (
-                _RATE_HORIZON_MONTH_BYTES * len(interest_rates) * horizon_months
-            )
+        per_cohort += _MONTH_BYTES * market_months
+        per_cohort += _DEBT_GROWTH_MONTH_BYTES * len(growth_series) * market_months
+        per_cohort += _RATE_MONTH_BYTES * len(interest_rates) * horizon_months
     else:
         per_cohort = Fraction(
             _GENERAL_UNIT_BYTES * units + _GENERAL_PATH_BYTES * len(paths)
             + _MONTH_BYTES * longest + _HORIZON_MONTH_BYTES * horizon_months
         )
         per_cohort += _GROWTH_MONTH_BYTES * len(growth_series) * longest
+    if config.ffr_spread is not None:
+        # The plan holds the schedule even when no debt uses it.
+        per_cohort += _SCHEDULE_MONTH_BYTES * horizon_months
 
     if mode is OutputMode.MONTHLY:
         if policy is WithdrawalPolicyType.PART49:
