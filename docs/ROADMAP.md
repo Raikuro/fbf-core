@@ -16,10 +16,9 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 13 | [Core 007](../improvements/007-profile-split-execution.md) | Sets the split and the batch size | - |
 | 14 | [Core 014](../improvements/014-study-definition-identity.md) | The service stores and repeats this | - |
-| 15 | [Core 015](../improvements/015-cohort-batches.md) | Allows a run to stop and resume | 007, 014 |
-| 16 | [Core 016](../improvements/016-estimate-memory.md) | Sets batches and workers | 007, 015 |
+| 15 | [Core 015](../improvements/015-cohort-batches.md) | Allows a run to stop and resume | 014 |
+| 16 | [Core 016](../improvements/016-estimate-memory.md) | Sets batches and workers | 015 |
 | 17 | [Core 011](../improvements/011-shared-success-grid.md) | First real test of the batches | 015 |
 
 ### Block 3: Service
