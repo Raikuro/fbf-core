@@ -453,11 +453,11 @@ study:
 | Debt parameters | - | - | 1.09 | 1.12 | 1.17 to 1.32 | - |
 | Search iteration | - | - | - | - | - | 1.92 |
 
-A batch of 20,000 simulations takes from 1.0 seconds (constant) to about 8 (Part 52), so
+A batch of 20,000 simulations takes from 1.1 seconds (constant) to about 8 (Part 52), so
 stopping a run loses little work. With 108,000 constant simulations, these batches took 6 % less
 time than the whole study and lowered the peak memory from 347 to 208 MB, of which about 160 MB
 are the process itself. Batches of half or double the size differed by 3 % or less, and those of
-Part 52 by 1 %. A new worker costs about 0.35 seconds, about 35 % of the shortest batch.
+Part 52 by 1 %. A new worker costs about 0.35 seconds, about 30 % of the shortest batch.
 
 **Alternatives rejected:** Splitting by horizon, because it repeats the work that
 [D005](#multi-horizon-execution) saves and gives very few batches. One cohort for each batch,
