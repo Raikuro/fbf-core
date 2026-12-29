@@ -78,12 +78,10 @@ class FeasibilityLayer:
 
 
 def _build_a10_config() -> StudyConfiguration:
-    """Build the canonical A10 configuration.
+    """Published 1929 scenario that borrows every month, with rounded values.
 
-    Parameters mirror the A10 entry in
-    ``tests/functional/ern/test_part52_replication.py``. This diagnostic duplicates
-    only the fixed configuration so it can run without the 11-scenario oracle
-    fixture.
+    It sets no loan limit: a study with one fails every path that exceeds it, while
+    ``gross_survival`` leaves the limit to ``max_loan_to_portfolio_ok``.
     """
     return StudyConfiguration(
         name="ERN_Part52_A10_full_universe_feasibility",
@@ -96,7 +94,6 @@ def _build_a10_config() -> StudyConfiguration:
         horizon_years=(30,),
         cohort_horizon_years=60,
         ffr_spread=Decimal("0.005"),
-        debt_ltv_limit=MAX_LOAN_TO_PORTFOLIO_LIMIT,
         debt_ltv_enforcement=False,
         debt_borrow_pct=Decimal("0.3186"),
         debt_drawdown_threshold=None,

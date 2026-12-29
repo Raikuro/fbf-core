@@ -15,7 +15,7 @@ from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies import ConstantAllocationPolicy
-from fbf.core.domain.policies.part52_withdrawal import Part52WithdrawalPolicy
+from fbf.core.domain.policies.part52_withdrawal import OnTrackRule, Part52WithdrawalPolicy
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "ern"
@@ -31,10 +31,7 @@ def read_rows(name: str) -> list[dict[str, str]]:
 
 
 def optimized_scenarios() -> list[dict[str, Any]]:
-    """Return the author's optimized scenarios that the production kernel supports.
-
-    It supports borrowing every month, and a trigger on the index with repayment.
-    """
+    """Return every optimized scenario from the author's fixture."""
     document = json.loads(
         (FIXTURES / "part52_author_scenarios.json").read_text(encoding="utf-8")
     )
@@ -42,10 +39,6 @@ def optimized_scenarios() -> list[dict[str, Any]]:
         row
         for row in document["scenarios"]
         if row["optimized"]
-        and (
-            row["drawdown_threshold"] == "0"
-            or (row["drawdown_threshold"] is not None and row["repays"])
-        )
     ]
 
 
@@ -54,8 +47,12 @@ def author_context(
     *,
     withdrawal_rate: Decimal,
     borrow_pct: Decimal,
-    drawdown_threshold: Decimal,
+    drawdown_threshold: Decimal | None,
     spread: Decimal,
+    repays: bool = True,
+    on_track: OnTrackRule | None = None,
+    interest_rate: Decimal | None = None,
+    debt_interest_rate_is_real: bool = False,
 ) -> SimulationContext:
     """Return one cohort with the author's market data."""
     rows = read_rows(f"part52_solver_workbook_{first_withdrawal:%Y_%m}.csv")
@@ -99,9 +96,19 @@ def author_context(
         dataset=Dataset(snapshots=tuple(snapshots), frequency="monthly"),
         allocation_policy=ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
         withdrawal_policy=Part52WithdrawalPolicy(
-            withdrawal_rate, borrow_pct, drawdown_threshold
+            withdrawal_rate,
+            borrow_pct,
+            drawdown_threshold or Decimal("0"),
+            repays=repays,
+            on_track=on_track,
         ),
-        interest_rate_schedule=tuple(rate + spread for rate in [ffr[0], *ffr[:-1]]),
+        interest_rate=interest_rate,
+        interest_rate_schedule=(
+            None
+            if interest_rate is not None
+            else tuple(rate + spread for rate in [ffr[0], *ffr[:-1]])
+        ),
+        debt_interest_rate_is_real=debt_interest_rate_is_real,
         ltv_enforcement=False,
         expense_ratio=Decimal("0.0005"),
     )

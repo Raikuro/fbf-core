@@ -513,6 +513,11 @@ def _simulate_part52(
     out_repay: NDArray[np.bool_] | None = None,
     out_draw: NDArray[np.float64] | None = None,
     out_metrics: NDArray[np.float64] | None = None,
+    repays: bool = True,
+    on_track_enabled: bool = False,
+    on_track_portfolio_return: float = 0.04,
+    on_track_loan_rate: float = 0.01,
+    on_track_final_value_target: float = 0.25,
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one Part52 trajectory using the scalar recurrence.
 
@@ -606,9 +611,31 @@ def _simulate_part52(
             # --- Loan draw ---
             # BORROW condition: compound_dd <= -threshold
             # REPAY condition: compound_dd == 0 and loan_balance > 0
-            if cDD <= -threshold:
+            on_track = False
+            if on_track_enabled:
+                n_remaining = horizon - 1 - m
+                rp = (1.0 + on_track_portfolio_return) ** (1.0 / 12.0) - 1.0
+                rl = (1.0 + on_track_loan_rate) ** (1.0 / 12.0) - 1.0
+                portfolio_factor = (1.0 + rp) ** n_remaining
+                if rp == 0.0:
+                    spending_projection = withdrawal_monthly * n_remaining
+                else:
+                    spending_projection = (
+                        withdrawal_monthly * (1.0 + rp)
+                        * (portfolio_factor - 1.0) / rp
+                    )
+                projected = (
+                    V * portfolio_factor - spending_projection
+                    - Y * (1.0 + rl) ** n_remaining
+                )
+                on_track = projected > on_track_final_value_target * initial_value
+            if (on_track_enabled and not on_track) or (
+                not on_track_enabled and cDD <= -threshold
+            ):
                 draw = withdrawal_monthly * borrow_pct
-            elif cDD == 0.0 and Y > 0.0:
+            elif (on_track_enabled and on_track and Y > 0.0) or (
+                not on_track_enabled and repays and cDD == 0.0 and Y > 0.0
+            ):
                 is_repay = True
 
             # Add draw to loan and cash balances
@@ -628,7 +655,7 @@ def _simulate_part52(
             # --- Loan repayment ---
             # Workbook base case (B22=1): repayment = MIN(Y, C).
             # The portfolio pays C for consumption AND the repayment.
-            if is_repay and Y > 0.0:
+            if repays and is_repay and Y > 0.0:
                 repayment = withdrawal_monthly
                 if repayment > Y:
                     repayment = Y

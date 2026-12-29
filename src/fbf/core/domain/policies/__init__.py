@@ -16,6 +16,7 @@ from fbf.core.domain.policies.escalating_withdrawal import EscalatingWithdrawalP
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
 from fbf.core.domain.policies.part49_withdrawal import Part49WithdrawalPolicy
+from fbf.core.domain.policies.part52_withdrawal import OnTrackRule, Part52WithdrawalPolicy
 from fbf.core.domain.policies.policy import Policy
 from fbf.core.domain.policies.types import AllocationPolicyType, WithdrawalPolicyType
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
@@ -34,6 +35,8 @@ __all__ = [
     "EscalatingWithdrawalPolicy",
     "GlidepathAllocationPolicy",
     "Part49WithdrawalPolicy",
+    "Part52WithdrawalPolicy",
+    "OnTrackRule",
     "AllocationPolicyType",
     "WithdrawalPolicyType",
     "resolve_target_weights",

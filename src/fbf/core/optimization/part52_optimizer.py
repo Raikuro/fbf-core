@@ -15,7 +15,7 @@ from decimal import ROUND_FLOOR, Decimal
 from typing import cast
 
 from fbf.core.domain.model.money import Money
-from fbf.core.domain.policies.part52_withdrawal import Part52WithdrawalPolicy
+from fbf.core.domain.policies.part52_withdrawal import OnTrackRule, Part52WithdrawalPolicy
 from fbf.core.domain.validation import (
     validate_non_negative_decimal,
     validate_unit_interval_decimal,
@@ -128,7 +128,12 @@ def optimize_part52_context(
         replace(
             context,
             withdrawal_policy=Part52WithdrawalPolicy(
-                withdrawal_rate, borrow_pct, policy.drawdown_threshold
+                withdrawal_rate,
+                borrow_pct,
+                policy.drawdown_threshold,
+                repays=policy.repays,
+                on_track=policy.on_track,
+                frequency=policy.frequency,
             ),
         ),
         min_net_worth_target=min_net_worth_target,
@@ -143,7 +148,7 @@ def optimize_part52(
     data_dir: str,
     initial_wealth: Money,
     first_withdrawal: date,
-    drawdown_threshold: Decimal,
+    drawdown_threshold: Decimal | None = None,
     ffr_spread: Decimal | None = None,
     debt_interest_rate: Decimal | None = None,
     equity_allocation: Decimal = Decimal("0.75"),
@@ -152,6 +157,9 @@ def optimize_part52(
     min_net_worth_target: Decimal = Decimal("1000"),
     final_net_worth_target: Decimal | None = None,
     max_loan_to_portfolio_limit: Decimal = Decimal("0.5"),
+    repays: bool = True,
+    on_track: OnTrackRule | None = None,
+    debt_interest_rate_is_real: bool = False,
 ) -> Part52Optimum | None:
     """Find the highest withdrawal rate of one cohort and its share of borrowing.
 
@@ -166,6 +174,10 @@ def optimize_part52(
     """
     if (ffr_spread is None) == (debt_interest_rate is None):
         raise ValueError("Give exactly one of ffr_spread and debt_interest_rate")
+    if debt_interest_rate_is_real and ffr_spread is not None:
+        raise ValueError(
+            "debt_interest_rate_is_real does not support an FFR interest schedule"
+        )
     built = build_study_plan(
         StudyConfiguration(
             name="part52_optimizer",
@@ -181,7 +193,12 @@ def optimize_part52(
             debt_interest_rate=debt_interest_rate,
             debt_ltv_enforcement=False,
             debt_borrow_pct=Decimal("0"),
-            debt_drawdown_threshold=drawdown_threshold,
+            debt_drawdown_threshold=(
+                None if on_track is not None else (drawdown_threshold or Decimal("0"))
+            ),
+            debt_repays=repays,
+            debt_on_track=on_track,
+            debt_interest_rate_is_real=debt_interest_rate_is_real,
             ffr_spread=ffr_spread,
             expense_ratio=expense_ratio,
         ),

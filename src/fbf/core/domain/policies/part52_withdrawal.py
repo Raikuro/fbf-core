@@ -12,6 +12,7 @@ the Part 52 Numba kernel:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
@@ -20,6 +21,38 @@ from fbf.core.domain.validation import (
     validate_non_negative_decimal,
     validate_unit_interval_decimal,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class OnTrackRule:
+    """Borrow while a projection to the end of the horizon misses a target.
+
+    The projection grows the portfolio at ``portfolio_return`` and the loan at ``loan_rate``,
+    both real, annual, and compounded monthly, and pays every remaining withdrawal from the
+    portfolio. The portfolio is on track when what is left is above ``final_value_target``
+    of the initial wealth. Then it pays the withdrawals and repays the loan.
+    """
+
+    portfolio_return: Decimal = Decimal("0.04")
+    loan_rate: Decimal = Decimal("0.01")
+    final_value_target: Decimal = Decimal("0.25")
+
+    def __post_init__(self) -> None:
+        fields = (
+            ("portfolio_return", self.portfolio_return),
+            ("loan_rate", self.loan_rate),
+            ("final_value_target", self.final_value_target),
+        )
+        for field, value in fields:
+            if not isinstance(value, Decimal):
+                raise TypeError(f"{field} must be a Decimal")
+            if not value.is_finite():
+                raise ValueError(f"{field} must be finite")
+        if self.portfolio_return <= Decimal("-1"):
+            raise ValueError("portfolio_return must be greater than -1")
+        if self.loan_rate <= Decimal("-1"):
+            raise ValueError("loan_rate must be greater than -1")
+        validate_non_negative_decimal(self.final_value_target, field="final_value_target")
 
 
 def validate_borrow_pct(value: Decimal, *, field: str = "borrow_pct") -> Decimal:
@@ -69,6 +102,8 @@ class Part52WithdrawalPolicy(WithdrawalPolicy):
         drawdown_threshold: Decimal,
         *,
         frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY,
+        repays: bool = True,
+        on_track: OnTrackRule | None = None,
     ) -> None:
         super().__init__(frequency=frequency)
         self.withdrawal_rate = validate_non_negative_decimal(
@@ -78,3 +113,11 @@ class Part52WithdrawalPolicy(WithdrawalPolicy):
         self.drawdown_threshold = validate_unit_interval_decimal(
             drawdown_threshold, field="drawdown_threshold"
         )
+        if not isinstance(repays, bool):
+            raise TypeError("repays must be a boolean")
+        if on_track is not None and not isinstance(on_track, OnTrackRule):
+            raise TypeError("on_track must be an OnTrackRule or None")
+        if on_track is not None and (self.drawdown_threshold != 0 or not repays):
+            raise ValueError("on_track requires drawdown_threshold=0 and repays=True")
+        self.repays = repays
+        self.on_track = on_track

@@ -80,6 +80,8 @@ def is_part52_eligible(context: SimulationContext) -> bool:
         return False
     if context.withdrawal_policy.frequency is not WithdrawalFrequency.MONTHLY:
         return False
+    if context.debt_interest_rate_is_real and context.interest_rate_schedule is not None:
+        return False
     return has_two_asset_coverage(context) and has_interest_rate_source(context)
 
 
@@ -117,7 +119,11 @@ def _part52_group_key(context: SimulationContext) -> tuple[object, ...]:
         withdrawal.borrow_pct,
         withdrawal.drawdown_threshold,
         withdrawal.frequency,
+        withdrawal.repays,
+        withdrawal.on_track,
         context.interest_rate,
+        context.debt_interest_rate_is_real,
+        context.horizon_months if withdrawal.on_track is not None else None,
         context.ltv_limit,
         context.ltv_enforcement,
     )
@@ -138,6 +144,13 @@ def _compute_monthly_rates(
     workloads on one accrual convention.
     """
     schedule = context.interest_rate_schedule
+    if context.debt_interest_rate_is_real:
+        if schedule is not None:
+            raise UnsupportedConfigurationError(
+                "Part 52 real interest rates do not support an interest rate schedule"
+            )
+        annual_rate = context.interest_rate or Decimal("0")
+        return tuple(annual_rate / Decimal("12") for _ in range(horizon))
 
     rates: list[Decimal] = []
     for m in range(horizon):
@@ -333,6 +346,21 @@ def prepare_part52_metrics(
             horizon,
             context.ltv_enforcement,
             out_metrics=metrics,
+            repays=policy.repays,
+            on_track_enabled=policy.on_track is not None,
+            on_track_portfolio_return=(
+                float(policy.on_track.portfolio_return)
+                if policy.on_track is not None
+                else 0.04
+            ),
+            on_track_loan_rate=(
+                float(policy.on_track.loan_rate) if policy.on_track is not None else 0.01
+            ),
+            on_track_final_value_target=(
+                float(policy.on_track.final_value_target)
+                if policy.on_track is not None
+                else 0.25
+            ),
         )
         return output, metrics
 
@@ -445,6 +473,12 @@ def _simulate(
         loan_balances,
         repayments,
         loan_draws,
+        None,
+        policy.repays,
+        policy.on_track is not None,
+        float(policy.on_track.portfolio_return) if policy.on_track is not None else 0.04,
+        float(policy.on_track.loan_rate) if policy.on_track is not None else 0.01,
+        float(policy.on_track.final_value_target) if policy.on_track is not None else 0.25,
     )
     # The workbook's final row is a terminal valuation: it applies growth and
     # interest but takes no withdrawal.
