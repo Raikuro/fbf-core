@@ -66,7 +66,11 @@ def test_other_batches_repeat_growth_factors(case: str, split: str) -> None:
     whole = _run(case, "whole")
     result = _run(case, split)
 
-    assert result.month_work == whole.month_work
+    # A whole study simulates only the longest horizon of each path.
+    if split == "horizon":
+        assert result.month_work > whole.month_work
+    else:
+        assert result.month_work == whole.month_work
     assert result.gf_misses > whole.gf_misses
 
 

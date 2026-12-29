@@ -23,6 +23,7 @@ from decimal import Decimal
 from typing import cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from fbf.core.domain.policies import ConstantAllocationPolicy
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
@@ -134,22 +135,6 @@ def _compute_part49_monthly_rates(
     return _compute_monthly_rates(context, horizon)
 
 
-def _part49_rates_prefix_compatible(
-    candidate: SimulationContext, representative: SimulationContext
-) -> bool:
-    """Return True when two contexts can share a derived monthly-rate prefix.
-
-    Mirrors ``_monthly_rates_prefix_compatible`` but uses the Part 49 rate
-    convention (including the real-rate flag).  Datasets are already required to
-    be object-identity prefixed by the caller, so this isolates the interest-rate
-    schedule and the real-rate flag.
-    """
-    horizon = min(candidate.horizon_months, representative.horizon_months)
-    return _compute_part49_monthly_rates(
-        candidate, horizon
-    ) == _compute_part49_monthly_rates(representative, horizon)
-
-
 def _unsupported_message(context: SimulationContext) -> str:
     return (
         "Part49NumbaExecutor received an unsupported configuration "
@@ -169,6 +154,7 @@ def _simulate(
     market: MarketCache,
     context: SimulationContext,
     horizon: int,
+    rates: NDArray[np.float64],
     materialize_timeline: bool,
 ) -> SimulatedPath:
     """Run the Part 49 kernel for one horizon."""
@@ -178,14 +164,13 @@ def _simulate(
     v0 = initial_value(context)
     portfolio_withdrawal = v0 * float(withdrawal.withdrawal_rate) / 12.0
     loan_draw = v0 * float(context.loan_draw_rate or Decimal("0")) / 12.0
-    rates = _compute_part49_monthly_rates(context, horizon)
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
     loan_draws = np.full(horizon, loan_draw, dtype=np.float64)
     loan_draws[-1] = 0.0
     output = _simulate_part49(
         market.static_growth[gf_cache_key(context)][:horizon],
-        np.array([float(rate) for rate in rates], dtype=np.float64),
+        rates,
         v0,
         portfolio_withdrawal,
         loan_draw,
@@ -212,7 +197,7 @@ _FAMILY = DebtFamily(
     is_eligible=is_part49_eligible,
     unsupported_message=_unsupported_message,
     group_key=_part49_group_key,
-    rates_compatible=_part49_rates_prefix_compatible,
+    monthly_rates=_compute_part49_monthly_rates,
     ensure_growth=MarketCache.ensure_static_growth,
     simulate=_simulate,
 )

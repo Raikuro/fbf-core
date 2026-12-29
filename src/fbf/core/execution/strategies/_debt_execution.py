@@ -22,10 +22,12 @@ from fbf.core.execution.strategies._numba_results import (
     NumbaReport,
     SimulatedPath,
     contexts_by_horizon,
+    path_drawdown,
     store_results,
 )
 from fbf.core.execution.strategies.drawdown import FlowTiming
 from fbf.core.execution.strategies.eligibility import (
+    _dataset_token,
     _initial_portfolio_value,
     _trajectory_clusters,
 )
@@ -35,18 +37,22 @@ from fbf.core.execution.strategies.eligibility import (
 class DebtFamily:
     """What distinguishes one debt executor from another.
 
-    ``prefix`` names the profiler phases and metrics.  ``ensure_growth`` returns
-    whether the growth factors were already cached.  ``simulate`` runs the kernel
-    for one horizon of the cluster representative it receives.
+    ``prefix`` names the profiler phases and metrics.  ``monthly_rates`` computes
+    the monthly rates for a full horizon.  ``ensure_growth`` returns whether the
+    growth factors were already cached.  ``simulate`` runs the kernel for one
+    horizon of the cluster representative with the rates slice it receives.
     """
 
     prefix: str
     is_eligible: Callable[[SimulationContext], bool]
     unsupported_message: Callable[[SimulationContext], str]
     group_key: Callable[[SimulationContext], tuple[object, ...]]
-    rates_compatible: Callable[[SimulationContext, SimulationContext], bool]
+    monthly_rates: Callable[[SimulationContext, int], tuple[Decimal, ...]]
     ensure_growth: Callable[[MarketCache, SimulationContext, int], bool]
-    simulate: Callable[[MarketCache, SimulationContext, int, bool], SimulatedPath]
+    simulate: Callable[
+        [MarketCache, SimulationContext, int, NDArray[np.float64], bool],
+        SimulatedPath,
+    ]
 
 
 def initial_value(context: SimulationContext) -> float:
@@ -154,10 +160,38 @@ def execute_debt_study(
             raise UnsupportedConfigurationError(family.unsupported_message(context))
         grouped.setdefault(family.group_key(context), []).append(context)
     profiler.stop(f"{prefix}_grouping")
+    # The definition keeps every context alive for the whole call, so the
+    # identity-based cache key cannot be reused by another object meanwhile.
+    rates_cache: dict[
+        tuple[int, int, Decimal | None, bool, int], tuple[Decimal, ...]
+    ] = {}
+
+    def rates_for(context: SimulationContext) -> tuple[Decimal, ...]:
+        key = (
+            _dataset_token(context),
+            id(context.interest_rate_schedule),
+            context.interest_rate,
+            context.debt_interest_rate_is_real,
+            context.horizon_months,
+        )
+        rates = rates_cache.get(key)
+        if rates is None:
+            rates = family.monthly_rates(context, context.horizon_months)
+            rates_cache[key] = rates
+        return rates
+
+    def rates_compatible(
+        candidate: SimulationContext, representative: SimulationContext
+    ) -> bool:
+        horizon = min(candidate.horizon_months, representative.horizon_months)
+        return (
+            rates_for(candidate)[:horizon] == rates_for(representative)[:horizon]
+        )
+
     memo: dict[tuple[int, int], bool] = {}
     clusters: list[list[SimulationContext]] = []
     for group in grouped.values():
-        clusters.extend(_trajectory_clusters(group, memo, family.rates_compatible))
+        clusters.extend(_trajectory_clusters(group, memo, rates_compatible))
 
     profiler.start(f"{prefix}_growth_factors")
     hits = misses = 0
@@ -174,12 +208,24 @@ def execute_debt_study(
     results: dict[int, SimulationResult] = {}
     derived = month_work = 0
     for cluster in clusters:
+        representative = cluster[0]
+        rates = np.array(
+            [float(rate) for rate in rates_for(representative)],
+            dtype=np.float64,
+        )
         for horizon, horizon_contexts in contexts_by_horizon(cluster).items():
             month_work += horizon
-            path = family.simulate(market, cluster[0], horizon, materialize_timeline)
+            path = family.simulate(
+                market,
+                representative,
+                horizon,
+                rates[:horizon],
+                materialize_timeline,
+            )
             derived += store_results(
                 horizon_contexts,
                 path,
+                path_drawdown(path),
                 materialize_timeline=materialize_timeline,
                 results=results,
             )

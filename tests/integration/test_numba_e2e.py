@@ -237,7 +237,7 @@ class TestNumbaE2EVsOracle:
         assert report is not None
         assert report.logical_units == len(plan.units)
         assert report.groups > 0
-        # Each group evaluates its longest horizon; with 2 cohorts x 2 weights x 2 rates = 8 groups
-        # Each group has 2 horizons (120, 360), so longest_path_evaluations = 8 * 2 = 16
-        assert report.longest_path_evaluations == 16
+        # Each group evaluates its longest horizon once; 2 cohorts x 2 weights x 2
+        # rates gives 8 groups, each deriving the shorter horizon from the longest.
+        assert report.longest_path_evaluations == 8
         assert report.independent_evaluations == 0

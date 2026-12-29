@@ -1,0 +1,546 @@
+"""Horizon derivation matches isolated runs exactly for every supported family."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import replace
+from datetime import date
+from decimal import Decimal
+
+import numpy as np
+import pytest
+
+from fbf.core.domain.model.asset import AssetClass
+from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
+from fbf.core.domain.model.dataset import Dataset
+from fbf.core.domain.model.market_snapshot import MarketSnapshot
+from fbf.core.domain.model.money import Currency, Money
+from fbf.core.domain.model.portfolio import Portfolio
+from fbf.core.domain.policies import (
+    AllocationPolicy,
+    BuyAndHoldAllocationPolicy,
+    ConstantAllocationPolicy,
+    ConstantWithdrawalPolicy,
+    EscalatingWithdrawalPolicy,
+    FixedRealWithdrawalPolicy,
+    Part49WithdrawalPolicy,
+    Part52WithdrawalPolicy,
+    WithdrawalPolicy,
+)
+from fbf.core.domain.policies.frequency import WithdrawalFrequency
+from fbf.core.domain.policies.glidepath import (
+    GlidepathAllocationPolicy,
+    GlidepathCadence,
+)
+from fbf.core.execution.pipeline.executor import SimulationExecutor
+from fbf.core.execution.pipeline.simulation import (
+    ExperimentDefinition as EngineExperimentDefinition,
+    SimulationResult,
+)
+from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies._numba_results import (
+    SimulatedPath,
+    derive_shorter_path,
+    path_drawdown,
+)
+from fbf.core.execution.strategies.drawdown import FlowTiming
+from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
+from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
+    Part49BuyAndHoldNumbaExecutor,
+)
+from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
+from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
+from fbf.core.study.builder import build_initial_portfolio
+from tests.integration.test_part49_buy_and_hold_numba_executor import (
+    _create_varying_dataset as _bh_varying_dataset,
+    _make_context as _bh_context,
+)
+from tests.integration.test_part49_numba_executor import (
+    _create_varying_dataset as _debt_varying_dataset,
+    _make_context as _part49_context,
+)
+from tests.integration.test_part52_numba_executor import _make_context as _part52_context
+from tests.unit.strategies.test_numba_glidepath_escalating import _market
+
+_EQ = AssetClass(id="equity", name="", description="")
+_BD = AssetClass(id="bond", name="", description="")
+_WEALTH = Decimal("1000000")
+_HORIZONS = (1, 2, 7, 13)
+
+
+def _generic_context(
+    dataset: Dataset,
+    horizon: int,
+    portfolio: Portfolio,
+    allocation_policy: AllocationPolicy,
+    withdrawal_policy: WithdrawalPolicy,
+    *,
+    expense_ratio: Decimal | None = None,
+    external_cash_flow_schedule: ExternalCashFlowSchedule | None = None,
+) -> SimulationContext:
+    start = dataset[0].date
+    return SimulationContext(
+        experiment_name="horizon-derivation",
+        cohort=f"c-{horizon}",
+        start_date=start,
+        horizon_months=horizon,
+        initial_wealth=Money(_WEALTH, Currency.EUR),
+        initial_portfolio=portfolio,
+        dataset=dataset.slice(start, horizon),
+        allocation_policy=allocation_policy,
+        withdrawal_policy=withdrawal_policy,
+        expense_ratio=expense_ratio,
+        external_cash_flow_schedule=external_cash_flow_schedule,
+    )
+
+
+def _execute(
+    executor: SimulationExecutor, contexts: Sequence[SimulationContext]
+) -> tuple[SimulationResult, ...]:
+    definition = EngineExperimentDefinition(
+        name="horizon-derivation",
+        description="horizon derivation",
+        simulation_contexts=tuple(contexts),
+    )
+    return tuple(executor.execute(definition).simulation_results)
+
+
+def _assert_equal(actual: SimulationResult, expected: SimulationResult) -> None:
+    assert actual.statistics == expected.statistics
+    assert actual.timeline == expected.timeline
+
+
+def _generic_contexts(family: str, horizons: Sequence[int]) -> list[SimulationContext]:
+    dataset = _market(max(horizons))
+    portfolio = build_initial_portfolio(Money(_WEALTH, Currency.EUR), dataset)
+    expense: Decimal | None = None
+    schedule: ExternalCashFlowSchedule | None = None
+    allowed = tuple(horizons)
+    if family == "constant":
+        allocation: AllocationPolicy = ConstantAllocationPolicy(Decimal("0.62"))
+        withdrawal: WithdrawalPolicy = FixedRealWithdrawalPolicy(Decimal("0.035"))
+        expense = Decimal("0.0005")
+    elif family == "constant-external":
+        allocation = ConstantAllocationPolicy(Decimal("0.58"))
+        withdrawal = FixedRealWithdrawalPolicy(Decimal("0.03"))
+        schedule = ExternalCashFlowSchedule(
+            start_period=0,
+            end_period=1,
+            monthly_amount=Money(Decimal("500"), Currency.EUR),
+        )
+        allowed = tuple(horizon for horizon in horizons if horizon >= 2)
+    elif family == "constant-nominal":
+        allocation = ConstantAllocationPolicy(Decimal("0.57"))
+        withdrawal = ConstantWithdrawalPolicy(Decimal("0.04"))
+    elif family == "escalating-monthly":
+        allocation = ConstantAllocationPolicy(Decimal("0.64"))
+        withdrawal = EscalatingWithdrawalPolicy(
+            Decimal("0.035"),
+            Decimal("0.02"),
+            frequency=WithdrawalFrequency.MONTHLY,
+        )
+    elif family == "escalating-annual":
+        allocation = ConstantAllocationPolicy(Decimal("0.64"))
+        withdrawal = EscalatingWithdrawalPolicy(
+            Decimal("0.035"),
+            Decimal("0.02"),
+            frequency=WithdrawalFrequency.ANNUAL,
+        )
+    elif family == "buy-and-hold":
+        allocation = BuyAndHoldAllocationPolicy(Decimal("0.68"))
+        withdrawal = FixedRealWithdrawalPolicy(Decimal("0.035"))
+        expense = Decimal("0.0005")
+    elif family == "glidepath-passive":
+        allocation = GlidepathAllocationPolicy(
+            start_equity=Decimal("0.50"),
+            end_equity=Decimal("0.85"),
+            slope=Decimal("0.01"),
+            mode="passive",
+            cadence=GlidepathCadence.MONTHLY,
+        )
+        withdrawal = FixedRealWithdrawalPolicy(Decimal("0.035"))
+        expense = Decimal("0.0005")
+    elif family == "glidepath-active":
+        allocation = GlidepathAllocationPolicy(
+            start_equity=Decimal("0.50"),
+            end_equity=Decimal("0.85"),
+            slope=Decimal("0.01"),
+            mode="active",
+            cadence=GlidepathCadence.MONTHLY,
+        )
+        withdrawal = FixedRealWithdrawalPolicy(Decimal("0.035"))
+    elif family == "glidepath-escalating":
+        allocation = GlidepathAllocationPolicy(
+            start_equity=Decimal("0.52"),
+            end_equity=Decimal("0.86"),
+            slope=Decimal("0.01"),
+            mode="passive",
+            cadence=GlidepathCadence.MONTHLY,
+        )
+        withdrawal = EscalatingWithdrawalPolicy(
+            Decimal("0.035"),
+            Decimal("0.02"),
+            frequency=WithdrawalFrequency.MONTHLY,
+        )
+        expense = Decimal("0.0004")
+    else:
+        raise AssertionError(f"unknown generic family: {family}")
+    return [
+        _generic_context(
+            dataset,
+            horizon,
+            portfolio,
+            allocation,
+            withdrawal,
+            expense_ratio=expense,
+            external_cash_flow_schedule=schedule,
+        )
+        for horizon in allowed
+    ]
+
+
+_GENERIC_FAMILIES = (
+    "constant",
+    "constant-external",
+    "constant-nominal",
+    "escalating-monthly",
+    "escalating-annual",
+    "buy-and-hold",
+    "glidepath-passive",
+    "glidepath-active",
+    "glidepath-escalating",
+)
+
+
+@pytest.mark.parametrize("family", _GENERIC_FAMILIES)
+def test_generic_family_horizons_match_isolated_runs(family: str) -> None:
+    contexts = _generic_contexts(family, _HORIZONS)
+    horizons = [context.horizon_months for context in contexts]
+    if family == "constant-external":
+        assert 1 not in horizons
+        assert 2 in horizons
+    else:
+        assert 1 in horizons
+        assert 2 in horizons
+    executor = NumbaSimulationExecutor(materialize_timeline=True)
+    together = _execute(executor, contexts)
+    for index, context in enumerate(contexts):
+        alone = _execute(
+            NumbaSimulationExecutor(materialize_timeline=True), (context,)
+        )
+        _assert_equal(together[index], alone[0])
+    report = executor.report
+    assert report is not None
+    assert report.groups == 1
+    assert report.longest_path_evaluations == 1
+    assert report.month_work == max(horizons)
+    assert report.month_work < sum(horizons)
+
+
+def _new_debt_executor(family: str) -> SimulationExecutor:
+    if family == "part49":
+        return Part49NumbaExecutor(materialize_timeline=True)
+    if family == "part49-buy-and-hold":
+        return Part49BuyAndHoldNumbaExecutor(materialize_timeline=True)
+    if family == "part52":
+        return Part52NumbaExecutor(materialize_timeline=True)
+    raise AssertionError(f"unknown debt family: {family}")
+
+
+def _debt_contexts(
+    family: str, horizons: Sequence[int]
+) -> list[SimulationContext]:
+    longest = max(horizons)
+    schedule = tuple(
+        Decimal("0.01") + Decimal(month % 4) * Decimal("0.005")
+        for month in range(longest)
+    )
+    if family == "part49":
+        dataset = _debt_varying_dataset(longest)
+        return [
+            _part49_context(
+                dataset.slice(dataset[0].date, horizon),
+                horizon,
+                interest_rate_schedule=schedule,
+            )
+            for horizon in horizons
+        ]
+    if family == "part49-buy-and-hold":
+        dataset = _bh_varying_dataset(longest)
+        return [
+            _bh_context(
+                dataset,
+                horizon,
+                interest_rate_schedule=schedule,
+            )
+            for horizon in horizons
+        ]
+    if family == "part52":
+        dataset = _debt_varying_dataset(longest)
+        return [
+            _part52_context(
+                dataset.slice(dataset[0].date, horizon),
+                horizon,
+                interest_rate_schedule=schedule,
+            )
+            for horizon in horizons
+        ]
+    raise AssertionError(f"unknown debt family: {family}")
+
+
+@pytest.mark.parametrize("family", ("part49", "part49-buy-and-hold", "part52"))
+def test_debt_family_horizons_match_isolated_runs(family: str) -> None:
+    contexts = _debt_contexts(family, _HORIZONS)
+    horizons = [context.horizon_months for context in contexts]
+    assert 1 in horizons
+    assert 2 in horizons
+    together = _execute(_new_debt_executor(family), contexts)
+    for index, context in enumerate(contexts):
+        alone = _execute(_new_debt_executor(family), (context,))
+        _assert_equal(together[index], alone[0])
+
+
+def _depleting(policy: WithdrawalPolicy) -> WithdrawalPolicy:
+    """Return the same kind of policy with a rate that empties the portfolio in months."""
+    rate = Decimal("1.6")
+    if isinstance(policy, EscalatingWithdrawalPolicy):
+        if policy.frequency is WithdrawalFrequency.ANNUAL:
+            rate = Decimal("0.8")  # the second lump sum, in month 12, cannot be paid
+        return EscalatingWithdrawalPolicy(
+            rate, policy.escalation_rate, frequency=policy.frequency
+        )
+    if isinstance(policy, Part49WithdrawalPolicy):
+        return Part49WithdrawalPolicy(withdrawal_rate=rate)
+    if isinstance(policy, Part52WithdrawalPolicy):
+        return Part52WithdrawalPolicy(
+            withdrawal_rate=rate,
+            borrow_pct=policy.borrow_pct,
+            drawdown_threshold=policy.drawdown_threshold,
+        )
+    return FixedRealWithdrawalPolicy(rate)
+
+
+@pytest.mark.parametrize(
+    "family",
+    (
+        *(family for family in _GENERIC_FAMILIES if family != "constant-nominal"),
+        "part49",
+        "part49-buy-and-hold",
+        "part52",
+    ),
+)
+def test_failing_family_horizons_match_isolated_runs(family: str) -> None:
+    """Horizons on both sides of the failure month; constant nominal never depletes."""
+    generic = family in _GENERIC_FAMILIES
+    horizons = range(2, 16)
+    contexts = [
+        replace(context, withdrawal_policy=_depleting(context.withdrawal_policy))
+        for context in (_generic_contexts if generic else _debt_contexts)(family, horizons)
+    ]
+
+    def executor() -> SimulationExecutor:
+        if generic:
+            return NumbaSimulationExecutor(materialize_timeline=True)
+        return _new_debt_executor(family)
+
+    together = _execute(executor(), contexts)
+    failure = together[-1].statistics.failure_month
+    assert failure is not None and 2 < failure < 14
+    assert together[0].statistics.failure_month is None
+    for result, context in zip(together, contexts, strict=True):
+        _assert_equal(result, _execute(executor(), (context,))[0])
+
+
+def _growth_dataset(growths: Sequence[Decimal]) -> Dataset:
+    snapshots: list[MarketSnapshot] = []
+    current = date(2000, 1, 1)
+    equity = Decimal("100")
+    bond = Decimal("100")
+    snapshots.append(
+        MarketSnapshot(
+            date=current,
+            index_levels={_EQ: equity, _BD: bond},
+            inflation=Decimal("0"),
+            inflation_cumulative=Decimal("0"),
+            is_ath=True,
+            is_underwater=False,
+            running_ath=equity,
+        )
+    )
+    for growth in growths:
+        equity *= growth
+        bond *= growth
+        current = date(
+            current.year + (current.month // 12), current.month % 12 + 1, 1
+        )
+        snapshots.append(
+            MarketSnapshot(
+                date=current,
+                index_levels={_EQ: equity, _BD: bond},
+                inflation=Decimal("0"),
+                inflation_cumulative=Decimal("0"),
+                is_ath=True,
+                is_underwater=False,
+                running_ath=equity,
+            )
+        )
+    return Dataset(snapshots=tuple(snapshots), frequency="monthly")
+
+
+_FAILURE_CASES: tuple[
+    tuple[str, Decimal, tuple[Decimal, ...], int | None, int | None], ...
+] = (
+    (
+        "before-shorter",
+        Decimal("6.0"),
+        (
+            Decimal("0.5"),
+            Decimal("1.02"),
+            Decimal("0.99"),
+            Decimal("1.01"),
+            Decimal("0.98"),
+            Decimal("1.02"),
+            Decimal("0.99"),
+            Decimal("1.01"),
+            Decimal("1.02"),
+        ),
+        2,
+        2,
+    ),
+    (
+        "at-shorter-boundary",
+        Decimal("1.2"),
+        (
+            Decimal("1.05"),
+            Decimal("1.05"),
+            Decimal("1.05"),
+            Decimal("0.01"),
+            Decimal("1.02"),
+            Decimal("0.99"),
+            Decimal("1.01"),
+            Decimal("0.98"),
+            Decimal("1.02"),
+        ),
+        5,
+        None,
+    ),
+    (
+        "between-horizons",
+        Decimal("1.2"),
+        (
+            Decimal("1.05"),
+            Decimal("1.05"),
+            Decimal("1.05"),
+            Decimal("1.05"),
+            Decimal("1.05"),
+            Decimal("0.01"),
+            Decimal("1.02"),
+            Decimal("0.99"),
+            Decimal("1.01"),
+        ),
+        7,
+        None,
+    ),
+    (
+        "never",
+        Decimal("0.12"),
+        (
+            Decimal("1.02"),
+            Decimal("0.99"),
+            Decimal("1.03"),
+            Decimal("0.98"),
+            Decimal("1.01"),
+            Decimal("1.02"),
+            Decimal("0.97"),
+            Decimal("1.01"),
+            Decimal("1.02"),
+        ),
+        None,
+        None,
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    ("case", "rate", "growths", "long_failure", "short_failure"),
+    _FAILURE_CASES,
+)
+def test_failure_timings_match_isolated_runs(
+    case: str,
+    rate: Decimal,
+    growths: tuple[Decimal, ...],
+    long_failure: int | None,
+    short_failure: int | None,
+) -> None:
+    dataset = _growth_dataset(growths)
+    portfolio = build_initial_portfolio(Money(_WEALTH, Currency.EUR), dataset)
+    allocation = ConstantAllocationPolicy(Decimal("0.6"))
+    withdrawal = FixedRealWithdrawalPolicy(rate)
+    contexts = [
+        _generic_context(dataset, horizon, portfolio, allocation, withdrawal)
+        for horizon in (5, 10)
+    ]
+    executor = NumbaSimulationExecutor(materialize_timeline=True)
+    together = _execute(executor, contexts)
+    short_alone = _execute(
+        NumbaSimulationExecutor(materialize_timeline=True), (contexts[0],)
+    )[0]
+    long_alone = _execute(
+        NumbaSimulationExecutor(materialize_timeline=True), (contexts[1],)
+    )[0]
+    assert together[0].statistics.failure_month == short_failure
+    assert together[1].statistics.failure_month == long_failure
+    _assert_equal(together[0], short_alone)
+    _assert_equal(together[1], long_alone)
+    short = together[0].statistics.failure_month
+    long = together[1].statistics.failure_month
+    if case == "before-shorter":
+        assert long is not None and long < 5
+    elif case == "at-shorter-boundary":
+        assert long == 5 and short is None
+    elif case == "between-horizons":
+        assert long is not None and 5 < long < 10 and short is None
+    else:
+        assert long is None and short is None
+
+
+def test_unavailable_longest_drawdown_does_not_hide_shorter_drawdown() -> None:
+    path = SimulatedPath(
+        values=np.array([100.0, 80.0, float("nan")], dtype=np.float64),
+        final_value=float("nan"),
+        failure_month=None,
+        failure_state=None,
+        months_simulated=3,
+        withdrawal_amounts=[Decimal("0")] * 3,
+        flow_timing=FlowTiming.END,
+    )
+    long_drawdown = path_drawdown(path)
+    assert long_drawdown.max_drawdown is None
+    shorter, shorter_drawdown = derive_shorter_path(path, long_drawdown, 2)
+    assert shorter.months_simulated == 2
+    assert shorter.final_value == 80.0
+    assert shorter.values.tolist() == [100.0, 80.0]
+    assert shorter.failure_month is None
+    assert shorter.failure_state is None
+    assert shorter_drawdown.drawdowns[0] is None
+    assert shorter_drawdown.drawdowns[1] == pytest.approx(0.2)
+    assert shorter_drawdown.max_drawdown == pytest.approx(0.2)
+
+
+def test_derived_single_month_has_unavailable_drawdown() -> None:
+    path = SimulatedPath(
+        values=np.array([100.0, 80.0, 70.0], dtype=np.float64),
+        final_value=70.0,
+        failure_month=None,
+        failure_state=None,
+        months_simulated=3,
+        withdrawal_amounts=[Decimal("0")] * 3,
+        flow_timing=FlowTiming.END,
+    )
+    drawdown = path_drawdown(path)
+    assert drawdown.max_drawdown is not None
+    shorter, shorter_drawdown = derive_shorter_path(path, drawdown, 1)
+    assert shorter.months_simulated == 1
+    assert shorter.final_value == 100.0
+    assert shorter_drawdown.drawdowns == (None,)
+    assert shorter_drawdown.max_drawdown is None

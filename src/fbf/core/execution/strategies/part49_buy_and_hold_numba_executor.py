@@ -31,6 +31,7 @@ from decimal import Decimal
 from typing import cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from fbf.core.domain.policies import BuyAndHoldAllocationPolicy
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
@@ -58,7 +59,6 @@ from fbf.core.execution.strategies.eligibility import (
 )
 from fbf.core.execution.strategies.part49_numba_executor import (
     _compute_part49_monthly_rates,
-    _part49_rates_prefix_compatible,
 )
 
 
@@ -139,6 +139,7 @@ def _simulate(
     market: MarketCache,
     context: SimulationContext,
     horizon: int,
+    rates: NDArray[np.float64],
     materialize_timeline: bool,
 ) -> SimulatedPath:
     """Run the leveraged buy-and-hold kernel for one horizon."""
@@ -151,7 +152,6 @@ def _simulate(
     v0 = initial_value(context)
     portfolio_withdrawal = v0 * float(withdrawal.withdrawal_rate) / 12.0
     loan_draw = v0 * float(context.loan_draw_rate or Decimal("0")) / 12.0
-    rates = _compute_part49_monthly_rates(context, horizon)
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
     loan_draws = np.full(horizon, loan_draw, dtype=np.float64)
@@ -161,7 +161,7 @@ def _simulate(
     output = _simulate_part49_buy_and_hold(
         equity_growth[:horizon],
         bond_growth[:horizon],
-        np.array([float(rate) for rate in rates], dtype=np.float64),
+        rates,
         v0,
         float(allocation.equity_allocation),
         portfolio_withdrawal,
@@ -192,7 +192,7 @@ _FAMILY = DebtFamily(
     is_eligible=is_part49_buy_and_hold_eligible,
     unsupported_message=_unsupported_message,
     group_key=_part49_buy_and_hold_group_key,
-    rates_compatible=_part49_rates_prefix_compatible,
+    monthly_rates=_compute_part49_monthly_rates,
     ensure_growth=_ensure_growth,
     simulate=_simulate,
 )

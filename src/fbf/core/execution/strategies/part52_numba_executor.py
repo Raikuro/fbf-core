@@ -101,7 +101,7 @@ def _part52_group_key(context: SimulationContext) -> tuple[object, ...]:
     - ``interest_rate_schedule``: allowed to differ in length across horizons
       (it is a per-horizon prefix of the same FFR-aligned series), so it cannot
       be part of a horizon-independent key.  Its shared-prefix requirement is
-      enforced by ``_monthly_rates_prefix_compatible`` during clustering.
+      enforced during clustering by comparing the cached monthly-rate prefixes.
     - dataset identity, enforced separately by the identity-prefix guard.
 
     Sharing a group is only valid when all of the remaining fields agree,
@@ -181,28 +181,6 @@ def _compute_monthly_rates(
             rates.append(real_monthly)
 
     return tuple(rates)
-
-
-def _monthly_rates_prefix_compatible(
-    candidate: SimulationContext, representative: SimulationContext
-) -> bool:
-    """Return True when two contexts can share a derived monthly-rate prefix.
-
-    ``_compute_monthly_rates`` for a derived horizon is evaluated once from the
-    cluster representative and reused by every member, so clustering two
-    contexts is only valid when their consumed monthly-rate prefixes agree over
-    the shorter horizon.  Datasets are already required to be object-identity
-    prefixed by the caller, so the CPI component matches; this check therefore
-    isolates the interest-rate schedule (and the static ``interest_rate``
-    fallback beyond a schedule's length).
-
-    The predicate is symmetric and cheap relative to a kernel run: it is only
-    consulted once per (candidate, representative) pair while clustering.
-    """
-    horizon = min(candidate.horizon_months, representative.horizon_months)
-    return _compute_monthly_rates(candidate, horizon) == _compute_monthly_rates(
-        representative, horizon
-    )
 
 
 def _compute_growth_factors_for_part52(
@@ -443,6 +421,7 @@ def _simulate(
     market: MarketCache,
     context: SimulationContext,
     horizon: int,
+    rates: NDArray[np.float64],
     materialize_timeline: bool,
 ) -> SimulatedPath:
     """Run the Part 52 kernel for one horizon."""
@@ -451,15 +430,14 @@ def _simulate(
     policy = cast(Part52WithdrawalPolicy, context.withdrawal_policy)
     v0 = initial_value(context)
     withdrawal = v0 * float(policy.withdrawal_rate) / 12.0
-    rates = _compute_monthly_rates(context, horizon)
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
     repayments = np.empty(horizon, dtype=np.bool_) if materialize_timeline else None
     loan_draws = np.empty(horizon, dtype=np.float64) if materialize_timeline else None
     output = _simulate_part52(
         market.static_growth[gf_cache_key(context)][:horizon],
-        np.array([float(rate) for rate in rates], dtype=np.float64),
-        _extract_equity_prices(context, horizon),
+        rates,
+        market.equity_and_bond_prices(context)[0][: horizon + 1],
         v0,
         withdrawal,
         float(policy.drawdown_threshold),
@@ -497,7 +475,7 @@ _FAMILY = DebtFamily(
     is_eligible=is_part52_eligible,
     unsupported_message=_unsupported_message,
     group_key=_part52_group_key,
-    rates_compatible=_monthly_rates_prefix_compatible,
+    monthly_rates=_compute_monthly_rates,
     ensure_growth=MarketCache.ensure_static_growth,
     simulate=_simulate,
 )

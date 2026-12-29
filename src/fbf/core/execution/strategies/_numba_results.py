@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 import numpy as np
@@ -18,6 +18,7 @@ from fbf.core.execution.pipeline.simulation import (
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.drawdown import FlowTiming, flows_from_timeline_net_cash_flows
 from fbf.core.execution.strategies.drawdown_adapter import (
+    DrawdownResult,
     compute_optional_drawdown,
     withdrawals_as_contribution_flows,
 )
@@ -107,19 +108,11 @@ def apply_fv_check(result: SimulationResult, context: SimulationContext) -> Simu
     return SimulationResult(timeline=result.timeline, statistics=statistics)
 
 
-def store_results(
-    contexts: Sequence[SimulationContext],
-    path: SimulatedPath,
-    *,
-    materialize_timeline: bool,
-    results: dict[int, SimulationResult],
-) -> int:
-    """Store the result of *path* for every context and count the distinct ones.
+def path_drawdown(path: SimulatedPath) -> DrawdownResult:
+    """Compute the optional drawdown of the simulated months of *path*.
 
-    The contexts share one trajectory group and horizon, so the drawdown and the
-    timeline are built once.  Only the final-value check depends on the context,
-    through ``initial_wealth`` and ``final_value_target``; contexts that agree in
-    both share one result object.
+    Only ``months_simulated`` observations and flows are consumed, so a derived
+    path may keep longer sequences.
     """
     months = path.months_simulated
     values = path.values
@@ -127,16 +120,62 @@ def store_results(
     if path.loan_balances is not None:
         net_worth = net_worth - path.loan_balances[:months]
     if path.net_cash_flows is not None:
-        flows = flows_from_timeline_net_cash_flows(path.net_cash_flows)
+        flows = flows_from_timeline_net_cash_flows(path.net_cash_flows[:months])
     else:
-        flows = withdrawals_as_contribution_flows(path.withdrawal_amounts)
-    drawdown = compute_optional_drawdown(net_worth, flows, flow_timing=path.flow_timing)
+        flows = withdrawals_as_contribution_flows(path.withdrawal_amounts[:months])
+    return compute_optional_drawdown(net_worth, flows, flow_timing=path.flow_timing)
+
+
+def derive_shorter_path(
+    path: SimulatedPath, drawdown: DrawdownResult, horizon: int
+) -> tuple[SimulatedPath, DrawdownResult]:
+    """Derive the *horizon*-month prefix of *path* and its drawdown.
+
+    A failure before *horizon* also happens at the same month in the shorter
+    path, so the inputs are returned unchanged.  Otherwise the shorter path
+    survives to *horizon* and its drawdown is the measured prefix of the longer
+    one, unless that drawdown is unavailable or *horizon* has no interval.
+    """
+    if path.failure_month is not None and path.failure_month < horizon:
+        return path, drawdown
+    shorter = replace(
+        path,
+        values=path.values[:horizon],
+        final_value=float(path.values[horizon - 1]),
+        failure_month=None,
+        failure_state=None,
+        months_simulated=horizon,
+    )
+    if drawdown.max_drawdown is None or horizon < 2:
+        return shorter, path_drawdown(shorter)
+    prefix = drawdown.drawdowns[:horizon]
+    return shorter, DrawdownResult(
+        drawdowns=prefix,
+        max_drawdown=max(value for value in prefix if value is not None),
+    )
+
+
+def store_results(
+    contexts: Sequence[SimulationContext],
+    path: SimulatedPath,
+    drawdown: DrawdownResult,
+    *,
+    materialize_timeline: bool,
+    results: dict[int, SimulationResult],
+) -> int:
+    """Store the result of *path* for every context and count the distinct ones.
+
+    The contexts share one trajectory group and horizon, so the timeline is
+    built once and the already computed *drawdown* is reused.  Only the
+    final-value check depends on the context, through ``initial_wealth`` and
+    ``final_value_target``; contexts that agree in both share one result object.
+    """
     timeline = None
     if materialize_timeline:
         context = contexts[0]
         timeline = build_simulation_timeline(
             context,
-            values,
+            path.values,
             n_months=path.months_simulated,
             withdrawal_reason=type(context.withdrawal_policy).__name__,
             withdrawal_amounts=path.withdrawal_amounts,

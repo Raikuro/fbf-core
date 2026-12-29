@@ -24,10 +24,10 @@ Decimal oracle::
     g_m      = sum_j w_j * P_{j,m+1} / P_{j,m}   (varies by month)
     V_{m+1}  = (V_m - C) * g_m
 
-Horizon derivation works by replaying the recurrence from the initial
-value through the first H months of growth factors, where H is the
-shorter horizon.  This is valid because all contexts in a group share
-identical growth factors, initial value, and withdrawal amount.
+Horizon derivation works by cutting the longest simulated path to the
+first H months, where H is the shorter horizon.  This is valid because
+all contexts in a group share identical growth factors, initial value,
+and withdrawal amount, so the shorter recurrence is an exact prefix.
 
 For glidepath strategies, the growth factors vary by month because the
 target equity weight changes.  The equity weight sequence is precomputed
@@ -96,6 +96,8 @@ from fbf.core.execution.strategies._numba_results import (
     NumbaReport,
     SimulatedPath,
     contexts_by_horizon,
+    derive_shorter_path,
+    path_drawdown,
     store_results,
 )
 from fbf.core.execution.strategies.drawdown import FlowTiming
@@ -486,10 +488,9 @@ class NumbaSimulationExecutor(SimulationExecutor):
     Contexts sharing the same cohort start date, initial wealth, initial
     portfolio, allocation weights and withdrawal rate are evaluated together:
     the longest horizon is run once through the Numba kernel and every
-    shorter horizon is derived by replaying the recurrence from the same
-    initial value and growth factors.  Grouping is further split into
-    identity-prefix clusters so a derived context only ever reuses a trajectory
-    whose snapshots are the very same objects (see
+    shorter horizon is derived from that path's prefix.  Grouping is further
+    split into identity-prefix clusters so a derived context only ever reuses a
+    trajectory whose snapshots are the very same objects (see
     ``eligibility._trajectory_clusters``).
 
     Growth factors are cached by
@@ -594,19 +595,31 @@ class NumbaSimulationExecutor(SimulationExecutor):
                     gf_misses += 1
         profiler.stop("numba_growth_factors_glidepath")
 
-        # --- Pass 3: run the kernel once per cluster and distinct horizon.
+        # --- Pass 3: run the kernel once per cluster at its longest horizon
+        # and derive every shorter horizon from that path.
         profiler.start("numba_kernel_execution")
         results: dict[int, SimulationResult] = {}
         derived = 0
         month_work = 0
         longest_path_evaluations = 0
         for family, cluster in clusters:
+            representative = cluster[0]
+            longest = representative.horizon_months
+            longest_path_evaluations += 1
+            month_work += longest
+            path = family.simulate(self, representative, longest)
+            drawdown = path_drawdown(path)
             for horizon, horizon_contexts in contexts_by_horizon(cluster).items():
-                longest_path_evaluations += 1
-                month_work += horizon
+                if horizon == longest:
+                    horizon_path, horizon_drawdown = path, drawdown
+                else:
+                    horizon_path, horizon_drawdown = derive_shorter_path(
+                        path, drawdown, horizon
+                    )
                 derived += store_results(
                     horizon_contexts,
-                    family.simulate(self, cluster[0], horizon),
+                    horizon_path,
+                    horizon_drawdown,
                     materialize_timeline=self._materialize_timeline,
                     results=results,
                 )
