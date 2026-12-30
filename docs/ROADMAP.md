@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 26 | UI 004 | Page texts | - |
 | 27 | UI 005 | Charts read from the new API | - |
 
 ### Block 5: Clean up
