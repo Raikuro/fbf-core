@@ -12,7 +12,7 @@ down later.
 
 ## Proposal
 Separate the values of each entry by what could cause them, and try each cause. The owner decides the detail when the
-card starts.
+card starts. Deferred by the owner on 2026-12-30: it is the last step of the order of work.
 
 ## Risks
 - The data that the author had on each date is not available, so some causes cannot be confirmed.

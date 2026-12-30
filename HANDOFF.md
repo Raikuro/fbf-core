@@ -3,16 +3,14 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** every test and check of the four repositories was run, and its findings are fixed. `fbf-cli` and `fbf-ui`
-  now check the types of their tests too. The [unexplained differences](docs/UNEXPLAINED_DIFFERENCES.md), 287 of 3,143
-  values, stay for [card 038](improvements/038-break-down-unexplained-differences.md).
+- **Done last:** every repository has a CI workflow, and the pending work of all of them has cards and an
+  [order of work](docs/ROADMAP.md#order-of-work).
 - **In progress:** nothing.
-- **Waiting for the owner:** the next steps of the [order of work](docs/ROADMAP.md#order-of-work), which has none open.
-  `fbf-cli` 010 needs a review of the studies before the decision.
+- **Waiting for the owner:** approval of steps 33 (`fbf-api` 006) and 35 (`fbf-cli` 010). The review of the articles is done.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** the one that the owner chooses.
+- **Next step:** step 33, if it is approved. If not, the table and the curve of step 34, which do not need it.
 
 ## Known test failures
 
