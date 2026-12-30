@@ -1,8 +1,0 @@
-{
-  "schema_version": "3.0",
-  "description": "Monthly cumulative nominal total return index for the S&P 500; index level.",
-  "source": "Compiled by the author of the Early Retirement Now articles; see docs/REFERENCES.md. The detailed provenance is kept outside the repository.",
-  "observation_count": 1866,
-  "date_range": "1871-01-01 to 2026-06-01",
-  "artifact_sha256": "f0b3650e47f1c420fff9a1bcbfa5c027884ef6bb5a529c473f5ce9a71d8c20bb"
-}

@@ -1,9 +1,0 @@
-{
-  "schema_version": "3.0",
-  "description": "Monthly CPI level in index points, S&P 500 nominal and total-return index levels, Treasury bond total-return index level, and annualized FFR as a decimal; supports Part 52.",
-  "source": "Compiled by the author of the Early Retirement Now articles; see docs/REFERENCES.md. The detailed provenance is kept outside the repository.",
-  "observation_count": 361,
-  "date_range": "1965-10-01 to 1995-10-01",
-  "artifact_sha256": "5cc4b8da24a85c510c136589b943da529554064c8e4fe28214843ad95db3e272",
-  "cohort_note": "The effective cohort starts one month before the published label at 1965-10-01 and has 360 withdrawal months plus a terminal valuation month."
-}

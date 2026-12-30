@@ -1,8 +1,0 @@
-{
-  "schema_version": "3.0",
-  "description": "Monthly consumer price index level; supports ERN historical return calculations.",
-  "source": "Compiled by the author of the Early Retirement Now articles; see docs/REFERENCES.md. The detailed provenance is kept outside the repository.",
-  "observation_count": 1866,
-  "date_range": "1871-01-01 to 2026-06-01",
-  "artifact_sha256": "6ee118c2c3d3101304fa72cc386228aea02fe43efd71bcba5b79ebc4a11d5c47"
-}

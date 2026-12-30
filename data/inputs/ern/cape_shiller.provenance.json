@@ -1,8 +1,0 @@
-{
-  "schema_version": "3.0",
-  "description": "Monthly Shiller CAPE values, dimensionless; supports ERN Parts 3, 19, 20, and 42.",
-  "source": "Compiled by the author of the Early Retirement Now articles; see docs/REFERENCES.md. The detailed provenance is kept outside the repository.",
-  "observation_count": 1866,
-  "date_range": "1871-01-01 to 2026-06-01",
-  "artifact_sha256": "8b486b95f4ec332923c71a8abef306b89d5d0eddc2dd1755541c66fddd9d8c59"
-}

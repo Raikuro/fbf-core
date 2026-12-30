@@ -1,8 +1,0 @@
-{
-  "schema_version": "3.0",
-  "description": "Monthly cumulative nominal total return index for 10-year Treasury bonds; index level.",
-  "source": "Compiled by the author of the Early Retirement Now articles; see docs/REFERENCES.md. The detailed provenance is kept outside the repository.",
-  "observation_count": 1866,
-  "date_range": "1871-01-01 to 2026-06-01",
-  "artifact_sha256": "1abbfa14b87564a1eaf43b1ab39dfe89dfe970c555240b4bf8c2727cef8c7a98"
-}

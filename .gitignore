@@ -28,3 +28,10 @@ htmlcov/
 # Private data and credentials (never commit)
 private_data/
 .env_agents
+
+# Research data, downloaded by tools/fetch_data.py (DATASETS.md)
+data/inputs/
+tests/fixtures/ern/author_returns_2022.*
+tests/fixtures/ern/cape_vintages/
+tests/fixtures/ern/part52_author_*
+tests/fixtures/ern/reference_returns.*
