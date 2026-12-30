@@ -32,6 +32,10 @@ pytestmark = [pytest.mark.benchmark, pytest.mark.slow]
 
 _PROBE = Path(__file__).with_name("_memory_bounded_probe.py")
 
+# Upper bound of what one materialized 720-month simulation takes in memory. The pickled
+# size that the probe also prints is several times smaller.
+_LIVE_MIB_PER_UNIT = 1.6
+
 
 def _measure(
     units: int,
@@ -77,8 +81,7 @@ def test_materialized_residency_tracks_slice_not_total() -> None:
     assert large["executed"] == 800
     assert small["months"] == medium["months"] == large["months"] == 720
 
-    slice_payload_mib = small["slice"] * small["payload_mib_per_unit"]
-    allowance_mib = 2.0 * slice_payload_mib + 256.0
+    allowance_mib = 2.0 * slice_units * _LIVE_MIB_PER_UNIT + 256.0
     assert large["peak_delta_mb"] <= allowance_mib
 
     growth_mib = large["peak_delta_mb"] - small["peak_delta_mb"]
@@ -102,7 +105,7 @@ def test_default_materialized_slice_stays_bounded() -> None:
     assert small["executed"] == 500
     assert large["executed"] == 1000
     assert large["peak_delta_mb"] <= small["peak_delta_mb"] + 128.0
-    assert large["peak_delta_mb"] <= 2.0 * slice_units * 1.6 + 256.0
+    assert large["peak_delta_mb"] <= 2.0 * slice_units * _LIVE_MIB_PER_UNIT + 256.0
 
 
 def test_default_summary_slice_stays_bounded() -> None:

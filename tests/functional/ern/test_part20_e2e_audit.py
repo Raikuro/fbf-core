@@ -379,7 +379,7 @@ class T21AuditState:
 
     def print_matrix(self) -> None:
         for c in self.comparisons:
-            print(c.format_row())  # noqa: T201 — audit terminal output
+            print(c.format_row())
 
 
 def _run_percentile_experiments(
@@ -628,7 +628,7 @@ def _checkpoint(state: T21AuditState, exp_id: str) -> None:
     )
     runtime = state.exp_runtime_s.get(exp_id, 0.0)
     status = "PASS"
-    print(  # noqa: T201
+    print(
         f"CHECKPOINT {exp_id}: {status} executions={exec_n} units={units_n}"
         f"{observations} anchors={len(anchors)} classifications={counts} "
         f"unexplained={len(unexp)} capability_gaps={len(gaps)} "
@@ -636,9 +636,9 @@ def _checkpoint(state: T21AuditState, exp_id: str) -> None:
         flush=True,
     )
     for row in unexp:
-        print(f"  UNEXPLAINED: {row.identifying_context}", flush=True)  # noqa: T201
+        print(f"  UNEXPLAINED: {row.identifying_context}", flush=True)
     for row in gaps:
-        print(f"  GAP: {row.identifying_context}", flush=True)  # noqa: T201
+        print(f"  GAP: {row.identifying_context}", flush=True)
 
 
 def _expected_execution_counts(state: T21AuditState) -> tuple[int, int]:
@@ -737,7 +737,8 @@ class TestPart20T21BaselineAudit:
     """
 
     @pytest.fixture(scope="class")
-    def audit_state(self, request: pytest.FixtureRequest) -> T21AuditState:
+    @classmethod
+    def audit_state(cls, request: pytest.FixtureRequest) -> T21AuditState:
         """Build state and run only the experiments the selected tests need.
 
         Selection mechanism: pytest ``-k`` on per-experiment test names.
@@ -766,14 +767,16 @@ class TestPart20T21BaselineAudit:
     # --- Experiment A ---
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_a_results(
-        self, audit_state: T21AuditState
+        cls, audit_state: T21AuditState
     ) -> dict[tuple[str, str, Decimal], SWRSearchResult]:
         return audit_state.search_results.get("A", {})
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_a_anchors(
-        self,
+        cls,
         audit_state: T21AuditState,
         exp_a_results: dict[tuple[str, str, Decimal], SWRSearchResult],
     ) -> list[AnchorComparison]:
@@ -812,14 +815,16 @@ class TestPart20T21BaselineAudit:
     # --- Experiment B ---
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_b_results(
-        self, audit_state: T21AuditState
+        cls, audit_state: T21AuditState
     ) -> dict[tuple[str, str, Decimal], SWRSearchResult]:
         return audit_state.search_results.get("B", {})
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_b_anchors(
-        self,
+        cls,
         audit_state: T21AuditState,
         exp_b_results: dict[tuple[str, str, Decimal], SWRSearchResult],
     ) -> list[AnchorComparison]:
@@ -841,14 +846,16 @@ class TestPart20T21BaselineAudit:
     # --- Experiment C ---
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_c_results(
-        self, audit_state: T21AuditState
+        cls, audit_state: T21AuditState
     ) -> dict[tuple[str, int, Decimal], FailureRateCell]:
         return audit_state.cells_c
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_c_anchors(
-        self,
+        cls,
         audit_state: T21AuditState,
         exp_c_results: dict[tuple[str, int, Decimal], FailureRateCell],
     ) -> list[AnchorComparison]:
@@ -872,14 +879,16 @@ class TestPart20T21BaselineAudit:
     # --- Experiment D ---
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_d_results(
-        self, audit_state: T21AuditState
+        cls, audit_state: T21AuditState
     ) -> dict[tuple[str, str, Decimal], SWRSearchResult]:
         return audit_state.search_results.get("D", {})
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_d_anchors(
-        self,
+        cls,
         audit_state: T21AuditState,
         exp_d_results: dict[tuple[str, str, Decimal], SWRSearchResult],
     ) -> list[AnchorComparison]:
@@ -908,8 +917,9 @@ class TestPart20T21BaselineAudit:
     # --- Experiment E ---
 
     @pytest.fixture(scope="class")
+    @classmethod
     def exp_e_gaps(
-        self, audit_state: T21AuditState
+        cls, audit_state: T21AuditState
     ) -> list[str]:
         return audit_state.capability_gaps
 
@@ -1052,7 +1062,7 @@ class TestPart20T21BaselineAudit:
             assert str(row.published_percent) in ctx
             assert row.calculation_path in ctx
             assert "variant isolation not run" in row.classification.evidence
-            print(f"UNEXPLAINED: {ctx}")  # noqa: T201
+            print(f"UNEXPLAINED: {ctx}")
 
     def test_classification_counts_sum(self, audit_state: T21AuditState) -> None:
         counts = audit_state.classification_counts()

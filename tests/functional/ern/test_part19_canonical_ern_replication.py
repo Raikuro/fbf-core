@@ -106,19 +106,22 @@ class TestPart19ExperimentA:
     """Canonical ERN Part 19 Experiment A replication."""
 
     @pytest.fixture(scope="class")
-    def ctx(self) -> Part20ExecutionContext:
+    @classmethod
+    def ctx(cls) -> Part20ExecutionContext:
         """Build the Part 20 execution context (shared canonical cohort populations)."""
         trajectory = load_canonical_dataset(DATA_DIR)
         return Part20ExecutionContext.create(MANIFEST_PATH, trajectory)
 
     @pytest.fixture(scope="class")
-    def experiment_a_cells(self, ctx: Part20ExecutionContext) -> tuple[Part19ExperimentACell, ...]:
+    @classmethod
+    def experiment_a_cells(cls, ctx: Part20ExecutionContext) -> tuple[Part19ExperimentACell, ...]:
         """Execute Part 19 Experiment A once for all tests."""
         options = ExecutionOptions(summary_only=True)
         return run_experiment_a(ctx, options=options)
 
     @pytest.fixture(scope="class")
-    def part20_experiment_c_cells(self, ctx: Part20ExecutionContext) -> dict[str, Any]:
+    @classmethod
+    def part20_experiment_c_cells(cls, ctx: Part20ExecutionContext) -> dict[str, Any]:
         """Load Part 20 Experiment C results for cross-validation (3.5% SWR, 60Y, FV=0, HIGH)."""
         # Reuse the Part 20 fixed-SWR grid runner for the specific overlapping cells
         from fbf.core.research.part19_strategies import part19_experiment_a_strategies

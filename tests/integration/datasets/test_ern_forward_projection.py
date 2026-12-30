@@ -111,7 +111,8 @@ class TestFirstForwardMonth:
     """July 2026 must use the forward projection, not June 2026's historical return."""
 
     @pytest.fixture(scope="class")
-    def dataset(self) -> Dataset:
+    @classmethod
+    def dataset(cls) -> Dataset:
         return load_ern_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
@@ -162,7 +163,8 @@ class TestBondPhaseBoundary:
     """Bonds grow at 2.5% for months 1–120 and 2.25% from month 121."""
 
     @pytest.fixture(scope="class")
-    def dataset(self) -> Dataset:
+    @classmethod
+    def dataset(cls) -> Dataset:
         return load_ern_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
@@ -207,7 +209,8 @@ class TestEquityPhaseBoundary:
     """Equity grows at 4.0% for months 1–120 and 5.5% from month 121."""
 
     @pytest.fixture(scope="class")
-    def dataset(self) -> Dataset:
+    @classmethod
+    def dataset(cls) -> Dataset:
         return load_ern_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
@@ -256,7 +259,8 @@ class TestEquityForwardConsistency:
     """Equity must grow at the phase rate through the entire projection."""
 
     @pytest.fixture(scope="class")
-    def dataset(self) -> Dataset:
+    @classmethod
+    def dataset(cls) -> Dataset:
         return load_ern_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
@@ -299,7 +303,8 @@ class TestDatasetStructure:
     """Dataset structural properties must remain stable after the fix."""
 
     @pytest.fixture(scope="class")
-    def dataset(self) -> Dataset:
+    @classmethod
+    def dataset(cls) -> Dataset:
         return load_ern_dataset(_DATA_DIR)
 
     def test_snapshot_count_covers_60y(self, dataset: Dataset) -> None:
@@ -324,7 +329,8 @@ class TestRealAthRegression:
     """ATH/underwater must use the CPI-adjusted real total-return index."""
 
     @pytest.fixture(scope="class")
-    def dataset(self) -> Dataset:
+    @classmethod
+    def dataset(cls) -> Dataset:
         return load_ern_dataset(_DATA_DIR)
 
     def _eq_level(self, snapshot: MarketSnapshot) -> Decimal:
@@ -374,7 +380,8 @@ class TestProjectedAthUnits:
     """Projected real equity must be compared with the real ATH."""
 
     @pytest.fixture(scope="class")
-    def dataset(self) -> Dataset:
+    @classmethod
+    def dataset(cls) -> Dataset:
         return load_ern_dataset(_DATA_DIR)
 
     def _projected(self, dataset: Dataset) -> list[MarketSnapshot]:

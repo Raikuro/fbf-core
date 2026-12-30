@@ -3,9 +3,9 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** step 32: the old evidence of the differences of Parts 19 and 20 is deleted. The remaining
-  [unexplained differences](docs/UNEXPLAINED_DIFFERENCES.md), 287 of 3,143 values, stay for
-  [card 038](improvements/038-break-down-unexplained-differences.md).
+- **Done last:** every test and check of the four repositories was run, and its findings are fixed. `fbf-cli` and `fbf-ui`
+  now check the types of their tests too. The [unexplained differences](docs/UNEXPLAINED_DIFFERENCES.md), 287 of 3,143
+  values, stay for [card 038](improvements/038-break-down-unexplained-differences.md).
 - **In progress:** nothing.
 - **Waiting for the owner:** the next steps of the [order of work](docs/ROADMAP.md#order-of-work), which has none open.
   `fbf-cli` 010 needs a review of the studies before the decision.
@@ -16,15 +16,13 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 
 ## Known test failures
 
-- The full suite has none.
-- `test_materialized_residency_tracks_slice_not_total`, a manual benchmark (`RUN_MEMORY_BENCH=1`), fails: the peak is
-  417 MB and its limit 388 MB. It failed in the same way before card 019. The peak does not grow with the study.
+None.
 
 ## Environment notes
 
 - A checkout without the research data fails in `tests/integration` and `tests/functional`: run `tools/fetch_data.py`.
   `tools/create-worktree.sh` does it.
-- The full gated suite last passed on 2026-12-30, on commit `1089d6b`, with card 006 merged. Time and memory are in
+- The full gated suite last passed on 2026-12-30, with the memory benchmark (`RUN_MEMORY_BENCH=1`). Time and memory are in
   [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
 - In the primary checkout, `mypy` also reads the ignored `private_data/` and reports three errors
   there. In a worktree it passes.

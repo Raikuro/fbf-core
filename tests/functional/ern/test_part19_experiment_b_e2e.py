@@ -91,19 +91,22 @@ class TestPart19ExperimentB:
     """Canonical ERN Part 19 Experiment B replication."""
 
     @pytest.fixture(scope="class")
-    def ctx(self) -> Part20ExecutionContext:
+    @classmethod
+    def ctx(cls) -> Part20ExecutionContext:
         """Build the Part 20 execution context (shared canonical cohort populations)."""
         trajectory = load_canonical_dataset(DATA_DIR)
         return Part20ExecutionContext.create(MANIFEST_PATH, trajectory)
 
     @pytest.fixture(scope="class")
-    def experiment_b_cells(self, ctx: Part20ExecutionContext) -> tuple[Part19ExperimentBCell, ...]:
+    @classmethod
+    def experiment_b_cells(cls, ctx: Part20ExecutionContext) -> tuple[Part19ExperimentBCell, ...]:
         """Execute Part 19 Experiment B once for all tests."""
         options = ExecutionOptions(summary_only=True)
         return run_experiment_b(ctx, options=options)
 
     @pytest.fixture(scope="class")
-    def part20_experiment_a_cells(self, ctx: Part20ExecutionContext) -> dict[str, Any]:
+    @classmethod
+    def part20_experiment_a_cells(cls, ctx: Part20ExecutionContext) -> dict[str, Any]:
         """Load Part 20 Experiment A results for cross-validation (60Y, FV=0, HIGH)."""
         return _build_part20_experiment_a_map(ctx)
 
