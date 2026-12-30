@@ -1,10 +1,10 @@
 # 044 - Buy and Hold with the Rules of the Fixed Real Rate
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
-- **Related:** `BuyAndHoldAllocationPolicy`, `_simulate_trajectory_buy_and_hold`, `WithdrawalFrequency`,
+- **Related:** 045, `BuyAndHoldAllocationPolicy`, `_simulate_trajectory_buy_and_hold`, `WithdrawalFrequency`,
   [withdrawal timing](../ARCHITECTURE.md#122-withdrawal-timing-semantics)
 
 ## Motivation
@@ -32,8 +32,7 @@ The first difference is one monthly withdrawal, 3,333.33. For the same reason an
 
 ## Scope
 Out of this card:
-- Buy and hold with the loan of Part 49. It withdraws 360 times, like Part 49 with rebalancing, so the two can be compared.
-- `ConstantWithdrawalPolicy` and `EscalatingWithdrawalPolicy`, whose kernels also withdraw in the last row.
+- The other policies that follow other rules, and buy and hold with the loan of Part 49: card 045.
 - External cash flows and more than two assets, which are still refused. A contribution would first need a rule to
   split it: with the initial weights or with those of that month.
 
