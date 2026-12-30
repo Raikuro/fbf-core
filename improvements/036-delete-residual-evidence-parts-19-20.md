@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-30
-- **Related:** `docs/ERN_METHODOLOGY.md`, step 31 of the roadmap
+- **Related:** `docs/ERN_METHODOLOGY.md`
 
 ## Motivation
 The study of the differences in Parts 19 and 20 is closed, but its generated results and the code that rebuilds
@@ -13,10 +13,10 @@ them stay: four `tests/fixtures/ern/part1920_residual_*.json` files, about 660 K
 not the engine.
 
 ## Proposal
-After step 31, keep the conclusions in `docs/ERN_METHODOLOGY.md` and delete the rest.
+Keep the conclusions in `docs/ERN_METHODOLOGY.md` and delete the rest.
 
 ## Risks
-- Step 31 may need this evidence, so do not start before.
+- Card 038 may want to look at this evidence. Git keeps it.
 - Some of these tests may also check production code. Look at each one before deleting it.
 
 ## Tests

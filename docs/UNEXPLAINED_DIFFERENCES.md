@@ -1,6 +1,6 @@
 # Unexplained Differences from the Articles
 
-Temporary list for the owner to review. It holds only differences between our results and an
+Temporary list, until [card 038](../improvements/038-break-down-unexplained-differences.md) breaks it down. It holds only differences between our results and an
 article whose cause is not known. When one is explained, move the conclusion to
 [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md) and delete its entry. Delete this file, and the
 links to it, when it is empty.

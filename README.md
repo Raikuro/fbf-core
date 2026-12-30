@@ -96,7 +96,7 @@ Full setup, regeneration, and validation workflows are in
 | [`DATASETS.md`](./DATASETS.md) | Dataset inventory, source policy, provenance, and frozen artifacts |
 | [`docs/ERN_METHODOLOGY.md`](./docs/ERN_METHODOLOGY.md) | ERN methodology, published anchors, and acceptance categories |
 | [`docs/REFERENCES.md`](./docs/REFERENCES.md) | The eight articles, their author, and the sources of the data |
-| [`docs/UNEXPLAINED_DIFFERENCES.md`](./docs/UNEXPLAINED_DIFFERENCES.md) | Temporary: differences from the articles still to be reviewed |
+| [`docs/UNEXPLAINED_DIFFERENCES.md`](./docs/UNEXPLAINED_DIFFERENCES.md) | Temporary: differences from the articles without a known cause |
 | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development, regeneration, and validation workflows |
 | [`HANDOFF.md`](./HANDOFF.md) | Current state and next step |
 | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Plan by version |

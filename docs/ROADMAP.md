@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Work | Why here | Needs |
 |---:|---|---|---|
-| 31 | Go through [`UNEXPLAINED_DIFFERENCES.md`](UNEXPLAINED_DIFFERENCES.md) again (done), then the owner reviews what is left | The earlier steps may explain some of them | All the others |
-| 32 | [Core 036](../improvements/036-delete-residual-evidence-parts-19-20.md) | Step 31 may need this evidence | 31 |
+| 32 | [Core 036](../improvements/036-delete-residual-evidence-parts-19-20.md) | The review of the differences is closed | - |
 
 The service, `fbf-api`, runs and stores studies. `fbf-cli` and `fbf-ui` are its clients.

@@ -18,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 from fbf.core.datasets import load_canonical_dataset
@@ -283,7 +284,10 @@ class TestPart19ExperimentB:
                 rates = rates[high]
             for name, probability in comparison.PERCENTILES.items():
                 ours = 100 * float(cell.percentiles[Decimal(str(probability))])
-                missing = comparison.percentile(rates, name) - ours
+                # The studies take the largest rate that fails in at most that share of the cohorts,
+                # not the interpolated percentile of ``comparison.percentile``.
+                largest = float(np.sort(rates)[int(probability * len(rates) + 1e-9)])
+                missing = largest - ours
                 # The search returns a rate that succeeds, just below the largest one.
                 assert -1e-9 <= missing <= 100 * float(PART20_SWR_PRECISION), (
                     cell.strategy_id,

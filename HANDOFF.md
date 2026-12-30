@@ -3,17 +3,16 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** the first half of step 31. The unexplained values fall from 380 to 287 of 3,143, and the entry of
-  Part 63 is explained. The studies and the engine do not change.
+- **Done last:** step 31. The unexplained values fall from 380 to 287 of 3,143, and the entry of Part 63 is explained.
+  The owner keeps the rest as [unexplained](docs/UNEXPLAINED_DIFFERENCES.md) for now;
+  [card 038](improvements/038-break-down-unexplained-differences.md) will break it down.
 - **In progress:** nothing.
-- **Waiting for the owner:** the review of
-  [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md), which closes step 31, and the decision on
-  [card 037](improvements/037-percentiles-of-parts-19-and-20.md). `fbf-cli` 010 needs a review of the studies before the
-  decision.
+- **Waiting for the owner:** the decision on [card 037](improvements/037-percentiles-of-parts-19-and-20.md).
+  `fbf-cli` 010 needs a review of the studies before the decision.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** after that review, card 036, step 32 of the [order of work](docs/ROADMAP.md#order-of-work).
+- **Next step:** card 036, step 32 of the [order of work](docs/ROADMAP.md#order-of-work).
 
 ## Known test failures
 
