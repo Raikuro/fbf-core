@@ -201,16 +201,17 @@ class TestEligibility:
         )
         assert not is_constant_allocation_eligible(context)
 
-    def test_annual_fixed_real_not_eligible(self) -> None:
+    def test_annual_fixed_real_eligible(self) -> None:
         dataset = _make_dataset(121)
         context = _make_context(
             dataset,
             120,
+            _WEIGHTS,
             withdrawal_policy=FixedRealWithdrawalPolicy(
                 _RATE, frequency=WithdrawalFrequency.ANNUAL
             ),
         )
-        assert not is_constant_allocation_eligible(context)
+        assert is_constant_allocation_eligible(context)
 
     def test_annual_constant_nominal_not_eligible(self) -> None:
         dataset = _make_dataset(121)

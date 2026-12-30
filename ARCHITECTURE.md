@@ -278,6 +278,17 @@ profiling and timing workflow.
 ### 12.2 Withdrawal Timing Semantics
 
 A withdrawal strategy fixes both an amount schedule and a cash-flow timing.
+For fixed-real withdrawals, the horizon includes the pre-retirement snapshot,
+so a trajectory of `H` monthly rows has `H - 1` withdrawal and growth periods.
+Each period withdraws before growth and the final period's return is
+compounded: `V_{m+1} = (V_m - W_m) * g_m`. A monthly withdrawal is
+`withdrawal_base * withdrawal_rate / 12` in every period. An annual withdrawal
+is `withdrawal_base * withdrawal_rate` in periods `m % 12 == 0` (including the
+first period) and zero otherwise. The withdrawal base defaults to the initial
+portfolio value for constant allocations and to `initial_wealth` for
+glidepath; an explicit withdrawal base overrides both. In the timeline, period
+`m` is month `m + 1`, so annual withdrawals fall in months 1, 13, 25, and so on.
+
 For the escalating-withdrawal strategy:
 
 * **Annual lump sums occur at month 0.** The first annual withdrawal is taken at

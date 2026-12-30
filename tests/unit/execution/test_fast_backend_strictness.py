@@ -235,6 +235,23 @@ def _make_mixed_generic_built_study() -> BuiltStudy:
             ),
             FixedRealWithdrawalPolicy(Decimal("0.04")),
         ),
+        (
+            ConstantAllocationPolicy(Decimal("0.6")),
+            FixedRealWithdrawalPolicy(
+                Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
+            ),
+        ),
+        (
+            GlidepathAllocationPolicy(
+                Decimal("0.4"),
+                Decimal("0.8"),
+                Decimal("0.005"),
+                "passive",
+            ),
+            FixedRealWithdrawalPolicy(
+                Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
+            ),
+        ),
     ],
 )
 def test_supported_generic_families_execute(
@@ -252,29 +269,12 @@ def test_supported_generic_families_execute(
     [
         (
             ConstantAllocationPolicy(Decimal("0.6")),
-            FixedRealWithdrawalPolicy(
-                Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
-            ),
-        ),
-        (
-            ConstantAllocationPolicy(Decimal("0.6")),
             ConstantWithdrawalPolicy(
                 Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
             ),
         ),
         (
             BuyAndHoldAllocationPolicy(Decimal("0.6")),
-            FixedRealWithdrawalPolicy(
-                Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
-            ),
-        ),
-        (
-            GlidepathAllocationPolicy(
-                Decimal("0.4"),
-                Decimal("0.8"),
-                Decimal("0.005"),
-                "passive",
-            ),
             FixedRealWithdrawalPolicy(
                 Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
             ),

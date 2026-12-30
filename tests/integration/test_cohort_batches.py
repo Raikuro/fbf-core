@@ -243,8 +243,6 @@ def test_an_impossible_study_fails_when_it_is_opened() -> None:
             "ern_grid.yaml",
             {"allocation_policy_values": (Decimal("0.5"), Decimal("1.5"))},
         ),
-        ("ern_grid.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
-        ("ern_part42.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
         ("ern_part49.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
         ("ern_part52.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
         ("ern_grid.yaml", {"withdrawal_policy_type": "Part49WithdrawalPolicy"}),
@@ -264,8 +262,6 @@ def test_an_impossible_study_fails_when_it_is_opened() -> None:
     ],
     ids=(
         "grid-allocation-value",
-        "grid-annual",
-        "part42-annual",
         "part49-annual",
         "part52-annual",
         "grid-part49-policy",

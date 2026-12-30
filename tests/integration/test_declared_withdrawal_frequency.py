@@ -35,6 +35,9 @@ FREQUENCY_STUDIES = (
     "ern_part49.yaml",
     "ern_part52.yaml",
 )
+EXECUTABLE_ANNUAL_STUDIES = frozenset(
+    {"ern_part2.yaml", "ern_part20.yaml", "ern_part42.yaml"}
+)
 
 
 def _build_declared_study(
@@ -71,8 +74,12 @@ def test_declared_and_default_frequencies_reach_every_policy(
         policy.frequency is WithdrawalFrequency.ANNUAL
         for policy in annual.experiment_definition.withdrawal_policies
     )
-    with pytest.raises(UnsupportedConfigurationError):
-        execute_study_plan(annual)
+    if study_name in EXECUTABLE_ANNUAL_STUDIES:
+        result = execute_study_plan(annual)
+        assert len(result.results) == len(annual.plan.units)
+    else:
+        with pytest.raises(UnsupportedConfigurationError):
+            execute_study_plan(annual)
 
     monthly = _build_declared_study(study_name, None)
     assert all(
@@ -100,10 +107,10 @@ def test_annual_frequency_is_preserved_when_a_study_is_opened() -> None:
     )
 
     assert annual_definition.definition_hash != monthly_definition.definition_hash
-    # Only the frequency differs, so the refusal shows that it reaches the plan.
+    # Only the frequency differs, so opening both shows that it reaches the plan.
     open_study(monthly_definition, DATA_DIR)
-    with pytest.raises(UnsupportedConfigurationError, match="does not support this study yet"):
-        open_study(annual_definition, DATA_DIR)
+    opened = open_study(annual_definition, DATA_DIR)
+    assert opened.definition == annual_definition
 
 
 def test_part3_declared_frequency_reaches_all_policies() -> None:

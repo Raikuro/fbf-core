@@ -235,10 +235,11 @@ def _select_numba_executor(built: Any, opt: ExecutionOptions) -> Any:
 
     raise UnsupportedConfigurationError(
         "No Numba executor supports this plan. Supported workloads are "
-        "Part 52, Part 49, fixed-real, constant-nominal, escalating, "
-        "buy-and-hold, and glidepath policies with a monthly withdrawal "
-        "frequency (escalating supports monthly or annual); debt and LTV "
-        "configurations belong to the dedicated Part 49/52 executors."
+        "Part 52 and Part 49 (monthly), fixed-real constant-allocation and "
+        "glidepath policies (monthly or annual), constant-nominal and "
+        "buy-and-hold policies (monthly), and escalating policies (monthly "
+        "or annual); debt and LTV configurations belong to the dedicated "
+        "Part 49/52 executors."
     )
 
 

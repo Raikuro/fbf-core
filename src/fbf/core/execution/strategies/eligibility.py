@@ -16,7 +16,6 @@ from typing import cast
 from fbf.core.domain.policies import (
     ConstantAllocationPolicy,
     FixedRealWithdrawalPolicy,
-    WithdrawalFrequency,
     allocation_identity,
     resolve_target_weights,
 )
@@ -30,16 +29,16 @@ def is_constant_allocation_eligible(context: SimulationContext) -> bool:
 
     Eligibility is restricted to the exact policy classes whose semantics the
     recurrence encodes.  The fixed-real Numba recurrence implements monthly
-    withdrawals only, so annual frequency is rejected.  Any other policy pair
-    (or a horizon below one month) is rejected.  The dataset must also cover
-    the full horizon: the recurrence reads monthly index levels up to
-    ``horizon_months - 1``, so a dataset shorter than the horizon is refused.
+    and annual withdrawals: annual takes the full base amount in periods
+    ``m % 12 == 0`` and nothing in the others.  Any other policy pair,
+    or a horizon below one month, is rejected.  The dataset must
+    also cover the full horizon: the recurrence reads monthly index levels up
+    to ``horizon_months - 1``, so a dataset shorter than the horizon is
+    refused.
     """
     if not isinstance(context.allocation_policy, ConstantAllocationPolicy):
         return False
     if not isinstance(context.withdrawal_policy, FixedRealWithdrawalPolicy):
-        return False
-    if context.withdrawal_policy.frequency is not WithdrawalFrequency.MONTHLY:
         return False
     if context.horizon_months is None or context.horizon_months < 1:
         return False
@@ -237,9 +236,9 @@ def _group_key(context: SimulationContext) -> tuple[object, ...]:
     ``final_value_target`` is excluded because it is an evaluation dimension:
     contexts that differ only in the target share one trajectory path.  The
     expense ratio is included because fees are embedded in the growth factors.
-    The effective withdrawal base is included because the monthly withdrawal
-    amount is computed once per grouped trajectory.  The external cash-flow
-    schedule is included because it changes the net cash-flow path.
+    The effective withdrawal base and frequency are included because the
+    withdrawal schedule is computed once per grouped trajectory.  The external
+    cash-flow schedule is included because it changes the net cash-flow path.
     """
     allocation = cast(ConstantAllocationPolicy, context.allocation_policy)
     withdrawal = cast(FixedRealWithdrawalPolicy, context.withdrawal_policy)
@@ -249,6 +248,7 @@ def _group_key(context: SimulationContext) -> tuple[object, ...]:
         allocation_identity(allocation, asset_classes),
         context.expense_ratio or Decimal("0"),
         withdrawal.withdrawal_rate,
+        withdrawal.frequency,
         context.initial_wealth,
         context.initial_portfolio,
         _effective_fixed_real_withdrawal_base(

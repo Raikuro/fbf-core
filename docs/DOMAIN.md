@@ -150,8 +150,15 @@ Current implementations are `FixedRealWithdrawalPolicy`,
 
 A study declares how often it withdraws in `withdrawal_policy.frequency`: `monthly`, the default, or
 `annual`. Every policy accepts both, but the executors run annual withdrawals only with
-`EscalatingWithdrawalPolicy`, which a study cannot build. An annual study is therefore refused with
-`UnsupportedConfigurationError` when it is opened.
+`FixedRealWithdrawalPolicy`, for a `ConstantAllocationPolicy` or a `GlidepathAllocationPolicy`, and with
+`EscalatingWithdrawalPolicy`, which a study cannot build. An annual study with a fixed real rate takes the
+spending of 12 months at once, at the start of each year
+([timing](../ARCHITECTURE.md#122-withdrawal-timing-semantics)). That money counts as spent: it earns nothing
+and is not wealth.
+
+Any other annual study is refused with `UnsupportedConfigurationError` when it is opened. This includes
+`BuyAndHoldAllocationPolicy`: its kernel also withdraws in the last row, so a study of 30 years would pay for a
+31st.
 
 ### Leverage and Withdrawal Parameter Validation
 

@@ -40,9 +40,10 @@ from numpy.typing import NDArray
 def _simulate_trajectory_fixed_real(
     growth_factors: NDArray[np.float64],
     initial_value: float,
-    withdrawal_monthly: float,
+    withdrawal: float,
     horizon: int,
     out_values: NDArray[np.float64] | None = None,
+    withdrawal_interval: int = 1,
 ) -> tuple[float, bool, int, float]:
     """Simulate one trajectory with the withdrawal-first recurrence::
 
@@ -52,11 +53,14 @@ def _simulate_trajectory_fixed_real(
     final period is compounded (the trajectory is reported at the *end* of the
     final month).  ``growth_factors[m]`` is ``1 + R(t)`` for the ``m``-th
     (0-based) period and is applied *after* the withdrawal, so all ``horizon``
-    entries are used.  This matches the canonical ERN
-    oracle.
+    entries are used.  This matches the canonical ERN oracle.
+
+    ``W(t)`` is ``withdrawal`` in periods ``m % withdrawal_interval == 0``
+    (including period 0) and zero otherwise.  The default interval of one
+    withdraws every month; twelve withdraws once a year.
 
     Depletion semantics match the Decimal oracle: when the portfolio value is
-    insufficient to cover the withdrawal, the remaining value is 0 (all
+    insufficient to cover a due withdrawal, the remaining value is 0 (all
     holdings are sold).  The exact-boundary case (value == withdrawal) is NOT
     depleted — the withdrawal succeeds with remaining value 0.
 
@@ -66,10 +70,14 @@ def _simulate_trajectory_fixed_real(
         Precomputed growth factors (length >= horizon), fee already embedded.
     initial_value:
         Portfolio value at the pre-retirement snapshot.
-    withdrawal_monthly:
-        Constant real monthly withdrawal ``C``.
+    withdrawal:
+        Constant real withdrawal amount per due period.
     horizon:
         Number of withdrawal / growth periods.
+    out_values:
+        Optional destination for the value path (length ``horizon + 1``).
+    withdrawal_interval:
+        Number of periods between withdrawals (1 monthly, 12 annual).
 
     Returns
     -------
@@ -82,10 +90,11 @@ def _simulate_trajectory_fixed_real(
         out_values[0] = value
 
     for m in range(horizon):
-        if value < withdrawal_monthly:
+        due = withdrawal if m % withdrawal_interval == 0 else 0.0
+        if value < due:
             return 0.0, False, m, 0.0
 
-        value -= withdrawal_monthly
+        value -= due
         value *= growth_factors[m]
         if out_values is not None:
             out_values[m + 1] = value
@@ -97,20 +106,22 @@ def _simulate_trajectory_fixed_real(
 def _simulate_trajectory_fixed_real_net_flows(
     growth_factors: NDArray[np.float64],
     initial_value: float,
-    withdrawal_monthly: float,
+    withdrawal: float,
     flow_start_period: int,
     flow_end_period: int,
     external_monthly: float,
     horizon: int,
     out_values: NDArray[np.float64] | None = None,
+    withdrawal_interval: int = 1,
 ) -> tuple[float, bool, int, float]:
     """Simulate the withdrawal-first recurrence with a signed external cash flow.
 
-    The base withdrawal ``C`` is unchanged.  During the external interval the
-    net cash flow is ``N = C - external_monthly``.  A positive ``N`` is a net
-    withdrawal; a negative ``N`` is a net contribution.  The signed amount is
-    applied before growth, and it is never clamped.  Depletion occurs only when
-    a positive ``N`` exceeds the available portfolio value.
+    The base withdrawal due in period ``m`` is ``withdrawal`` when
+    ``m % withdrawal_interval == 0`` and zero otherwise.  During the external
+    interval the net cash flow is ``N = due - external_monthly``.  A positive
+    ``N`` is a net withdrawal; a negative ``N`` is a net contribution.  The
+    signed amount is applied before growth, and it is never clamped.  Depletion
+    occurs only when a positive ``N`` exceeds the available portfolio value.
     """
     value = initial_value
     if out_values is not None:
@@ -118,7 +129,8 @@ def _simulate_trajectory_fixed_real_net_flows(
 
     for m in range(horizon):
         external = external_monthly if flow_start_period <= m < flow_end_period else 0.0
-        net_cash_flow = withdrawal_monthly - external
+        due = withdrawal if m % withdrawal_interval == 0 else 0.0
+        net_cash_flow = due - external
 
         if net_cash_flow > value:
             return 0.0, False, m, 0.0

@@ -205,9 +205,12 @@ class FixedRealWithdrawalPolicy(WithdrawalPolicy):
     YAML type: "FixedRealWithdrawalPolicy"
     YAML params: withdrawal_rate (Decimal, non-negative annual rate)
 
-    The monthly withdrawal is computed once at the cohort start as
-    ``withdrawal_base * withdrawal_rate / 12``.  ``withdrawal_base`` defaults
-    to ``initial_wealth`` and may be overridden explicitly by the execution
+    The withdrawal is computed once at the cohort start from the policy
+    frequency and ``withdrawal_rate``: monthly pays
+    ``withdrawal_base * withdrawal_rate / 12`` every month, while annual pays
+    ``withdrawal_base * withdrawal_rate`` in periods ``m % 12 == 0`` and
+    nothing in the others.  ``withdrawal_base`` defaults to
+    ``initial_wealth`` and may be overridden explicitly by the execution
     context.  The amount stays constant in real (index-level) units for the
     entire horizon.
     """

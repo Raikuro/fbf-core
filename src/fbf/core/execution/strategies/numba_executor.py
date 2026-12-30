@@ -20,14 +20,16 @@ The Numba kernel computes the same scalar recurrence as the independent
 Decimal oracle::
 
     V_0      = value(initial_portfolio @ snapshot_0)
-    C        = V_0 * withdrawal_rate / 12          (constant real withdrawal)
+    W_m      = V_0 * withdrawal_rate / 12         (monthly)
+             = V_0 * withdrawal_rate              (annual, m % 12 == 0; else 0)
     g_m      = sum_j w_j * P_{j,m+1} / P_{j,m}   (varies by month)
-    V_{m+1}  = (V_m - C) * g_m
+    V_{m+1}  = (V_m - W_m) * g_m
 
 Horizon derivation works by cutting the longest simulated path to the
 first H months, where H is the shorter horizon.  This is valid because
 all contexts in a group share identical growth factors, initial value,
-and withdrawal amount, so the shorter recurrence is an exact prefix.
+withdrawal amount, and withdrawal frequency, so the shorter recurrence is an
+exact prefix.
 
 For glidepath strategies, the growth factors vary by month because the
 target equity weight changes.  The equity weight sequence is precomputed
@@ -121,8 +123,8 @@ from fbf.core.execution.strategies.numba_kernel import (
 
 # Glidepath trajectory-parameter key (no dataset identity):
 # (start_date, glidepath_type, start_equity, end_equity, slope, mode,
-#  cadence, expense_ratio, withdrawal_rate, initial_portfolio,
-#  effective_withdrawal_base)
+#  cadence, expense_ratio, withdrawal_rate, withdrawal_frequency,
+#  initial_portfolio, effective_withdrawal_base)
 GlidepathGroupKey = tuple[
     date,
     str,
@@ -133,6 +135,7 @@ GlidepathGroupKey = tuple[
     GlidepathCadence,
     Decimal,
     Decimal,
+    WithdrawalFrequency,
     object,
     Decimal,
 ]
@@ -249,7 +252,7 @@ def _is_glidepath_eligible(context: SimulationContext) -> bool:
 
     Glidepath eligibility requires:
     - GlidepathAllocationPolicy (passive or active)
-    - FixedRealWithdrawalPolicy with monthly frequency
+    - FixedRealWithdrawalPolicy with monthly or annual frequency
     - Sufficient dataset (horizon months of prices)
     - Two-asset portfolio (equity + bond)
     """
@@ -258,8 +261,6 @@ def _is_glidepath_eligible(context: SimulationContext) -> bool:
     if not isinstance(context.allocation_policy, GlidepathAllocationPolicy):
         return False
     if not isinstance(context.withdrawal_policy, FixedRealWithdrawalPolicy):
-        return False
-    if context.withdrawal_policy.frequency is not WithdrawalFrequency.MONTHLY:
         return False
     return has_two_asset_coverage(context) and _initial_value_equals_wealth(context)
 
@@ -408,10 +409,10 @@ def _escalating_group_key(context: SimulationContext) -> tuple[object, ...]:
 def _glidepath_group_key(context: SimulationContext) -> GlidepathGroupKey:
     """Trajectory-parameter key for fixed-real glidepath contexts.
 
-    Withdrawal rate, cadence, expense ratio, the initial portfolio, and the
-    effective withdrawal base are part of the key: contexts that differ in any
-    of them cannot share one evaluated trajectory.  Dataset identity is
-    enforced separately by the identity-prefix guard.
+    Withdrawal rate and frequency, cadence, expense ratio, the initial
+    portfolio, and the effective withdrawal base are part of the key: contexts
+    that differ in any of them cannot share one evaluated trajectory.  Dataset
+    identity is enforced separately by the identity-prefix guard.
     """
     allocation = cast(GlidepathAllocationPolicy, context.allocation_policy)
     withdrawal = cast(FixedRealWithdrawalPolicy, context.withdrawal_policy)
@@ -425,6 +426,7 @@ def _glidepath_group_key(context: SimulationContext) -> GlidepathGroupKey:
         allocation.cadence,
         context.expense_ratio or Decimal("0"),
         withdrawal.withdrawal_rate,
+        withdrawal.frequency,
         context.initial_portfolio,
         _effective_fixed_real_withdrawal_base(
             context, context.initial_wealth.amount
@@ -556,8 +558,10 @@ class NumbaSimulationExecutor(SimulationExecutor):
             if family is None:
                 raise UnsupportedConfigurationError(
                     "Numba execution cannot run this plan: a context is not "
-                    "supported by the generic Numba kernels; non-escalating "
-                    "generic withdrawals require monthly frequency "
+                    "supported by the generic Numba kernels; fixed-real "
+                    "constant-allocation and glidepath withdrawals support "
+                    "monthly or annual frequency, while constant-nominal and "
+                    "buy-and-hold withdrawals require monthly frequency "
                     f"(cohort={context.cohort!r}, "
                     f"start_date={context.start_date.isoformat()!r})."
                 )
@@ -690,11 +694,13 @@ class NumbaSimulationExecutor(SimulationExecutor):
         an SCR rate, because the withdrawal base need not equal ``v0``.
         """
         v0 = _initial_portfolio_value(context)
-        withdrawal = _fixed_real_monthly_withdrawal(context, v0)
+        withdrawal, interval = _fixed_real_withdrawal(context, v0)
         growth = self._market.static_growth[gf_cache_key(context)]
         schedule = context.external_cash_flow_schedule
         if schedule is None:
-            return _fixed_real_path(growth, float(v0), withdrawal, horizon)
+            return _fixed_real_path(
+                growth, float(v0), withdrawal, horizon, interval
+            )
 
         periods = horizon - 1
         values = np.empty(horizon, dtype=np.float64)
@@ -707,14 +713,16 @@ class NumbaSimulationExecutor(SimulationExecutor):
             float(schedule.monthly_amount.amount),
             periods,
             values,
+            interval,
         )
-        path = _fixed_real_result(values, final_value, fail_period, withdrawal)
+        path = _fixed_real_result(
+            values, final_value, fail_period, withdrawal, interval
+        )
         currency = context.initial_wealth.currency
-        base_withdrawal = Money(Decimal(str(withdrawal)), currency)
         net_cash_flows = [Money(Decimal("0"), currency)]
         net_cash_flows.extend(
-            base_withdrawal - schedule.amount_at(period)
-            for period in range(path.months_simulated - 1)
+            Money(amount, currency) - schedule.amount_at(period)
+            for period, amount in enumerate(path.withdrawal_amounts[1:])
         )
         flows = flows_from_timeline_net_cash_flows(net_cash_flows)
         return replace(
@@ -727,11 +735,15 @@ class NumbaSimulationExecutor(SimulationExecutor):
         Active advancement uses the nominal equity index and its peak since the
         cohort's first snapshot. Passive advancement follows its cadence.
         """
+        withdrawal, interval = _fixed_real_withdrawal(
+            context, context.initial_wealth.amount
+        )
         path = _fixed_real_path(
             self._glidepath_gf_cache[_glidepath_gf_cache_key(context)],
             float(_initial_portfolio_value(context)),
-            _fixed_real_monthly_withdrawal(context, context.initial_wealth.amount),
+            withdrawal,
             horizon,
+            interval,
         )
         if not self._materialize_timeline:
             return path
@@ -789,7 +801,9 @@ class NumbaSimulationExecutor(SimulationExecutor):
     def _simulate_buy_and_hold(self, context: SimulationContext, horizon: int) -> SimulatedPath:
         """Simulate a never-rebalanced portfolio with fixed-real withdrawals."""
         allocation = cast(BuyAndHoldAllocationPolicy, context.allocation_policy)
-        withdrawal = _fixed_real_monthly_withdrawal(context, context.initial_wealth.amount)
+        withdrawal, _ = _fixed_real_withdrawal(
+            context, context.initial_wealth.amount
+        )
         equity_growth, bond_growth = self._market.buy_and_hold_growth(context)
         values = np.empty(horizon, dtype=np.float64)
         weights = np.empty(horizon, dtype=np.float64) if self._materialize_timeline else None
@@ -826,48 +840,70 @@ def _glidepath_weights(context: SimulationContext, months: int) -> list[Decimal]
     )
 
 
-def _fixed_real_monthly_withdrawal(context: SimulationContext, default_base: Decimal) -> float:
-    """Return the constant real monthly withdrawal of a fixed-real context."""
+def _fixed_real_withdrawal(
+    context: SimulationContext, default_base: Decimal
+) -> tuple[float, int]:
+    """Return the constant real withdrawal amount and its period interval."""
     policy = cast(FixedRealWithdrawalPolicy, context.withdrawal_policy)
     base = _effective_fixed_real_withdrawal_base(context, default_base)
-    return float(base) * float(policy.withdrawal_rate) / 12.0
+    if policy.frequency is WithdrawalFrequency.ANNUAL:
+        return float(base) * float(policy.withdrawal_rate), 12
+    return float(base) * float(policy.withdrawal_rate) / 12.0, 1
 
 
 def _fixed_real_path(
-    growth: NDArray[np.float64], v0: float, withdrawal: float, horizon: int
+    growth: NDArray[np.float64],
+    v0: float,
+    withdrawal: float,
+    horizon: int,
+    withdrawal_interval: int,
 ) -> SimulatedPath:
     """Run the withdrawal-first recurrence for *horizon* monthly snapshots."""
     periods = horizon - 1
     values = np.empty(horizon, dtype=np.float64)
     final_value, _, fail_period, _ = _simulate_trajectory_fixed_real(
-        growth[:periods], v0, withdrawal, periods, values
+        growth[:periods],
+        v0,
+        withdrawal,
+        periods,
+        values,
+        withdrawal_interval,
     )
-    return _fixed_real_result(values, final_value, fail_period, withdrawal)
+    return _fixed_real_result(
+        values, final_value, fail_period, withdrawal, withdrawal_interval
+    )
 
 
 def _fixed_real_result(
-    values: NDArray[np.float64], final_value: float, fail_period: int, withdrawal: float
+    values: NDArray[np.float64],
+    final_value: float,
+    fail_period: int,
+    withdrawal: float,
+    withdrawal_interval: int,
 ) -> SimulatedPath:
     """Interpret the output of a fixed-real kernel.
 
-    The horizon includes the
-    pre-retirement snapshot, so there are ``horizon - 1`` withdrawal and return
-    periods.  Each period withdraws before growth and the last return is
-    compounded.  Month 0 has no withdrawal, and the reported failure month is the
-    0-based period index plus one.
+    The horizon includes the pre-retirement snapshot, so there are
+    ``horizon - 1`` withdrawal and return periods.  Each period withdraws its
+    due amount before growth and the last return is compounded.  Month 0 has no
+    withdrawal, and the reported failure month is the 0-based period index plus
+    one.  A withdrawal is due when ``period % withdrawal_interval == 0``.
     """
     horizon = len(values)
     failure_month = fail_period + 1 if 0 <= fail_period < horizon - 1 else None
     months = horizon if failure_month is None else failure_month
-    flows = np.full(months, -withdrawal, dtype=np.float64)
-    flows[0] = 0.0
+    due_months = range(1, months, withdrawal_interval)
+    flows = np.zeros(months, dtype=np.float64)
+    flows[1::withdrawal_interval] = -withdrawal
+    withdrawal_amounts = [Decimal("0")] * months
+    withdrawal_amounts[1::withdrawal_interval] = [Decimal(str(withdrawal))] * len(due_months)
     return SimulatedPath(
         values=values,
         final_value=final_value if failure_month is None else 0.0,
         failure_month=failure_month,
         failure_state=None if failure_month is None else "depleted",
         months_simulated=months,
-        withdrawal_amounts=[Decimal("0")] + [Decimal(str(withdrawal))] * (months - 1),
+        withdrawal_amounts=withdrawal_amounts,
         flows=flows,
         flow_timing=FlowTiming.BEGINNING,
     )
