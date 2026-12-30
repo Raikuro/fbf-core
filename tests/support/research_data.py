@@ -32,23 +32,14 @@ def _message(root: Path, problems: tuple[str, ...]) -> str:
 
 
 class _MissingResearchDataModule(pytest.Module):
-    def __init__(
-        self, *, path: Path, parent: pytest.Collector, message: str
-    ) -> None:
-        super().__init__(path=path, parent=parent)
-        self._message = message
-
     def collect(self) -> Iterator[pytest.Item]:
-        raise self.CollectError(self._message)
+        raise self.CollectError(_message(_ROOT, _problems(_ROOT)))
 
 
 def pytest_pycollect_makemodule(
     module_path: Path, parent: pytest.Collector
 ) -> pytest.Module | None:
     """Fail collection before importing a module when pinned data is unavailable."""
-    problems = _problems(_ROOT)
-    if not problems:
+    if not _problems(_ROOT):
         return None
-    return _MissingResearchDataModule.from_parent(
-        parent, path=module_path, message=_message(_ROOT, problems)
-    )
+    return _MissingResearchDataModule.from_parent(parent, path=module_path)
