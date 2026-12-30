@@ -7,6 +7,7 @@ from .allocation import Allocation, AllocationTarget
 from .asset import AssetClass
 from .cash_flow import ExternalCashFlowSchedule
 from .dataset import Dataset
+from .loan import InvestmentLoan, LoanRepayment
 from .market_snapshot import MarketSnapshot
 from .money import Money
 from .portfolio import AssetHolding, Portfolio
@@ -18,6 +19,8 @@ __all__ = [
     "AssetClass",
     "ExternalCashFlowSchedule",
     "Dataset",
+    "InvestmentLoan",
+    "LoanRepayment",
     "MarketSnapshot",
     "Money",
     "AssetHolding",

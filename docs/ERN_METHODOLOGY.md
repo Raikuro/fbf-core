@@ -634,13 +634,14 @@ spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
    from the portfolio, in addition to consumption.
 5. Check LTV once per monthly data point. If enforcement is on and LTV exceeds its
    limit, liquidate `(loan - limit * portfolio) / (1 - limit)` to restore the
-   limit. A satisfiable liquidation terminates as `margin_call_terminal`.
+   limit. A satisfiable liquidation terminates as `margin_call_terminal`, unless
+   `ltv_is_failure` is off: then the path goes on.
 6. Check failure. A withdrawal or repayment that the portfolio cannot pay terminates as
    `depleted`, and so does a zero portfolio with a loan. Zero without a loan is not a failure:
    Part 1 asks for a final value of zero. If enforcement is on and the
    loan exceeds the portfolio, step 5 has sold everything, so the path also ends as
    `depleted`. If enforcement is off, a path whose LTV exceeds the limit is calculated to the
-   end, but it is a failure (`ltv_exceeded`) at the first such month. The limit is 100 %
+   end, but it is a failure (`ltv_exceeded`) at the first such month, unless `ltv_is_failure` is off. The limit is 100 %
    unless the study sets another: see
    [D023](DECISIONS.md#maximum-ltv-and-debt-failure).
 7. Apply market growth, minus one twelfth of the annual fee.

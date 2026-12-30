@@ -1,6 +1,6 @@
 # 042 - Invest with Fixed Loans
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -57,13 +57,23 @@ combine a loan for spending with one to invest for now.
 - `fbf-ui` writes the YAML of a run and compares the settings of runs, so it must know the new fields.
 
 ## Acceptance criteria
-- [ ] Weights that do not add up to 100 % plus the loans are refused, and the message says how to declare a loan
-- [ ] Each type of loan, each repayment, and both types together match an independent calculation
-- [ ] Each of the four combinations of the two settings has a case, for a loan to invest and for one for spending
-- [ ] There is a case that sells and goes on, one that sells and runs out, and one whose debt is above the portfolio
+- [x] Weights that do not add up to 100 % plus the loans are refused, and the message says how to declare a loan
+- [x] Each type of loan, each repayment, and both types together match an independent calculation
+- [x] Each of the four combinations of the two settings has a case, for a loan to invest and for one for spending
+- [x] There is a case that sells and goes on, one that sells and runs out, and one whose debt is above the portfolio
   and that recovers
-- [ ] There is a case for each result at the end: debt not covered, covered below the target, and target reached
-- [ ] With no loan, the figures are those of the same study today
-- [ ] The studies of Parts 49 and 52 give the same figures as before
-- [ ] The decisions above are in `docs/DECISIONS.md`
-- [ ] A run with loans can be exported from `fbf-ui` and run again with the same `definition_hash`
+- [x] There is a case for each result at the end: debt not covered, covered below the target, and target reached
+- [x] With no loan, the figures are those of the same study today
+- [x] The studies of Parts 49 and 52 give the same figures as before
+- [x] The decisions above are in `docs/DECISIONS.md`
+- [x] A run with loans can be exported from `fbf-ui` and run again with the same `definition_hash`
+
+## Resolution
+A study declares its loans in a top-level `loans` list, and each loan has `ltv_enforcement` and `ltv_is_failure`. The loan
+for spending has `debt.ltv_is_failure`, true by default. The rules are in
+[D051](../docs/DECISIONS.md#d051-loans-to-invest) and [D023](../docs/DECISIONS.md#maximum-ltv-and-debt-failure).
+
+- The loans run only with a constant allocation and withdrawals at a fixed real rate.
+- `final_wealth` is the net worth in a study with loans to invest.
+- The results compared with the previous code, all runs of Parts 49 and 52 and a sample of the other studies, are
+  identical, and so are the hashes of the 14 shipped studies.

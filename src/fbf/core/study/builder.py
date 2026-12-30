@@ -227,6 +227,8 @@ def _validate_omy_settings(config: StudyConfiguration) -> None:
         unsupported.append("debt.repays")
     if config.debt_ltv_enforcement is not True:
         unsupported.append("debt.ltv_enforcement")
+    if config.debt_ltv_is_failure is not True:
+        unsupported.append("debt.ltv_is_failure")
     if unsupported:
         raise ValueError(
             "OMY studies do not support: " + ", ".join(sorted(set(unsupported)))
@@ -438,6 +440,8 @@ def _build_standard_cohort_plan(
         loan_draw_rate=config.debt_loan_draw_rate,
         expense_ratio=config.expense_ratio,
         debt_interest_rate_is_real=config.debt_interest_rate_is_real,
+        ltv_is_failure=config.debt_ltv_is_failure,
+        loans=config.loans,
         external_cash_flow_schedule_resolver=external_cash_flow_schedule_resolver,
     )
     return BuiltStudy(

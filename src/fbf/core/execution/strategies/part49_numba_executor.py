@@ -69,7 +69,7 @@ def is_part49_eligible(context: SimulationContext) -> bool:
     - An interest-rate source covering the full horizon: either a schedule at
       least ``horizon_months`` long, or a fixed scalar ``interest_rate``.
     """
-    if context.external_cash_flow_schedule is not None:
+    if context.external_cash_flow_schedule is not None or context.loans:
         return False
     if not isinstance(context.allocation_policy, ConstantAllocationPolicy):
         return False
@@ -110,6 +110,7 @@ def _part49_group_key(context: SimulationContext) -> tuple[object, ...]:
         context.interest_rate,
         context.ltv_limit,
         context.ltv_enforcement,
+        context.ltv_is_failure,
     )
 
 
@@ -181,6 +182,7 @@ def _simulate(
         values,
         loan_balances,
         ltv_after,
+        context.ltv_is_failure,
     )
     return simulated_debt_path(
         output,
@@ -191,6 +193,7 @@ def _simulate(
         loan_draws=loan_draws,
         max_ltv=ltv_limit(context),
         ltv_after=ltv_after,
+        ltv_is_failure=context.ltv_is_failure,
     )
 
 

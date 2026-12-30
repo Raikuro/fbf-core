@@ -43,4 +43,6 @@ def simulation_context_for_unit(
         ltv_enforcement=unit.ltv_enforcement,
         expense_ratio=unit.expense_ratio,
         debt_interest_rate_is_real=unit.debt_interest_rate_is_real,
+        ltv_is_failure=unit.ltv_is_failure,
+        loans=unit.loans,
     )

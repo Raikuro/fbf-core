@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
 from fbf.core.domain.policies import (
@@ -138,6 +138,25 @@ def _make_horizon_resolver(
     return resolve
 
 
+_SHARE_STEP = Decimal("1E-20")
+
+
+def _portfolio_shares(
+    weights: tuple[tuple[str, Decimal], ...], total: Decimal
+) -> dict[str, Decimal]:
+    """Turn weights that add up to *total* into shares that add up to exactly 1."""
+    if total == 1:
+        return dict(weights)
+    # Rounding down keeps the last share from being negative, and few enough decimals
+    # let the policy add the shares without rounding.
+    shares = {
+        asset_id: (weight / total).quantize(_SHARE_STEP, rounding=ROUND_DOWN)
+        for asset_id, weight in weights[:-1]
+    }
+    shares[weights[-1][0]] = 1 - sum(shares.values(), Decimal("0"))
+    return shares
+
+
 def _resolve_allocation_policy(
     config: StudyConfiguration,
     values: Mapping[str, Any],
@@ -186,7 +205,7 @@ def _resolve_allocation_policy(
         if cache is not None and cache_key in cache:
             return cache[cache_key]
         policy = build_allocation_policy(
-            policy_type, allocations=dict(weights)
+            policy_type, allocations=_portfolio_shares(weights, config.weight_total)
         )
     else:
         raw_weight = values.get("equity_allocation")
@@ -196,6 +215,9 @@ def _resolve_allocation_policy(
                 "equity_allocation"
             )
         weight = Decimal(str(raw_weight))
+        if config.loans:
+            # A long weight equal to the maximum can come from the parameter grid rounded up.
+            weight = min(weight / config.weight_total, Decimal("1"))
         cache_key = (policy_type, weight)
         if cache is not None and cache_key in cache:
             return cache[cache_key]

@@ -451,6 +451,7 @@ def _simulate_part52(
     on_track_loan_rate: float = 0.01,
     on_track_final_value_target: float = 0.25,
     out_ltv: NDArray[np.float64] | None = None,
+    ltv_is_failure: bool = True,
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one Part52 trajectory using the scalar recurrence.
 
@@ -653,15 +654,22 @@ def _simulate_part52(
                         Y -= V
                         V = 0.0
                     else:
-                        # A satisfiable margin-call liquidation is terminal.
                         V -= liq
                         Y -= liq
-                        if out_metrics is not None:
-                            out_metrics[0] = min_nw
-                            out_metrics[1] = max_lp
-                            out_metrics[2] = V - Y
-                            out_metrics[3] = 0.0
-                        return V, False, min(m + 1, horizon - 1), Y, _PART52_MARGIN_CALL_TERMINAL
+                        if ltv_is_failure:
+                            # A satisfiable margin-call liquidation is terminal.
+                            if out_metrics is not None:
+                                out_metrics[0] = min_nw
+                                out_metrics[1] = max_lp
+                                out_metrics[2] = V - Y
+                                out_metrics[3] = 0.0
+                            return (
+                                V,
+                                False,
+                                min(m + 1, horizon - 1),
+                                Y,
+                                _PART52_MARGIN_CALL_TERMINAL,
+                            )
 
         # --- Failure detection ---
         # A zero portfolio without debt is a successful exact-boundary
@@ -721,6 +729,7 @@ def _simulate_part49(
     out_values: NDArray[np.float64] | None = None,
     out_loan: NDArray[np.float64] | None = None,
     out_ltv: NDArray[np.float64] | None = None,
+    ltv_is_failure: bool = True,
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one Part 49 leverage trajectory using the scalar recurrence.
 
@@ -794,10 +803,17 @@ def _simulate_part49(
                         Y -= V
                         V = 0.0
                     else:
-                        # Satisfiable liquidation is terminal.
                         V -= liq
                         Y -= liq
-                        return V, False, min(m + 1, horizon - 1), Y, _PART52_MARGIN_CALL_TERMINAL
+                        if ltv_is_failure:
+                            # Satisfiable liquidation is terminal.
+                            return (
+                                V,
+                                False,
+                                min(m + 1, horizon - 1),
+                                Y,
+                                _PART52_MARGIN_CALL_TERMINAL,
+                            )
 
         # --- Failure detection ---
         # A zero portfolio without debt is a successful exact-boundary
@@ -829,6 +845,7 @@ def _simulate_part49_buy_and_hold(
     out_weights: NDArray[np.float64] | None = None,
     fee_monthly: float = 0.0,
     out_ltv: NDArray[np.float64] | None = None,
+    ltv_is_failure: bool = True,
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one leveraged buy-and-hold trajectory (Part 49 debt + drift).
 
@@ -909,10 +926,17 @@ def _simulate_part49_buy_and_hold(
                         Y -= V
                         V = 0.0
                     else:
-                        # Satisfiable liquidation is terminal.
                         V -= liq
                         Y -= liq
-                        return V, False, min(m + 1, horizon - 1), Y, _PART52_MARGIN_CALL_TERMINAL
+                        if ltv_is_failure:
+                            # Satisfiable liquidation is terminal.
+                            return (
+                                V,
+                                False,
+                                min(m + 1, horizon - 1),
+                                Y,
+                                _PART52_MARGIN_CALL_TERMINAL,
+                            )
 
         # --- Failure detection ---
         # A zero portfolio without debt is a successful exact-boundary
@@ -930,3 +954,183 @@ def _simulate_part49_buy_and_hold(
             V *= blended - fee_monthly
 
     return V, True, -1, Y, _PART52_SUCCESS
+
+
+# ---------------------------------------------------------------------------
+# Loans to invest kernel
+# ---------------------------------------------------------------------------
+
+_LOANS_SUCCESS = 0
+_LOANS_DEPLETED = 1
+_LOANS_LTV_EXCEEDED = 2
+_LOANS_MARGIN_CALL_TERMINAL = 3
+_LOANS_DEBT_NOT_COVERED = 4
+
+
+@numba.njit(cache=True)
+def _portfolio_after_forced_sales(
+    V: float,
+    debts: NDArray[np.float64],
+    limits: NDArray[np.float64],
+    forces_sale: NDArray[np.bool_],
+) -> float:
+    """Return the portfolio left when every loan that forces a sale is back at its limit.
+
+    Repaying the debts ``Y_l`` of the loans ``S`` leaves ``V2 = V - sum_S(Y_l - limit_l * V2)``.
+    That sale can take another loan above its limit, which then joins ``S``.
+    """
+    sells = np.zeros(len(debts), dtype=np.bool_)
+    after = V
+    changed = True
+    while changed:
+        changed = False
+        for loan in range(len(debts)):
+            if forces_sale[loan] and not sells[loan] and debts[loan] > limits[loan] * after:
+                sells[loan] = True
+                changed = True
+        if changed:
+            left = V
+            kept = 1.0
+            for loan in range(len(debts)):
+                if sells[loan]:
+                    left -= debts[loan]
+                    kept -= limits[loan]
+            if left <= 0.0 or kept <= 0.0:
+                return 0.0
+            after = left / kept
+    return after
+
+
+@numba.njit(cache=True)
+def _simulate_loans(
+    growth_factors: NDArray[np.float64],
+    inflation_factors: NDArray[np.float64],
+    own: float,
+    amounts: NDArray[np.float64],
+    monthly_rates: NDArray[np.float64],
+    is_real: NDArray[np.bool_],
+    term_months: NDArray[np.int64],
+    forces_sale: NDArray[np.bool_],
+    is_failure: NDArray[np.bool_],
+    limits: NDArray[np.float64],
+    withdrawal: float,
+    withdrawal_interval: int,
+    horizon: int,
+    out_values: NDArray[np.float64],
+    out_debt: NDArray[np.float64],
+) -> tuple[float, int, int, int]:
+    """Simulate a rebalanced portfolio bought with own money and fixed loans.
+
+    Every amount is real.  Recurrence per month ``m``:
+    1. Except in month 0, add the interest of each loan.  The real debt of a nominal
+       rate also falls with ``inflation_factors[m] = CPI[m-1] / CPI[m]``.
+    2. Except in the last month, pay the withdrawal and then, from month 1, the
+       instalment of each loan with a term (``term_months > 0``).  Calculating it from
+       the debt and the payments left gives a constant payment in the money of the loan.
+    3. Force the sales that bring each loan back to its limit.  A loan counts alone.
+    4. Look for the first loan above its limit that is a failure without a sale.
+    5. Apply the growth factor, which already subtracts the fee.
+
+    Returns
+    -------
+    tuple of (final_net_worth, failure_month, reason, months)
+
+    ``failure_month`` is -1 on success.  The net worth is 0 when the portfolio runs out.
+    """
+    count = len(amounts)
+    debts = own * amounts
+    V = float(own + debts.sum())
+    last = horizon - 1
+    failure_month = -1
+    reason = _LOANS_SUCCESS
+
+    for m in range(horizon):
+        if m > 0:
+            for loan in range(count):
+                debts[loan] *= 1.0 + monthly_rates[loan]
+                if not is_real[loan]:
+                    debts[loan] *= inflation_factors[m]
+        out_values[m] = V
+        out_debt[m] = debts.sum()
+        month = min(m + 1, last)
+
+        if m < last:
+            due = withdrawal if m % withdrawal_interval == 0 else 0.0
+            if due > V:
+                return _loans_stop(0.0, month, _LOANS_DEPLETED, failure_month, reason, m)
+            V -= due
+            if m > 0:
+                for loan in range(count):
+                    payments = term_months[loan] - (m - 1)
+                    if payments < 1 or debts[loan] == 0.0:
+                        continue
+                    rate = monthly_rates[loan]
+                    if payments == 1:
+                        due = debts[loan]
+                    elif rate == 0.0:
+                        due = debts[loan] / payments
+                    else:
+                        # The debt already has the interest of this month.
+                        before = debts[loan] / (1.0 + rate)
+                        due = before * rate / (1.0 - (1.0 + rate) ** -payments)
+                    if due > V:
+                        return _loans_stop(
+                            0.0, month, _LOANS_DEPLETED, failure_month, reason, m
+                        )
+                    V -= due
+                    debts[loan] -= due
+
+        after = _portfolio_after_forced_sales(V, debts, limits, forces_sale)
+        if after < V:
+            ends = False
+            for loan in range(count):
+                allowed = limits[loan] * after
+                if forces_sale[loan] and debts[loan] > allowed:
+                    debts[loan] = allowed
+                    ends = ends or is_failure[loan]
+            V = after
+            if ends and V > 0.0:
+                return _loans_stop(
+                    V - debts.sum(),
+                    month,
+                    _LOANS_MARGIN_CALL_TERMINAL,
+                    failure_month,
+                    reason,
+                    m,
+                )
+            if V == 0.0:
+                return _loans_stop(0.0, month, _LOANS_DEPLETED, failure_month, reason, m)
+        if V == 0.0 and debts.sum() > 0.0:
+            return _loans_stop(0.0, month, _LOANS_DEPLETED, failure_month, reason, m)
+
+        if reason == _LOANS_SUCCESS:
+            for loan in range(count):
+                if (
+                    is_failure[loan]
+                    and not forces_sale[loan]
+                    and debts[loan] > limits[loan] * V
+                ):
+                    reason = _LOANS_LTV_EXCEEDED
+                    failure_month = month
+        if m < last:
+            V *= growth_factors[m]
+
+    net_worth = V - debts.sum()
+    if reason == _LOANS_SUCCESS and net_worth < 0.0:
+        return net_worth, last, _LOANS_DEBT_NOT_COVERED, horizon
+    return net_worth, failure_month, reason, horizon
+
+
+@numba.njit(cache=True)
+def _loans_stop(
+    net_worth: float,
+    month: int,
+    stop_reason: int,
+    failure_month: int,
+    reason: int,
+    m: int,
+) -> tuple[float, int, int, int]:
+    """Return the result of a path that ends in month ``m``; an earlier failure wins."""
+    if reason == _LOANS_SUCCESS:
+        return net_worth, month, stop_reason, m + 1
+    return net_worth, failure_month, reason, m + 1

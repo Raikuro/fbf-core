@@ -50,8 +50,9 @@ and no monorepo layer.
   decisions; concrete built-in implementations (`FixedRealWithdrawalPolicy`,
   etc.).
 * **Numba simulation engine** — the single production engine. Dedicated
-  executors cover Part 52, Part 49, Part 49 buy-and-hold, and the generic
-  fixed-real, constant-nominal, buy-and-hold, and glidepath policy families.
+  executors cover Part 52, Part 49, Part 49 buy-and-hold, fixed investment
+  loans, and the generic fixed-real, constant-nominal, buy-and-hold, and
+  glidepath policy families.
   The engine is fail-closed: an unsupported configuration raises
   `UnsupportedConfigurationError` rather than falling back to another engine.
 * **Withdrawal-first recurrence** — withdrawals precede growth, the fee model
@@ -303,6 +304,14 @@ portfolio value for constant allocations and buy-and-hold, and to
 buy-and-hold withdrawal sells both assets pro rata, while weights drift with
 the asset returns. `ConstantWithdrawalPolicy` withdraws
 `V_m * withdrawal_rate / 12` in every period and runs only monthly.
+
+With loans to invest, the portfolio of row 0 is the own money plus the loans.
+From the second row, each loan first adds its interest. A period then pays the
+withdrawal, pays the instalments (from the second row), makes the forced sales,
+checks the LTV, and applies growth. The last row is only a valuation: it has
+interest and the LTV check, but no payments. All amounts are real, so the debt
+of a nominal rate also falls with inflation. See
+[D051](docs/DECISIONS.md#d051-loans-to-invest).
 
 The deterministic Experiment E adapter retains its own contract: each row
 withdraws, including the last row, using the escalating annual schedule. It is

@@ -20,6 +20,7 @@ from fbf.core.application.cohort_batches import (
     run_cohort_batch,
     run_trajectories,
 )
+from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import WithdrawalFrequency
 from fbf.core.errors import CoreError
@@ -35,6 +36,28 @@ from fbf.core.study.definition import StudyDefinition
 STUDIES = Path("examples/studies")
 DATA_DIR = "data/inputs/ern"
 WEALTH = Money(Decimal("1000000"), Currency.EUR)
+# A mortgage and a margin loan.
+LOANS: dict[str, Any] = {
+    "allocation_policy_values": (Decimal("0.75"), Decimal("1.5")),
+    "loans": (
+        InvestmentLoan(
+            amount=Decimal("0.3"),
+            interest_rate=Decimal("0.03"),
+            repayment=LoanRepayment.INSTALMENTS,
+            term_years=20,
+            ltv_enforcement=False,
+            ltv_is_failure=False,
+        ),
+        InvestmentLoan(
+            amount=Decimal("0.2"),
+            interest_rate=Decimal("0.04"),
+            repayment=LoanRepayment.AT_END,
+            ltv_enforcement=True,
+            ltv_is_failure=False,
+            ltv_limit=Decimal("0.35"),
+        ),
+    ),
+}
 
 
 def _definition(study: str, **changes: Any) -> StudyDefinition:
@@ -134,8 +157,9 @@ def test_trajectories_of_every_shipped_study_match_the_batch(study: str) -> None
                 "social_security_start_year": 3,
             },
         ),
+        ("ern_part2.yaml", LOANS),
     ],
-    ids=("part49-buy-and-hold", "social-security"),
+    ids=("part49-buy-and-hold", "social-security", "loans"),
 )
 def test_batches_match_in_cases_that_no_shipped_study_has(
     study: str, changes: dict[str, Any]
@@ -154,13 +178,63 @@ def test_batches_match_in_cases_that_no_shipped_study_has(
                 "social_security_start_year": 3,
             },
         ),
+        ("ern_part2.yaml", LOANS),
     ],
-    ids=("part49-buy-and-hold", "social-security"),
+    ids=("part49-buy-and-hold", "social-security", "loans"),
 )
 def test_trajectories_match_the_batch_in_cases_that_no_shipped_study_has(
     study: str, changes: dict[str, Any]
 ) -> None:
     _check_trajectories(_definition(study, **changes))
+
+
+def test_the_loans_of_a_study_reach_its_results() -> None:
+    study = open_study(_definition("ern_part2.yaml", **LOANS), DATA_DIR)
+    last = len(study.param_configs) - 1
+
+    for trajectory in run_trajectories(study, range(3), last):
+        first, second = trajectory.months[:2]
+        assert first.debt_snapshot is not None and second.debt_snapshot is not None
+        assert first.debt_snapshot.loan_balance == 500_000
+        assert first.debt_snapshot.net_worth == 1_000_000
+        # Each loan has one month of its own interest, in the money of the start.
+        prices = (
+            second.market_snapshot.inflation_cumulative
+            / first.market_snapshot.inflation_cumulative
+        )
+        nominal = 300_000 * (1 + Decimal("0.03") / 12) + 200_000 * (1 + Decimal("0.04") / 12)
+        assert float(second.debt_snapshot.loan_balance) == pytest.approx(float(nominal / prices))
+        final = trajectory.months[-1].debt_snapshot
+        assert final is not None
+        if trajectory.outcome.failure_state is None:
+            assert float(trajectory.outcome.final_wealth.amount) == pytest.approx(
+                float(final.net_worth), abs=1
+            )
+
+
+@pytest.mark.parametrize("study", ["ern_part49.yaml", "ern_part52.yaml"])
+def test_the_ltv_settings_of_a_study_reach_its_results(study: str) -> None:
+    ltv_states = {"ltv_exceeded", "margin_call_terminal"}
+    found = {}
+    for sale in (False, True):
+        for failure in (False, True):
+            combined = _run_in_batches(
+                _definition(
+                    study,
+                    debt_ltv_limit=Decimal("0.05"),
+                    debt_ltv_enforcement=sale,
+                    debt_ltv_is_failure=failure,
+                )
+            )
+            states = {outcome.failure_state for outcome in combined.outcomes}
+            found[sale, failure] = states & ltv_states
+
+    assert found == {
+        (False, False): set(),
+        (False, True): {"ltv_exceeded"},
+        (True, False): set(),
+        (True, True): {"margin_call_terminal"},
+    }
 
 
 def test_a_batch_builds_only_its_cohorts_and_reads_no_file(
@@ -236,13 +310,17 @@ def test_an_impossible_study_fails_when_it_is_opened() -> None:
         open_study(definition, DATA_DIR)
 
 
+def test_definition_refuses_leveraged_weights_without_loans() -> None:
+    with pytest.raises(ValueError, match="declare it under loans"):
+        _definition(
+            "ern_grid.yaml",
+            allocation_policy_values=(Decimal("0.5"), Decimal("1.5")),
+        )
+
+
 @pytest.mark.parametrize(
     ("study", "changes"),
     [
-        (
-            "ern_grid.yaml",
-            {"allocation_policy_values": (Decimal("0.5"), Decimal("1.5"))},
-        ),
         ("ern_part49.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
         ("ern_part52.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
         ("ern_grid.yaml", {"withdrawal_policy_type": "Part49WithdrawalPolicy"}),
@@ -261,7 +339,6 @@ def test_an_impossible_study_fails_when_it_is_opened() -> None:
         ),
     ],
     ids=(
-        "grid-allocation-value",
         "part49-annual",
         "part52-annual",
         "grid-part49-policy",
@@ -280,8 +357,6 @@ def test_open_study_refuses_a_study_the_engine_does_not_support(
         open_study(_definition(study, **changes), DATA_DIR)
 
     assert isinstance(error.value, CoreError)
-    if "allocation_policy_values" in changes:
-        assert "1.5" in str(error.value)
 
 
 def test_open_study_builds_the_plan_of_one_cohort_only(

@@ -183,6 +183,44 @@ Part 52 evaluation.
 Optional parameters remain `None` where the API permits omission. Invalid
 values raise field-scoped errors; array entries include their index.
 
+### Loans to Invest
+
+A study borrows money to invest with a top-level list, `loans`, of at most 10:
+
+```yaml
+loans:
+  - amount: 0.3
+    interest_rate: 0.03
+    repayment: instalments
+    term_years: 30
+    ltv_enforcement: false
+    ltv_is_failure: false
+  - amount: 0.2
+    interest_rate: 0.04
+    repayment: at_end
+    ltv_enforcement: true
+    ltv_is_failure: true
+    ltv_limit: 0.35
+```
+
+| Field | Meaning |
+|---|---|
+| `amount` | Fraction of the own money, above 0 |
+| `interest_rate` | Annual rate. Nominal, unless `interest_rate_is_real` is `true` |
+| `repayment` | `at_end`: the interest is added to the debt. `instalments`: the portfolio pays a constant amount each month, nominal unless the rate is real |
+| `term_years` | From 1 to 100. Only with `instalments`, and required there |
+| `ltv_enforcement` | Required. If passing the maximum LTV forces a sale |
+| `ltv_is_failure` | Required. If passing it counts as a failure |
+| `ltv_limit` | The maximum LTV, above 0 and up to 1. Required if one of the two settings is `true`; refused if not |
+
+The weights are fractions of the own money and must add up to 1 plus the loans, here 1.5. With `equity_allocation`,
+the rest is bonds. In these studies `final_wealth` is the net worth: the portfolio minus all debts.
+
+The loan for spending of Parts 49 and 52 has the same two settings, `debt.ltv_enforcement` and
+`debt.ltv_is_failure`, both `true` by default. For what each combination does, see
+[D023](DECISIONS.md#maximum-ltv-and-debt-failure); for the rules of these loans, and the studies that can have them,
+see [D051](DECISIONS.md#d051-loans-to-invest).
+
 ---
 
 ## Simulation Execution Contracts

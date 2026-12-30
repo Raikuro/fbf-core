@@ -130,7 +130,10 @@ def _cohort_bytes(study: OpenStudy, mode: OutputMode) -> Fraction:
     policy = WithdrawalPolicyType.from_yaml_name(config.withdrawal_policy_type)
     # With the on-track rule, a horizon cannot use the market series of a longer one.
     market_months = horizon_months if config.debt_on_track is not None else longest
-    if policy in (WithdrawalPolicyType.PART49, WithdrawalPolicyType.PART52):
+    if config.loans or policy in (
+        WithdrawalPolicyType.PART49,
+        WithdrawalPolicyType.PART52,
+    ):
         per_cohort = Fraction(_DEBT_BASE_BYTES + _DEBT_UNIT_BYTES * units)
         per_cohort += _MONTH_BYTES * market_months
         per_cohort += _DEBT_GROWTH_MONTH_BYTES * len(growth_series) * market_months
@@ -146,7 +149,7 @@ def _cohort_bytes(study: OpenStudy, mode: OutputMode) -> Fraction:
         per_cohort += _SCHEDULE_MONTH_BYTES * horizon_months
 
     if mode is OutputMode.MONTHLY:
-        if policy is WithdrawalPolicyType.PART49:
+        if config.loans or policy is WithdrawalPolicyType.PART49:
             bytes_per_path_month = _MONTHLY_PART49_PATH_BYTES
         elif policy is WithdrawalPolicyType.PART52:
             bytes_per_path_month = _MONTHLY_PART52_PATH_BYTES

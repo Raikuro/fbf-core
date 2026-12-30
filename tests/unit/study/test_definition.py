@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from fbf.core.datasets.ern import ProjectionConfig
+from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
@@ -267,7 +268,7 @@ def test_invalid_json_has_a_path() -> None:
 
 def test_unknown_version_and_keys_are_rejected() -> None:
     payload = json.loads(_definition().to_text())
-    payload["format_version"] = 2
+    payload["format_version"] = 3
     with pytest.raises(ValueError, match=r"\$\.format_version: unsupported"):
         StudyDefinition.from_text(json.dumps(payload))
 
@@ -367,8 +368,14 @@ def _changed_weights(
     values: tuple[tuple[str, Decimal], ...] | None,
 ) -> tuple[tuple[str, Decimal], ...]:
     if not values:
-        return (("equity", Decimal("0.6")),)
-    return ((values[0][0], values[0][1] + Decimal("0.01")), *values[1:])
+        return (("equity", Decimal("0.6")), ("bond", Decimal("0.4")))
+    if len(values) == 1:
+        return ((values[0][0], values[0][1] + Decimal("0.01")),)
+    return (
+        (values[0][0], values[0][1] + Decimal("0.01")),
+        (values[-1][0], values[-1][1] - Decimal("0.01")),
+        *values[1:-1],
+    )
 
 
 def test_hash_changes_when_any_configuration_field_changes() -> None:
@@ -470,6 +477,16 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
             if value is WithdrawalFrequency.MONTHLY
             else WithdrawalFrequency.MONTHLY
         ),
+        "loans": lambda value: (
+            InvestmentLoan(
+                amount=Decimal("0.5"),
+                interest_rate=Decimal("0.03"),
+                repayment=LoanRepayment.AT_END,
+                ltv_enforcement=False,
+                ltv_is_failure=False,
+            ),
+        ),
+        "debt_ltv_is_failure": lambda value: not value,
     }
     field_names = {field.name for field in fields(StudyConfiguration)}
     assert set(changes) == field_names, (
@@ -482,8 +499,15 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
         social_security_monthly_amount=Decimal("3000"),
         social_security_start_year=31,
     )
+    # Investment loans cannot be combined with debt or FFR settings.
+    with_loans = _config("ern_part2.yaml")
     for field_name, change in changes.items():
-        base = with_income if field_name.startswith("social_security_") else config
+        if field_name.startswith("social_security_"):
+            base = with_income
+        elif field_name == "loans":
+            base = with_loans
+        else:
+            base = config
         changed = replace(base, **{field_name: change(getattr(base, field_name))})
         assert (
             _definition(changed).definition_hash != _definition(base).definition_hash

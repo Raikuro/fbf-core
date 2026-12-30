@@ -59,6 +59,7 @@ class SimulatedPath:
     withdrawal_amounts: Sequence[Decimal]
     flows: NDArray[np.float64]
     flow_timing: FlowTiming
+    final_loan: float = 0.0
     net_cash_flows: Sequence[Money | None] | None = None
     loan_balances: NDArray[np.float64] | None = None
     loan_draw_amount: Decimal = Decimal("0")
@@ -83,7 +84,12 @@ def money(value: float) -> Money:
     return Money(Decimal(str(value)), Currency.EUR)
 
 
-def apply_fv_check(result: SimulationResult, context: SimulationContext) -> SimulationResult:
+def apply_fv_check(
+    result: SimulationResult,
+    context: SimulationContext,
+    *,
+    final_loan: float = 0.0,
+) -> SimulationResult:
     """Return *result* with the final-value success criterion applied.
 
     A final-value target miss is an evaluation-criterion failure, not an
@@ -96,7 +102,10 @@ def apply_fv_check(result: SimulationResult, context: SimulationContext) -> Simu
     survived = result.statistics.success
     if survived:
         threshold = context.final_value_target * context.initial_wealth.amount
-        if result.statistics.final_wealth.amount < threshold:
+        net_worth = result.statistics.final_wealth.amount - Decimal(
+            str(final_loan)
+        )
+        if net_worth < threshold:
             survived = False
     if survived == result.statistics.success:
         return result
@@ -208,7 +217,9 @@ def store_results(
         key = (context.initial_wealth, context.final_value_target)
         result = dedup.get(key)
         if result is None:
-            result = apply_fv_check(base, context)
+            result = apply_fv_check(
+                base, context, final_loan=path.final_loan
+            )
             dedup[key] = result
         results[id(context)] = result
     return len(dedup)

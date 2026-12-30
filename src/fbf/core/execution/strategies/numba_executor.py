@@ -265,7 +265,11 @@ def _admitted_family(context: SimulationContext) -> _Family | None:
     Debt and LTV fields belong to the dedicated Part 49/52 executors; the
     generic kernels would ignore them, so contexts that set them are rejected.
     """
-    if context.loan_draw_rate is not None or context.ltv_limit is not None:
+    if (
+        context.loan_draw_rate is not None
+        or context.ltv_limit is not None
+        or context.loans
+    ):
         return None
     return next((family for family in _FAMILIES if family.is_eligible(context)), None)
 

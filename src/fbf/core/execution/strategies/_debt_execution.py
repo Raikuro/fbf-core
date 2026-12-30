@@ -77,6 +77,7 @@ def simulated_debt_path(
     loan_draws: NDArray[np.float64] | None = None,
     is_repayments: NDArray[np.bool_] | None = None,
     actual_equity_weights: NDArray[np.float64] | None = None,
+    ltv_is_failure: bool = True,
 ) -> SimulatedPath:
     """Interpret the output of a debt kernel under the unified timing rules.
 
@@ -96,7 +97,7 @@ def simulated_debt_path(
         _PART52_MARGIN_CALL_TERMINAL,
     )
 
-    final_value, _, fail_month, _, reason = kernel_output
+    final_value, _, fail_month, final_loan, reason = kernel_output
     horizon = len(values)
     failed = fail_month > 0
     failure_state = None
@@ -114,10 +115,14 @@ def simulated_debt_path(
         failure_month = None
 
     completed = fail_month - 1 if failed else horizon
-    breaches = ltv_after[:completed] > max_ltv
-    if breaches.any():
-        failure_month = min(int(breaches.argmax()) + 1, horizon - 1)
-        failure_state = "ltv_exceeded"
+    if ltv_is_failure:
+        breaches = ltv_after[:completed] > max_ltv
+        if breaches.any():
+            failure_month = min(int(breaches.argmax()) + 1, horizon - 1)
+            failure_state = "ltv_exceeded"
+    if failure_state is None and final_value < final_loan:
+        failure_state = "debt_not_covered"
+        failure_month = horizon - 1
 
     withdrawal_amounts = [Decimal("0")] + [withdrawal] * (months - 1)
     flows = np.full(months, -float(withdrawal), dtype=np.float64)
@@ -131,6 +136,7 @@ def simulated_debt_path(
         withdrawal_amounts=withdrawal_amounts,
         flows=flows,
         flow_timing=FlowTiming.BEGINNING,
+        final_loan=final_loan,
         loan_balances=loan_balances,
         loan_draw_amount=loan_draw_amount,
         loan_draw_amounts=(

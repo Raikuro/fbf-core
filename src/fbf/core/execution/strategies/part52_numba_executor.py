@@ -68,7 +68,7 @@ def is_part52_eligible(context: SimulationContext) -> bool:
       ``interest_rate`` (the schedule-less fixed-rate / pre-1928 path).
     - expense_ratio is supported (additive fee embedded in growth factors)
     """
-    if context.external_cash_flow_schedule is not None:
+    if context.external_cash_flow_schedule is not None or context.loans:
         return False
     if not isinstance(context.allocation_policy, ConstantAllocationPolicy):
         return False
@@ -126,6 +126,7 @@ def _part52_group_key(context: SimulationContext) -> tuple[object, ...]:
         context.horizon_months if withdrawal.on_track is not None else None,
         context.ltv_limit,
         context.ltv_enforcement,
+        context.ltv_is_failure,
     )
 
 
@@ -337,6 +338,7 @@ def prepare_part52_metrics(
                 if policy.on_track is not None
                 else 0.25
             ),
+            ltv_is_failure=context.ltv_is_failure,
         )
         return output, metrics
 
@@ -454,6 +456,7 @@ def _simulate(
         float(policy.on_track.loan_rate) if policy.on_track is not None else 0.01,
         float(policy.on_track.final_value_target) if policy.on_track is not None else 0.25,
         ltv_after,
+        context.ltv_is_failure,
     )
     return simulated_debt_path(
         output,
@@ -464,6 +467,7 @@ def _simulate(
         ltv_after=ltv_after,
         loan_draws=loan_draws,
         is_repayments=repayments,
+        ltv_is_failure=context.ltv_is_failure,
     )
 
 

@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
+from fbf.core.domain.model.loan import InvestmentLoan
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
@@ -86,6 +87,8 @@ class PlannedSimulationUnit:
     loan_draw_rate: Decimal | None = None
     expense_ratio: Decimal | None = None
     debt_interest_rate_is_real: bool = False
+    ltv_is_failure: bool = True
+    loans: tuple[InvestmentLoan, ...] = ()
 
     def __post_init__(self) -> None:
         if self.cohort is None:
@@ -135,6 +138,12 @@ class PlannedSimulationUnit:
             validate_non_negative_decimal(
                 self.expense_ratio, field="expense_ratio"
             )
+        if not isinstance(self.ltv_is_failure, bool):
+            raise ValueError("ltv_is_failure must be a boolean")
+        if not isinstance(self.loans, tuple) or any(
+            not isinstance(loan, InvestmentLoan) for loan in self.loans
+        ):
+            raise ValueError("loans must be a tuple of InvestmentLoan instances")
         if self.withdrawal_base is not None:
             if not isinstance(self.withdrawal_base, Money):
                 raise TypeError(
@@ -259,6 +268,8 @@ def materialize_research_plan(
     loan_draw_rate: Decimal | None = None,
     expense_ratio: Decimal | None = None,
     debt_interest_rate_is_real: bool = False,
+    ltv_is_failure: bool = True,
+    loans: tuple[InvestmentLoan, ...] = (),
     external_cash_flow_schedule_resolver: Callable[
         [int], ExternalCashFlowSchedule | None
     ] | None = None,
@@ -397,6 +408,8 @@ def materialize_research_plan(
                     loan_draw_rate=loan_draw_rate,
                     expense_ratio=expense_ratio,
                     debt_interest_rate_is_real=debt_interest_rate_is_real,
+                    ltv_is_failure=ltv_is_failure,
+                    loans=loans,
                     external_cash_flow_schedule=(
                         external_cash_flow_schedule_resolver(horizon_months)
                         if external_cash_flow_schedule_resolver is not None

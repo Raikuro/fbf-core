@@ -7,17 +7,17 @@ layer. ``parameter_grid`` turns the declared values into parameter configuration
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 from fbf.core.datasets.ern import FfrFuturePolicy, InflationProjectionPolicy, ProjectionConfig
+from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies import (
     AllocationPolicyType,
-    ConstantAllocationPolicy,
     WithdrawalFrequency,
     WithdrawalPolicyType,
 )
@@ -304,13 +304,17 @@ def _parse_allocation_weights(
                 "allocation_policy.allocations keys must be non-empty asset-class "
                 "id strings"
             )
-        parsed[asset_id] = _to_decimal(
+        weight = _to_decimal(
             raw_weight,
             f"allocation_policy.allocations[{asset_id!r}] must be a decimal number",
         )
-    policy = ConstantAllocationPolicy(allocations=parsed)
-    assert policy.allocations is not None
-    return policy.allocations
+        validate_non_negative_decimal(
+            weight, field=f"allocation_policy.allocations[{asset_id!r}]"
+        )
+        parsed[asset_id] = weight
+    if len(parsed) < 2:
+        raise ValueError("allocations must define at least two asset classes")
+    return tuple(sorted(parsed.items()))
 
 
 def _parse_optional_decimal_scalar(
@@ -385,6 +389,50 @@ def _parse_withdrawal_frequency(raw: object) -> WithdrawalFrequency:
             f"withdrawal_policy.frequency must be one of {valid}, "
             f"got {raw!r}"
         ) from None
+
+
+_LOAN_KEYS = {field.name for field in fields(InvestmentLoan)}
+_MAX_LOANS = 10
+
+
+def _parse_loans(data: Mapping[str, Any]) -> tuple[InvestmentLoan, ...]:
+    """Parse the optional top-level ``loans`` list. ``InvestmentLoan`` checks its values."""
+    raw = data.get("loans")
+    if raw is None:
+        return ()
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("loans must be a non-empty list of mappings")
+    loans: list[InvestmentLoan] = []
+    for index, entry in enumerate(raw):
+        path = f"loans[{index}]"
+        if not isinstance(entry, Mapping):
+            raise ValueError(f"{path} must be a mapping")
+        unknown = set(entry) - _LOAN_KEYS
+        if unknown:
+            raise ValueError(f"{path} has unknown keys: " + ", ".join(sorted(map(str, unknown))))
+        for key in ("amount", "interest_rate", "repayment"):
+            if entry.get(key) is None:
+                raise ValueError(f"{path}.{key} is required")
+        for key in ("ltv_enforcement", "ltv_is_failure"):
+            if entry.get(key) is None:
+                raise ValueError(
+                    f"{path}.{key} is required: the study must decide what happens above "
+                    "the maximum LTV"
+                )
+        values = dict(entry)
+        for key in ("amount", "interest_rate", "ltv_limit"):
+            if values.get(key) is not None:
+                values[key] = _to_decimal(values[key], f"{path}.{key} must be a decimal number")
+        try:
+            values["repayment"] = LoanRepayment(values["repayment"])
+        except ValueError:
+            valid = ", ".join(item.value for item in LoanRepayment)
+            raise ValueError(f"{path}.repayment must be one of {valid}") from None
+        try:
+            loans.append(InvestmentLoan(**values))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{path}.{exc}") from exc
+    return tuple(loans)
 
 
 @dataclass(frozen=True)
@@ -546,6 +594,8 @@ class StudyConfiguration:
     # ERN Part 52 expense ratio (annual). None means no expense deduction.
     expense_ratio: Decimal | None = None
     withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY
+    debt_ltv_is_failure: bool = True
+    loans: tuple[InvestmentLoan, ...] = ()
 
     def __post_init__(self) -> None:
         """Validate normalized leverage and expense values at construction."""
@@ -553,6 +603,20 @@ class StudyConfiguration:
             raise ValueError(
                 "withdrawal_frequency: expected WithdrawalFrequency"
             )
+        if not isinstance(self.loans, tuple) or any(
+            not isinstance(loan, InvestmentLoan) for loan in self.loans
+        ):
+            raise ValueError(
+                "loans must be a tuple of InvestmentLoan instances"
+            )
+        if len(self.loans) > _MAX_LOANS:
+            raise ValueError(f"loans must contain at most {_MAX_LOANS} entries")
+        if not isinstance(self.debt_ltv_is_failure, bool):
+            raise ValueError("debt.ltv_is_failure must be a boolean")
+        if self.loans:
+            self._validate_loans_combination()
+        self._validate_weights()
+
         if not self.horizon_years:
             raise ValueError(
                 "cohorts.horizon_years must be a non-empty list of positive integers"
@@ -609,23 +673,7 @@ class StudyConfiguration:
                 raise ValueError(
                     "social_security.start_year must be an integer at least 1"
                 )
-            debt_or_ffr_set = (
-                self.debt_interest_rate is not None
-                or self.debt_interest_rate_values is not None
-                or self.debt_ltv_limit is not None
-                or self.debt_loan_draw_rate is not None
-                or self.debt_borrow_pct is not None
-                or self.debt_borrow_pct_values is not None
-                or self.debt_drawdown_threshold is not None
-                or self.debt_drawdown_threshold_values is not None
-                or self.debt_on_track is not None
-                or self.ffr_spread is not None
-                or self.ffr_inflation_adjustment is not None
-                or self.debt_interest_rate_is_real
-                or not self.debt_repays
-                or not self.debt_ltv_enforcement
-            )
-            if debt_or_ffr_set:
+            if self._has_debt_or_ffr_settings:
                 raise ValueError(
                     "social_security cannot be combined with debt or FFR settings"
                 )
@@ -694,6 +742,126 @@ class StudyConfiguration:
                 "rate to activate"
             )
 
+    @property
+    def weight_total(self) -> Decimal:
+        """Sum to which allocation weights must add: own money plus loans."""
+        return Decimal("1") + sum(
+            (loan.amount for loan in self.loans), Decimal("0")
+        )
+
+    @property
+    def _has_debt_or_ffr_settings(self) -> bool:
+        return (
+            self.debt_interest_rate is not None
+            or self.debt_interest_rate_values is not None
+            or self.debt_ltv_limit is not None
+            or self.debt_loan_draw_rate is not None
+            or self.debt_borrow_pct is not None
+            or self.debt_borrow_pct_values is not None
+            or self.debt_drawdown_threshold is not None
+            or self.debt_drawdown_threshold_values is not None
+            or self.debt_on_track is not None
+            or self.ffr_spread is not None
+            or self.ffr_inflation_adjustment is not None
+            or self.debt_interest_rate_is_real
+            or not self.debt_repays
+            or not self.debt_ltv_enforcement
+            or not self.debt_ltv_is_failure
+        )
+
+    def _validate_loans_combination(self) -> None:
+        unsupported: list[str] = []
+        if self.allocation_policy_type != "ConstantAllocationPolicy":
+            unsupported.append("allocation_policy.type")
+        if any(
+            entry.get("type", self.allocation_policy_type)
+            != "ConstantAllocationPolicy"
+            for entry in (self.explicit_configurations or ())
+        ):
+            unsupported.append("allocation_policy.configurations")
+        if self.withdrawal_policy_type != "FixedRealWithdrawalPolicy":
+            unsupported.append("withdrawal_policy.type")
+        if self._has_debt_or_ffr_settings:
+            unsupported.append("debt or FFR settings")
+        if self.omy_contribution_amount is not None or any(
+            value is not None
+            for value in (
+                self.omy_equity_weight,
+                self.omy_bond_weight,
+                self.omy_original_initial_wealth,
+                self.omy_duration_months,
+            )
+        ):
+            unsupported.append("omy")
+        if (
+            self.social_security_monthly_amount is not None
+            or self.social_security_start_year is not None
+        ):
+            unsupported.append("social_security")
+        if unsupported:
+            raise ValueError(
+                "loans cannot be combined with " + ", ".join(unsupported)
+            )
+
+    def _validate_weights(self) -> None:
+        total = self.weight_total
+        if self.allocation_policy_values:
+            for index, weight in enumerate(self.allocation_policy_values):
+                self._validate_weight(
+                    weight, total, field=f"allocation_policy.equity_allocation[{index}]"
+                )
+        if self.allocation_weights is not None:
+            for asset_id, weight in self.allocation_weights:
+                self._validate_weight(
+                    weight,
+                    total,
+                    field=f"allocation_policy.allocations[{asset_id!r}]",
+                )
+            weight_sum = sum(
+                (weight for _, weight in self.allocation_weights), Decimal("0")
+            )
+            if weight_sum != total:
+                if not self.loans:
+                    hint = (
+                        ". To invest borrowed money, declare it under loans"
+                        if weight_sum > Decimal("1")
+                        else ""
+                    )
+                    raise ValueError("allocations weights must sum to exactly 1" + hint)
+                raise ValueError(
+                    "allocations weights must sum to exactly "
+                    f"{total} (100% of own money plus the declared loans)"
+                )
+        for config in self.explicit_configurations or ():
+            if (
+                config.get("type", self.allocation_policy_type)
+                != "ConstantAllocationPolicy"
+            ):
+                continue
+            raw_weight = config.get("equity_allocation")
+            if raw_weight is not None:
+                weight = _to_decimal(
+                    raw_weight,
+                    "allocation_policy.configurations equity_allocation must be "
+                    "a decimal number",
+                )
+                self._validate_weight(
+                    weight,
+                    total,
+                    field="allocation_policy.configurations.equity_allocation",
+                )
+
+    def _validate_weight(self, weight: Decimal, total: Decimal, *, field: str) -> None:
+        if not weight.is_finite() or weight < Decimal("0") or weight > total:
+            if not self.loans and weight > Decimal("1"):
+                raise ValueError(
+                    f"{field} must be within [0, 1]. "
+                    "To invest borrowed money, declare it under loans"
+                )
+            raise ValueError(
+                f"{field} must be within [0, {total}]"
+            )
+
     @classmethod
     def from_yaml(cls, data: dict[str, Any]) -> StudyConfiguration:
         """Parse a validated ``StudyConfiguration`` from raw study YAML.
@@ -737,6 +905,7 @@ class StudyConfiguration:
         omy = _parse_omy_section(data)
         social_security = _parse_social_security_section(data)
         debt = _parse_debt_section(data)
+        loans = _parse_loans(data)
 
         return cls(
             name=str(metadata.get("name", "Unnamed Study")),
@@ -750,6 +919,7 @@ class StudyConfiguration:
             **vars(omy),
             **vars(social_security),
             **vars(debt),
+            loans=loans,
         )
 
 
@@ -1190,6 +1360,7 @@ class _DebtSection:
     debt_interest_rate_is_real: bool
     debt_ltv_limit: Decimal | None
     debt_ltv_enforcement: bool
+    debt_ltv_is_failure: bool
     debt_loan_draw_rate: Decimal | None
     debt_borrow_pct: Decimal | None
     debt_borrow_pct_values: tuple[Decimal, ...] | None
@@ -1209,6 +1380,7 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
     debt_interest_rate_is_real: bool = False
     debt_ltv_limit: Decimal | None = None
     debt_ltv_enforcement: bool = True
+    debt_ltv_is_failure: bool = True
     debt_loan_draw_rate: Decimal | None = None
     # Part 52 timing-leverage parameters
     debt_borrow_pct: Decimal | None = None
@@ -1239,6 +1411,9 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
         debt_ltv_enforcement = debt_data.get("ltv_enforcement", True)
         if not isinstance(debt_ltv_enforcement, bool):
             raise ValueError("debt.ltv_enforcement must be a boolean")
+        debt_ltv_is_failure = debt_data.get("ltv_is_failure", True)
+        if not isinstance(debt_ltv_is_failure, bool):
+            raise ValueError("debt.ltv_is_failure must be a boolean")
         debt_loan_draw_rate = _parse_optional_decimal_scalar(
             debt_data,
             "loan_draw_rate",
@@ -1303,6 +1478,7 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
         debt_interest_rate_is_real=debt_interest_rate_is_real,
         debt_ltv_limit=debt_ltv_limit,
         debt_ltv_enforcement=debt_ltv_enforcement,
+        debt_ltv_is_failure=debt_ltv_is_failure,
         debt_loan_draw_rate=debt_loan_draw_rate,
         debt_borrow_pct=debt_borrow_pct,
         debt_borrow_pct_values=debt_borrow_pct_values,

@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D051, with the heading
+Cite decisions by number. A new decision takes the next number, D052, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -46,6 +46,7 @@ Cite decisions by number. A new decision takes the next number, D051, with the h
 | D048 | [One Rate for Every Cohort Is a Study](#d048-one-rate-for-every-cohort-is-a-study) |
 | D049 | [Research Data Lives in Its Own Repository](#d049-research-data-lives-in-its-own-repository) |
 | D050 | [Two Percentile Rules: One for Studies, One to Compare with the Articles](#d050-two-percentile-rules-one-for-studies-one-to-compare-with-the-articles) |
+| D051 | [Loans to Invest](#d051-loans-to-invest) |
 
 ---
 
@@ -283,21 +284,28 @@ hash. The Git history keeps the earlier mentions. The same holds for `fbf-data`
 
 ## Maximum LTV and Debt Failure
 
-**Decision:** The maximum LTV (loan divided by portfolio) is configurable and defaults to
-100%. A path that exceeds it after the flows of any month is a failure, dated at the first such
-month, even if the portfolio recovers later. With the default, that means debt above the portfolio.
-Without enforcement, the path is still calculated to the end but stays a failure. The
-canonical Part 49 uses the default and does not enforce a 75% limit.
+**Decision:** Each loan has two separate settings for its maximum LTV (loan divided by portfolio, after the
+flows of each month): `ltv_enforcement`, if passing it forces a sale, and `ltv_is_failure`, if it counts as a
+failure. For the loan for spending of Parts 49 and 52, the maximum is 100% and both settings are true unless the
+study says otherwise. The canonical Part 49 does not force a sale.
+
+| Forced sale | Counts as a failure | Above the maximum LTV |
+|---|---|---|
+| No | No | Nothing; the debt can be above the portfolio |
+| No | Yes | The path is calculated to the end, but it is a failure (`ltv_exceeded`), dated at the first such month |
+| Yes | No | What is needed to return to the maximum is sold, and the path goes on if capital is left |
+| Yes | Yes | The same sale, and the path ends as a failure (`margin_call_terminal`) |
 
 **Why:** Part 49 says of a loan that passes the portfolio that "you would have wiped out your
 portfolio" and that the later recovery "is irrelevant". It simulates no forced sale: its
-charts continue for 30 years, and 75% is only the example of one broker. A lower limit is a
-legitimate, stricter study.
+charts continue for 30 years, and 75% is only the example of one broker. A mortgage never forces a sale and a
+margin loan does, and neither of them says if the study must count it as a failure.
 
-**Consequence:** Such a path ends with the state `ltv_exceeded`, and its failure month can be
-earlier than its last calculated month. With enforcement, a limit of 100% sells everything and
-the path ends as `depleted`. In the shipped studies, 39 of the 10,434 runs of Part 49 fail, and
-none of Part 52. The 50% bound of the Part 52 optimizer is a separate setting.
+**Consequence:** The failure month of `ltv_exceeded` can be earlier than the last calculated month, even if the
+portfolio recovers later. With a maximum of 100%, a sale leaves nothing, so the path ends as `depleted`. Without
+`ltv_is_failure`, a debt above the portfolio at the end is still a failure, `debt_not_covered`. In the shipped
+studies, 39 of the 10,434 runs of Part 49 fail, and none of Part 52. The 50% bound of the Part 52 optimizer is a
+separate setting.
 
 ---
 
@@ -611,3 +619,27 @@ by at most 0.058 points in Parts 19 and 20.
 
 **Alternatives rejected:** Interpolate in the studies, which loses the limit. An option in the engine to choose the rule,
 which no study needs.
+
+## D051. Loans to Invest
+
+**Decision:** A study declares the money that it borrows to invest in a list, `loans`. The list is the permission: the
+weights must add up to 100% plus the loans, and without loans to 100%.
+
+- A loan is taken at the start and is not adjusted to keep the leverage constant. The assets are rebalanced among
+  themselves.
+- Its repayment is `at_end`, where the interest is added to the debt, or `instalments`, a constant payment each month
+  that the portfolio pays. A forced sale repays part of the debt and lowers the later instalments.
+- Its LTV counts only that loan, because its lender sees only its own debt. A forced sale repays that loan and not the
+  others. The two settings of [D023](#maximum-ltv-and-debt-failure) have no default here: the study must give them.
+- At the end, a portfolio that does not cover the debts is a failure, `debt_not_covered`. If it does,
+  `final_value_target` is compared with the net worth, the portfolio minus all debts, also with a loan for spending.
+- `final_wealth` is the net worth in a study with loans to invest. With a loan for spending it is the portfolio, as
+  the articles publish it.
+- These loans are only for a constant allocation with withdrawals at a fixed real rate, and not with a loan for spending.
+
+**Why:** 150% of equity is a valid study: 100% of own money and 50% borrowed. The bond weight is `1 - equity`, so
+without a loan it would hold -50% of bonds: a loan at the return of the bond, without its own interest or LTV.
+
+**Consequence:** A study definition with loans, or with `debt.ltv_is_failure: false`, has `format_version` 2. Any other
+one has version 1, so its hash does not depend on these settings. The property bought with a mortgage is not in the
+portfolio: the study models a mortgage whose money is invested.

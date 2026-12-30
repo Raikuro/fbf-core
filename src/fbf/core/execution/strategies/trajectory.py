@@ -130,7 +130,11 @@ def _build_debt_snapshot(
     is_repayment: bool,
 ) -> DebtSnapshot | None:
     interest_rate = context.interest_rate or Decimal("0")
-    if loan_balance <= Decimal("0") and interest_rate <= Decimal("0"):
+    if (
+        not context.loans
+        and loan_balance <= Decimal("0")
+        and interest_rate <= Decimal("0")
+    ):
         return None
     ltv = Decimal("0")
     if value > Decimal("0") and loan_balance > Decimal("0"):
@@ -141,7 +145,11 @@ def _build_debt_snapshot(
         cash_balance=Decimal("0"),
         ltv=ltv,
         net_worth=net_worth,
-        ltv_enforcement=context.ltv_enforcement,
+        ltv_enforcement=(
+            any(loan.ltv_enforcement for loan in context.loans)
+            if context.loans
+            else context.ltv_enforcement
+        ),
         is_repayment=is_repayment,
     )
 

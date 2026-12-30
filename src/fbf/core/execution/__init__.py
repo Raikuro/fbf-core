@@ -175,6 +175,17 @@ def _select_numba_executor(built: Any, opt: ExecutionOptions) -> Any:
     )
 
     contexts = _extract_simulation_contexts(built.plan)
+    from fbf.core.execution.strategies.loans_numba_executor import (
+        LoansNumbaExecutor,
+        is_loans_eligible,
+    )
+
+    if all(is_loans_eligible(ctx) for ctx in contexts):
+        return LoansNumbaExecutor(
+            profiler=opt.profiler,
+            materialize_timeline=opt.materialize_timeline,
+        )
+
     all_part52 = all(is_part52_eligible(ctx) for ctx in contexts)
 
     if all_part52:
@@ -235,10 +246,11 @@ def _select_numba_executor(built: Any, opt: ExecutionOptions) -> Any:
 
     raise UnsupportedConfigurationError(
         "No Numba executor supports this plan. Supported workloads are "
-        "Part 52 and Part 49 (monthly), fixed-real constant-allocation, "
-        "glidepath, and buy-and-hold policies (monthly or annual), and "
-        "constant-nominal policies (monthly); debt and LTV configurations "
-        "belong to the dedicated Part 49/52 executors."
+        "Part 52, Part 49 (monthly), fixed investment loans, "
+        "fixed-real constant-allocation, glidepath, and buy-and-hold policies "
+        "(monthly or annual), and constant-nominal policies (monthly); "
+        "spending debt and LTV configurations belong to the dedicated "
+        "Part 49/52 executors."
     )
 
 

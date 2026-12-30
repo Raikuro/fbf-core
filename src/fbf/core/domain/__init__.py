@@ -6,6 +6,7 @@ from fbf.core.domain.model.allocation import Allocation, AllocationTarget
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
+from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
@@ -28,6 +29,8 @@ __all__ = [
     "AssetClass",
     "ExternalCashFlowSchedule",
     "Dataset",
+    "InvestmentLoan",
+    "LoanRepayment",
     "MarketSnapshot",
     "Allocation",
     "AllocationTarget",

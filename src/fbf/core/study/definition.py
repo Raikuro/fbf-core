@@ -23,7 +23,10 @@ from fbf.core.domain.model.money import Money
 from fbf.core.study.builder import BuiltStudy, build_study_plan
 from fbf.core.study.configuration import StudyConfiguration
 
-_FORMAT_VERSION = 1
+_FORMAT_VERSION = 2
+# Encoded defaults of the settings that version 1 does not have.  A study without them is still
+# written as version 1, so its hash does not change.
+_NOT_IN_VERSION_1: dict[str, Any] = {"loans": [], "debt_ltv_is_failure": True}
 
 # Decimals are written without an exponent, so a short text such as ``1E+999999999``
 # would expand to gigabytes. No study value comes near this magnitude.
@@ -323,19 +326,22 @@ class StudyDefinition:
         self.to_text()
 
     def to_text(self) -> str:
-        """Return canonical version-1 JSON containing every declared field."""
+        """Return canonical versioned JSON containing every declared field."""
         hints = get_type_hints(type(self))
-        payload = {"format_version": _FORMAT_VERSION}
-        payload.update(
-            {
-                field.name: _encode(
-                    getattr(self, field.name),
-                    hints[field.name],
-                    f"$.{field.name}",
-                )
-                for field in fields(self)
-            }
-        )
+        payload: dict[str, Any] = {
+            field.name: _encode(
+                getattr(self, field.name),
+                hints[field.name],
+                f"$.{field.name}",
+            )
+            for field in fields(self)
+        }
+        payload["format_version"] = _FORMAT_VERSION
+        config = payload["config"]
+        if all(config[name] == default for name, default in _NOT_IN_VERSION_1.items()):
+            payload["format_version"] = 1
+            for name in _NOT_IN_VERSION_1:
+                del config[name]
         return json.dumps(
             payload,
             sort_keys=True,
@@ -369,9 +375,15 @@ class StudyDefinition:
         version = payload["format_version"]
         if isinstance(version, bool) or not isinstance(version, int):
             raise ValueError("$.format_version: expected int")
-        if version != _FORMAT_VERSION:
+        if version not in (1, _FORMAT_VERSION):
             raise ValueError(f"$.format_version: unsupported format version {version}")
         hints = get_type_hints(cls)
+        config = payload["config"]
+        if version == 1 and isinstance(config, dict):
+            for name in _NOT_IN_VERSION_1:
+                if name in config:
+                    raise ValueError(f"$.config.{name}: unknown key")
+            payload["config"] = config | _NOT_IN_VERSION_1
         decoded = {
             field.name: _decode(
                 payload[field.name],
