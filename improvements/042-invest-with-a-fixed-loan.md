@@ -1,6 +1,6 @@
-# 042 - Invest with a Fixed Loan
+# 042 - Invest with Fixed Loans
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -13,37 +13,47 @@ without its own interest and without LTV. The loan of Parts 49 and 52 is another
 for spending and never enters the portfolio.
 
 ## Decided by the owner (2026-12-30)
-- The weights must add up to 100 %, unless a field of the study allows the loan.
-- The loan is fixed: it is taken at the start and is not adjusted to keep the leverage constant.
-- There are two types: one that can force a sale, such as a margin loan, and one that cannot, such as a mortgage.
+- The weights must add up to 100 %, unless the study allows the loan.
+- A loan is fixed: it is taken at the start and is not adjusted to keep the leverage constant.
+- A loan can force a sale, such as a margin loan, or not, such as a mortgage. One study can have loans of both types at the
+  same time.
+- **Forced sale:** what is needed to return to the maximum LTV is sold, and the path goes on if capital is left. With a
+  maximum of 100 % that sale leaves nothing, so the path ends as a failure.
+- **No forced sale:** a debt above the portfolio is not a failure.
+- **Repayment:** configurable for each loan. Either its interest is added to the debt until the end, or the portfolio pays
+  a monthly instalment.
+- **End:** a portfolio that does not cover the debt is a failure. If it does, the conditions of the study decide with the
+  net worth: with a target of 100 % of the initial value, a net worth that is positive but below it is a failure.
 
 ## Proposal
-`debt.allow_leverage: true` lets the weights add up to more than 100 %, and then an interest rate is required. The excess is the
-initial loan: with 1,000,000 of own money and 150 % equity, the portfolio is 1,500,000, the loan is 500,000, and the
-initial LTV is 33 %. The assets are rebalanced among themselves, without changing the loan. Net worth is `portfolio - loan`.
+A list of loans in the study. Each one has its amount as a fraction of the own money, its interest rate, its repayment, with the
+term if there are instalments, and its maximum LTV if it can force a sale. The weights must add up to 100 % plus the loans, so
+the list is the permission and no other field is needed. The names of the fields are chosen in the design.
 
-| Type | Maximum LTV | What happens |
-|---|---|---|
-| Callable | `debt.ltv_limit` | Above the limit, assets are sold to repay part of the loan |
-| Not callable | None | A fall of the market never forces a sale |
+Example: 1,000,000 of own money, a mortgage of 300,000, and a margin loan of 200,000 are a portfolio of 1,500,000, with weights
+that add up to 150 %. The assets are rebalanced among themselves, without changing the loans.
 
-## Open decisions
-1. **After a forced sale.** Today the path ends as a failure (`margin_call_terminal`). Recommended for this loan: sell what is
-   needed to return to the limit, and go on. It is a failure only if the portfolio runs out.
-2. **LTV above 100 % without forced sales.** Today it is a failure even if the portfolio recovers (D023). Recommended for the not
-   callable type: not a failure while the portfolio can pay. Otherwise it would have a threshold after all.
-3. **How the loan is repaid.** Either the interest is added to the debt until the end, or the portfolio pays a constant monthly
-   instalment, as in a mortgage. Recommended: both. Without the instalment, a mortgage would look safer month by
-   month than it is, and its debt would be wrong.
-4. **Debt at the end.** Recommended: success requires that the final portfolio pays the debt that is left.
+- Net worth is the portfolio minus all the debts. `final_value_target` stays a fraction of the own money.
+- The LTV of a loan that can force a sale counts only that loan, because its lender sees only its own debt. The sale
+  repays that loan and not the others.
+- A path whose portfolio runs out is a failure, as today.
+
+## Scope
+The loan for spending of Parts 49 and 52 keeps the rules of D023. There, a loan above the maximum LTV is a failure even without
+a forced sale, as the article says, and 39 paths of Part 49 depend on it. A study cannot combine both kinds of loan for now.
 
 ## Risks
 - Parts 49 and 52 share the debt code. Their figures must not change.
-- The property bought with a mortgage is not in the portfolio, so its LTV here is not the one of the bank.
+- The property bought with a mortgage is not in the portfolio: the study models a mortgage whose money is invested.
+- `fbf-ui` writes the YAML of a run and compares the settings of runs, so it must know the new fields.
 
 ## Acceptance criteria
-- [ ] Without the field, weights that do not add up to 100 % are refused, and the message names the field
-- [ ] Each type of loan matches an independent calculation, with cohorts that pass the limit and that do not
+- [ ] Weights that do not add up to 100 % plus the loans are refused, and the message says how to declare a loan
+- [ ] Each type of loan, each repayment, and both types together match an independent calculation
+- [ ] There is a case that sells and goes on, one that sells and runs out, and one whose debt is above the portfolio
+  and that recovers
+- [ ] There is a case for each result at the end: debt not covered, covered below the target, and target reached
 - [ ] With no loan, the figures are those of the same study today
 - [ ] The studies of Parts 49 and 52 give the same figures as before
 - [ ] The decisions above are in `docs/DECISIONS.md`
+- [ ] A run with loans can be exported from `fbf-ui` and run again with the same `definition_hash`

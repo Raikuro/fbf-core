@@ -1,6 +1,6 @@
 # 040 - Refuse a Study That the Engine Does Not Support Before It Starts
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30

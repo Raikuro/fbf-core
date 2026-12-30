@@ -1,6 +1,6 @@
 # 041 - Annual Withdrawals with a Fixed Real Rate
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30

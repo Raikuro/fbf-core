@@ -1,6 +1,6 @@
 # 043 - Loans with a Variable Rate
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -13,21 +13,28 @@ Part of it exists: `debt.ffr.spread` adds a spread to the Federal Funds Rate of 
 executors of Parts 49 and 52 accept it, for loans that pay for spending. No loan to invest has it. In Part 52 it cannot be
 combined with `debt.interest_rate_is_real`.
 
-## Proposal
-The loan of card 042, of both types, accepts either a fixed rate or `debt.ffr.spread`, with the same schedule and the same
-conversion to real terms as Parts 49 and 52. The spread can be a list, to compare several in one study.
+## Decided by the owner (2026-12-30)
+- The risk-free rate is configurable and has no default: a study with a variable rate that does not name it is refused.
+  The shipped studies name the one of the Federal Reserve.
+- The instalment of a variable loan is calculated again every so often. That period must be in the study.
 
-## Open decisions
-1. **Risk-free rate.** Recommended: the Federal Funds Rate, which is already loaded and checked.
-2. **Instalment of a variable mortgage.** Recommended: calculate it again when the rate changes, over the months that
-   are left.
+## Proposal
+Each loan of card 042 accepts either a fixed rate or a reference rate plus a spread, with the same schedule and the same
+conversion to real terms as Parts 49 and 52.
+
+- The study names the reference rate. The Federal Funds Rate is the only one with data today; another one needs its file.
+- With instalments, the loan takes the new rate at each review, and the instalment is calculated over the months that are left. Between
+  reviews both stay the same. Without instalments, the rate changes each month, as today.
+- `debt.ffr` of Part 52 names its reference rate in the same way, so both kinds of loan have one format.
 
 ## Risks
 - Before July 1954, `ffr.csv` is not the Federal Funds Rate but a short-term yield whose source is not documented
   (`ffr.provenance.json`). The documents of the study must say it.
 - The months after the last observation need the explicit rule that the current schedule already has.
+- A new format changes the YAML of Part 52 and may change its `definition_hash`. `fbf-ui` writes `debt.ffr`, so it changes too.
 
 ## Acceptance criteria
+- [ ] A variable rate without its reference, or variable instalments without their review period, are refused
 - [ ] A variable loan matches an independent calculation, month by month
 - [ ] A schedule with the same rate every month gives the figures of the fixed rate
 - [ ] The studies of Parts 49 and 52 give the same figures as before
