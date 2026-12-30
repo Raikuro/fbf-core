@@ -1,6 +1,6 @@
-# 036 - Decide whether the Evidence of the Parts 19 and 20 Residuals Stays
+# 036 - Delete the Evidence of the Parts 19 and 20 Residuals
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-30
@@ -13,7 +13,7 @@ them stay: four `tests/fixtures/ern/part1920_residual_*.json` files, about 660 K
 not the engine.
 
 ## Proposal
-After step 31, keep the conclusions in `docs/ERN_METHODOLOGY.md` and delete the rest, or keep it with a reason.
+After step 31, keep the conclusions in `docs/ERN_METHODOLOGY.md` and delete the rest.
 
 ## Risks
 - Step 31 may need this evidence, so do not start before.
@@ -23,6 +23,6 @@ After step 31, keep the conclusions in `docs/ERN_METHODOLOGY.md` and delete the 
 - Every test that checks production code stays, rewritten if it used the deleted code.
 
 ## Acceptance criteria
-- [ ] The owner has decided
+- [ ] The generated results, their modules, tools, and tests are deleted
 - [ ] Automated test, if production code loses a check
 - [ ] The conclusions and their links in the documents are still correct

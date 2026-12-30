@@ -114,7 +114,7 @@ RUN_ERN_E2E=1 tools/run-tests.sh tests/functional/ern/test_part42_published_tabl
 ```
 
 `RUN_ERN_E2E=1` is the only gate for heavyweight ERN workloads. The first command, with
-`-j 6`, took 7.5 minutes and up to 4.0 GB on 2026-12-29, with 184 test files and no failures. The
+`-j 6`, took 7.5 minutes and up to 4.0 GB on 2026-12-29. It last passed on 2026-12-30, with 183 test files. The
 slowest files are `test_article_rates.py`, which takes almost all that time, and
 `test_part20_e2e_audit.py`.
 

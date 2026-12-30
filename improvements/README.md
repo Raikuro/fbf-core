@@ -12,7 +12,7 @@ reused.
 
 | Card | Status | Priority |
 |---|---|---|
-| [036 - Decide whether the evidence of the Parts 19 and 20 residuals stays](036-residual-evidence-parts-19-20.md) | proposed | low |
+| [036 - Delete the evidence of the Parts 19 and 20 residuals](036-delete-residual-evidence-parts-19-20.md) | approved | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
