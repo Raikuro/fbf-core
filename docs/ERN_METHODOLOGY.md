@@ -379,22 +379,30 @@ against a calculation that does not use the engine. One unit is the last digit s
 
 | Data | Strategies | Values | Equal | One unit away | Further |
 |---|---|---:|---:|---:|---:|
-| Current data and future returns | Fixed | 506 | 219 | 68 | 219 |
-| | Passive | 960 | 531 | 227 | 202 |
-| | Active | 630 | 315 | 121 | 194 |
-| To 2017-07 | Fixed | 506 | 332 | 111 | 63 |
-| | Passive | 960 | 676 | 222 | 62 |
-| | Active | 630 | 424 | 153 | 53 |
-| To 2017-07, real peak since 1871 | Active | 630 | 199 | 172 | 259 |
+| Current data and future returns | Fixed | 506 | 226 | 69 | 211 |
+| | Passive | 960 | 571 | 202 | 187 |
+| | Active | 630 | 335 | 105 | 190 |
+| To 2017-07 | Fixed | 506 | 353 | 102 | 51 |
+| | Passive | 960 | 714 | 199 | 47 |
+| | Active | 630 | 458 | 120 | 52 |
+| To 2017-07, real peak since 1871 | Active | 630 | 207 | 167 | 256 |
 
-- **Fixed and passive:** the data of the time removes about 70 % of the differences of more
+- **Fixed and passive:** the data of the time removes about 75 % of the differences of more
   than one unit. The rest are small: at most 0.06 points in a withdrawal rate and 1 point in a
   failure rate.
 - **Active:** they agree as well as the passive ones, but only with the nominal peak since the
   retirement: see [Active-glidepath ATH](#active-glidepath-ath). Of their 504 withdrawal rates in
-  tables 01 of Part 19 and 02, 03, and 06 of Part 20, 89 % are within 0.01 points before rounding.
+  tables 01 of Part 19 and 02, 03, and 06 of Part 20, 91 % are within 0.01 points before rounding.
 - **Part 19, table 02:** each date is the last day of the first month of retirement. The row "60 to
   100 %, 0.4 %, active" fits a slope of 0.3 % within 0.02 points.
+
+**Percentiles:** the articles do not state the rule. This calculation uses that of `prctile` in Matlab, the
+program of the author: it interpolates between the cohorts, and the one in position `i` of `n` is the
+percentile `(i - 0.5) / n`. With the data to 2017-07 and the CAPE of 2017, 226 values are not reproduced,
+against 298 with the largest rate that fails in at most that share of the cohorts, and 319 to 492 with the other
+interpolations tried. In the 1 % columns they fall from 79 to 16. The studies of the engine still use the
+largest rate that fails in at most that share
+([card 037](../improvements/037-percentiles-of-parts-19-and-20.md)).
 
 **Future returns:** the author changes them with the market conditions of each date. All are real
 and annual, for the first ten years and then after:
@@ -421,10 +429,10 @@ The studies of Parts 19 and 20 use 3.75 %, then 6.6 % for equity, and 1.5 %, the
 
 | Future returns, with data to 2017-07 | Values reproduced, of 2,096 |
 |---|---:|
-| Those of the studies | 1,784 |
-| Default ones of the project | 1,649 |
-| Part 1 | 1,414 |
-| Part 42 | 1,250 |
+| Those of the studies | 1,841 |
+| Default ones of the project | 1,685 |
+| Part 1 | 1,477 |
+| Part 42 | 1,280 |
 
 **CAPE of 2017:** the published failure rates are multiples of 1/415, the number of cohorts above 20
 with the CAPE that was public then; the current one gives 416. The studies use the current one, and
@@ -449,7 +457,7 @@ What the primary sources establish:
   percentiles are empirical failure frequencies.
 
 What they do not state: the numerical forward returns, the CAPE lag, the return/CPI
-vintage, and the order-statistic, interpolation, and rounding rules. The author ran
+vintage, and the percentile and rounding rules. The author ran
 these simulations in Matlab and does not share the code (Part 19 comment of 2024-10-13).
 
 Known sensitivities, none of which is an attribution:
@@ -545,7 +553,8 @@ the differences:
 | 05, failsafe budget by decade | 90 | 28 within $5; up to 0.55 % | 63 within $5; up to 0.11 % |
 | 01, failures of the 4 % rule | 100 | 74 equal, 18 over 0.1 points away | 90 equal |
 
-The [rest](UNEXPLAINED_DIFFERENCES.md) is small. CAPE is that of the month before the first month of
+The [rest](UNEXPLAINED_DIFFERENCES.md) is small, and one number removes almost all of it: a portfolio 0.39 %
+higher at the end of 2020. CAPE is that of the month before the first month of
 retirement, and the distance from the peak uses the real total return index.
 
 The production studies give the budgets of the independent calculation: in the ten scenarios, the
@@ -697,6 +706,25 @@ equal the article's two decimals, except the two on track.
   better ones. With this rule the largest rate jumps as the share changes, and his solver stopped
   at a local maximum. The published values, 3.79 and 4.52 %, are therefore not the optimum.
 
+### Part 63 — Worst Drawdowns
+
+No study reproduces [Part 63](https://earlyretirementnow.com/2025/11/12/momentum-trend-following-swr-series-part-63/).
+Its table "Simulated return stats: 1871 to 2025" only checks the data and the drawdown calculation, with
+data to 2025-06 and monthly rebalancing. The bonds of the article lose 0.15 % a year, which it does not state:
+
+| Portfolio | Value | Article | Our bonds | Ours minus 0.15 % a year |
+|---|---|---:|---:|---:|
+| Bonds | Annual return, nominal and real | 4.31 and 2.14 % | 4.46 and 2.29 % | 4.31 and 2.13 % |
+| Bonds | Worst drawdown, nominal and real | -26.45 and -60.66 % | -26.09 and -58.21 % | -26.45 and -60.67 % |
+| 75/25 | Annual return, nominal and real | 8.22 and 5.96 % | 8.25 and 6.00 % | 8.21 and 5.96 % |
+| 75/25 | Worst drawdown, nominal | -72.32 % | -72.27 % | -72.30 % |
+| 75/25 | Worst drawdown, real | **-61.72 %** | -64.99 % | -65.02 % |
+| Equity | Worst drawdown, nominal and real | -83.67 and -79.37 % | -83.66 and -79.35 % | The same |
+
+The real -61.72 % of 75/25 is a mistake in the article: it is the value of the next column, the 70/20/10
+portfolio with gold. From 1929-08 to 1932-05 prices fell, and a real balance is 1.2628 times the nominal
+one. The nominal drawdowns of the article therefore give -65.05 % for 75/25 and -61.71 % for 70/20/10.
+
 ---
 
 ## 3. Acceptance Categories
@@ -740,25 +768,25 @@ of the last digit in a table that shows fewer digits. It is **explained** if the
 author reproduces it: his [returns of 2022](#part-42--one-more-year-syndrome) for Part 42, Part 49,
 and the updated table of Part 2, and the
 [CAPE of 2017](#parts-19-and-20-with-article-data) for Parts 19 and 20. The updated table
-of Part 2 needs fitted returns too: 4 and 1.5 %, then 6.6 and 2.6 %. The others are
+of Part 2 needs fitted returns too: 4 and 1.5 %, then 7 and 2.25 %. The others are
 [unexplained](UNEXPLAINED_DIFFERENCES.md).
 
 | Table | Values | Reproduced | Explained | Unexplained | Largest unexplained |
 |---|---:|---:|---:|---:|---:|
 | Part 1, table 01 | 180 | 162 | 0 | 18 | 0.77 points |
 | Part 2, table 01 | 450 | 425 | 0 | 25 | 0.81 points |
-| Part 2, updated table | 200 | 85 | 74 | 41 | 0.56 points |
-| Part 19, table 01 | 330 | 310 | 1 | 19 | 0.06 points |
+| Part 2, updated table | 200 | 85 | 100 | 15 | 0.23 points |
+| Part 19, table 01 | 330 | 318 | 1 | 11 | 0.03 points |
 | Part 19, table 02 | 24 | 16 | 4 | 4 | 0.02 points |
-| Part 20, table 02 | 410 | 389 | 4 | 17 | 0.06 points |
-| Part 20, table 03 | 410 | 366 | 10 | 34 | 0.06 points |
+| Part 20, table 02 | 410 | 399 | 4 | 7 | 0.03 points |
+| Part 20, table 03 | 410 | 374 | 19 | 17 | 0.02 points |
 | Part 20, table 04 | 430 | 277 | 47 | 106 | 1.0 points |
-| Part 20, table 06 | 492 | 426 | 0 | 66 | 0.06 points |
+| Part 20, table 06 | 492 | 457 | 1 | 34 | 0.06 points |
 | Part 42, table 05 | 90 | 6 | 44 | 40 | $88 |
 | Part 42, table 01 | 100 | 74 | 16 | 10 | 0.23 points |
 | Part 49, chart 01 | 12 | 11 | 1 | 0 | - |
 | Part 49, loan ratios | 15 | 6 | 9 | 0 | - |
-| **Total** | 3,143 | 2,553 | 210 | 380 | |
+| **Total** | 3,143 | 2,610 | 246 | 287 | |
 
 The values of Part 20, tables 01 and 05, and of Part 52 have their own tests, listed below.
 
@@ -796,8 +824,8 @@ in the second has another cause:
 |---|---:|---:|---:|
 | Part 1, table 01 | 180 | 94 equal, 42 over one point away | 162 equal, the rest one point away |
 | Part 2, table 01 | 450 | 175 equal, 111 over one point away | 425 equal, the rest one point away |
-| Part 19, table 01 | 330 | 117 equal | 240 equal |
-| Part 20, tables 02, 03, 04, and 06 | 1,742 | 947 equal | 1,191 equal |
+| Part 19, table 01 | 330 | 121 equal | 252 equal |
+| Part 20, tables 02, 03, 04, and 06 | 1,742 | 1,010 equal | 1,272 equal |
 | Part 42, budgets | 90 | Differences up to 3.67 % | Up to 0.55 % |
 | Part 42, failures | 100 | 70 equal, 24 over 0.1 points away | 74 equal, 18 over 0.1 points away |
 

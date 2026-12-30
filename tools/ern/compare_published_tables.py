@@ -61,14 +61,17 @@ CURRENT = Projection("2026-06", (0.04, 0.055), (0.025, 0.0225))
 # Part 1 states its cutoff and returns. Part 42 shows its returns; its cutoff is assumed.
 PART1 = Projection("2016-09", (0.066, 0.066), (0.0, 0.026))
 PART42 = Projection("2020-12", (0.035, 0.05), (0.0, 0.015))
+# Fitted to the budgets of table 05 only: 0.39 points stands for a level of the portfolio
+# 0.39% higher at the end of 2020; the data cannot tell in which month it arises.
+PART42_EXTRA_RETURN = 0.0039
 # The table that Part 2 added in 2023 states its cutoff, but not its future returns.
 PART2_UPDATE = Projection("2023-05", CURRENT.equity, CURRENT.bond)
 # Part 19 states the cutoff of Parts 19 and 20, and only calls its returns "conservative". The
 # author published a forecast of 3.75% for equity one month before. The returns after ten years
 # are the ones of Parts 1 and 6. Only the 1.5% of bonds is fitted, with the fixed shares.
 PART19 = Projection("2017-07", (0.0375, 0.066), (0.015, 0.026))
-# Fitted in the same way.
-PART2_UPDATE_FITTED = Projection(PART2_UPDATE.cutoff, (0.04, 0.066), (0.015, 0.026))
+# All four returns are fitted to the table, rounded to a quarter of a point.
+PART2_UPDATE_FITTED = Projection(PART2_UPDATE.cutoff, (0.04, 0.07), (0.015, 0.0225))
 PART19_ALTERNATIVES = {
     "default returns": Projection(PART19.cutoff, CURRENT.equity, CURRENT.bond),
     "returns of Part 1": Projection(PART19.cutoff, PART1.equity, PART1.bond),
@@ -150,6 +153,12 @@ class Market:
         equity = self.equity | load_series(_AUTHOR_RETURNS, "equity")
         bond = self.bond | load_series(_AUTHOR_RETURNS, "bond")
         return replace(self, equity=equity, bond=bond, drawdown=drawdowns(equity))
+
+    def with_extra_return(self, month: str, extra: float) -> Market:
+        """The same data with extra added to the equity and bond returns of one month."""
+        equity = self.equity | {month: self.equity[month] + extra}
+        bond = self.bond | {month: self.bond[month] + extra}
+        return replace(self, equity=equity, bond=bond)
 
     def with_cape_of_2017(self) -> Market:
         """The same data with the CAPE that was public when Parts 19 and 20 appeared."""
@@ -410,8 +419,8 @@ class Glidepaths:
 
 
 def percentile(rates: NDArray[np.float64], name: str) -> float:
-    """Largest rate that fails in at most that share of the cohorts."""
-    return float(np.sort(rates)[int(PERCENTILES[name] * len(rates) + 1e-9)])
+    """Percentile as ``prctile`` in Matlab, the program of the author. Failsafe is the minimum."""
+    return float(np.quantile(rates, PERCENTILES[name], method="hazen"))
 
 
 def glidepath_value(table: str, column: str, rates: Rates, high: NDArray[np.bool_]) -> float:
@@ -645,6 +654,8 @@ def main() -> int:
     compare_part42(market, tables, CURRENT, "current data")
     compare_part42(market, tables, part42, f"data to {part42.cutoff}")
     compare_part42(market.with_author_returns(), tables, part42, "returns of the author")
+    fitted = market.with_author_returns().with_extra_return(part42.cutoff, PART42_EXTRA_RETURN)
+    compare_part42(fitted, tables, part42, "returns of the author, one fitted month")
     report("part49_loan_ratios", part49_values(market, tables))
     portfolio, loan = loan_path(market, "1929-09", 0, 0.04, 0.03)[238]
     print(

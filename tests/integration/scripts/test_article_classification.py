@@ -22,13 +22,13 @@ from tools.ern.compare_published_tables import Outcome, Value
 EXPECTED = {
     "part01_table01": (162, 0, 18, 0.77),
     "part02_table01": (425, 0, 25, 0.81),
-    "part02_table01_updated": (85, 74, 41, 0.56),
-    "part19_table01": (310, 1, 19, 0.058),
+    "part02_table01_updated": (85, 100, 15, 0.23),
+    "part19_table01": (318, 1, 11, 0.028),
     "part19_table02": (16, 4, 4, 0.023),
-    "part20_table02": (389, 4, 17, 0.058),
-    "part20_table03": (366, 10, 34, 0.061),
+    "part20_table02": (399, 4, 7, 0.028),
+    "part20_table03": (374, 19, 17, 0.017),
     "part20_table04": (277, 47, 106, 1.03),
-    "part20_table06": (426, 0, 66, 0.063),
+    "part20_table06": (457, 1, 34, 0.063),
     "part42_table05": (6, 44, 40, 88.3),
     "part42_table01": (74, 16, 10, 0.24),
     "part49_chart01_table": (11, 1, 0, 0),
@@ -191,3 +191,31 @@ def test_part19_failure_rates_with_high_cape(
     for slope in ("0.3", "0.4"):
         for mode in ("pass.", "actv."):
             assert failures(f"60->100%, {slope}%, {mode}") < min(fixed.values()) / 2
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_percentile_uses_hazen_order_statistics(reverse: bool) -> None:
+    rates = np.array([1.0, 2.0, 3.0, 4.0])
+    if reverse:
+        rates = rates[::-1]
+    assert comparison.percentile(rates, "25%") == 1.5
+    assert comparison.percentile(rates, "failsafe") == 1.0
+
+
+def test_part42_one_extra_return_fits_table_05(market: comparison.Market) -> None:
+    tables = comparison.load_tables()
+    author = market.with_author_returns()
+    without_extra = comparison.part42_values(author, tables, comparison.PART42)
+    fitted = author.with_extra_return(
+        comparison.PART42.cutoff, comparison.PART42_EXTRA_RETURN
+    )
+    with_extra = comparison.part42_values(fitted, tables, comparison.PART42)
+
+    budgets, failures = with_extra
+    assert len(budgets) == 90
+    assert all(abs(value.ours - value.published) < 5 for value in budgets)
+    assert len(failures) == 100
+    assert sum(value.steps == 0 for value in failures) >= 99
+
+    largest = max(abs(value.ours - value.published) for value in without_extra[0])
+    assert largest > 80
