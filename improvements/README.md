@@ -12,8 +12,8 @@ reused.
 
 | Card | Status | Priority |
 |---|---|---|
-| [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | done | low |
+| [036 - Decide whether the evidence of the Parts 19 and 20 residuals stays](036-residual-evidence-parts-19-20.md) | proposed | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
-The next number is 036.
+The next number is 037.

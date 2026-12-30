@@ -12,19 +12,13 @@ the owner decides which version each card enters.
 The owner decides the order. Start a step only when the ones it needs are closed. Steps of
 different repositories that do not depend on each other can run at the same time.
 
-### Block 5: Clean up
-
-| Step | Card | Why here | Needs |
-|---:|---|---|---|
-| 30 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | - |
-
 ### Block 6: Last review
 
 | Step | Work | Why here | Needs |
 |---:|---|---|---|
-| 31 | Go through [`UNEXPLAINED_DIFFERENCES.md`](UNEXPLAINED_DIFFERENCES.md) again, then the owner reviews what is left | The earlier steps may explain some of them | All the others |
+| 31 | Go through [`UNEXPLAINED_DIFFERENCES.md`](UNEXPLAINED_DIFFERENCES.md) again, then the owner reviews what is left | The earlier steps may explain some of them | The article tests |
 
 The service, `fbf-api`, runs and stores studies. `fbf-cli` and `fbf-ui` are its clients.
 
-The [article tests](DEVELOPMENT.md#5-functional-validation) run again after block 5, because it
-changes how studies are built.
+The [article tests](DEVELOPMENT.md#5-functional-validation) run again before step 31, because the
+clean-up that is now finished changed how studies are built.
