@@ -16,8 +16,10 @@ UnsupportedConfigurationError:
 
 from __future__ import annotations
 
+from fbf.core.errors import ExecutionError
 
-class ResearchExecutionError(Exception):
+
+class ResearchExecutionError(ExecutionError):
     """Base exception for errors during research plan execution."""
 
 

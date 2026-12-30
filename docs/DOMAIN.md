@@ -151,7 +151,7 @@ Current implementations are `FixedRealWithdrawalPolicy`,
 A study declares how often it withdraws in `withdrawal_policy.frequency`: `monthly`, the default, or
 `annual`. Every policy accepts both, but the executors run annual withdrawals only with
 `EscalatingWithdrawalPolicy`, which a study cannot build. An annual study is therefore refused with
-`UnsupportedConfigurationError` when it runs.
+`UnsupportedConfigurationError` when it is opened.
 
 ### Leverage and Withdrawal Parameter Validation
 

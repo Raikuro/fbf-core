@@ -21,8 +21,15 @@ from fbf.core.application.cohort_batches import (
     run_trajectories,
 )
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.execution import execute_study_plan
-from fbf.core.study.builder import BuiltStudy, StudyConfiguration, load_yaml
+from fbf.core.domain.policies import WithdrawalFrequency
+from fbf.core.errors import CoreError
+from fbf.core.execution import UnsupportedConfigurationError, execute_study_plan
+from fbf.core.study.builder import (
+    BuiltStudy,
+    StudyConfiguration,
+    build_cohort_plan as _build_cohort_plan,
+    load_yaml,
+)
 from fbf.core.study.definition import StudyDefinition
 
 STUDIES = Path("examples/studies")
@@ -227,3 +234,81 @@ def test_an_impossible_study_fails_when_it_is_opened() -> None:
 
     with pytest.raises(ValueError, match="does not cover the full requested horizon"):
         open_study(definition, DATA_DIR)
+
+
+@pytest.mark.parametrize(
+    ("study", "changes"),
+    [
+        (
+            "ern_grid.yaml",
+            {"allocation_policy_values": (Decimal("0.5"), Decimal("1.5"))},
+        ),
+        ("ern_grid.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
+        ("ern_part42.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
+        ("ern_part49.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
+        ("ern_part52.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
+        ("ern_grid.yaml", {"withdrawal_policy_type": "Part49WithdrawalPolicy"}),
+        ("ern_grid.yaml", {"debt_ltv_limit": Decimal("0.5")}),
+        (
+            "ern_part49.yaml",
+            {"withdrawal_policy_type": "ConstantWithdrawalPolicy"},
+        ),
+        (
+            "ern_part52.yaml",
+            {"allocation_policy_type": "BuyAndHoldAllocationPolicy"},
+        ),
+        (
+            "ern_part42.yaml",
+            {"allocation_policy_type": "BuyAndHoldAllocationPolicy"},
+        ),
+    ],
+    ids=(
+        "grid-allocation-value",
+        "grid-annual",
+        "part42-annual",
+        "part49-annual",
+        "part52-annual",
+        "grid-part49-policy",
+        "grid-ltv",
+        "part49-constant",
+        "part52-buy-and-hold",
+        "part42-buy-and-hold",
+    ),
+)
+def test_open_study_refuses_a_study_the_engine_does_not_support(
+    study: str, changes: dict[str, Any]
+) -> None:
+    with pytest.raises(
+        UnsupportedConfigurationError, match="does not support this study yet"
+    ) as error:
+        open_study(_definition(study, **changes), DATA_DIR)
+
+    assert isinstance(error.value, CoreError)
+    if "allocation_policy_values" in changes:
+        assert "1.5" in str(error.value)
+
+
+def test_open_study_builds_the_plan_of_one_cohort_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cohort_counts: list[int] = []
+
+    def recording(
+        definition: StudyDefinition,
+        inputs: Any,
+        cohorts: Any,
+        *,
+        param_configs: Any = None,
+    ) -> Any:
+        cohort_counts.append(len(cohorts))
+        return _build_cohort_plan(
+            definition,
+            inputs,
+            cohorts,
+            param_configs=param_configs,
+        )
+
+    monkeypatch.setattr(cohort_batches, "build_cohort_plan", recording)
+    open_study(_definition("ern_grid.yaml"), DATA_DIR)
+
+    assert cohort_counts == [1]

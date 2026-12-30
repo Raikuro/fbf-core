@@ -17,6 +17,8 @@ from fbf.core.execution import (
     _DEFAULT_SUMMARY_SLICE_UNITS,
     ExecutionOptions,
     MonthlyResult,
+    UnsupportedConfigurationError,
+    _select_numba_executor,
     execute_study_plan,
 )
 from fbf.core.execution.pipeline.simulation import SimulationResult
@@ -32,6 +34,7 @@ from fbf.core.study.definition import StudyDefinition, StudyProvenance
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.parameter_grid import _build_unified_parameter_configs
+from fbf.core.study.policy_resolution import _make_policy_resolver
 
 
 @dataclass(frozen=True)
@@ -79,22 +82,54 @@ class CohortTrajectory:
     months: tuple[MonthlyResult, ...]
 
 
+def _require_supported_study(
+    definition: StudyDefinition,
+    inputs: StudyInputs,
+    cohorts: tuple[CohortSpecification, ...],
+    param_configs: tuple[ParameterConfiguration, ...],
+) -> None:
+    resolver = _make_policy_resolver(definition.config)
+    try:
+        for configuration in param_configs:
+            resolver(configuration)
+    except ValueError as exc:
+        raise UnsupportedConfigurationError(
+            f"The engine does not support this study yet: {exc}"
+        ) from exc
+    plan = build_cohort_plan(
+        definition,
+        inputs,
+        cohorts[:1],
+        param_configs=param_configs,
+    )
+    try:
+        _select_numba_executor(plan, ExecutionOptions())
+    except UnsupportedConfigurationError as exc:
+        raise UnsupportedConfigurationError(
+            f"The engine does not support this study yet: {exc}"
+        ) from exc
+
+
 def open_study(definition: StudyDefinition, data_dir: str) -> OpenStudy:
     """Load the data of a study and choose its cohorts.
 
     A worker opens a study once and runs many batches. The files are read only here.
+    Refuses, with ``UnsupportedConfigurationError``, a study that no executor
+    supports yet.
     """
     config = definition.config
     inputs = load_study_inputs(config, data_dir)
     cohorts = select_study_cohorts(config, inputs.dataset)
     # Fail here, and not in one of the last batches of the study.
     require_full_horizon(config, inputs.dataset, cohorts)
+    param_configs = _build_unified_parameter_configs(config)
+    _require_supported_study(definition, inputs, cohorts, param_configs)
     assert inputs.metadata is not None
     return OpenStudy(
         definition=definition,
         inputs=inputs,
         cohorts=cohorts,
-        param_configs=_build_unified_parameter_configs(config),
+        param_configs=param_configs,
         provenance=study_provenance(definition, inputs.metadata),
     )
 

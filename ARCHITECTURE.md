@@ -334,7 +334,7 @@ The execution layer exposes the following public symbols:
   returns the same outcomes as `run_cohort_batch()`. Outcomes are compact and
   carry the provenance of the whole study. Core knows nothing of queues or
   databases: whoever owns the run decides where each batch runs and is stored.
-  See
+  `open_study` refuses a study that no executor supports. See
   [D045](./docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
 * **Memory of a run** — `estimate_memory(study, mode)` returns the simulations of an
   open study and the peak memory of the whole run and of one batch, without building

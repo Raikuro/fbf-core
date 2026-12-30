@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from fbf.core.application.cohort_batches import open_study, run_cohort_batch
+from fbf.core.application.cohort_batches import open_study
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
@@ -85,7 +85,7 @@ def test_declared_and_default_frequencies_reach_every_policy(
     )
 
 
-def test_annual_frequency_is_preserved_in_cohort_batches() -> None:
+def test_annual_frequency_is_preserved_when_a_study_is_opened() -> None:
     annual_raw = load_yaml(STUDIES / "ern_part2.yaml")
     annual_raw["withdrawal_policy"]["frequency"] = "annual"
     annual_definition = StudyDefinition(
@@ -98,11 +98,12 @@ def test_annual_frequency_is_preserved_in_cohort_batches() -> None:
         StudyConfiguration.from_yaml(monthly_raw),
         WEALTH,
     )
-    study = open_study(annual_definition, DATA_DIR)
 
-    assert study.provenance.definition_hash != monthly_definition.definition_hash
-    with pytest.raises(UnsupportedConfigurationError):
-        run_cohort_batch(study, range(0, 1))
+    assert annual_definition.definition_hash != monthly_definition.definition_hash
+    # Only the frequency differs, so the refusal shows that it reaches the plan.
+    open_study(monthly_definition, DATA_DIR)
+    with pytest.raises(UnsupportedConfigurationError, match="does not support this study yet"):
+        open_study(annual_definition, DATA_DIR)
 
 
 def test_part3_declared_frequency_reaches_all_policies() -> None:
