@@ -209,7 +209,7 @@ simulated month. No duplicates, no gaps.
 
 A complete immutable snapshot of a simulation at the end of a period:
 time, market state, portfolio state, allocation and withdrawal decisions,
-return and drawdown metrics, events, and optional debt or net-cash-flow data.
+drawdown, and optional debt or net-cash-flow data.
 It contains the information needed to reconstruct the simulation at that point.
 
 ### SimulationResult
