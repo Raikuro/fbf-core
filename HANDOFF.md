@@ -3,8 +3,8 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** card 035, `MonthlyResult` has only fields that production fills. Before it, step 28, card 019: Core
-  stores nothing, and `fbf-api` stores the runs.
+- **Done last:** step 29, card 020: `study/builder.py` only builds plans; the configuration, interest rates,
+  parameter grid, and policy resolution of a study have their own modules. Results do not change.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing now. `fbf-cli` 010 needs a review of the studies before the decision. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
@@ -12,7 +12,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 29 of the [order of work](docs/ROADMAP.md#order-of-work), card 020.
+- **Next step:** step 30 of the [order of work](docs/ROADMAP.md#order-of-work), card 006.
 
 ## Known test failures
 
