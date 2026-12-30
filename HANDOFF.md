@@ -6,12 +6,11 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Done last:** the memory estimate also covers computers that keep more of the libraries resident (D046), and the CI
   passes.
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing.
+- **Waiting for the owner:** whether to approve card [040](improvements/040-refuse-studies-that-cannot-run.md).
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** steps 35 and 36 of the [order of work](docs/ROADMAP.md#order-of-work), cards 011 of `fbf-ui` and 010 of
-  `fbf-cli`. Both are approved and neither depends on the other.
+- **Next step:** step 35 of the [order of work](docs/ROADMAP.md#order-of-work), card 010 of `fbf-cli`. Approved.
 
 ## Known test failures
 

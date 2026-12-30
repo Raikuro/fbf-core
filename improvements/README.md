@@ -13,7 +13,8 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
+| [040 - Refuse a study that cannot run before it starts](040-refuse-studies-that-cannot-run.md) | proposed | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
-The next number is 040.
+The next number is 041.
