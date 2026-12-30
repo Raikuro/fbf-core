@@ -3,9 +3,6 @@
 #
 # The article states the cutoff and the future returns.
 # Later revisions of the older data remain, so this is not the original data.
-#
-# Run: sim-retire --data-dir data/inputs/ern run examples/studies/ern_grid_2016.yaml \
-#        --no-persist --summary-only
 
 metadata:
   name: "ERN SWR Full Grid (2016 data)"

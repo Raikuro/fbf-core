@@ -4,8 +4,8 @@ Deterministic FIRE simulation and safe-withdrawal-rate research engine.
 
 `fbf-core` is a pure Python library with **zero required third-party runtime
 dependencies**. It provides a Decimal domain model, a Numba-backed simulation
-engine (optional `numba` extra), study planning, SWR optimization, ERN oracle
-tooling, and SQLite persistence.
+engine (optional `numba` extra), study planning, SWR optimization, and ERN oracle
+tooling.
 
 Its studies reproduce eight articles of the Safe Withdrawal Rate Series by Karsten Jeske
 ("Big ERN"), of [Early Retirement Now](https://earlyretirementnow.com/). The articles are listed in

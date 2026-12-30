@@ -26,16 +26,12 @@ from fbf.core.domain.policies import (
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.execution import ExecutionOptions
 from fbf.core.execution.pipeline.simulation import (
-    DebtSnapshot,
     ExperimentDefinition,
     MonthlyResult,
     SimulationResult,
-    SimulationStatistics,
-    SimulationTimeline,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
-from fbf.core.persistence.studies.sqlite.codecs import SimulationResultCodec
 from fbf.core.study.builder import build_initial_portfolio
 
 EQ = AssetClass(id="equity", name="", description="")
@@ -261,61 +257,6 @@ def test_statistics_only_path_is_unchanged() -> None:
     assert without.timeline.monthly_results == ()
 
 
-def test_codec_roundtrip_preserves_failure_state_and_debt() -> None:
-    snapshot = _dataset(1, Decimal("0"), Decimal("0"))[0]
-    monthly = MonthlyResult(
-        date=snapshot.date,
-        period_index=0,
-        market_snapshot=snapshot,
-        portfolio=build_initial_portfolio(
-            Money(Decimal("1000"), Currency.EUR), _dataset(1, Decimal("0"), Decimal("0"))
-        ),
-        allocation=None,
-        allocation_target=None,
-        allocation_drift=None,
-        withdrawal_decision=None,
-        rebalance_result=None,
-        drawdown=0.0,
-        cumulative_return=0.0,
-        cumulative_inflation=0.0,
-        events=(),
-        debt_snapshot=DebtSnapshot(
-            loan_balance=Decimal("250"),
-            cash_balance=Decimal("0"),
-            ltv=Decimal("0.25"),
-            net_worth=Decimal("750"),
-            ltv_enforcement=True,
-            is_repayment=True,
-        ),
-        is_repayment=True,
-    )
-    result = SimulationResult(
-        timeline=SimulationTimeline(monthly_results=(monthly,)),
-        statistics=SimulationStatistics(
-            final_wealth=Money(Decimal("750"), Currency.EUR),
-            max_drawdown=0.0,
-            success=False,
-            failure_month=0,
-            failure_state="depleted",
-            months_simulated=0,
-        ),
-    )
-
-    codec = SimulationResultCodec()
-    serialized = codec.dump(result)
-    restored = codec.load(
-        serialized.statistics_payload_json, serialized.monthly_payloads_json
-    )
-
-    assert restored.statistics.failure_state == "depleted"
-    restored_monthly = restored.timeline.monthly_results[0]
-    assert restored_monthly.is_repayment is True
-    assert restored_monthly.debt_snapshot is not None
-    assert restored_monthly.debt_snapshot.loan_balance == Decimal("250")
-    assert restored_monthly.debt_snapshot.net_worth == Decimal("750")
-    assert restored_monthly.debt_snapshot.is_repayment is True
-
-
 def test_scheduled_timeline_matches_decimal_oracle_and_records_net_flows() -> None:
     horizon = 24
     dataset = _dataset(horizon, Decimal("0.006"), Decimal("0.002"))
@@ -445,35 +386,6 @@ def test_context_accepts_schedule_ending_at_horizon_minus_one() -> None:
     )
 
     assert context.external_cash_flow_schedule is schedule
-
-
-def test_scheduled_codec_roundtrip_preserves_net_cash_flow() -> None:
-    horizon = 6
-    dataset = _dataset(horizon, Decimal("0"), Decimal("0"))
-    schedule = ExternalCashFlowSchedule(
-        start_period=1,
-        end_period=3,
-        monthly_amount=Money(Decimal("500"), Currency.EUR),
-        horizon_transitions=horizon - 1,
-    )
-    context = replace(
-        _context(dataset, horizon), external_cash_flow_schedule=schedule
-    )
-    result = _run(context, materialize=True)
-
-    codec = SimulationResultCodec()
-    serialized = codec.dump(result)
-    restored = codec.load(
-        serialized.statistics_payload_json, serialized.monthly_payloads_json
-    )
-
-    original_flows = [
-        mr.net_cash_flow for mr in result.timeline.monthly_results
-    ]
-    restored_flows = [
-        mr.net_cash_flow for mr in restored.timeline.monthly_results
-    ]
-    assert restored_flows == original_flows
 
 
 class TestSimulationContextParameterValidation:

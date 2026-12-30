@@ -22,8 +22,7 @@ The published-ERN historical target is retired and is not an active validation
 target.  Its T+1 terms and multiplicative fee must not determine production
 expected values.
 
-The grid runs in summary-only mode: no SQLite study database is created and
-per-month timelines are never materialized.
+The grid runs in summary-only mode: per-month timelines are never materialized.
 
 Test execution model:
 - ``test_full_grid_matches_independent_oracle``: production E2E (gated by ``RUN_ERN_E2E=1``).

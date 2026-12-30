@@ -1,6 +1,6 @@
 # 004 - Persist every planned-unit field
 
-- **Status:** approved
+- **Status:** discarded
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -36,3 +36,6 @@ Round trip of a debt plan with fees, a rate schedule, and several horizons.
 ## Notes
 **Do not fix on its own.** `fbf-api` stores the study definition instead of each unit. Close this
 card with that work. If the owner rejects that plan, this defect still needs a fix.
+
+## Resolution
+Improvement 019 removed the code with this defect. `docs/DESIGN.md`, "Storage Belongs to the Consumer", says why Core stores nothing.

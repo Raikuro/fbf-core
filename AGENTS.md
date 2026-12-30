@@ -26,8 +26,8 @@ library, and ERN oracle. See [`README.md`](README.md) for project overview and
    objects or monetary domain operations. Derived statistical metrics may use
    other numeric representations where explicitly appropriate.
 4. **The domain layer must remain pure.** `fbf.core.domain` must never import
-   from `fbf.core.execution`, `fbf.core.study`, `fbf.core.optimization`,
-   `fbf.core.persistence`, or any CLI package.
+   from `fbf.core.execution`, `fbf.core.study`, `fbf.core.optimization`, or any
+   CLI package.
 5. **`fbf.core.execution` must never import `fbf.core.optimization`.**
 6. **No legacy imports** (`engine.*`, `research.*`, `infrastructure.*`, old
    `cli.*`) may appear in any production source file.
@@ -48,7 +48,7 @@ library, and ERN oracle. See [`README.md`](README.md) for project overview and
 | Tier | Modules | Who may import |
 |------|---------|----------------|
 | Tier 1 | `fbf.core` (root `__init__`) | All consumers |
-| Tier 2 | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization`, `fbf.core.persistence`, `fbf.core.research` | CLI and Core |
+| Tier 2 | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization`, `fbf.core.research` | CLI and Core |
 | Tier 3 | All other submodules | Core tests only — never consumer production code. Consumer tests may use an explicitly documented allow-list. |
 
 ---

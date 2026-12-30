@@ -47,7 +47,6 @@ from fbf.core.optimization import (
     optimize_part52,
     optimize_study_swr,
 )
-from fbf.core.persistence import StudyRepository, create_study_repository
 from fbf.core.study import (
     BuiltStudy,
     CohortGenerator,
@@ -112,8 +111,6 @@ __all__ = [
     "Part52Optimum",
     "load_canonical_dataset",
     "build_prescribed_dataset",
-    "StudyRepository",
-    "create_study_repository",
     "CoreError",
     "__version__",
     "DeterministicTrajectory",

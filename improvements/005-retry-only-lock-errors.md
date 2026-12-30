@@ -1,6 +1,6 @@
 # 005 - Retry only SQLite lock errors
 
-- **Status:** approved
+- **Status:** discarded
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-28
@@ -29,3 +29,6 @@ One call for a non-lock error; retries for a lock error.
 ## Notes
 **Do not fix on its own.** Improvement 019 removes this code. Close this
 card with that work. If the owner rejects that plan, this defect still needs a fix.
+
+## Resolution
+Improvement 019 removed the code with this defect. `docs/DESIGN.md`, "Storage Belongs to the Consumer", says why Core stores nothing.

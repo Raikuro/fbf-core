@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import gc
 import time
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -20,14 +19,9 @@ from fbf.core.execution.pipeline.executor import SimulationExecutor
 from fbf.core.execution.pipeline.simulation import ExperimentRun
 from fbf.core.execution.plan_executor import execute_plan
 from fbf.core.execution.result import ResearchExecutionResult
-from fbf.core.persistence.studies.sqlite.sqlite_repository import ExperimentIdentity
 from fbf.core.study.plan import ResearchPlan
 
-from .conftest import (
-    make_benchmark_plan,
-    make_benchmark_repo,
-    make_persistence_context,
-)
+from .conftest import make_benchmark_plan
 from .helpers import make_simulation_result
 
 # ---------------------------------------------------------------------------
@@ -124,39 +118,7 @@ class TestPlanTranslationOverhead:
 
 
 # ===================================================================
-# 3. Persistence + Execution Integration
-# ===================================================================
-
-
-class TestExecutionWithPersistence:
-    """Time the full execute + persist workflow."""
-
-    def test_execute_and_persist(
-        self,
-        bm_small_plan: ResearchPlan,
-        bm_dataset_small: Any,
-        bench_executor: BenchmarkSimulationExecutor,
-        tmp_path: Path,
-    ) -> None:
-        ctx = make_persistence_context(bm_dataset_small)
-        repo = make_benchmark_repo(tmp_path / "exec_persist.db")
-
-        gc.collect()
-        t0 = time.perf_counter()
-        result = execute_plan(bm_small_plan, simulation_executor=bench_executor)
-        exp_id = repo.save_experiment(
-            ExperimentIdentity(name="exec-persist", revision="v1"),
-            bm_small_plan.experiment_definition,
-            ctx,
-        )
-        plan_id = repo.save_plan(bm_small_plan, exp_id, ctx)
-        repo.save_execution_result(plan_id, result, ctx, duration_seconds=0.5)
-        elapsed = time.perf_counter() - t0
-        print(f"\n[BENCHMARK] execute + persist (2 units): {elapsed:.6f}s")
-
-
-# ===================================================================
-# 4. summary_only payload reduction
+# 3. summary_only payload reduction
 # ===================================================================
 
 

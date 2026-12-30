@@ -28,11 +28,7 @@ from fbf.core.study.builder import (
 
 
 def _loader_asset(asset_id: str) -> AssetClass:
-    """Mimic ``_snapshot_from_dict`` in ``infrastructure/persistence/context.py``.
-
-    The dataset loader constructs indexed assets with empty ``name`` /
-    ``description`` so they round-trip from JSON ``index_levels`` keys.
-    """
+    """Build an asset as the dataset loader does, with empty ``name`` and ``description``."""
     return AssetClass(id=asset_id, name="", description="")
 
 

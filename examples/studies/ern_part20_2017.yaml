@@ -6,9 +6,6 @@
 # ten years, the returns are those of Part 1. Assumed: the 1.5 % of bonds in the first ten
 # years, which we fitted to the published tables.
 # Later revisions of the older data remain, so this is not the original data.
-#
-# Run: sim-retire --data-dir data/inputs/ern run examples/studies/ern_part20_2017.yaml \
-#        --no-persist --summary-only
 
 metadata:
   name: "ERN Part 20 — More Thoughts on Equity Glidepaths (2017 data)"

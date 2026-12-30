@@ -3,9 +3,6 @@
 #
 # Assumed: the article states neither, so these are those of Part 1, published a week before.
 # Later revisions of the older data remain, so this is not the original data.
-#
-# Run: sim-retire --data-dir data/inputs/ern run examples/studies/ern_part2_2016.yaml \
-#        --no-persist --summary-only
 
 metadata:
   name: "ERN Part 2 — Capital Preservation vs. Capital Depletion (2016 data)"

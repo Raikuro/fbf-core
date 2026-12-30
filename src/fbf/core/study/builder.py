@@ -2134,8 +2134,8 @@ def _representative_policies(
 ) -> tuple[AllocationPolicy, WithdrawalPolicy]:
     """Policies built from the first declared value of each array.
 
-    These are the experiment-definition policy snapshot used for persistence;
-    per-unit policies always come from each unit's parameter configuration.
+    They are the policies of the experiment definition; per-unit policies always
+    come from each unit's parameter configuration.
     """
     alloc_values: Mapping[str, Any]
     if config.explicit_configurations is not None:

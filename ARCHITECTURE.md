@@ -71,8 +71,6 @@ and no monorepo layer.
 * **SWR optimisation** — binary-search solver for maximum safe withdrawal rates.
   Domain-agnostic optimizer; architecture permits alternative solvers without
   modifying the engine.
-* **Persistence** — SQLite-backed study repository (codecs, schema, context).
-  Domain never knows persistence implementation; SQLite is swappable.
 * **ERN oracle** — canonical Decimal truth table for regression testing.
 
 ### 3.2 What fbf-core must NOT contain
@@ -82,6 +80,8 @@ and no monorepo layer.
 * `pyyaml` at runtime (YAML is an optional, lazily imported convenience; the
   caller is expected to own the YAML dependency).
 * UI progress display, formatting utilities, or console escape sequences.
+* Storage of studies or results. It belongs to the consumer; see
+  [`docs/DESIGN.md`](./docs/DESIGN.md#storage-belongs-to-the-consumer).
 
 ---
 
@@ -114,7 +114,7 @@ The Core API is organised in three access tiers:
 | Tier | Modules | Access |
 |------|---------|--------|
 | **Tier 1** | `fbf.core` (root facade) | All consumers |
-| **Tier 2** | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization`, `fbf.core.persistence`, `fbf.core.research` | Consumers with explicit need |
+| **Tier 2** | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization`, `fbf.core.research` | Consumers with explicit need |
 | **Tier 3** | `fbf.core.study.internal` and all other non-facade submodules | Core tests only |
 
 External consumers are **forbidden** from importing Tier 3 modules. Core
@@ -124,7 +124,7 @@ tests may freely test implementation details.
 
 Tier 1 (`fbf.core`) is the **curated public surface intended for external
 consumers**. It re-exports the essential types and functions needed to
-configure, execute, and persist simulations without reaching into internal
+configure and execute simulations without reaching into internal
 modules.
 
 The exact exported symbol set is authoritative in the package (`fbf.core.__all__`)
@@ -154,7 +154,7 @@ fbf-core[numba] extra  ──► NumPy + Numba (production execution)
 ```
 
 * `fbf-core` has **no required third-party dependencies** in its package
-  metadata. The base domain, planning, persistence, and oracle APIs are
+  metadata. The base domain, planning, and oracle APIs are
   importable using the Python 3.13 standard library.
 * Production study execution requires the optional `numba` extra, which
   provides NumPy and Numba: `pip install "fbf-core[numba]"`.
@@ -175,7 +175,7 @@ fbf-core[numba] extra  ──► NumPy + Numba (production execution)
 ## 7. Layer Isolation Rules (enforced by contract tests)
 
 1. **Domain purity:** `fbf.core.domain` must never import `fbf.core.execution`,
-   `fbf.core.study`, `fbf.core.optimization`, or `fbf.core.persistence`.
+   `fbf.core.study`, or `fbf.core.optimization`.
 2. **Execution / optimization isolation:** `fbf.core.execution` must never
    import `fbf.core.optimization`.
 3. **Consumer→Core direction:** External consumers may only import Core via
@@ -193,7 +193,7 @@ These rules are enforced by automated AST contract tests in each repository's
 `fbf-core` is an independently installable Python package:
 
 ```bash
-pip install fbf-core            # base package: planning, domain, persistence, oracles
+pip install fbf-core            # base package: planning, domain, oracles
 pip install "fbf-core[numba]"   # adds the production execution engine
 ```
 
@@ -235,7 +235,7 @@ validation, and release builds are documented in
    `run_cohort_batch()` runs one batch without building the whole plan;
    `iter_execute_study_plan()` streams a plan that is already built, and
    `execute_plan()` is its per-slice primitive.
-9. **Domain purity:** `fbf.core.domain` never imports from execution, study, optimization, persistence, or CLI.
+9. **Domain purity:** `fbf.core.domain` never imports from execution, study, optimization, or CLI.
 10. **Policy determinism:** The same dataset, configuration, and policy parameters produce identical production decisions and results.
 11. **Portfolio invariant:** Total wealth equals sum of asset holdings; no negative holdings; allocation sums to 100%.
 12. **Executor boundary:** `SimulationExecutor` is an application-layer coordinator only — no financial model, no pipeline steps, no statistics.
@@ -262,10 +262,7 @@ before task execution.
 
 Each planned simulation consumes the materialized dataset slice and portfolio
 supplied by the planning boundary; execution does not independently resolve or
-reload datasets from persistence for individual simulation tasks.
-
-Simulation execution does not access persistence or SQL. Persistence is a
-separate concern outside the simulation execution path.
+reload datasets for individual simulation tasks.
 
 Performance analysis distinguishes three independent optimization categories:
 
@@ -370,41 +367,7 @@ execution orchestration rationale and
 
 ---
 
-## 13. Persistence
-
-The persistence layer provides SQLite-backed storage for study results. Key
-properties:
-
-* **Domain independence:** The domain never knows persistence implementation.
-  SQLite is swappable for PostgreSQL, DuckDB, Parquet, or CSV by implementing
-  new Repository adapters.
-* **Schema ownership:** The persistence layer owns the schema. The domain
-  never references table names, columns, or SQL.
-* **Write serialization:** SQLite allows one writer at a time. Writes are
-  serialized, and WAL mode permits concurrent readers while writes are in
-  progress. The repository configures WAL mode and synchronous NORMAL.
-* **Incremental execution:** An execution result has an explicit lifecycle
-  (`executing`, `completed`, `failed`, `abandoned`) and an attempt token.
-  Completed slices are committed with their counters in one transaction;
-  appends are contiguous and idempotent per attempt. Completed-result readers
-  expose only `completed` rows. Interrupted work is recovered or failed
-  explicitly, never by age.
-* **Soft deletion:** Entities are soft-deleted via `deleted_at` columns.
-  Restoration requires semantic equivalence of content fields, not ID matching.
-* **Schema evolution:** A version-tracking table records the current schema
-  version. Databases created by an older schema are rejected on open; persisted
-  studies must be regenerated rather than migrated in place.
-* **Codec pattern:** New persisted types require encoder/decoders. Lossless
-  round-trip is mandatory: every domain object persisted and retrieved must be
-  field-for-field identical.
-* **Decimal storage:** All Decimal values stored as strings to avoid
-  floating-point precision loss.
-
-See [docs/DESIGN.md](./docs/DESIGN.md) for persistence design rationale.
-
----
-
-## 14. Architectural Principles
+## 13. Architectural Principles
 
 The normative architecture is defined by the layers, API tiers, invariants, and
 execution semantics above. The rationale and rejected alternatives for these

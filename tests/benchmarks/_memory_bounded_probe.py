@@ -11,7 +11,6 @@ import gc
 import json
 import pickle
 import resource
-import tempfile
 import time
 from contextlib import suppress
 from datetime import date
@@ -24,14 +23,6 @@ from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import ConstantAllocationPolicy, FixedRealWithdrawalPolicy
 from fbf.core.execution import ExecutionOptions, iter_execute_study_plan
-from fbf.core.persistence.studies.sqlite import (
-    AllocationPolicyCodec,
-    PersistenceReconstructionContext,
-    SimulationResultCodec,
-    SQLiteRepository,
-    WithdrawalPolicyCodec,
-)
-from fbf.core.persistence.studies.sqlite.sqlite_repository import ExperimentIdentity
 from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
@@ -41,25 +32,6 @@ from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 _EQUITY = AssetClass(id="equity", name="Equity", description="")
 _BOND = AssetClass(id="bond", name="Bond", description="")
 _WEALTH = Money(Decimal("1000000"), Currency.EUR)
-
-
-class _DatasetLoader:
-    def __init__(self, dataset: Dataset) -> None:
-        self._dataset = dataset
-
-    def load(self) -> Dataset:
-        return self._dataset
-
-
-def _persistence_context(dataset: Dataset) -> PersistenceReconstructionContext:
-    return PersistenceReconstructionContext(
-        dataset_loader=_DatasetLoader(dataset),
-        policy_codecs={
-            ("allocation", "AllocationPolicy"): AllocationPolicyCodec(),
-            ("withdrawal", "WithdrawalPolicy"): WithdrawalPolicyCodec(),
-        },
-        simulation_result_codec=SimulationResultCodec(),
-    )
 
 
 def _add_months(start: date, months: int) -> date:
@@ -166,7 +138,6 @@ def main() -> None:
     parser.add_argument("--horizon", type=int, default=720)
     parser.add_argument("--materialize", type=int, default=1)
     parser.add_argument("--per-cohort", type=int, default=1)
-    parser.add_argument("--persist", action="store_true")
     args = parser.parse_args()
 
     plan = _plan(args.units, args.horizon, args.per_cohort)
@@ -181,20 +152,6 @@ def main() -> None:
         materialize_timeline=materialize,
         summary_only=not materialize,
     )
-    persist_dir: tempfile.TemporaryDirectory[str] | None = None
-    repo: SQLiteRepository | None = None
-    attempt = None
-    if args.persist:
-        persist_dir = tempfile.TemporaryDirectory()
-        repo = SQLiteRepository(str(Path(persist_dir.name) / "probe.db"))
-        ctx = _persistence_context(plan.experiment_definition.dataset)
-        experiment_id = repo.save_experiment(
-            ExperimentIdentity(name="memory-probe", revision="v1"),
-            plan.experiment_definition,
-            ctx,
-        )
-        plan_id = repo.save_plan(plan, experiment_id, ctx)
-        attempt = repo.begin_execution(plan_id, len(plan.units), ctx)
 
     gc.collect()
     baseline_peak = _peak_mb()
@@ -216,28 +173,8 @@ def main() -> None:
             months = len(result.timeline.monthly_results)
             payload_units = 1
             del result
-        if repo is not None and attempt is not None:
-            attempt = repo.append_execution_slice(
-                attempt.result_id,
-                attempt.attempt_id,
-                chunk.start_index,
-                chunk.result.results,
-                ctx,
-            )
         del chunk
     elapsed = time.perf_counter() - started
-
-    db_size_mb = 0.0
-    if repo is not None and attempt is not None:
-        attempt = repo.complete_execution(
-            attempt.result_id, attempt.attempt_id, elapsed
-        )
-        db_path = Path(repo.db_path)
-        db_size_mb = sum(
-            path.stat().st_size
-            for path in (db_path, Path(f"{db_path}-wal"))
-            if path.exists()
-        ) / 1048576.0
 
     gc.collect()
     print(
@@ -257,20 +194,10 @@ def main() -> None:
                 "payload_bytes_per_unit": payload_bytes,
                 "payload_mib_per_unit": round(payload_bytes / 1048576, 4),
                 "months": months,
-                "persisted": args.persist,
-                "persisted_units": (
-                    attempt.completed_units if attempt is not None else 0
-                ),
-                "persisted_status": (
-                    attempt.status if attempt is not None else None
-                ),
-                "persist_db_mb": round(db_size_mb, 2),
                 "elapsed_seconds": round(elapsed, 3),
             }
         )
     )
-    if persist_dir is not None:
-        persist_dir.cleanup()
 
 
 if __name__ == "__main__":

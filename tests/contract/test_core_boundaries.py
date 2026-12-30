@@ -186,7 +186,7 @@ def test_core_has_no_machine_specific_or_sibling_paths() -> None:
 
 
 def test_domain_downward_layering() -> None:
-    """Asserts that domain layer does not import execution, study, optimization, or persistence."""
+    """Asserts that domain layer does not import execution, study, or optimization."""
     domain_dir = os.path.abspath(
         os.path.join(os.path.dirname(__file__), "../../src/fbf/core/domain")
     )
@@ -194,7 +194,6 @@ def test_domain_downward_layering() -> None:
         "fbf.core.execution",
         "fbf.core.study",
         "fbf.core.optimization",
-        "fbf.core.persistence",
         "cli",
         "fbf.cli",
     )
@@ -282,8 +281,6 @@ def test_public_facade_symbols() -> None:
         "Part52Optimum",
         "load_canonical_dataset",
         "build_prescribed_dataset",
-        "StudyRepository",
-        "create_study_repository",
         "CoreError",
         "__version__",
         "BuiltStudy",

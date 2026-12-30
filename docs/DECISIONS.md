@@ -85,7 +85,7 @@ observation is usable. Consumers display `N/A`.
 establish a drawdown. Reporting them as zero would fabricate a measured value
 and distort cross-strategy comparisons.
 
-**Consequence:** Persistence and presentation code must preserve `None`.
+**Consequence:** Storage and presentation code must preserve `None`.
 
 ---
 

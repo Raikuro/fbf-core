@@ -7,10 +7,8 @@ simple wall-clock timer that prints results to stdout.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 
@@ -21,11 +19,6 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
-from fbf.core.persistence.studies.sqlite import (
-    PersistenceReconstructionContext,
-    SimulationResultCodec,
-    SQLiteRepository,
-)
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
@@ -130,35 +123,6 @@ def make_benchmark_plan(
 
 
 # ---------------------------------------------------------------------------
-# Repository helpers
-# ---------------------------------------------------------------------------
-
-
-def make_benchmark_repo(path: Path) -> SQLiteRepository:
-    return SQLiteRepository(str(path))
-
-
-def make_persistence_context(dataset: Dataset) -> PersistenceReconstructionContext:
-    from fbf.core.persistence.studies.sqlite.codecs import (
-        AllocationPolicyCodec,
-        WithdrawalPolicyCodec,
-    )
-
-    class _BenchmarkLoader:
-        def load(self) -> Dataset:
-            return dataset
-
-    return PersistenceReconstructionContext(
-        dataset_loader=_BenchmarkLoader(),
-        policy_codecs={
-            ("allocation", "AllocationPolicy"): AllocationPolicyCodec(),
-            ("withdrawal", "WithdrawalPolicy"): WithdrawalPolicyCodec(),
-        },
-        simulation_result_codec=SimulationResultCodec(),
-    )
-
-
-# ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
 
@@ -181,17 +145,3 @@ def bm_small_plan(bm_dataset_small: Dataset) -> ResearchPlan:
 @pytest.fixture
 def bm_medium_plan(bm_dataset_medium: Dataset) -> ResearchPlan:
     return make_benchmark_plan(num_units=4, horizon_months=60, dataset=bm_dataset_medium)
-
-@pytest.fixture
-def bm_plan_8_units(bm_dataset_medium: Dataset) -> ResearchPlan:
-    return make_benchmark_plan(num_units=8, horizon_months=60, dataset=bm_dataset_medium)
-
-@pytest.fixture
-def bm_persistence_context(bm_dataset_medium: Dataset) -> PersistenceReconstructionContext:
-    return make_persistence_context(bm_dataset_medium)
-
-
-@pytest.fixture
-def bm_repo(tmp_path: Path) -> Iterator[SQLiteRepository]:
-    repo = make_benchmark_repo(tmp_path / "benchmark.db")
-    yield repo

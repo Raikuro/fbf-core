@@ -87,7 +87,7 @@ The core/CLI split exists because:
 ## Domain Purity
 
 The domain layer (`fbf.core.domain`) must never import from execution,
-study, optimization, persistence, or CLI.
+study, optimization, or CLI.
 
 **Why:** The domain contains the value objects and policy interfaces that
 define the problem space. If domain objects depended on execution or
@@ -186,20 +186,14 @@ for instrumentation.
 
 ---
 
-## Persistence Design
+## Storage Belongs to the Consumer
 
-SQLite is the initial persistence implementation because it is file-based,
-requires no server, supports concurrent reads, and provides transactional
-durability. The domain never depends on persistence implementation details, so
-SQLite is swappable for PostgreSQL, DuckDB, Parquet, or CSV by implementing new
-Repository adapters.
+Core returns results and stores nothing. `fbf-api` stores the runs. A caller that uses
+Core as a library stores the `StudyDefinition`, which is plain text and rebuilds the same
+plan ([D001](DECISIONS.md#d001-identity-of-a-study-its-data-and-its-runs)), next to its results.
 
-Schema evolution, write concurrency, incremental execution, and soft deletion are
-specified in [`ARCHITECTURE.md#13-persistence`](../ARCHITECTURE.md#13-persistence).
-
-**Schema philosophy:** Store only results, never use persistence as a simulation
-data source. Normalized tables whenever possible; Decimal values as strings;
-dates ISO 8601; policy parameters as JSON.
+**Why:** A storage layer in Core has to mirror every field of the plan and its policies,
+and a field it misses is lost in silence. It also ties a pure library to one database.
 
 ---
 

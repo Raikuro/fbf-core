@@ -174,7 +174,7 @@ class PreparedDatasetMetadata:
     source_sha256: tuple[tuple[str, str], ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
-        """Return a JSON-serialisable representation for persistence/reporting."""
+        """Return a JSON-serialisable representation for reporting."""
         return {
             "historical_data_cutoff": self.historical_data_cutoff.isoformat(),
             "projection_start": self.projection_start.isoformat(),

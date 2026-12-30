@@ -110,7 +110,7 @@ each month's amounts in a `WithdrawalDecision`.
 ### What Policies Must Not Do
 
 * Hold mutable simulation state
-* Touch SQLite or any persistence layer
+* Read or write a database
 * Perform portfolio operations
 * Depend on execution or infrastructure
 
@@ -118,8 +118,7 @@ each month's amounts in a `WithdrawalDecision`.
 
 The domain base classes `Policy`, `AllocationPolicy`, and `WithdrawalPolicy`
 are parameter carriers and validation boundaries. Production execution reads
-policy parameters and computes decisions; persisted policy carriers reconstruct
-stored parameters without executing strategies.
+policy parameters and computes decisions.
 
 Given the same dataset, configuration, and policy parameters, production
 execution is deterministic. This is the determinism contract.
@@ -231,7 +230,7 @@ its running peak. `MonthlyResult.drawdown` follows the same distinction. The
 first monthly observation is always unavailable because a drawdown requires a
 prior peak. Empty or single-observation paths, invalid initial values, and
 non-finite intermediate values also produce `None`. Availability is independent
-of success and failure state. Persistence, aggregation, and presentation must
+of success and failure state. Storage, aggregation, and presentation must
 preserve this distinction rather than substituting zero.
 
 ---

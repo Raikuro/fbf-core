@@ -1,6 +1,6 @@
 # 003 - Persist policies without losing parameters
 
-- **Status:** approved
+- **Status:** discarded
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-28
@@ -34,3 +34,6 @@ Round trip of every production policy type, and the restoration case above.
 ## Notes
 **Do not fix on its own.** `fbf-api` stores the study definition instead of each policy. Close this
 card with that work. If the owner rejects that plan, this defect still needs a fix.
+
+## Resolution
+Improvement 019 removed the code with this defect. `docs/DESIGN.md`, "Storage Belongs to the Consumer", says why Core stores nothing.

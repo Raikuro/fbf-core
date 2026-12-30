@@ -1,6 +1,6 @@
 # 019 - Remove SQLite Persistence from Core
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-28
@@ -22,5 +22,9 @@ Remove `fbf.core.persistence` once no consumer imports it, and update the API ti
 - The contract tests of the public API.
 
 ## Acceptance criteria
-- [ ] No repository imports `fbf.core.persistence`
-- [ ] Cards 003 to 005 are closed with a reason
+- [x] No repository imports `fbf.core.persistence`
+- [x] Cards 003 to 005 are closed with a reason
+
+## Resolution
+Removed `fbf.core.persistence`, its tests, `PersistenceError`, and `DuplicateStudyError`. The version
+stays at `0.1.0.dev0` until the owner releases 0.1.0 (D040).

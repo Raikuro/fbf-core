@@ -39,7 +39,6 @@ def _measure(
     *,
     materialize: bool,
     per_cohort: int = 1,
-    persist: bool = False,
 ) -> dict[str, Any]:
     completed = subprocess.run(
         [
@@ -53,7 +52,6 @@ def _measure(
             "1" if materialize else "0",
             "--per-cohort",
             str(per_cohort),
-            *(("--persist",) if persist else ()),
         ],
         check=True,
         capture_output=True,
@@ -126,20 +124,3 @@ def test_default_summary_slice_stays_bounded() -> None:
     assert large["executed"] == 40_000
     assert large["peak_delta_mb"] <= small["peak_delta_mb"] + 64.0
     assert large["peak_delta_mb"] <= 256.0
-
-
-def test_streamed_persisted_materialized_stays_bounded() -> None:
-    slice_units = 200
-    rows = [
-        _measure(units, slice_units, materialize=True, persist=True)
-        for units in (200, 400)
-    ]
-    for row in rows:
-        print(row)
-
-    small, large = rows
-    assert small["persisted_status"] == large["persisted_status"] == "completed"
-    assert small["persisted_units"] == 200
-    assert large["persisted_units"] == 400
-    assert large["peak_delta_mb"] <= small["peak_delta_mb"] + 128.0
-    assert large["persist_db_mb"] > small["persist_db_mb"] > 0
