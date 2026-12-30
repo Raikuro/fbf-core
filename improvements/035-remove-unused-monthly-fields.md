@@ -1,6 +1,6 @@
 # 035 - Remove the Unused Fields of the Monthly Result
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-30

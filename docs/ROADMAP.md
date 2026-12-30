@@ -18,6 +18,7 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 29 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | - |
 | 30 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | - |
+| 32 | [Core 035](../improvements/035-remove-unused-monthly-fields.md) | Small, and independent of the others | - |
 
 ### Block 6: Last review
 

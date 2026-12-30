@@ -12,7 +12,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
 - **Next step:** step 29 of the [order of work](docs/ROADMAP.md#order-of-work), card 020.
-- **Proposed:** card 035, unused fields of the monthly result. The owner has to approve it.
+- **Also ready:** step 32, card 035, small and independent of card 020.
 
 ## Known test failures
 
