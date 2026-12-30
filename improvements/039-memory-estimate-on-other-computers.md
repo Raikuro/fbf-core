@@ -1,6 +1,6 @@
 # 039 - Memory Estimate Too Low on Other Computers
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -32,6 +32,11 @@ either remove the cause, or raise `_BASE_BYTES` to cover it.
 A higher fixed part gives fewer workers on small computers.
 
 ## Acceptance criteria
-- [ ] The cause of the 41 MiB is known
-- [ ] The CI of this repository passes
-- [ ] The table of D046 is updated if a cost changes
+- [x] The cause of the 41 MiB is known
+- [x] The CI of this repository passes
+- [x] The table of D046 is updated if a cost changes
+
+## Resolution
+The kernel and the file system decide how much of `libllvmlite.so` stays resident: 108 MiB in CI and 70 on the owner's
+computer, from the import on. Anonymous memory is equal. `_BASE_BYTES` grew from 160 to 200 MiB, and the measuring tool always
+starts without compiled kernels. See D046.

@@ -486,25 +486,29 @@ limits the workers to its processors, because Core does not inspect the computer
 
 **Why:** The bytes for each simulation go from about 2 KB to 16 KB between the shipped studies, so one average is
 useless. An estimate that is too low stops a worker that has a hard limit, and one that is too high
-only uses fewer workers, so every doubt is resolved upwards. Measured on 2026-12-29 with
-`tools/measure_memory.py`, as MiB estimated and measured, and the error:
+only uses fewer workers, so every doubt is resolved upwards. One of them is the fixed part: the kernel
+and the file system decide how much of the libraries stays resident. `libllvmlite.so` takes 70 MiB on
+the owner's computer and 108 on those of GitHub, and the rest of the process takes the same on both. The
+fixed part covers the higher one. Measured on 2026-12-30 on the owner's computer with
+`tools/measure_memory.py`, which always starts without compiled kernels, as MiB estimated and measured,
+and the error:
 
 | Study | Default batch | | Whole study | | Monthly values, 500 simulations | |
 |---|---|---|---|---|---|---|
-| Part 1 grid | 228 / 204 | +12 % | 989 / 911 | +9 % | 885 / 725 | +22 % |
-| Part 2 | 215 / 190 | +13 % | 1,688 / 1,500 | +13 % | 414 / 347 | +19 % |
-| Part 3 | 241 / 215 | +12 % | 1,113 / 1,026 | +8 % | 673 / 555 | +21 % |
-| Part 19 | 331 / 238 | +39 % | 1,340 / 1,085 | +24 % | 553 / 415 | +33 % |
-| Part 20 | 297 / 214 | +38 % | 1,914 / 1,715 | +12 % | 1,077 / 840 | +28 % |
-| Part 42 | 234 / 209 | +12 % | 448 / 416 | +8 % | 634 / 522 | +22 % |
-| Part 49 | 258 / 231 | +12 % | 258 / 230 | +12 % | 781 / 646 | +21 % |
-| Part 52 | 333 / 298 | +12 % | 333 / 297 | +12 % | 630 / 542 | +16 % |
+| Part 1 grid | 272 / 212 | +28 % | 1,033 / 919 | +12 % | 929 / 718 | +29 % |
+| Part 2 | 259 / 199 | +31 % | 1,732 / 1,509 | +15 % | 458 / 349 | +31 % |
+| Part 3 | 285 / 223 | +28 % | 1,157 / 1,034 | +12 % | 717 / 552 | +30 % |
+| Part 19 | 375 / 296 | +27 % | 1,384 / 1,135 | +22 % | 597 / 457 | +31 % |
+| Part 20 | 341 / 271 | +26 % | 1,958 / 1,765 | +11 % | 1,121 / 869 | +29 % |
+| Part 42 | 278 / 217 | +28 % | 492 / 424 | +16 % | 678 / 520 | +30 % |
+| Part 49 | 303 / 239 | +27 % | 303 / 240 | +26 % | 825 / 644 | +28 % |
+| Part 52 | 377 / 307 | +23 % | 377 / 307 | +23 % | 674 / 542 | +24 % |
 
 The studies with the data of each article's date differ by less than 1 % from these, except that of Part
-42, which has fewer cohorts: 401 / 366 whole.
+42, which has fewer cohorts: 445 / 374 whole.
 
 **Consequence:** The first run of an installation compiles the kernels, which takes about 10 MiB, and
-60 with glidepaths. The estimate always includes it, so it is highest for Parts 19 and 20. A worker
+60 with glidepaths. The estimate always includes it, so it is higher than needed in later runs, most of all for Parts 19 and 20. A worker
 that runs many batches needs no more than for one, but a process that keeps the outcomes of many
 batches needs memory for them that the estimate does not count. A change in an executor or in the
 Python or Numba version can change the costs: run the tool again. The estimate needs an open study,
@@ -530,7 +534,7 @@ equals the separate studies in every common cell and cohort. Measured on 2026-12
 
 | Run | Simulations | Processor time | Time with 4 workers | Peak of a worker |
 |---|---:|---:|---:|---:|
-| Success grid | 6,573,420 | 251 s | 63 s | 198 MiB, estimated 217 |
+| Success grid | 6,573,420 | 251 s | 63 s | 198 MiB, estimated 261 |
 | The three separate studies | 1,387,722 | 73 s | 19 s | 221 MiB |
 
 **Consequence:** The cells that no separate study has, 3,112 of 3,780, have no other check.
