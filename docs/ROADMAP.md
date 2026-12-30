@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 28 | [Core 019](../improvements/019-remove-core-persistence.md) | Closes 003 to 005 | - |
 | 29 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | - |
 | 30 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | - |
 
@@ -29,4 +28,4 @@ different repositories that do not depend on each other can run at the same time
 The service, `fbf-api`, runs and stores studies. `fbf-cli` and `fbf-ui` are its clients.
 
 The [article tests](DEVELOPMENT.md#5-functional-validation) run again after block 5, because it
-changes how studies are built. Core 003 to 005 have no step: 019 closes them.
+changes how studies are built.
