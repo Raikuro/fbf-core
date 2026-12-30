@@ -3,15 +3,15 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** a study can invest with fixed loans (D051), and every loan has two separate settings, if passing the
-  maximum LTV forces a sale and if it is a failure (D023). `fbf-ui` writes and compares the new settings.
+- **Done last:** a loan can have a variable rate, a reference rate that the study names plus a spread (D052). The YAML
+  has `debt.variable_rate` instead of `debt.ffr`. `fbf-ui` writes the new settings.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 43 of the [order of work](docs/ROADMAP.md#order-of-work), card 043. Step 35, card 010 of `fbf-cli`,
-  does not depend on it.
+- **Next step:** nothing approved is left here. In the [order of work](docs/ROADMAP.md#order-of-work) is step 35, card 010
+  of `fbf-cli`.
 
 ## Known test failures
 

@@ -13,7 +13,6 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
-| [043 - Loans with a variable rate](043-variable-rate-loans.md) | done | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
