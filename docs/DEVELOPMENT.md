@@ -13,6 +13,7 @@ artifacts are in [`DATASETS.md`](../DATASETS.md).
 python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+python tools/fetch_data.py
 ```
 
 To refresh an existing environment from the declared development dependencies,
@@ -47,10 +48,14 @@ default. Do not enable them as part of routine changes.
 
 ## 3. Canonical Data
 
-The canonical CSV files are frozen, and the repository has no tool that regenerates them (D015).
-[`DATASETS.md`](../DATASETS.md#3-canonical-source-policy) describes each file, and
-`tests/integration/test_ern_data_provenance.py` checks its hash. Do not change `data/inputs/ern/`
-without explicit authorization.
+The canonical CSV files are pinned to a tagged version of the public
+[`fbf-data`](https://github.com/Raikuro/fbf-data) repository.
+`python tools/fetch_data.py --check` verifies the files without network access;
+`data/VERSION` and `data/SHA256SUMS` hold the version and hashes.
+[`DATASETS.md`](../DATASETS.md#3-canonical-source-policy) describes the source
+policy, and `tests/integration/test_ern_data_provenance.py` checks the expected
+values. Adopt a new version only by reviewing both the new pins and expected
+values together.
 
 ---
 

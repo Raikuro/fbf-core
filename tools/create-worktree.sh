@@ -25,6 +25,18 @@ if [[ -e "$target" ]]; then
 fi
 
 git -C "$primary" worktree add "$target" -b "$branch" "$base"
+
+if [[ -f "$target/tools/fetch_data.py" ]]; then
+    if [[ -x "$primary/.venv/bin/python" ]]; then
+        data_python="$primary/.venv/bin/python"
+    else
+        data_python=python3
+    fi
+    if ! "$data_python" "$target/tools/fetch_data.py"; then
+        echo "Research data could not be fetched; run: cd \"$target\" && python tools/fetch_data.py" >&2
+    fi
+fi
+
 cat <<EOF
 
 Worktree: $target

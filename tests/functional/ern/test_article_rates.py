@@ -1,7 +1,7 @@
 """The engine gives the largest rates of the independent calculation in every cohort.
 
-``tests/unit/scripts/test_article_classification.py`` compares the same rates with every table
-and statement of Parts 1, 2, 3, 19, and 20, so together they compare the engine with them.
+``tests/integration/scripts/test_article_classification.py`` compares the same rates with every
+table and statement of Parts 1, 2, 3, 19, and 20, so together they compare the engine with them.
 """
 
 from __future__ import annotations

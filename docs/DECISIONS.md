@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D048, with the heading
+Cite decisions by number. A new decision takes the next number, D050, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -44,6 +44,7 @@ Cite decisions by number. A new decision takes the next number, D048, with the h
 | D046 | [Estimate Memory from Fitted Costs](#d046-estimate-memory-from-fitted-costs) |
 | D047 | [One Success Grid for Parts 1, 2, and 3](#d047-one-success-grid-for-parts-1-2-and-3) |
 | D048 | [One Rate for Every Cohort Is a Study](#d048-one-rate-for-every-cohort-is-a-study) |
+| D049 | [Research Data Lives in Its Own Repository](#d049-research-data-lives-in-its-own-repository) |
 
 ---
 
@@ -274,7 +275,8 @@ Shiller or FRED, because that is not true.
 
 **Consequence:** Nobody else can trace the values to their source, and
 [`DATASETS.md`](../DATASETS.md#3-canonical-source-policy) says so. Integrity is still checked by
-hash. The Git history keeps the earlier mentions.
+hash. The Git history keeps the earlier mentions. The same holds for `fbf-data`
+([D049](#d049-research-data-lives-in-its-own-repository)).
 
 ---
 
@@ -564,3 +566,26 @@ a rate for each cohort (D044 and D045) are others, and do not change.
 
 **Alternatives rejected:** A definition, an estimate, and results only for searches. A second study with
 steps of 0.0001 around the answer: the owner decided that 0.001 is enough.
+
+---
+
+## D049. Research Data Lives in Its Own Repository
+
+**Decision:** Third-party research data lives in the public `fbf-data`
+repository, with versions published as tags. Core pins the required tag in
+`data/VERSION` and every file hash in `data/SHA256SUMS`; the data keeps the
+same relative paths in both repositories. Project-generated data and values
+published in articles stay in Core because they are expected values of its
+tests and change with the code.
+
+**Why:** A pinned public source makes the research data available to every
+contributor while keeping source files and project outputs distinct.
+
+**Alternatives rejected:** A private repository would require a secret in
+every CI job and prevent other contributors from running tests, while the
+research files already exist in public history. A Git submodule would require
+every consumer to initialize it and cannot provide the current paths in two
+directories. Always using the latest version would let expected values drift
+away from the code.
+
+**Limit:** Core's Git history retains the earlier copies of the research data.

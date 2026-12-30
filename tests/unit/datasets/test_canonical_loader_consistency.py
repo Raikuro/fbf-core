@@ -124,12 +124,6 @@ def test_valid_synthetic_canonical_dataset_passes(tmp_path: Path) -> None:
     assert all(_asset_ids(snapshot) == {"equity", "bond"} for snapshot in prepared.dataset)
 
 
-def test_canonical_dataset_passes_validation() -> None:
-    prepared = prepare_ern_dataset(Path("data/inputs/ern"))
-
-    assert prepared.metadata.projection_end == prepared.dataset.end_date
-
-
 def test_missing_first_historical_return_date_is_rejected(tmp_path: Path) -> None:
     data_dir = _make_data_dir(tmp_path, equity=_DEFAULT_EQUITY[1:])
 

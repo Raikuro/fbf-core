@@ -5,10 +5,10 @@ provenance. Methodology and acceptance anchors are in
 [`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md); extraction and
 regeneration commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
-The canonical ERN production data lives in
-`data/inputs/ern/`; auxiliary extraction inputs live in
-`data/inputs/ern/extraction/`. Pinned test fixtures and oracles live in
-`tests/fixtures/ern/`, and generated outputs belong in the gitignored
+The canonical ERN production data and third-party test fixtures are published
+in the public [`fbf-data`](https://github.com/Raikuro/fbf-data) repository.
+`python tools/fetch_data.py` downloads the pinned version into this checkout at
+the paths listed below. Generated outputs belong in the gitignored
 `data/outputs/` directory.
 
 ---
@@ -31,9 +31,19 @@ The canonical ERN production data lives in
    wrapper around that same preparation function. The `data_dir` parameter is
    still required for auxiliary series such as FFR when the configuration
    requests them.
-5. Installed-only deployments must obtain and supply the required files
-   explicitly. There is no built-in fetch or materialization step.
+5. The Core library does not fetch or materialize datasets. This repository's
+   `tools/fetch_data.py` obtains the pinned files for development and tests;
+   installed-only consumers must obtain and supply their own files explicitly.
 6. There is no environment-variable or well-known-path fallback.
+
+The required data version is recorded in `data/VERSION`; `data/SHA256SUMS`
+pins every external file by SHA-256. Run `python tools/fetch_data.py` to
+download missing or changed files, or `python tools/fetch_data.py --check` to
+verify them without network access. The script never updates the pin
+automatically. To publish and adopt new data, update `fbf-data`, create a
+version tag there, then update `data/VERSION` and `data/SHA256SUMS` here and
+review `tests/integration/test_ern_data_provenance.py` with the new expected
+values.
 
 For research and experiment use, `build_prescribed_dataset(seq)` constructs a
 `Dataset` from a prescribed `ReturnSequence` of 120 monthly equity and bond
@@ -79,19 +89,20 @@ used for nominal-rate deflation. Projected snapshots store the configured
 forward inflation assumption in `inflation` and compound
 `inflation_cumulative` from the last historical CPI observation.
 
-### Repository data layout
+### Working-tree data layout
 
 | Location | Contents | Status |
 |---|---|---|
-| `data/inputs/ern/` | Five canonical simulation CSVs and provenance sidecars | Production inputs |
-| `data/inputs/ern/extraction/` | `spx_tr.csv`, `bm10.csv`, `FEDFUNDS.csv` and sidecars | Auxiliary extraction inputs; not loader inputs |
-| `tests/fixtures/ern/` | `reference_returns.csv`, its provenance sidecar, and `swr_grid_oracle.csv` | Test fixtures and pinned oracles |
+| `data/inputs/ern/` | Five canonical simulation CSVs and provenance sidecars from the pinned `fbf-data` version | Production inputs |
+| `data/inputs/ern/extraction/` | `spx_tr.csv`, `bm10.csv`, `FEDFUNDS.csv` and sidecars from `fbf-data` | Auxiliary extraction inputs; not loader inputs |
+| `tests/fixtures/ern/` | Research fixtures from `fbf-data`, plus `swr_grid_oracle.csv` | Test fixtures and pinned oracles |
 | `data/outputs/` | Generated run artifacts | Gitignored scratch output; never canonical input |
 
-Canonical files are the five series consumed by the production loader in
-`data/inputs/ern/`. Auxiliary extraction files support provenance and
-regeneration but are not production loader inputs. Fixtures and oracles under
-`tests/fixtures/ern/` are test-only and are not canonical production data.
+After fetching, canonical files are the five series consumed by the production
+loader in `data/inputs/ern/`. Auxiliary extraction files support provenance and
+regeneration but are not production loader inputs. Research fixtures under
+`tests/fixtures/ern/` are test-only; the generated `swr_grid_oracle.csv`
+remains in Core as an expected value of its tests.
 
 ---
 
@@ -126,8 +137,8 @@ federal funds rate to 2021-12. The project uses those values exactly: nothing is
 normalized, reconstructed, or filled in. Other datasets, Shiller raw archives, and external series
 must not fill, extend, correct, or replace them. The FFR extension below is the only exception.
 
-**Limit:** the detailed provenance of these series is kept outside the repository. A reader can check
-that the files have not changed, but cannot trace their values to the original source.
+**Limit:** the detailed provenance of these series is not public, neither here nor in `fbf-data`. A
+reader can check that the files have not changed, but cannot trace their values to the original source.
 
 | Output | Observations | Meaning |
 |---|---|---|

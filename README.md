@@ -74,6 +74,7 @@ by independent Decimal and hand-calculated oracles. See
 python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+python tools/fetch_data.py
 
 tools/check.sh   # lint, types, and tests
 ```

@@ -98,6 +98,3 @@ def test_build_manifest_rejects_non_object_sidecar(tmp_path: Path) -> None:
         manifest_builder.build_manifest_file(tmp_path)
 
 
-def test_manifest_output_is_deterministic() -> None:
-    first = manifest_builder.build_manifest_file(Path("data/inputs/ern"))
-    assert first == manifest_builder.build_manifest_file(Path("data/inputs/ern"))

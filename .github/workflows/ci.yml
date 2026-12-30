@@ -26,6 +26,9 @@ jobs:
       - name: Mypy type check
         run: mypy --strict .
 
+      - name: Fetch pinned research data
+        run: python tools/fetch_data.py
+
       - name: Pytest
         run: pytest -p no:cacheprovider
 

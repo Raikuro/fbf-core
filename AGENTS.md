@@ -34,8 +34,10 @@ library, and ERN oracle. See [`README.md`](README.md) for project overview and
 7. **Do not add `argparse`, `sys.argv`, or presentation logic to Core.**
 8. **Do not modify `tests/functional/ern/` constants** without updating the
    canonical ERN acceptance matrix and obtaining explicit user approval.
-9. **Datasets are external to the wheel.** Never embed datasets or hardcode
-   dataset paths; discovery is explicit via `data_dir` (see `DATASETS.md`).
+9. **Datasets are external to the wheel and Core repository.** Never embed
+   datasets or hardcode dataset paths; discovery is explicit via `data_dir`
+   (see `DATASETS.md`). Obtain this repository's pinned research data with
+   `python tools/fetch_data.py`.
 10. **No machine-specific absolute paths** (`/tmp/`, `/home/`, `/Users/`,
     `C:\`) in `src/` or `tests/`; tests use `tmp_path`.
 11. **No Core test uses a consumer.** Tests run studies through the Core API, never
@@ -148,6 +150,9 @@ Stop. Record the state in `HANDOFF.md` and do nothing else first.
   `tests/functional/ern/`)
 * Contract: `tests/contract/`
 * Benchmarks: `tests/benchmarks/`
+* Unit and contract tests never need research data. Integration and functional
+  tests may require it and fail clearly during collection if it is missing or
+  does not match the pin.
 
 ---
 

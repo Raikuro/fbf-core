@@ -50,7 +50,7 @@ def test_package_data_declares_no_datasets() -> None:
 
 
 def test_repo_dataset_dir_lives_outside_src() -> None:
-    """The committed dataset bundle must remain outside the package tree."""
+    """The data directory must remain outside the package tree."""
     data_dir = _REPO_ROOT / "data"
     src_path = _SRC_DIR.resolve()
     assert data_dir.resolve() != src_path
