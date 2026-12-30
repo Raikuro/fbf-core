@@ -3,7 +3,7 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** step 32, card 036: the old evidence of the differences of Parts 19 and 20 is deleted. The remaining
+- **Done last:** step 32: the old evidence of the differences of Parts 19 and 20 is deleted. The remaining
   [unexplained differences](docs/UNEXPLAINED_DIFFERENCES.md), 287 of 3,143 values, stay for
   [card 038](improvements/038-break-down-unexplained-differences.md).
 - **In progress:** nothing.
