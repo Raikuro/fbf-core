@@ -49,13 +49,8 @@ def _make_result() -> SimulationResult:
         ),
         allocation=None,
         allocation_target=None,
-        allocation_drift=None,
         withdrawal_decision=None,
-        rebalance_result=None,
         drawdown=0.0,
-        cumulative_return=0.0,
-        cumulative_inflation=0.0,
-        events=(),
     )
     return SimulationResult(
         timeline=SimulationTimeline(monthly_results=(monthly,)),

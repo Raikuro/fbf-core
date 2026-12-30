@@ -28,13 +28,8 @@ class MonthlyResult:
     portfolio: Portfolio
     allocation: Allocation | None
     allocation_target: AllocationTarget | None
-    allocation_drift: object | None
     withdrawal_decision: WithdrawalDecision | None
-    rebalance_result: object | None
     drawdown: float | None
-    cumulative_return: float
-    cumulative_inflation: float
-    events: Sequence[object]
     debt_snapshot: DebtSnapshot | None = None
     is_repayment: bool = False
     # Signed net portfolio cash flow for the transition ending at this

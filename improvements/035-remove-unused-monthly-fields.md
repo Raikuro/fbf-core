@@ -1,6 +1,6 @@
 # 035 - Remove the Unused Fields of the Monthly Result
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-30
@@ -22,5 +22,8 @@ It changes a Tier 2 result type.
 The existing tests, which construct the type.
 
 ## Acceptance criteria
-- [ ] `MonthlyResult` has no field that production never fills
-- [ ] The tests of the three consumers pass
+- [x] `MonthlyResult` has no field that production never fills
+- [x] The tests of the three consumers pass
+
+## Resolution
+Removed the four fields, and `events`, which was always empty and which nothing read either.

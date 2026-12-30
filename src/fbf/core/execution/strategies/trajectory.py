@@ -240,13 +240,8 @@ def build_simulation_timeline(
                 portfolio=portfolio,
                 allocation=Allocation(actual_weights),
                 allocation_target=AllocationTarget(target_weights),
-                allocation_drift=None,
                 withdrawal_decision=withdrawal_decision,
-                rebalance_result=None,
                 drawdown=drawdowns[m] if drawdowns is not None else None,
-                cumulative_return=0.0,
-                cumulative_inflation=0.0,
-                events=(),
                 debt_snapshot=debt_snapshot,
                 is_repayment=is_repayment,
                 net_cash_flow=(
