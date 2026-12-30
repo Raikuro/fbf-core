@@ -12,7 +12,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 24 of the [order of work](docs/ROADMAP.md#order-of-work), UI 006. Do not fix cards 003 to
+- **Next step:** step 26 of the [order of work](docs/ROADMAP.md#order-of-work), UI 004. Do not fix cards 003 to
   005 on their own. The persistence layer also has duplicated code, left alone because 019
   removes it: `_save_policy` repeats `_serialize_policy`, attempt validation is repeated
   three times, `serializers.py` repeats repository functions, and `load_execution_result`
