@@ -12,12 +12,6 @@ the owner decides which version each card enters.
 The owner decides the order. Start a step only when the ones it needs are closed. Steps of
 different repositories that do not depend on each other can run at the same time.
 
-### Block 4: Consumers
-
-| Step | Card | Why here | Needs |
-|---:|---|---|---|
-| 27 | UI 005 | Charts read from the new API | - |
-
 ### Block 5: Clean up
 
 | Step | Card | Why here | Needs |
