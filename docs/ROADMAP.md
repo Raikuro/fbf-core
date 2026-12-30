@@ -16,17 +16,16 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 23 | UI 007 | The UI stops running and storing studies | - |
-| 24 | UI 006 | Board of runs | UI 007 |
-| 25 | UI 003 | Check first whether it still applies | UI 007 |
+| 24 | UI 006 | Board of runs | - |
+| 25 | UI 003 | It no longer applies: the UI has no data directory. The owner discards it | - |
 | 26 | UI 004 | Page texts | UI 006 |
-| 27 | UI 005 | Charts read from the new API | UI 007 |
+| 27 | UI 005 | Charts read from the new API | - |
 
 ### Block 5: Clean up
 
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
-| 28 | [Core 019](../improvements/019-remove-core-persistence.md) | Closes 003 to 005 | UI 007 |
+| 28 | [Core 019](../improvements/019-remove-core-persistence.md) | Closes 003 to 005 | - |
 | 29 | [Core 020](../improvements/020-split-study-builder.md) | Easier when nothing else changes it | - |
 | 30 | [Core 006](../improvements/006-separate-research-data.md) | Not urgent | - |
 
@@ -36,8 +35,7 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 31 | Go through [`UNEXPLAINED_DIFFERENCES.md`](UNEXPLAINED_DIFFERENCES.md) again, then the owner reviews what is left | The earlier steps may explain some of them | All the others |
 
-The service, `fbf-api`, runs and stores studies. In step 23, the withdrawal-rate searches of the UI
-become studies with a grid of rates ([D048](DECISIONS.md#d048-one-rate-for-every-cohort-is-a-study)).
+The service, `fbf-api`, runs and stores studies. `fbf-cli` and `fbf-ui` are its clients.
 
 The [article tests](DEVELOPMENT.md#5-functional-validation) run again after block 5, because it
 changes how studies are built. Core 003 to 005 have no step: 019 closes them.
