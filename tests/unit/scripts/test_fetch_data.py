@@ -234,6 +234,18 @@ def test_truncated_archive_exits_with_clear_message(
     assert not (root / "data" / "file.bin").exists()
 
 
+def test_malformed_version_exits_with_clear_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _pin_root(tmp_path, {"data/file.bin": b"right"})
+    (root / "data" / "file.bin").write_bytes(b"right")
+    (root / "data" / "VERSION").write_text("bad\n", encoding="utf-8")
+    monkeypatch.setattr(fetch_data, "_ROOT", root)
+
+    assert fetch_data.main([]) == 1
+    assert "data/VERSION must contain one version" in capsys.readouterr().err
+
+
 def test_unreachable_archive_exits_with_clear_message(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

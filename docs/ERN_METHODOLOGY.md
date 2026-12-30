@@ -537,7 +537,7 @@ this adapter.
 The published tables agree with an independent calculation that uses the return assumptions
 of the article, the 0.05 % fee, and data to 2020-12, which is assumed. The author's own returns of
 2022 differ from ours in 218 months, usually by a value corrected in the next month
-([`author_returns_2022.csv`](../tests/fixtures/ern/author_returns_2022.csv)). They explain most of
+([`author_returns_2022.csv`](https://github.com/Raikuro/fbf-data/blob/v1/tests/fixtures/ern/author_returns_2022.csv)). They explain most of
 the differences:
 
 | Table | Values | With our returns | With the author's |
@@ -669,7 +669,7 @@ borrowed. The conditions are a net worth of at least $1,000 in every month, a fi
 of at least $250,000, and a loan of at most 50 % of the portfolio.
 [`optimize_part52`](DECISIONS.md#d044-part-52-optimizer-of-one-cohort) solves the same problem.
 The author's results are in
-[`part52_author_scenarios.json`](../tests/fixtures/ern/part52_author_scenarios.json).
+[`part52_author_scenarios.json`](https://github.com/Raikuro/fbf-data/blob/v1/tests/fixtures/ern/part52_author_scenarios.json).
 
 | Scenario | 1965-11, author | 1965-11, ours | 1929-09, author | 1929-09, ours |
 |---|---:|---:|---:|---:|
@@ -898,7 +898,7 @@ $1,000,000 for 30 years. Loans at a real 0, 1.5, and 3 %. The portfolio is
 
 $1,000,000, 75/25, 30 years, target 25 %, loan at the federal funds rate plus a spread, loan
 limit 50 %. The author's own results for each scenario, with more decimals than the article, are in
-[`part52_author_scenarios.json`](../tests/fixtures/ern/part52_author_scenarios.json).
+[`part52_author_scenarios.json`](https://github.com/Raikuro/fbf-data/blob/v1/tests/fixtures/ern/part52_author_scenarios.json).
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|

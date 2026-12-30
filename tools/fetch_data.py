@@ -213,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
                 _announce_newer_version(newer)
         return 0
     except (
-        OSError, EOFError, zlib.error, http.client.HTTPException, tarfile.TarError, DataArchiveError
+        OSError, EOFError, zlib.error, http.client.HTTPException, tarfile.TarError, ValueError
     ) as error:
         print(f"Unable to fetch research data: {error}", file=sys.stderr)
         return 1
