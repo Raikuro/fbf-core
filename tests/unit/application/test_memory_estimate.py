@@ -98,8 +98,8 @@ def _study(
 @pytest.mark.parametrize(
     ("study", "mode", "expected"),
     (
-        (_study(), OutputMode.SUMMARY, 184_552_338),
-        (_study(), OutputMode.MONTHLY, 184_585_371),
+        (_study(), OutputMode.SUMMARY, 230_689_682),
+        (_study(), OutputMode.MONTHLY, 230_722_715),
         (
             _study(
                 withdrawal_policy_type="Part49WithdrawalPolicy",
@@ -113,7 +113,7 @@ def _study(
                 ),
             ),
             OutputMode.SUMMARY,
-            184_554_599,
+            230_691_943,
         ),
         (
             _study(
@@ -128,7 +128,7 @@ def _study(
                 ),
             ),
             OutputMode.MONTHLY,
-            184_599_644,
+            230_736_988,
         ),
         (
             _study(
@@ -144,7 +144,7 @@ def _study(
                 ),
             ),
             OutputMode.SUMMARY,
-            184_556_658,
+            230_694_002,
         ),
         (
             _study(
@@ -160,7 +160,7 @@ def _study(
                 ),
             ),
             OutputMode.MONTHLY,
-            184_590_120,
+            230_727_464,
         ),
     ),
 )
@@ -171,7 +171,7 @@ def test_exact_peak_bytes_for_small_studies(
 
 
 def test_a_glidepath_adds_the_compilation_of_its_kernel() -> None:
-    # 220 MiB with the margin only on 160, and 1600 + 410 + 31*13 + 11*13 + 10.5*13 bytes.
+    # 280 MiB with the margin only on 200, and 1600 + 410 + 31*13 + 11*13 + 10.5*13 bytes.
     glidepath = {
         "type": "GlidepathAllocationPolicy",
         "start_equity": 0.6,
@@ -179,7 +179,7 @@ def test_a_glidepath_adds_the_compilation_of_its_kernel() -> None:
         "horizon_years": 1,
     }
 
-    assert estimate_memory(_study(configurations=(glidepath,))).batch_bytes == 247_466_898
+    assert estimate_memory(_study(configurations=(glidepath,))).batch_bytes == 293_604_242
 
 
 def test_each_interest_rate_and_allocation_adds_monthly_series() -> None:

@@ -6,9 +6,11 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import pickle
 import subprocess
 import sys
+import tempfile
 from dataclasses import asdict, replace
 from decimal import Decimal
 from pathlib import Path
@@ -86,15 +88,22 @@ def _measure_here(config: dict[str, Any], mode: str, units: int) -> dict[str, An
 def measure(
     config: str | dict[str, Any], mode: str, units: int
 ) -> tuple[Any, int]:
-    """Run one measured batch in a new process and return its estimate and peak bytes."""
+    """Run one measured batch in a new process with an empty Numba cache.
+
+    The empty cache ensures every measurement includes compiling the kernels
+    covered by the estimate.
+    """
     # Pickle, because the overrides may hold decimals and other values of the configuration.
     payload = pickle.dumps({"config": _config_payload(config), "mode": mode, "units": units})
-    completed = subprocess.run(
-        [sys.executable, __file__, "--probe", base64.b64encode(payload).decode()],
-        check=True,
-        stdout=subprocess.PIPE,
-        text=True,
-    )
+    with tempfile.TemporaryDirectory() as cache_dir:
+        environment = {**os.environ, "NUMBA_CACHE_DIR": cache_dir}
+        completed = subprocess.run(
+            [sys.executable, __file__, "--probe", base64.b64encode(payload).decode()],
+            check=True,
+            stdout=subprocess.PIPE,
+            text=True,
+            env=environment,
+        )
     from fbf.core.application.memory_estimate import MemoryEstimate
 
     report = json.loads(completed.stdout)

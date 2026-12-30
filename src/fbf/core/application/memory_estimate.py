@@ -19,7 +19,9 @@ from fbf.core.execution import (
     _DEFAULT_SUMMARY_SLICE_UNITS,
 )
 
-_BASE_BYTES = 160 * 2**20  # interpreter, libraries, loaded dataset, and compiling one kernel
+# Interpreter, libraries, loaded dataset, and compiling one kernel. Some systems keep 40 MiB
+# more of the libraries resident than others (D046).
+_BASE_BYTES = 200 * 2**20
 # Compiling the glidepath kernel, which only the first run of an installation does.
 _GLIDEPATH_COMPILE_BYTES = 60 * 2**20
 _SAFETY_FACTOR = Fraction(11, 10)  # allocator and measurement headroom
