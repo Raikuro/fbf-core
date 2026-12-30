@@ -52,7 +52,8 @@ def _measure_here(config: dict[str, Any], mode: str, units: int) -> dict[str, An
     from fbf.core.application.memory_estimate import OutputMode, estimate_memory
     from fbf.core.domain.model.money import Currency, Money
     from fbf.core.execution import ExecutionOptions, execute_study_plan
-    from fbf.core.study.builder import StudyConfiguration, build_cohort_plan, load_yaml
+    from fbf.core.study.builder import build_cohort_plan
+    from fbf.core.study.configuration import StudyConfiguration, load_yaml
     from fbf.core.study.definition import StudyDefinition
 
     study_path = _study_file(config["study"])

@@ -22,7 +22,6 @@ from fbf.core.execution import (
 from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.study.builder import (
     StudyInputs,
-    _build_unified_parameter_configs,
     build_cohort_plan,
     load_study_inputs,
     require_full_horizon,
@@ -32,6 +31,7 @@ from fbf.core.study.builder import (
 from fbf.core.study.definition import StudyDefinition, StudyProvenance
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
+from fbf.core.study.parameter_grid import _build_unified_parameter_configs
 
 
 @dataclass(frozen=True)

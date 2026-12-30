@@ -18,11 +18,8 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.domain.policies.concrete import ConstantAllocationPolicy, FixedRealWithdrawalPolicy
-from fbf.core.study.builder import (
-    BuiltStudy,
-    StudyConfiguration,
-    build_initial_portfolio,
-)
+from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
+from fbf.core.study.configuration import StudyConfiguration
 from fbf.core.study.internal.accumulation import run_accumulation_phase
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
@@ -126,10 +123,7 @@ def build_part42_study_plan(
     dataset loading, and an explicit ``initial_wealth`` overrides the Part 42
     default for accumulation, the experiment definition, and the withdrawal base.
     """
-    from fbf.core.study.builder import (
-        _make_policy_resolver,
-        _make_target_resolver,
-    )
+    from fbf.core.study.policy_resolution import _make_policy_resolver, _make_target_resolver
 
     if len(base_config.horizon_years) != 1:
         raise ValueError(

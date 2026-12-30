@@ -22,17 +22,14 @@ from typing import Any
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
-from fbf.core.study.builder import (
-    StudyExperiment,
-    build_allocation_policy,
-    build_initial_portfolio,
-    build_withdrawal_policy,
-)
+from fbf.core.study.builder import build_initial_portfolio
+from fbf.core.study.configuration import StudyExperiment
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.parameter.axis import ParameterAxis
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.internal.parameter.engine import ParameterSweepEngine
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
+from fbf.core.study.policy_resolution import build_allocation_policy, build_withdrawal_policy
 
 # ---------------------------------------------------------------------------
 # Manifest loading

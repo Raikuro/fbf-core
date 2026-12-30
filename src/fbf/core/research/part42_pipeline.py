@@ -359,7 +359,7 @@ def _build_omy_evaluate(
 
             # Build and execute plan for this rate with only needed cohorts
             from fbf.core.research.part42_plan import build_cohort_specs
-            from fbf.core.study.builder import StudyConfiguration
+            from fbf.core.study.configuration import StudyConfiguration
 
             base_config = StudyConfiguration(
                 name=f"ERN Part 42 — {experiment.name}",
@@ -479,12 +479,8 @@ def run_fixed_swr(
     if experiment.fixed_swr is None:
         raise ValueError("experiment.fixed_swr must be set for fixed-SWR run")
 
-    from fbf.core.study.builder import (
-        OmyStudyConfiguration,
-        StudyConfiguration,
-        build_omy_study_plan,
-        build_study_plan,
-    )
+    from fbf.core.study.builder import build_omy_study_plan, build_study_plan
+    from fbf.core.study.configuration import OmyStudyConfiguration, StudyConfiguration
 
     base_config = StudyConfiguration(
         name=f"ERN Part 42 — {experiment.name}",

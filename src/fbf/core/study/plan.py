@@ -344,10 +344,8 @@ def materialize_research_plan(
         tuple[date, int], tuple[Dataset, tuple[Decimal, ...] | None]
     ] = {}
     # Late imports keep the study builder and plan modules acyclic.
-    from fbf.core.study.builder import (
-        build_initial_portfolio,
-        build_interest_rate_schedule,
-    )
+    from fbf.core.study.builder import build_initial_portfolio
+    from fbf.core.study.interest_rates import build_interest_rate_schedule
 
     for cohort in cohorts:
         for param_config in param_configs:

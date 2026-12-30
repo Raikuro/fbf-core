@@ -1,0 +1,1388 @@
+"""Study configuration: the one interpretation of the study YAML.
+
+The YAML is the sole source of study-definition parameters. The three value-bearing fields
+(``allocation_policy.equity_allocation``, ``withdrawal_policy.withdrawal_rate``,
+``cohorts.horizon_years``) are arrays; their Cartesian product is the study configuration space.
+There is no base, fallback, or override layer and no implicit default.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+
+from fbf.core.datasets.ern import FfrFuturePolicy, InflationProjectionPolicy, ProjectionConfig
+from fbf.core.domain.model.money import Money
+from fbf.core.domain.policies import (
+    AllocationPolicyType,
+    ConstantAllocationPolicy,
+    WithdrawalFrequency,
+    WithdrawalPolicyType,
+)
+from fbf.core.domain.policies.part52_withdrawal import OnTrackRule, validate_borrow_pct
+from fbf.core.domain.validation import (
+    validate_non_negative_decimal,
+    validate_non_negative_decimal_sequence,
+    validate_unit_interval_decimal,
+    validate_unit_interval_decimal_sequence,
+)
+
+
+def load_yaml(path: Path) -> dict[str, Any]:
+    """Load and parse a YAML file.  Raises FileNotFoundError, yaml.YAMLError, or ValueError."""
+    try:
+        import yaml
+    except ImportError as err:
+        raise RuntimeError(
+            "PyYAML is not installed. YAML loading is an optional capability "
+            "that requires PyYAML. Install it with: pip install fbf-core[dev]. "
+            "Alternatively, pass a dict directly to StudyConfiguration.from_yaml()."
+        ) from err
+    raw = path.read_text(encoding="utf-8")
+    data = yaml.safe_load(raw)
+    if not isinstance(data, dict):
+        msg = f"Expected YAML mapping at root of {path}, got {type(data).__name__}"
+        raise yaml.YAMLError(msg)
+    return data
+
+
+def _parse_optional_date(
+    mapping: Mapping[str, Any], key: str, *, prefix: str = "cohorts"
+) -> date | None:
+    """Parse an optional monthly ISO date (``YYYY-MM`` or ``YYYY-MM-DD``)."""
+    raw = mapping.get(key)
+    if raw is None:
+        return None
+    if isinstance(raw, datetime):
+        raise ValueError(
+            f"{prefix}.{key} must be a date without a time component"
+        )
+    if isinstance(raw, date):
+        return raw
+    if not isinstance(raw, str):
+        raise ValueError(
+            f"{prefix}.{key} must be an ISO date (YYYY-MM or YYYY-MM-DD)"
+        )
+
+    parts = raw.split("-")
+    valid_shape = (
+        len(parts) in (2, 3)
+        and len(parts[0]) == 4
+        and len(parts[1]) == 2
+        and (len(parts) == 2 or len(parts[2]) == 2)
+    )
+    if not valid_shape:
+        raise ValueError(
+            f"{prefix}.{key} must be an ISO date (YYYY-MM or YYYY-MM-DD), "
+            f"got {raw!r}"
+        )
+
+    normalised = raw if len(parts) == 3 else f"{raw}-01"
+    try:
+        return date.fromisoformat(normalised)
+    except ValueError as exc:
+        raise ValueError(
+            f"{prefix}.{key} is not a valid calendar date: {raw!r}"
+        ) from exc
+
+
+def _to_decimal(raw: object, message: str) -> Decimal:
+    """Convert a raw value to Decimal with the caller's validation message."""
+    try:
+        return Decimal(str(raw))
+    except (InvalidOperation, ValueError, TypeError):
+        raise ValueError(message) from None
+
+
+def _parse_experiments(data: Mapping[str, Any]) -> tuple[StudyExperiment, ...] | None:
+    raw = data.get("experiments")
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("experiments must be a non-empty list of mappings")
+    experiments: list[StudyExperiment] = []
+    seen: set[str] = set()
+    for index, entry in enumerate(raw):
+        if not isinstance(entry, Mapping):
+            raise ValueError(f"experiments[{index}] must be a mapping")
+        experiment_id = entry.get("id")
+        if not isinstance(experiment_id, str) or not experiment_id:
+            raise ValueError(f"experiments[{index}].id must be a non-empty string")
+        if experiment_id in seen:
+            raise ValueError(f"Duplicate experiment id {experiment_id!r}")
+        seen.add(experiment_id)
+        raw_rate = entry.get("withdrawal_rate")
+        raw_target = entry.get("final_value_target")
+        withdrawal_rate = _to_decimal(
+            raw_rate, f"experiments[{index}].withdrawal_rate must be a decimal number"
+        )
+        final_value_target = _to_decimal(
+            raw_target, f"experiments[{index}].final_value_target must be a decimal number"
+        )
+        validate_non_negative_decimal(
+            withdrawal_rate,
+            field=f"experiments[{index}].withdrawal_rate",
+        )
+        experiments.append(
+            StudyExperiment(
+                id=experiment_id,
+                withdrawal_rate=withdrawal_rate,
+                final_value_target=final_value_target,
+            )
+        )
+    return tuple(experiments)
+
+
+def _parse_dataset_configuration(
+    data: Mapping[str, Any],
+) -> ProjectionConfig | None:
+    raw_dataset = data.get("dataset")
+    if raw_dataset is None:
+        return None
+    if not isinstance(raw_dataset, Mapping):
+        raise ValueError("dataset must be a mapping")
+
+    identifier = raw_dataset.get("identifier")
+    if identifier is not None and not isinstance(identifier, str):
+        raise ValueError("dataset.identifier must be a string when provided")
+
+    cutoff = _parse_optional_date(
+        raw_dataset, "historical_data_cutoff", prefix="dataset"
+    )
+    raw_projection = raw_dataset.get("projection")
+    if raw_projection is None:
+        raw_projection = {}
+    if not isinstance(raw_projection, Mapping):
+        raise ValueError("dataset.projection must be a mapping")
+
+    end_date = _parse_optional_date(
+        raw_projection, "end_date", prefix="dataset.projection"
+    )
+    phase_months = raw_projection.get("phase_months", 120)
+    if not isinstance(phase_months, int) or isinstance(phase_months, bool):
+        raise ValueError("dataset.projection.phase_months must be an integer")
+    if phase_months < 0:
+        raise ValueError("dataset.projection.phase_months must be non-negative")
+
+    def _rate(
+        mapping: Mapping[str, Any], key: str, default: Decimal, *, field: str
+    ) -> Decimal:
+        raw = mapping.get(key, default)
+        return _to_decimal(raw, f"{field} must be a decimal number")
+
+    raw_equity = raw_projection.get("equity", {})
+    raw_bonds = raw_projection.get("bonds", {})
+    if not isinstance(raw_equity, Mapping):
+        raise ValueError("dataset.projection.equity must be a mapping")
+    if not isinstance(raw_bonds, Mapping):
+        raise ValueError("dataset.projection.bonds must be a mapping")
+
+    raw_inflation = raw_projection.get("inflation", {})
+    if not isinstance(raw_inflation, Mapping):
+        raise ValueError("dataset.projection.inflation must be a mapping")
+    inflation_mode = raw_inflation.get("mode", "zero")
+    if inflation_mode not in ("zero", "constant"):
+        raise ValueError("dataset.projection.inflation.mode must be 'zero' or 'constant'")
+    inflation_rate = _rate(
+        raw_inflation,
+        "annual_rate",
+        Decimal("0"),
+        field="dataset.projection.inflation.annual_rate",
+    )
+    inflation = InflationProjectionPolicy(
+        mode=inflation_mode, annual_rate=inflation_rate
+    )
+
+    raw_ffr = raw_projection.get("ffr", {})
+    if not isinstance(raw_ffr, Mapping):
+        raise ValueError("dataset.projection.ffr must be a mapping")
+    ffr_mode = raw_ffr.get("policy", raw_ffr.get("mode", "last_observed_at_cutoff"))
+    if ffr_mode not in ("fail", "constant_rate", "last_observed_at_cutoff"):
+        raise ValueError(
+            "dataset.projection.ffr.policy must be 'fail', 'constant_rate', or "
+            "'last_observed_at_cutoff'"
+        )
+    raw_ffr_rate = raw_ffr.get("constant_rate", raw_ffr.get("rate"))
+    ffr_rate: Decimal | None = None
+    if raw_ffr_rate is not None:
+        ffr_field = (
+            "dataset.projection.ffr.constant_rate"
+            if "constant_rate" in raw_ffr
+            else "dataset.projection.ffr.rate"
+        )
+        ffr_rate = _to_decimal(raw_ffr_rate, f"{ffr_field} must be a decimal number")
+    ffr = FfrFuturePolicy(mode=ffr_mode, constant_rate=ffr_rate)
+
+    return ProjectionConfig(
+        historical_data_cutoff=cutoff,
+        end_date=end_date,
+        phase_months=phase_months,
+        equity_annual=_rate(
+            raw_equity,
+            "annual_real_return",
+            Decimal("0.04"),
+            field="dataset.projection.equity.annual_real_return",
+        ),
+        equity_annual_after=_rate(
+            raw_equity,
+            "annual_real_return_after",
+            Decimal("0.055"),
+            field="dataset.projection.equity.annual_real_return_after",
+        ),
+        bond_annual=_rate(
+            raw_bonds,
+            "annual_real_return",
+            Decimal("0.025"),
+            field="dataset.projection.bonds.annual_real_return",
+        ),
+        bond_annual_after=_rate(
+            raw_bonds,
+            "annual_real_return_after",
+            Decimal("0.0225"),
+            field="dataset.projection.bonds.annual_real_return_after",
+        ),
+        inflation=inflation,
+        ffr=ffr,
+    )
+
+
+def _parse_decimal_values(
+    policy: dict[str, Any], key: str, *, field: str | None = None
+) -> tuple[Decimal, ...]:
+    """Parse a required non-empty decimal value array from a policy mapping."""
+    path = field or key
+    raw_values = policy.get(key)
+    if not isinstance(raw_values, list) or not raw_values:
+        raise ValueError(f"{path} must be a non-empty list of decimal numbers")
+    values: list[Decimal] = []
+    for index, raw in enumerate(raw_values):
+        values.append(_to_decimal(raw, f"{path}[{index}] must be a decimal number"))
+    return tuple(values)
+
+
+def _parse_optional_decimal_array(
+    data: dict[str, Any], key: str, *, field: str | None = None
+) -> tuple[Decimal, ...] | None:
+    """Parse an optional decimal value array from the study YAML root mapping.
+
+    Returns ``None`` when the key is absent or explicitly set to ``null``.
+    Raises ``ValueError`` when the key is present but structurally invalid.
+    """
+    path = field or key
+    raw = data.get(key)
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or not raw:
+        raise ValueError(
+            f"{path} must be a non-empty list of decimal numbers when provided"
+        )
+    values: list[Decimal] = []
+    for index, item in enumerate(raw):
+        values.append(_to_decimal(item, f"{path}[{index}] must be a decimal number"))
+    return tuple(values)
+
+
+def _parse_allocation_weights(
+    raw: Any,
+) -> tuple[tuple[str, Decimal], ...]:
+    """Parse and validate an explicit ``allocation_policy.allocations`` mapping.
+
+    Weights are validated (asset-class coverage is checked later against the
+    dataset portfolio) and returned in canonical, id-sorted order.
+    """
+    if not isinstance(raw, Mapping) or not raw:
+        raise ValueError(
+            "allocation_policy.allocations must be a non-empty mapping of "
+            "asset-class id to decimal weight"
+        )
+    parsed: dict[str, Decimal] = {}
+    for asset_id, raw_weight in raw.items():
+        if not isinstance(asset_id, str) or not asset_id:
+            raise ValueError(
+                "allocation_policy.allocations keys must be non-empty asset-class "
+                "id strings"
+            )
+        parsed[asset_id] = _to_decimal(
+            raw_weight,
+            f"allocation_policy.allocations[{asset_id!r}] must be a decimal number",
+        )
+    policy = ConstantAllocationPolicy(allocations=parsed)
+    assert policy.allocations is not None
+    return policy.allocations
+
+
+def _parse_optional_decimal_scalar(
+    data: dict[str, Any], key: str, *, field: str | None = None
+) -> Decimal | None:
+    """Parse an optional decimal scalar from a mapping.
+
+    Returns ``None`` when the key is absent or explicitly set to ``null``.
+    Raises ``ValueError`` when the key is present but not a valid number.
+    """
+    path = field or key
+    raw = data.get(key)
+    if raw is None:
+        return None
+    return _to_decimal(raw, f"{path} must be a valid decimal number")
+
+
+def _parse_debt_scalar_or_values(
+    data: dict[str, Any],
+    key: str,
+    *,
+    list_validator: Callable[..., Decimal] | None = None,
+    scalar_validator: Callable[..., Decimal] | None = None,
+) -> tuple[Decimal | None, tuple[Decimal, ...] | None]:
+    """Parse a debt field in scalar or list form and validate requested values."""
+    raw = data.get(key)
+    if isinstance(raw, list):
+        values: list[Decimal] = []
+        for index, item in enumerate(raw):
+            field = f"debt.{key}[{index}]"
+            value = _to_decimal(item, f"{field} must be a valid decimal number")
+            if list_validator is not None:
+                value = list_validator(value, field=field)
+            values.append(value)
+        return None, tuple(values)
+    if raw is None:
+        return None, None
+    scalar = _to_decimal(raw, f"debt.{key} must be a valid decimal number")
+    if scalar_validator is not None:
+        scalar = scalar_validator(scalar, field=f"debt.{key}")
+    return scalar, None
+
+
+def _parse_optional_string_array(
+    data: dict[str, Any], key: str
+) -> tuple[str, ...] | None:
+    """Parse an optional string value array from a mapping.
+
+    Returns ``None`` when the key is absent or explicitly set to ``null``.
+    Raises ``ValueError`` when the key is present but structurally invalid.
+    """
+    raw = data.get(key)
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or not raw:
+        raise ValueError(f"{key} must be a non-empty list of strings when provided")
+    for item in raw:
+        if not isinstance(item, str):
+            raise ValueError(f"{key} must contain only strings") from None
+    return tuple(raw)
+
+
+def _parse_withdrawal_frequency(raw: object) -> WithdrawalFrequency:
+    """Parse a withdrawal frequency from YAML."""
+    if not isinstance(raw, str):
+        raise ValueError("withdrawal_policy.frequency must be a string")
+    try:
+        return WithdrawalFrequency(raw)
+    except ValueError:
+        valid = ", ".join(f.value for f in WithdrawalFrequency)
+        raise ValueError(
+            f"withdrawal_policy.frequency must be one of {valid}, "
+            f"got {raw!r}"
+        ) from None
+
+
+@dataclass(frozen=True)
+class StudyExperiment:
+    """One explicit study experiment (for example a canonical Part 3 pair)."""
+
+    id: str
+    withdrawal_rate: Decimal
+    final_value_target: Decimal
+
+    def __post_init__(self) -> None:
+        if not self.id:
+            raise ValueError("experiment id must be a non-empty string")
+        validate_non_negative_decimal(
+            self.withdrawal_rate, field="experiment withdrawal_rate"
+        )
+        validate_non_negative_decimal(
+            self.final_value_target, field="experiment final_value_target"
+        )
+
+
+# Every configuration repeats these texts, and a study may have thousands.
+_MAX_EXPLICIT_PARAMETERS = 20
+
+
+_MAX_PARAMETER_TEXT = 100
+
+
+def _validate_parameter_sizes(config: StudyConfiguration) -> None:
+    """Refuse names and texts that would make each configuration large."""
+    texts: list[str] = [item.id for item in config.experiments or ()]
+    texts.extend(config.glidepath_mode_values or ())
+    for index, entry in enumerate(config.explicit_configurations or ()):
+        if len(entry) > _MAX_EXPLICIT_PARAMETERS:
+            raise ValueError(
+                f"explicit_configurations[{index}] has {len(entry)} parameters, "
+                f"more than {_MAX_EXPLICIT_PARAMETERS}"
+            )
+        for name, value in entry.items():
+            texts.extend((name, str(value)))
+    if any(len(text) > _MAX_PARAMETER_TEXT for text in texts):
+        raise ValueError(
+            "a parameter name, a parameter value, or an experiment id has more than "
+            f"{_MAX_PARAMETER_TEXT} characters"
+        )
+
+
+def _is_positive_integer(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+@dataclass(frozen=True)
+class StudyConfiguration:
+    """The normalized study configuration — the single YAML interpretation layer.
+
+    All four CLI consumers (``run``, ``validate``, ``compare``, ``optimize``)
+    build their plans from this object; no command parses study YAML directly.
+
+    The study YAML is the sole source of study-definition parameters.  Two
+    parameterization modes are supported:
+
+    **Mode A — Independent axis arrays (Cartesian product):**
+    Each value-bearing field is an array; the Cartesian product of the arrays
+    is the study configuration space.
+
+    **Mode B — Explicit parameter combinations:**
+    ``allocation_policy.configurations`` lists individual parameter dicts.
+    Each dict may declare its own ``type`` and otherwise inherits
+    ``allocation_policy.type``.  The ``withdrawal_rate`` and
+    ``horizon_years`` axes are still Cartesian-producted with the explicit
+    configurations.
+
+    ``configurations`` and axis-based policy parameters are mutually exclusive.
+
+    Fields
+    ------
+    name / description / version:
+        Study metadata.
+    allocation_policy_type / allocation_policy_values:
+        The declared allocation policy and its ``equity_allocation`` array
+        (Mode A only; empty tuple in Mode B).
+    withdrawal_policy_type / withdrawal_policy_values:
+        The declared withdrawal policy and its ``withdrawal_rate`` array.
+    withdrawal_frequency:
+        The declared withdrawal frequency.
+    horizon_years:
+        The declared ``cohorts.horizon_years`` array.
+    cohort_horizon_years:
+        Optional separate horizon used only to determine the cohort universe.
+    cohort_start_date / cohort_end_date:
+        Optional inclusive bounds for retirement-cohort start dates
+        (``cohorts.start_date`` / ``cohorts.end_date``).  They constrain
+        cohort selection only; they do not alter the dataset or its
+        historical/projection boundary.
+    explicit_configurations:
+        Explicit policy parameter dicts (Mode B only; ``None`` in Mode A).
+        Each dict maps parameter names to scalar values appropriate for its
+        own ``type`` or, when omitted, the declared
+        ``allocation_policy_type``.
+    """
+
+    name: str
+    description: str
+    version: str
+    allocation_policy_type: str
+    allocation_policy_values: tuple[Decimal, ...]
+    withdrawal_policy_type: str
+    withdrawal_policy_values: tuple[Decimal, ...]
+    horizon_years: tuple[int, ...]
+    # Explicit multi-asset weights (asset-class id -> weight), one fixed
+    # configuration rather than a grid axis. ``None`` for the legacy scalar form.
+    allocation_weights: tuple[tuple[str, Decimal], ...] | None = None
+    # Optional: specify a different horizon for cohort generation.
+    # ERN uses a fixed cohort set determined by the longest horizon (60y)
+    # across ALL studies for comparability. When set, cohorts are generated
+    # for this horizon even if the actual simulation horizons are shorter.
+    cohort_horizon_years: int | None = None
+    # Optional inclusive bounds for the retirement-cohort start dates.
+    # These constrain cohort generation only; they do not alter the dataset,
+    # its historical/projection boundary, or the simulation horizon.
+    cohort_start_date: date | None = None
+    cohort_end_date: date | None = None
+    projection_config: ProjectionConfig | None = None
+    experiments: tuple[StudyExperiment, ...] | None = None
+    final_value_target_values: tuple[Decimal, ...] | None = None
+    glidepath_start_values: tuple[Decimal, ...] | None = None
+    glidepath_end_values: tuple[Decimal, ...] | None = None
+    glidepath_slope_values: tuple[Decimal, ...] | None = None
+    glidepath_mode_values: tuple[str, ...] | None = None
+    explicit_configurations: tuple[dict[str, Any], ...] | None = None
+    # Part 42 OMY parameters (None when OMY is not configured)
+    omy_contribution_amount: Decimal | None = None
+    omy_equity_weight: Decimal | None = None
+    omy_bond_weight: Decimal | None = None
+    omy_original_initial_wealth: Decimal | None = None
+    omy_duration_months: int | None = None
+    # Social Security external income (None when not configured)
+    social_security_monthly_amount: Decimal | None = None
+    social_security_start_year: int | None = None
+    # Part 49 debt parameters (None when leverage is not configured)
+    # debt_interest_rate is the legacy scalar; debt_interest_rate_values is the
+    # new array form for grid-axis support. When values is set, it takes precedence.
+    debt_interest_rate: Decimal | None = None
+    debt_interest_rate_values: tuple[Decimal, ...] | None = None
+    debt_ltv_limit: Decimal | None = None
+    debt_ltv_enforcement: bool = True
+    debt_loan_draw_rate: Decimal | None = None
+    debt_interest_rate_is_real: bool = False
+    # Part 52 timing-leverage parameters
+    debt_borrow_pct: Decimal | None = None
+    debt_borrow_pct_values: tuple[Decimal, ...] | None = None
+    debt_drawdown_threshold: Decimal | None = None
+    debt_drawdown_threshold_values: tuple[Decimal, ...] | None = None
+    debt_repays: bool = True
+    debt_on_track: OnTrackRule | None = None
+    # S6.2 FFR integration parameters
+    ffr_spread: Decimal | None = None
+    ffr_inflation_adjustment: Decimal | None = None
+    # ERN Part 52 expense ratio (annual). None means no expense deduction.
+    expense_ratio: Decimal | None = None
+    withdrawal_frequency: WithdrawalFrequency = WithdrawalFrequency.MONTHLY
+
+    def __post_init__(self) -> None:
+        """Validate normalized leverage and expense values at construction."""
+        if not isinstance(self.withdrawal_frequency, WithdrawalFrequency):
+            raise ValueError(
+                "withdrawal_frequency: expected WithdrawalFrequency"
+            )
+        if not self.horizon_years:
+            raise ValueError(
+                "cohorts.horizon_years must be a non-empty list of positive integers"
+            )
+        if not all(_is_positive_integer(years) for years in self.horizon_years):
+            raise ValueError("cohorts.horizon_years must contain only positive integers")
+        if self.cohort_horizon_years is not None and not _is_positive_integer(
+            self.cohort_horizon_years
+        ):
+            raise ValueError("cohorts.cohort_horizon_years must be a positive integer")
+        _validate_parameter_sizes(self)
+        omy_fields = {
+            "omy_contribution_amount": self.omy_contribution_amount,
+            "omy_equity_weight": self.omy_equity_weight,
+            "omy_bond_weight": self.omy_bond_weight,
+            "omy_original_initial_wealth": self.omy_original_initial_wealth,
+        }
+        missing_omy = [name for name, value in omy_fields.items() if value is None]
+        if missing_omy and len(missing_omy) != len(omy_fields):
+            raise ValueError(
+                "Incomplete omy section; missing " + ", ".join(missing_omy)
+            )
+        if self.omy_duration_months is not None:
+            if isinstance(self.omy_duration_months, bool) or not isinstance(
+                self.omy_duration_months, int
+            ):
+                raise ValueError("omy.duration_months must be a positive integer")
+            if self.omy_duration_months <= 0:
+                raise ValueError("omy.duration_months must be a positive integer")
+            if missing_omy:
+                raise ValueError("omy.duration_months requires the other omy fields")
+        elif not missing_omy:
+            object.__setattr__(self, "omy_duration_months", 12)
+
+        ss_fields = (
+            self.social_security_monthly_amount,
+            self.social_security_start_year,
+        )
+        if (ss_fields[0] is None) != (ss_fields[1] is None):
+            raise ValueError(
+                "social_security.monthly_amount and social_security.start_year "
+                "must both be set"
+            )
+        if ss_fields[0] is not None:
+            if not isinstance(ss_fields[0], Decimal):
+                raise ValueError("social_security.monthly_amount must be a decimal")
+            if ss_fields[0] <= 0:
+                raise ValueError("social_security.monthly_amount must be positive")
+            if (
+                isinstance(ss_fields[1], bool)
+                or not isinstance(ss_fields[1], int)
+                or ss_fields[1] < 1
+            ):
+                raise ValueError(
+                    "social_security.start_year must be an integer at least 1"
+                )
+            debt_or_ffr_set = (
+                self.debt_interest_rate is not None
+                or self.debt_interest_rate_values is not None
+                or self.debt_ltv_limit is not None
+                or self.debt_loan_draw_rate is not None
+                or self.debt_borrow_pct is not None
+                or self.debt_borrow_pct_values is not None
+                or self.debt_drawdown_threshold is not None
+                or self.debt_drawdown_threshold_values is not None
+                or self.debt_on_track is not None
+                or self.ffr_spread is not None
+                or self.ffr_inflation_adjustment is not None
+                or self.debt_interest_rate_is_real
+                or not self.debt_repays
+                or not self.debt_ltv_enforcement
+            )
+            if debt_or_ffr_set:
+                raise ValueError(
+                    "social_security cannot be combined with debt or FFR settings"
+                )
+        for index, value in enumerate(self.withdrawal_policy_values):
+            validate_non_negative_decimal(
+                value, field=f"withdrawal_policy_values[{index}]"
+            )
+        if self.final_value_target_values is not None:
+            validate_non_negative_decimal_sequence(
+                self.final_value_target_values, field="final_value_target"
+            )
+        if self.debt_interest_rate is not None:
+            validate_non_negative_decimal(
+                self.debt_interest_rate, field="debt.interest_rate"
+            )
+        if self.debt_interest_rate_values is not None:
+            validate_non_negative_decimal_sequence(
+                self.debt_interest_rate_values, field="debt.interest_rate"
+            )
+        if self.debt_ltv_limit is not None:
+            validate_unit_interval_decimal(
+                self.debt_ltv_limit,
+                field="debt.ltv_limit",
+            )
+        if self.debt_loan_draw_rate is not None:
+            validate_non_negative_decimal(
+                self.debt_loan_draw_rate, field="debt.loan_draw_rate"
+            )
+        if self.debt_borrow_pct is not None:
+            validate_borrow_pct(self.debt_borrow_pct, field="debt.borrow_pct")
+        if self.debt_borrow_pct_values is not None:
+            for index, value in enumerate(self.debt_borrow_pct_values):
+                validate_borrow_pct(
+                    value, field=f"debt.borrow_pct[{index}]"
+                )
+        if self.debt_drawdown_threshold is not None:
+            validate_unit_interval_decimal(
+                self.debt_drawdown_threshold, field="debt.drawdown_threshold"
+            )
+        if self.debt_drawdown_threshold_values is not None:
+            validate_unit_interval_decimal_sequence(
+                self.debt_drawdown_threshold_values,
+                field="debt.drawdown_threshold",
+            )
+        if not isinstance(self.debt_repays, bool):
+            raise ValueError("debt.repays must be a boolean")
+        if self.debt_on_track is not None:
+            if self.debt_drawdown_threshold is not None or (
+                self.debt_drawdown_threshold_values is not None
+            ):
+                raise ValueError("debt.on_track cannot be combined with debt.drawdown_threshold")
+            if not isinstance(self.debt_on_track, OnTrackRule):
+                raise ValueError("debt.on_track must be an OnTrackRule")
+        if self.expense_ratio is not None:
+            validate_non_negative_decimal(
+                self.expense_ratio, field="expense_ratio"
+            )
+        if (
+            self.debt_loan_draw_rate is not None
+            and self.debt_interest_rate is None
+            and self.debt_interest_rate_values is None
+        ):
+            raise ValueError(
+                "debt.interest_rate is required when debt.loan_draw_rate "
+                "is set; the loan draw step requires a non-zero interest "
+                "rate to activate"
+            )
+
+    @classmethod
+    def from_yaml(cls, data: dict[str, Any]) -> StudyConfiguration:
+        """Parse a validated ``StudyConfiguration`` from raw study YAML.
+
+        Raises
+        ------
+        ValueError
+            For any structurally invalid or unsupported study declaration,
+            including any leftover v0.5 ``parameters`` / ``window_years`` /
+            ``cohorts.type`` keys, removed ``legacy_mode`` / ``compatibility``
+            keys, or ambiguous simultaneous use of ``configurations`` and
+            axis-based policy parameters.
+        """
+        metadata = data.get("metadata", {})
+        if not isinstance(metadata, dict):
+            raise ValueError("metadata must be a mapping")
+
+        removed_keys = tuple(
+            key for key in ("legacy_mode", "compatibility") if key in data
+        )
+        if removed_keys:
+            raise ValueError(
+                f"{', '.join(removed_keys)} is no longer supported; configure "
+                "FFR behaviour with dataset.projection.ffr.policy"
+            )
+
+        projection_config = _parse_dataset_configuration(data)
+
+        if "parameters" in data:
+            raise ValueError(
+                "parameters is no longer supported; declare values under "
+                "allocation_policy.equity_allocation, withdrawal_policy.withdrawal_rate, "
+                "and cohorts.horizon_years"
+            )
+
+        # Section order fixes which error is reported when several apply.
+        cohorts = _parse_cohorts_section(data)
+        allocation = _parse_allocation_section(data)
+        withdrawal = _parse_withdrawal_section(data)
+        expense_ratio = _parse_optional_decimal_scalar(data, "expense_ratio")
+        omy = _parse_omy_section(data)
+        social_security = _parse_social_security_section(data)
+        debt = _parse_debt_section(data)
+
+        return cls(
+            name=str(metadata.get("name", "Unnamed Study")),
+            description=str(metadata.get("description", "")),
+            version=str(metadata.get("version", "")),
+            projection_config=projection_config,
+            expense_ratio=expense_ratio,
+            **vars(cohorts),
+            **vars(allocation),
+            **vars(withdrawal),
+            **vars(omy),
+            **vars(social_security),
+            **vars(debt),
+        )
+
+
+@dataclass(frozen=True)
+class _CohortsSection:
+    """Cohort horizons and start-date bounds."""
+
+    horizon_years: tuple[int, ...]
+    cohort_horizon_years: int | None
+    cohort_start_date: date | None
+    cohort_end_date: date | None
+
+
+def _parse_cohorts_section(data: dict[str, Any]) -> _CohortsSection:
+    """Parse and validate the cohorts part of the study YAML."""
+    cohorts = data.get("cohorts")
+    if not isinstance(cohorts, dict):
+        raise ValueError("cohorts must be a mapping")
+    if "type" in cohorts:
+        raise ValueError(
+            "cohorts.type is no longer supported; cohorts are generated as "
+            "rolling monthly windows from cohorts.horizon_years"
+        )
+    if "window_years" in cohorts:
+        raise ValueError(
+            "cohorts.window_years is no longer supported; declare cohorts.horizon_years"
+        )
+    horizon_years = _parse_horizon_years(cohorts)
+
+    # Parse optional cohort_horizon_years (for studies like Part 49 that use
+    # a fixed cohort set determined by a longer horizon than the simulation)
+    cohort_horizon_years = cohorts.get("cohort_horizon_years")
+
+    cohort_start_date = _parse_optional_date(cohorts, "start_date")
+    cohort_end_date = _parse_optional_date(cohorts, "end_date")
+    if (
+        cohort_start_date is not None
+        and cohort_end_date is not None
+        and cohort_start_date > cohort_end_date
+    ):
+        raise ValueError(
+            "cohorts.start_date must not be after cohorts.end_date "
+            f"({cohort_start_date} > {cohort_end_date})"
+        )
+
+    return _CohortsSection(
+        horizon_years=horizon_years,
+        cohort_horizon_years=cohort_horizon_years,
+        cohort_start_date=cohort_start_date,
+        cohort_end_date=cohort_end_date,
+    )
+
+
+@dataclass(frozen=True)
+class _AllocationSection:
+    """Allocation policy type and its values."""
+
+    allocation_policy_type: str
+    allocation_policy_values: tuple[Decimal, ...]
+    allocation_weights: tuple[tuple[str, Decimal], ...] | None
+    glidepath_start_values: tuple[Decimal, ...] | None
+    glidepath_end_values: tuple[Decimal, ...] | None
+    glidepath_slope_values: tuple[Decimal, ...] | None
+    glidepath_mode_values: tuple[str, ...] | None
+    explicit_configurations: tuple[dict[str, Any], ...] | None
+
+
+def _validate_explicit_allocation_entry(
+    entry: dict[str, Any],
+    index: int,
+    default_type: str,
+) -> None:
+    """Validate one explicit policy configuration entry."""
+    path = f"allocation_policy.configurations[{index}]"
+    raw_type = entry.get("type", default_type)
+    if not isinstance(raw_type, str):
+        raise ValueError(f"{path}.type must be a string")
+    try:
+        policy_type = AllocationPolicyType.from_yaml_name(raw_type)
+    except ValueError as exc:
+        raise ValueError(
+            f"{path} has unsupported allocation policy type {raw_type!r}"
+        ) from exc
+    required = (
+        ("start_equity", "end_equity", "slope", "mode")
+        if policy_type is AllocationPolicyType.GLIDEPATH
+        else ("equity_allocation",)
+    )
+    missing = [name for name in required if entry.get(name) is None]
+    if missing:
+        raise ValueError(
+            f"{path} is missing required parameter(s) for {raw_type}: "
+            + ", ".join(missing)
+        )
+
+
+def _parse_allocation_section(data: dict[str, Any]) -> _AllocationSection:
+    """Parse and validate the allocation part of the study YAML."""
+    allocation_policy = data.get("allocation_policy")
+    if not isinstance(allocation_policy, dict):
+        raise ValueError("allocation_policy must be a mapping")
+    allocation_policy_type = allocation_policy.get("type")
+    if not isinstance(allocation_policy_type, str):
+        raise ValueError("allocation_policy.type must be a string")
+    allocation_policy_enum = AllocationPolicyType.from_yaml_name(allocation_policy_type)
+
+    allocation_policy_values: tuple[Decimal, ...] = ()
+    allocation_weights: tuple[tuple[str, Decimal], ...] | None = None
+    glidepath_start_values: tuple[Decimal, ...] | None = None
+    glidepath_end_values: tuple[Decimal, ...] | None = None
+    glidepath_slope_values: tuple[Decimal, ...] | None = None
+    glidepath_mode_values: tuple[str, ...] | None = None
+    explicit_configurations: tuple[dict[str, Any], ...] | None = None
+
+    raw_configurations = allocation_policy.get("configurations")
+    has_axis_arrays = False
+
+    if allocation_policy_enum is AllocationPolicyType.GLIDEPATH:
+        if "allocations" in allocation_policy:
+            raise ValueError(
+                "allocation_policy.allocations is only supported for "
+                "ConstantAllocationPolicy"
+            )
+        glidepath_start_values = _parse_optional_decimal_array(
+            allocation_policy,
+            "start_equity",
+            field="allocation_policy.start_equity",
+        )
+        glidepath_end_values = _parse_optional_decimal_array(
+            allocation_policy,
+            "end_equity",
+            field="allocation_policy.end_equity",
+        )
+        glidepath_slope_values = _parse_optional_decimal_array(
+            allocation_policy,
+            "slope",
+            field="allocation_policy.slope",
+        )
+        glidepath_mode_values = _parse_optional_string_array(
+            allocation_policy, "mode"
+        )
+        has_axis_arrays = any(
+            v is not None
+            for v in (
+                glidepath_start_values,
+                glidepath_end_values,
+                glidepath_slope_values,
+                glidepath_mode_values,
+            )
+        )
+    else:
+        if "allocations" in allocation_policy:
+            allocation_weights = _parse_allocation_weights(
+                allocation_policy["allocations"]
+            )
+        allocation_policy_values = _parse_optional_decimal_array(
+            allocation_policy,
+            "equity_allocation",
+            field="allocation_policy.equity_allocation",
+        ) or ()
+        if allocation_weights is not None and allocation_policy_values:
+            raise ValueError(
+                "allocation_policy.allocations and allocation_policy."
+                "equity_allocation are mutually exclusive"
+            )
+        has_axis_arrays = (
+            bool(allocation_policy.get("equity_allocation"))
+            or allocation_weights is not None
+        )
+
+    if raw_configurations is not None:
+        if has_axis_arrays:
+            raise ValueError(
+                "allocation_policy.configurations and axis-based policy "
+                "parameters are mutually exclusive; use one or the other, "
+                "not both"
+            )
+        if not isinstance(raw_configurations, list) or not raw_configurations:
+            raise ValueError(
+                "allocation_policy.configurations must be a non-empty list "
+                "of parameter dictionaries"
+            )
+        parsed_configs: list[dict[str, Any]] = []
+        for i, entry in enumerate(raw_configurations):
+            if not isinstance(entry, dict):
+                raise ValueError(
+                    f"allocation_policy.configurations[{i}] must be a mapping"
+                )
+            _validate_explicit_allocation_entry(
+                entry, i, allocation_policy_type
+            )
+            parsed_configs.append(entry)
+        explicit_configurations = tuple(parsed_configs)
+    elif allocation_policy_enum is AllocationPolicyType.GLIDEPATH:
+        if glidepath_start_values is None:
+            raise ValueError(
+                "allocation_policy.start_equity is required for "
+                "GlidepathAllocationPolicy"
+            )
+        if glidepath_end_values is None:
+            raise ValueError(
+                "allocation_policy.end_equity is required for "
+                "GlidepathAllocationPolicy"
+            )
+        if glidepath_slope_values is None:
+            raise ValueError(
+                "allocation_policy.slope is required for "
+                "GlidepathAllocationPolicy"
+            )
+        if glidepath_mode_values is None:
+            raise ValueError(
+                "allocation_policy.mode is required for "
+                "GlidepathAllocationPolicy"
+            )
+
+    return _AllocationSection(
+        allocation_policy_type=allocation_policy_type,
+        allocation_policy_values=allocation_policy_values,
+        allocation_weights=allocation_weights,
+        glidepath_start_values=glidepath_start_values,
+        glidepath_end_values=glidepath_end_values,
+        glidepath_slope_values=glidepath_slope_values,
+        glidepath_mode_values=glidepath_mode_values,
+        explicit_configurations=explicit_configurations,
+    )
+
+
+@dataclass(frozen=True)
+class _WithdrawalSection:
+    """Withdrawal policy, explicit experiments, and final-value targets."""
+
+    withdrawal_policy_type: str
+    withdrawal_policy_values: tuple[Decimal, ...]
+    withdrawal_frequency: WithdrawalFrequency
+    experiments: tuple[StudyExperiment, ...] | None
+    final_value_target_values: tuple[Decimal, ...] | None
+
+
+def _parse_withdrawal_section(data: dict[str, Any]) -> _WithdrawalSection:
+    """Parse and validate the withdrawal part of the study YAML."""
+    withdrawal_policy = data.get("withdrawal_policy")
+    if not isinstance(withdrawal_policy, dict):
+        raise ValueError("withdrawal_policy must be a mapping")
+    withdrawal_policy_type = withdrawal_policy.get("type")
+    if not isinstance(withdrawal_policy_type, str):
+        raise ValueError("withdrawal_policy.type must be a string")
+    WithdrawalPolicyType.from_yaml_name(withdrawal_policy_type)
+    experiments = _parse_experiments(data)
+    if experiments is None:
+        withdrawal_policy_values = _parse_decimal_values(
+            withdrawal_policy,
+            "withdrawal_rate",
+            field="withdrawal_policy.withdrawal_rate",
+        )
+        for index, value in enumerate(withdrawal_policy_values):
+            validate_non_negative_decimal(
+                value,
+                field=f"withdrawal_policy.withdrawal_rate[{index}]",
+            )
+        final_value_target_values = _parse_optional_decimal_array(
+            data, "final_value_target"
+        )
+    else:
+        if "withdrawal_rate" in withdrawal_policy:
+            raise ValueError(
+                "withdrawal_policy.withdrawal_rate must not be combined with "
+                "explicit experiments; declare each rate in experiments"
+            )
+        if "final_value_target" in data:
+            raise ValueError(
+                "final_value_target must not be combined with explicit "
+                "experiments; declare each target in experiments"
+            )
+        withdrawal_policy_values = tuple(
+            dict.fromkeys(experiment.withdrawal_rate for experiment in experiments)
+        )
+        final_value_target_values = None
+    withdrawal_frequency = _parse_withdrawal_frequency(
+        withdrawal_policy.get("frequency", "monthly")
+    )
+
+    return _WithdrawalSection(
+        withdrawal_policy_type=withdrawal_policy_type,
+        withdrawal_policy_values=withdrawal_policy_values,
+        withdrawal_frequency=withdrawal_frequency,
+        experiments=experiments,
+        final_value_target_values=final_value_target_values,
+    )
+
+
+@dataclass(frozen=True)
+class _OmySection:
+    """One-more-year contribution settings."""
+
+    omy_contribution_amount: Decimal | None
+    omy_equity_weight: Decimal | None
+    omy_bond_weight: Decimal | None
+    omy_original_initial_wealth: Decimal | None
+    omy_duration_months: int | None
+
+
+def _parse_omy_section(data: dict[str, Any]) -> _OmySection:
+    """Parse and validate the omy part of the study YAML."""
+    omy_data = data.get("omy")
+    omy_contribution_amount: Decimal | None = None
+    omy_equity_weight: Decimal | None = None
+    omy_bond_weight: Decimal | None = None
+    omy_original_initial_wealth: Decimal | None = None
+    omy_duration_months: int | None = None
+    if omy_data is not None:
+        if not isinstance(omy_data, dict):
+            raise ValueError("omy must be a mapping")
+        unknown = set(omy_data) - {
+            "contribution_amount",
+            "equity_weight",
+            "bond_weight",
+            "original_initial_wealth",
+            "duration_months",
+        }
+        if unknown:
+            raise ValueError(
+                "omy has unknown keys: " + ", ".join(sorted(unknown))
+            )
+        if "duration_months" in omy_data:
+            raw_duration = omy_data["duration_months"]
+            if (
+                isinstance(raw_duration, bool)
+                or not isinstance(raw_duration, int)
+                or raw_duration <= 0
+            ):
+                raise ValueError("omy.duration_months must be a positive integer")
+            omy_duration_months = raw_duration
+        omy_contribution_amount = _parse_optional_decimal_scalar(
+            omy_data,
+            "contribution_amount",
+            field="omy.contribution_amount",
+        )
+        omy_equity_weight = _parse_optional_decimal_scalar(
+            omy_data,
+            "equity_weight",
+            field="omy.equity_weight",
+        )
+        omy_bond_weight = _parse_optional_decimal_scalar(
+            omy_data,
+            "bond_weight",
+            field="omy.bond_weight",
+        )
+        omy_original_initial_wealth = _parse_optional_decimal_scalar(
+            omy_data,
+            "original_initial_wealth",
+            field="omy.original_initial_wealth",
+        )
+        if all(
+            value is None
+            for value in (
+                omy_contribution_amount,
+                omy_equity_weight,
+                omy_bond_weight,
+                omy_original_initial_wealth,
+            )
+        ):
+            raise ValueError(
+                "omy must declare contribution_amount, equity_weight, "
+                "bond_weight, and original_initial_wealth"
+            )
+        if omy_duration_months is None:
+            omy_duration_months = 12
+
+    return _OmySection(
+        omy_contribution_amount=omy_contribution_amount,
+        omy_equity_weight=omy_equity_weight,
+        omy_bond_weight=omy_bond_weight,
+        omy_original_initial_wealth=omy_original_initial_wealth,
+        omy_duration_months=omy_duration_months,
+    )
+
+
+@dataclass(frozen=True)
+class _SocialSecuritySection:
+    """Social Security external-income settings."""
+
+    social_security_monthly_amount: Decimal | None
+    social_security_start_year: int | None
+
+
+def _parse_social_security_section(
+    data: dict[str, Any],
+) -> _SocialSecuritySection:
+    """Parse and validate the social_security section."""
+    raw = data.get("social_security")
+    if raw is None:
+        return _SocialSecuritySection(
+            social_security_monthly_amount=None,
+            social_security_start_year=None,
+        )
+    if not isinstance(raw, dict):
+        raise ValueError("social_security must be a mapping")
+    unknown = set(raw) - {"monthly_amount", "start_year"}
+    if unknown:
+        raise ValueError(
+            "social_security has unknown keys: " + ", ".join(sorted(unknown))
+        )
+    if "monthly_amount" not in raw or "start_year" not in raw:
+        raise ValueError(
+            "social_security.monthly_amount and social_security.start_year "
+            "are both required"
+        )
+
+    amount = _to_decimal(
+        raw["monthly_amount"],
+        "social_security.monthly_amount must be a valid decimal number",
+    )
+    if amount <= 0:
+        raise ValueError("social_security.monthly_amount must be positive")
+
+    start_year = raw["start_year"]
+    if (
+        isinstance(start_year, bool)
+        or not isinstance(start_year, int)
+        or start_year < 1
+    ):
+        raise ValueError(
+            "social_security.start_year must be an integer at least 1"
+        )
+
+    return _SocialSecuritySection(
+        social_security_monthly_amount=amount,
+        social_security_start_year=start_year,
+    )
+
+
+@dataclass(frozen=True)
+class _DebtSection:
+    """Leverage (Part 49), timing-leverage (Part 52), and FFR settings."""
+
+    debt_interest_rate: Decimal | None
+    debt_interest_rate_values: tuple[Decimal, ...] | None
+    debt_interest_rate_is_real: bool
+    debt_ltv_limit: Decimal | None
+    debt_ltv_enforcement: bool
+    debt_loan_draw_rate: Decimal | None
+    debt_borrow_pct: Decimal | None
+    debt_borrow_pct_values: tuple[Decimal, ...] | None
+    debt_drawdown_threshold: Decimal | None
+    debt_drawdown_threshold_values: tuple[Decimal, ...] | None
+    debt_repays: bool
+    debt_on_track: OnTrackRule | None
+    ffr_spread: Decimal | None
+    ffr_inflation_adjustment: Decimal | None
+
+
+def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
+    """Parse and validate the debt part of the study YAML."""
+    debt_data = data.get("debt")
+    debt_interest_rate: Decimal | None = None
+    debt_interest_rate_values: tuple[Decimal, ...] | None = None
+    debt_interest_rate_is_real: bool = False
+    debt_ltv_limit: Decimal | None = None
+    debt_ltv_enforcement: bool = True
+    debt_loan_draw_rate: Decimal | None = None
+    # Part 52 timing-leverage parameters
+    debt_borrow_pct: Decimal | None = None
+    debt_borrow_pct_values: tuple[Decimal, ...] | None = None
+    debt_drawdown_threshold: Decimal | None = None
+    debt_drawdown_threshold_values: tuple[Decimal, ...] | None = None
+    debt_repays = True
+    debt_on_track: OnTrackRule | None = None
+    # S6.2 FFR integration parameters
+    ffr_spread: Decimal | None = None
+    ffr_inflation_adjustment: Decimal | None = None
+    if debt_data is not None:
+        if not isinstance(debt_data, dict):
+            raise ValueError("debt must be a mapping")
+        (
+            debt_interest_rate,
+            debt_interest_rate_values,
+        ) = _parse_debt_scalar_or_values(
+            debt_data,
+            "interest_rate",
+            list_validator=validate_non_negative_decimal,
+        )
+        debt_ltv_limit = _parse_optional_decimal_scalar(
+            debt_data,
+            "ltv_limit",
+            field="debt.ltv_limit",
+        )
+        debt_ltv_enforcement = debt_data.get("ltv_enforcement", True)
+        if not isinstance(debt_ltv_enforcement, bool):
+            raise ValueError("debt.ltv_enforcement must be a boolean")
+        debt_loan_draw_rate = _parse_optional_decimal_scalar(
+            debt_data,
+            "loan_draw_rate",
+            field="debt.loan_draw_rate",
+        )
+        debt_interest_rate_is_real = debt_data.get("interest_rate_is_real", False)
+        if not isinstance(debt_interest_rate_is_real, bool):
+            raise ValueError("debt.interest_rate_is_real must be a boolean")
+        (
+            debt_borrow_pct,
+            debt_borrow_pct_values,
+        ) = _parse_debt_scalar_or_values(
+            debt_data,
+            "borrow_pct",
+            list_validator=validate_borrow_pct,
+            scalar_validator=validate_borrow_pct,
+        )
+        (
+            debt_drawdown_threshold,
+            debt_drawdown_threshold_values,
+        ) = _parse_debt_scalar_or_values(
+            debt_data,
+            "drawdown_threshold",
+            list_validator=validate_unit_interval_decimal,
+        )
+        debt_repays = debt_data.get("repays", True)
+        if not isinstance(debt_repays, bool):
+            raise ValueError("debt.repays must be a boolean")
+        raw_on_track = debt_data.get("on_track")
+        if raw_on_track is not None:
+            if not isinstance(raw_on_track, dict):
+                raise ValueError("debt.on_track must be a mapping")
+            unknown = set(raw_on_track) - {"portfolio_return", "loan_rate", "final_value_target"}
+            if unknown:
+                raise ValueError("Unknown debt.on_track keys: " + ", ".join(sorted(unknown)))
+            values = {
+                key: _to_decimal(value, f"debt.on_track.{key} must be a valid decimal number")
+                for key, value in raw_on_track.items()
+            }
+            debt_on_track = OnTrackRule(**values)
+            if debt_drawdown_threshold is not None or debt_drawdown_threshold_values is not None:
+                raise ValueError("debt.on_track cannot be combined with debt.drawdown_threshold")
+
+        # Parse S6.2 FFR integration parameters
+        raw_ffr = debt_data.get("ffr")
+        if isinstance(raw_ffr, dict):
+            raw_spread = raw_ffr.get("spread")
+            if raw_spread is not None:
+                ffr_spread = _to_decimal(
+                    raw_spread, "debt.ffr.spread must be a valid decimal number"
+                )
+            raw_inflation = raw_ffr.get("inflation_adjustment")
+            if raw_inflation is not None:
+                ffr_inflation_adjustment = _to_decimal(
+                    raw_inflation,
+                    "debt.ffr.inflation_adjustment must be a valid decimal number",
+                )
+
+    return _DebtSection(
+        debt_interest_rate=debt_interest_rate,
+        debt_interest_rate_values=debt_interest_rate_values,
+        debt_interest_rate_is_real=debt_interest_rate_is_real,
+        debt_ltv_limit=debt_ltv_limit,
+        debt_ltv_enforcement=debt_ltv_enforcement,
+        debt_loan_draw_rate=debt_loan_draw_rate,
+        debt_borrow_pct=debt_borrow_pct,
+        debt_borrow_pct_values=debt_borrow_pct_values,
+        debt_drawdown_threshold=debt_drawdown_threshold,
+        debt_drawdown_threshold_values=debt_drawdown_threshold_values,
+        debt_repays=debt_repays,
+        debt_on_track=debt_on_track,
+        ffr_spread=ffr_spread,
+        ffr_inflation_adjustment=ffr_inflation_adjustment,
+    )
+
+
+def _parse_horizon_years(cohorts: dict[str, Any]) -> tuple[int, ...]:
+    """Read the horizon array. ``StudyConfiguration`` checks its values."""
+    raw_values = cohorts.get("horizon_years")
+    if not isinstance(raw_values, list):
+        raise ValueError(
+            "cohorts.horizon_years must be a non-empty list of positive integers"
+        )
+    return tuple(raw_values)
+
+
+# ---------------------------------------------------------------------------
+# Part 42 OMY study-plan builder
+#
+# Builds a research plan with accumulation pre-processing. For N cohorts
+# × M SWR rates: N accumulation executions (once per cohort), N×M retirement
+# executions.
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class OmyStudyConfiguration:
+    """Configuration for a Part 42 OMY study.
+
+    Parameters
+    ----------
+    base_config :
+        The base study configuration (dataset, withdrawal, horizon, etc.).
+    contribution_amount :
+        Monthly contribution amount (constant real).
+    equity_weight :
+        Target equity allocation weight for accumulation.
+    bond_weight :
+        Target bond allocation weight for accumulation.
+    original_initial_wealth :
+        The pre-accumulation initial wealth ($2M for Part 42).
+    fv_target_fraction :
+        Final-value target as a fraction of original_initial_wealth.
+    omy_duration_months :
+        Number of accumulation months consumed from the fixed total horizon.
+    withdrawal_base :
+        Optional explicit fixed-real withdrawal base. When None, each execution
+        family preserves its existing default; generic OMY studies are not
+        implicitly changed.
+    """
+
+    base_config: StudyConfiguration
+    contribution_amount: Money
+    equity_weight: Decimal
+    bond_weight: Decimal
+    original_initial_wealth: Money
+    fv_target_fraction: Decimal
+    omy_duration_months: int = 12
+    withdrawal_base: Money | None = None
+
+    def __post_init__(self) -> None:
+        if self.omy_duration_months < 1:
+            raise ValueError("OmyStudyConfiguration.omy_duration_months must be positive")
+        if self.withdrawal_base is not None:
+            if not isinstance(self.withdrawal_base, Money):
+                raise TypeError(
+                    "OmyStudyConfiguration.withdrawal_base must be a Money instance or None"
+                )
+            if self.withdrawal_base.amount <= 0:
+                raise ValueError(
+                    "OmyStudyConfiguration.withdrawal_base must be positive"
+                )
+            if self.withdrawal_base.currency != self.original_initial_wealth.currency:
+                raise ValueError(
+                    "OmyStudyConfiguration.withdrawal_base currency must match "
+                    "original_initial_wealth"
+                )

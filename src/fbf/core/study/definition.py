@@ -20,7 +20,8 @@ from typing import (
 )
 
 from fbf.core.domain.model.money import Money
-from fbf.core.study.builder import BuiltStudy, StudyConfiguration, build_study_plan
+from fbf.core.study.builder import BuiltStudy, build_study_plan
+from fbf.core.study.configuration import StudyConfiguration
 
 _FORMAT_VERSION = 1
 

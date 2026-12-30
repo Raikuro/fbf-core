@@ -147,7 +147,7 @@ def _chunks[T](items: Sequence[T], split: str) -> Iterator[Sequence[T]]:
 def _case_configuration(case: str) -> StudyConfiguration:
     """Return a shipped study with more values, so that every split has work to reuse."""
     from fbf.core.study import StudyConfiguration
-    from fbf.core.study.builder import load_yaml
+    from fbf.core.study.configuration import load_yaml
 
     def shipped(name: str, **changes: Any) -> StudyConfiguration:
         study = StudyConfiguration.from_yaml(

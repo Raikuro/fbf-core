@@ -108,7 +108,7 @@ repeat this mapping.
 | `bm10.csv` | 10-year bond cumulative nominal index | `data/inputs/ern/extraction/` | auxiliary |
 | `cpi.csv` | CPI index level | `data/inputs/ern/` | `fbf.core.datasets.ern` |
 | `cape_shiller.csv` | Canonical Shiller CAPE used for runtime cohort conditioning | `data/inputs/ern/` | research manifest only |
-| `ffr.csv` | Federal Funds Rate time series | `data/inputs/ern/` | `fbf.core.study.builder.load_ffr_rates` |
+| `ffr.csv` | Federal Funds Rate time series | `data/inputs/ern/` | `fbf.core.study.interest_rates.load_ffr_rates` |
 | `reference_returns.csv` | Exact combined oracle fixture | `tests/fixtures/ern/` | test fixtures only |
 
 Equity and bond CSV roles are fixed by the canonical loader: weight `w` means

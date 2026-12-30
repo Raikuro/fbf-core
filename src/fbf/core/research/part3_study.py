@@ -15,7 +15,7 @@ from fbf.core.research.part3_planner import (
     Part3PlanResult,
     materialize_part3_plan,
 )
-from fbf.core.study.builder import StudyConfiguration
+from fbf.core.study.configuration import StudyConfiguration
 
 __all__ = [
     "build_part3_plan_from_configuration",
