@@ -121,6 +121,10 @@ def test_yaml_parses_variable_loan_fields() -> None:
                 interest_rate=None,
                 variable_rate={"reference": "federal_funds", "spread": "0"},
             ),
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "-0.02"},
+            ),
         ]
     )
     assert config.uses_federal_funds_rate
@@ -132,6 +136,9 @@ def test_yaml_parses_variable_loan_fields() -> None:
         reference=ReferenceRate.FEDERAL_FUNDS, spread=Decimal("0")
     )
     assert config.loans[1].review_months is None
+    assert config.loans[2].variable_rate == VariableRate(
+        reference=ReferenceRate.FEDERAL_FUNDS, spread=Decimal("-0.02")
+    )
 
     fixed = _config(loans=[_loan()])
     assert not fixed.uses_federal_funds_rate
@@ -181,9 +188,16 @@ def test_yaml_parses_variable_loan_fields() -> None:
         (
             _loan(
                 interest_rate=None,
-                variable_rate={"reference": "federal_funds", "spread": "-0.01"},
+                variable_rate={"reference": "federal_funds", "spread": "-1"},
             ),
-            r"spread must be non-negative",
+            r"spread must be finite and greater than -1, got -1",
+        ),
+        (
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "NaN"},
+            ),
+            r"spread must be finite and greater than -1, got NaN",
         ),
         (
             _loan(
@@ -281,6 +295,13 @@ def test_debt_variable_rate_parses_reference_and_inflation_adjustment() -> None:
     assert config.uses_federal_funds_rate
     assert config.ffr_spread == Decimal("0.005")
     assert config.ffr_inflation_adjustment == Decimal("0.02")
+
+
+def test_debt_variable_rate_accepts_negative_spread() -> None:
+    data = _data()
+    data["debt"] = {"variable_rate": {"reference": "federal_funds", "spread": "-0.01"}}
+    config = StudyConfiguration.from_yaml(data)
+    assert config.ffr_spread == Decimal("-0.01")
 
 
 def test_absent_loans_and_flags_default_to_existing_behaviour() -> None:

@@ -24,6 +24,7 @@ from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.domain.validation import (
+    validate_decimal_greater_than_minus_one_sequence,
     validate_non_negative_decimal,
     validate_non_negative_decimal_sequence,
     validate_unit_interval_decimal,
@@ -123,7 +124,7 @@ class PlannedSimulationUnit:
                 self.final_value_target, field="final_value_target"
             )
         if self.interest_rate_schedule is not None:
-            validate_non_negative_decimal_sequence(
+            validate_decimal_greater_than_minus_one_sequence(
                 self.interest_rate_schedule, field="interest_rate_schedule"
             )
         if self.reference_rates is not None:

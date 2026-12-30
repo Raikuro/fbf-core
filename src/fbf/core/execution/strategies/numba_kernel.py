@@ -1068,7 +1068,9 @@ def _simulate_loans(
                     rate = monthly_rates[loan, m]
                     if payments == 1:
                         due = debts[loan]
-                    elif rate == 0.0:
+                    elif abs(rate) < 1e-12:
+                        # A near-zero float sum (e.g. 0.06 - 0.02 - 0.04) would make the
+                        # formula divide by zero or lose precision.
                         due = debts[loan] / payments
                     else:
                         # The debt already has the interest of this month.

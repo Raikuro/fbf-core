@@ -487,14 +487,21 @@ class TestPlannedSimulationUnitParameterValidation:
         ):
             replace(make_unit(), interest_rate=Decimal("-0.01"))
 
-    def test_rejects_negative_interest_rate_schedule_entry(self) -> None:
+    def test_accepts_negative_interest_rate_schedule_entry(self) -> None:
+        unit = replace(
+            make_unit(),
+            interest_rate_schedule=(Decimal("0.01"), Decimal("-0.01")),
+        )
+        assert unit.interest_rate_schedule == (Decimal("0.01"), Decimal("-0.01"))
+
+    def test_rejects_interest_rate_schedule_entry_at_minus_one(self) -> None:
         with pytest.raises(
             ValueError,
-            match=r"interest_rate_schedule\[1\] must be non-negative and finite",
+            match=r"interest_rate_schedule\[1\] must be finite and greater than -1, got -1",
         ):
             replace(
                 make_unit(),
-                interest_rate_schedule=(Decimal("0.01"), Decimal("-0.01")),
+                interest_rate_schedule=(Decimal("0.01"), Decimal("-1")),
             )
 
     @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1.01")])

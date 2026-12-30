@@ -7,6 +7,7 @@ from decimal import Decimal
 from enum import Enum
 
 from fbf.core.domain.validation import (
+    validate_decimal_greater_than_minus_one,
     validate_non_negative_decimal,
     validate_unit_interval_decimal,
 )
@@ -30,7 +31,7 @@ class ReferenceRate(Enum):
 
 @dataclass(frozen=True)
 class VariableRate:
-    """A reference rate plus a non-negative spread."""
+    """A reference rate plus a spread greater than -1 (-100 %)."""
 
     reference: ReferenceRate
     spread: Decimal
@@ -41,7 +42,7 @@ class VariableRate:
                 "reference must be a ReferenceRate, got "
                 f"{type(self.reference).__name__}"
             )
-        validate_non_negative_decimal(self.spread, field="spread")
+        validate_decimal_greater_than_minus_one(self.spread, field="spread")
 
 
 @dataclass(frozen=True)

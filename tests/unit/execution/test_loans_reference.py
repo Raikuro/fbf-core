@@ -144,6 +144,24 @@ _CASES = {
     "variable-without-inflation-data": _Case(
         (_loan("0.5", None, **_variable("0.01")),), True, inflation=_ZERO
     ),
+    "negative-rate-at-end": _Case(
+        (_loan("0.5", None, **_variable("-0.03")),), True
+    ),
+    "negative-rate-instalments-reviewed": _Case(
+        (_loan("0.3", None, **_variable("-0.03"), **_instalments(10), review_months=6),), True
+    ),
+    "instalments-rate-near-zero-float": _Case(
+        (
+            _loan(
+                "0.3",
+                None,
+                **_variable("-0.0200000000000001"),
+                **_instalments(10),
+                review_months=120,
+            ),
+        ),
+        True,
+    ),
     "sale-between-reviews": _Case(
         (
             _loan(

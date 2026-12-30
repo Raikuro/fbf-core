@@ -294,3 +294,82 @@ def test_no_schedule_falls_back_to_fixed_rate() -> None:
         Decimal("1") + fixed_rate / Decimal("12")
     )
     _assert_decimal_close(months[3].debt_snapshot.loan_balance, expected_loan)
+
+
+def test_negative_spread_reduces_debt_without_new_borrowing() -> None:
+    """A negative rate lowers the debt when no new loan or repayment happens."""
+    snapshots = [
+        MarketSnapshot(
+            date=date(1965, 11, 1),
+            index_levels={EQUITY_ASSET: Decimal("100"), BOND_ASSET: Decimal("100")},
+            inflation=Decimal("0"),
+            inflation_cumulative=Decimal("1"),
+            is_ath=True,
+            is_underwater=False,
+            running_ath=Decimal("100"),
+        ),
+        MarketSnapshot(
+            date=date(1965, 12, 1),
+            index_levels={EQUITY_ASSET: Decimal("75"), BOND_ASSET: Decimal("100")},
+            inflation=Decimal("0"),
+            inflation_cumulative=Decimal("1"),
+            is_ath=False,
+            is_underwater=True,
+            running_ath=Decimal("100"),
+        ),
+        MarketSnapshot(
+            date=date(1966, 1, 1),
+            index_levels={EQUITY_ASSET: Decimal("85"), BOND_ASSET: Decimal("100")},
+            inflation=Decimal("0"),
+            inflation_cumulative=Decimal("1"),
+            is_ath=False,
+            is_underwater=True,
+            running_ath=Decimal("100"),
+        ),
+        MarketSnapshot(
+            date=date(1966, 2, 1),
+            index_levels={EQUITY_ASSET: Decimal("90"), BOND_ASSET: Decimal("100")},
+            inflation=Decimal("0"),
+            inflation_cumulative=Decimal("1"),
+            is_ath=False,
+            is_underwater=True,
+            running_ath=Decimal("100"),
+        ),
+    ]
+    dataset = Dataset(snapshots=tuple(snapshots), frequency="monthly")
+    initial_portfolio = Portfolio(
+        holdings=(
+            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
+            AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+        )
+    )
+    # Month 1: 25% drawdown triggers borrow. Month 2: 15% drawdown, underwater but
+    # below threshold, so no borrow and no repayment. Negative rate makes debt fall.
+    schedule = (Decimal("0.00"), Decimal("-0.01"), Decimal("-0.01"), Decimal("-0.01"))
+    sim_context = SimulationContext(
+        experiment_name="test",
+        cohort="1965-11",
+        start_date=date(1965, 11, 1),
+        horizon_months=4,
+        initial_wealth=Money(INITIAL_WEALTH, Currency.EUR),
+        initial_portfolio=initial_portfolio,
+        dataset=dataset,
+        allocation_policy=ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
+        withdrawal_policy=Part52WithdrawalPolicy(
+            withdrawal_rate=WITHDRAWAL_RATE,
+            borrow_pct=BORROW_PCT,
+            drawdown_threshold=DRAWDOWN_THRESHOLD,
+        ),
+        interest_rate=None,
+        interest_rate_schedule=schedule,
+        ltv_limit=LTV_LIMIT,
+        ltv_enforcement=False,
+    )
+
+    months = _execute(sim_context).timeline.monthly_results
+    assert months[2].debt_snapshot is not None
+    assert months[3].debt_snapshot is not None
+    loan_m2 = months[2].debt_snapshot.loan_balance
+    loan_m3 = months[3].debt_snapshot.loan_balance
+    assert loan_m2 > Decimal("0")
+    _assert_decimal_close(loan_m3, loan_m2 * (1 - Decimal("0.01") / 12))

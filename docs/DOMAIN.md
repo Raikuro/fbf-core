@@ -177,8 +177,11 @@ Part 52 evaluation.
 * `ltv_limit` is inclusive `[0, 1]`. Without a value it is `1`: the loan may equal the
   portfolio but not exceed it. See
   [D023](DECISIONS.md#maximum-ltv-and-debt-failure).
-* `interest_rate_schedule`, `debt_interest_rate_values`, and
-  `drawdown_threshold_values` apply the same bounds to every entry.
+* `interest_rate_schedule` entries and `variable_rate.spread` values are finite and greater than
+  `-1` (`-100%`); a lower value can make a debt negative. If a monthly rate becomes negative, it
+  is applied as it is and the debt goes down.
+* `debt_interest_rate_values` and `drawdown_threshold_values` apply the same bounds to every
+  entry as their scalar forms.
 
 Optional parameters remain `None` where the API permits omission. Invalid
 values raise field-scoped errors; array entries include their index.
@@ -207,7 +210,7 @@ loans:
 |---|---|
 | `amount` | Fraction of the own money, above 0 |
 | `interest_rate` | Fixed annual rate. Nominal, unless `interest_rate_is_real` is `true` |
-| `variable_rate` | Instead of `interest_rate`: the `reference` rate, `federal_funds`, plus a `spread` of 0 or more. Always nominal |
+| `variable_rate` | Instead of `interest_rate`: the `reference` rate, `federal_funds`, plus a `spread` greater than `-1` (-100%). Always nominal |
 | `review_months` | Every how many months the rate and the instalment are reviewed, up to the whole term. Only with `variable_rate` and `instalments`, and required there |
 | `repayment` | `at_end`: the interest is added to the debt. `instalments`: the portfolio pays a constant amount each month, nominal unless the rate is real |
 | `term_years` | From 1 to 100. Only with `instalments`, and required there |

@@ -648,20 +648,22 @@ is invested.
 
 ## D052. Loans with a Variable Rate
 
-**Decision:** A loan can have a `variable_rate` instead of a fixed `interest_rate`: a reference rate plus a spread. The loans
-to invest and the loan for spending use the same format.
+**Decision:** A loan can have a `variable_rate` instead of a fixed `interest_rate`: a reference rate plus a spread above
+-100%. The spread may be negative. The loans to invest and the loan for spending use the same format.
 
 - The study names the reference, and there is no default. `federal_funds` is the only one with data; another one needs
   its file.
 - The interest of a month uses the rate published in the month before it, as Part 52 does. The debt is converted to real
   money as with a fixed nominal rate, so `interest_rate_is_real` is refused.
+- If the reference plus the spread is below 0, that rate is applied as it is and the debt goes down; there is no floor.
 - Without instalments, the rate changes each month. With instalments, the study says every how many months the loan is
   reviewed, `review_months`. A review takes the last published rate and calculates the instalment again over the months
   that are left. Between reviews, both stay the same, except that a forced sale lowers the instalment.
 - `dataset.projection.ffr` decides the rate of the months after the last observation.
 
 **Why:** Many real loans charge a risk-free rate plus a spread, and which rate that is changes the result. Their lenders
-review the instalment every so often, not each month.
+review the instalment every so often, not each month. Some charge less than the reference, and the result must follow the
+contract that the study states. A spread of -100 % or less is a mistake, such as -5 for -5 %.
 
 **Consequence:** A study definition with a variable loan to invest has `format_version` 3. The loan for spending keeps the
 same definition: its field, `ffr_spread`, already names the reference.
