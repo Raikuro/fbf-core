@@ -45,6 +45,7 @@ Cite decisions by number. A new decision takes the next number, D051, with the h
 | D047 | [One Success Grid for Parts 1, 2, and 3](#d047-one-success-grid-for-parts-1-2-and-3) |
 | D048 | [One Rate for Every Cohort Is a Study](#d048-one-rate-for-every-cohort-is-a-study) |
 | D049 | [Research Data Lives in Its Own Repository](#d049-research-data-lives-in-its-own-repository) |
+| [D050](#d050-two-percentile-rules-one-for-studies-one-to-compare-with-the-articles) | Two percentile rules: one for studies, one to compare with the articles |
 
 ---
 
