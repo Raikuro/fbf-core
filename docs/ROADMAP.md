@@ -12,10 +12,6 @@ the owner decides which version each card enters.
 The owner decides the order. Start a step only when the ones it needs are closed. Steps of
 different repositories that do not depend on each other can run at the same time.
 
-### Block 6: Last review
-
-| Step | Work | Why here | Needs |
-|---:|---|---|---|
-| 32 | [Core 036](../improvements/036-delete-residual-evidence-parts-19-20.md) | The review of the differences is closed | - |
+No step is open. The owner chooses the next ones from the open cards.
 
 The service, `fbf-api`, runs and stores studies. `fbf-cli` and `fbf-ui` are its clients.

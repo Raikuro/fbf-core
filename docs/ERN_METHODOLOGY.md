@@ -447,7 +447,8 @@ the other 23 out. The [classification](#classification-of-the-published-values) 
 2,096 values of both articles and is the current answer.
 
 With current data the study gives `22 REPRODUCED / 5 EXPLAINED / 19 UNEXPLAINED / 0 CAPABILITY
-GAP`. Its evidence is in the `tests/fixtures/ern/part1920_residual_*.json` fixtures.
+GAP`. The baseline of
+`tests/fixtures/ern/part20_market_first_counterfactual.json` has the same counts.
 
 What the primary sources establish:
 
@@ -460,7 +461,7 @@ What they do not state: the numerical forward returns, the CAPE lag, the return/
 vintage, and the percentile and rounding rules. The author ran
 these simulations in Matlab and does not share the code (Part 19 comment of 2024-10-13).
 
-Known sensitivities, none of which is an attribution:
+Known sensitivities, none of which is an attribution. They are past results that no test repeats:
 
 | Change to the canonical baseline | R/E/U/G over 46 anchors |
 |---|---|

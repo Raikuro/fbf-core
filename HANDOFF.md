@@ -3,15 +3,16 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** step 31. The unexplained values fall from 380 to 287 of 3,143, and the entry of Part 63 is explained.
-  The owner keeps the rest as [unexplained](docs/UNEXPLAINED_DIFFERENCES.md) for now;
-  [card 038](improvements/038-break-down-unexplained-differences.md) will break it down.
+- **Done last:** step 32, card 036: the old evidence of the differences of Parts 19 and 20 is deleted. The remaining
+  [unexplained differences](docs/UNEXPLAINED_DIFFERENCES.md), 287 of 3,143 values, stay for
+  [card 038](improvements/038-break-down-unexplained-differences.md).
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing now. `fbf-cli` 010 needs a review of the studies before the decision.
-- **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050); a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
-  (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
+- **Waiting for the owner:** the next steps of the [order of work](docs/ROADMAP.md#order-of-work), which has none open.
+  `fbf-cli` 010 needs a review of the studies before the decision.
+- **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
+  maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** card 036, step 32 of the [order of work](docs/ROADMAP.md#order-of-work).
+- **Next step:** the one that the owner chooses.
 
 ## Known test failures
 
