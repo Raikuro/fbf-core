@@ -14,7 +14,6 @@ different repositories that do not depend on each other can run at the same time
 
 | Step | Card | Needs | Status |
 |---:|---|---|---|
-| 40 | `fbf-core` [039](../improvements/039-memory-estimate-on-other-computers.md): memory estimate too low on other computers | | approved, first |
 | 33 | `fbf-api` 006: drawdowns and mean wealth of each configuration | | approved |
 | 34 | `fbf-ui` 010: compare configurations and runs (P13) | 33 | approved |
 | 35 | `fbf-cli` 010: compare large runs with less memory | 33 | approved |
