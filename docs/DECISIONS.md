@@ -284,8 +284,8 @@ hash. The Git history keeps the earlier mentions. The same holds for `fbf-data`
 ## Maximum LTV and Debt Failure
 
 **Decision:** The maximum LTV (loan divided by portfolio) is configurable and defaults to
-100%. A path that exceeds it in any month is a failure, dated at the first such month, even
-if the portfolio recovers later. With the default, that means debt above the portfolio.
+100%. A path that exceeds it after the flows of any month is a failure, dated at the first such
+month, even if the portfolio recovers later. With the default, that means debt above the portfolio.
 Without enforcement, the path is still calculated to the end but stays a failure. The
 canonical Part 49 uses the default and does not enforce a 75% limit.
 

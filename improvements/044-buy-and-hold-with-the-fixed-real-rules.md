@@ -1,6 +1,6 @@
 # 044 - Buy and Hold with the Rules of the Fixed Real Rate
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -42,10 +42,14 @@ Out of this card:
 - The weights and the drawdown of the timeline move with the rows. A shift of one month would not show in the final wealth.
 
 ## Acceptance criteria
-- [ ] With 100 % equity and with 100 % bonds, final wealth, failure month, drawdown, and the timeline are those of the
+- [x] With 100 % equity and with 100 % bonds, final wealth, failure month, drawdown, and the timeline are those of the
   constant allocation, monthly and annual
-- [ ] With a mixed allocation, wealth and weights of each month match an independent calculation that follows the units
+- [x] With a mixed allocation, wealth and weights of each month match an independent calculation that follows the units
   of each asset, with a fee, monthly and annual, including a failure month
-- [ ] A shorter horizon derived from a longer one gives the same as alone, and monthly and annual do not share a path
-- [ ] The figures of the other policies, and of buy and hold with the loan of Part 49, do not change
-- [ ] `docs/DOMAIN.md` no longer says that annual buy and hold is refused, and `ARCHITECTURE.md` gives its timing
+- [x] A shorter horizon derived from a longer one gives the same as alone, and monthly and annual do not share a path
+- [x] The figures of the other policies, and of buy and hold with the loan of Part 49, do not change
+- [x] `docs/DOMAIN.md` no longer says that annual buy and hold is refused, and `ARCHITECTURE.md` gives its timing
+
+## Resolution
+Done as proposed, together with 045. The generic buy and hold follows the rules of the fixed real rate, monthly and annual.
+The figures of buy and hold with the loan of Part 49 change only as card 045 says.

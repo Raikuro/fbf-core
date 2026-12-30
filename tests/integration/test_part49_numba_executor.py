@@ -418,7 +418,7 @@ class TestPart49NumbaExecutorDirect:
 class TestPart49TerminalValuation:
     @pytest.mark.parametrize(
         ("max_ltv", "expected_failure_month"),
-        [(1.0, 1), (0.75, 0)],
+        [(1.0, 2), (0.75, 1)],
     )
     def test_ltv_failure_keeps_calculated_path(
         self, max_ltv: float, expected_failure_month: int
@@ -434,17 +434,17 @@ class TestPart49TerminalValuation:
             np.array([100.0, 200.0, 300.0, 300.0]),
             Decimal("10"),
             max_ltv=max_ltv,
-            final_month_withdrawal=False,
+            ltv_after=np.array([1.0, 4.0, 0.6, 0.6]),
         )
         assert path.failure_month == expected_failure_month
         assert path.failure_state == "ltv_exceeded"
         assert path.months_simulated == 4
         assert path.final_value == 500.0
         assert path.withdrawal_amounts == [
-            Decimal("10"),
-            Decimal("10"),
-            Decimal("10"),
             Decimal("0"),
+            Decimal("10"),
+            Decimal("10"),
+            Decimal("10"),
         ]
 
     def test_ltv_equal_to_limit_is_not_a_failure(self) -> None:
@@ -459,6 +459,7 @@ class TestPart49TerminalValuation:
             np.array([100.0]),
             Decimal("0"),
             max_ltv=1.0,
+            ltv_after=np.array([1.0]),
         )
         assert path.failure_month is None
         assert path.failure_state is None
@@ -485,9 +486,12 @@ class TestPart49TerminalValuation:
             and row.withdrawal_decision.loan_draw_amount > 0
             for row in rows
         ) == 360
+        assert rows[0].withdrawal_decision is not None
+        assert rows[0].withdrawal_decision.nominal_amount.amount == 0
+        assert rows[0].withdrawal_decision.loan_draw_amount == 0
         assert rows[-1].withdrawal_decision is not None
-        assert rows[-1].withdrawal_decision.nominal_amount.amount == 0
-        assert rows[-1].withdrawal_decision.loan_draw_amount == 0
+        assert rows[-1].withdrawal_decision.nominal_amount.amount > 0
+        assert rows[-1].withdrawal_decision.loan_draw_amount > 0
 
     def test_fixed_real_interest_and_fee_match_one_month_calculation(self) -> None:
         ctx = _make_context(
@@ -508,6 +512,8 @@ class TestPart49TerminalValuation:
             Decimal("1") - Decimal("0.0005") / Decimal("12")
         )
         assert abs(result.statistics.final_wealth.amount - expected) < Decimal("0.000001")
+        assert result.timeline.monthly_results[0].debt_snapshot is not None
+        assert result.timeline.monthly_results[0].debt_snapshot.loan_balance == Decimal("0")
         assert result.timeline.monthly_results[1].debt_snapshot is not None
         assert result.timeline.monthly_results[1].debt_snapshot.loan_balance == Decimal("1010")
 
@@ -530,7 +536,7 @@ class TestPart49TerminalValuation:
             True,
         )
         assert output[1] is False
-        assert output[2] == 0
+        assert output[2] == 1
         assert output[4] == _PART52_DEPLETED
 
 
@@ -674,7 +680,7 @@ class TestPart49IndependentDebtReference:
         zero_stats = _alone_statistics(zero_ltv)
         assert zero_stats.success is False
         assert zero_stats.failure_state == "margin_call_terminal"
-        assert zero_stats.failure_month == 0
+        assert zero_stats.failure_month == 1
 
     def test_none_ltv_limit_uses_default(self) -> None:
         horizon = 60
@@ -882,7 +888,9 @@ class TestPart49TimelineSpendingReporting:
         result = run.simulation_results[0]
         assert result.timeline is not None
         month0 = result.timeline.monthly_results[0]
+        month1 = result.timeline.monthly_results[1]
         assert month0.withdrawal_decision is not None
+        assert month1.withdrawal_decision is not None
 
         annual = INITIAL_WEALTH.amount
         portfolio_withdrawal = Decimal(
@@ -893,7 +901,9 @@ class TestPart49TimelineSpendingReporting:
             str(float(annual) * (float(WITHDRAWAL_RATE) + float(LOAN_DRAW_RATE)) / 12.0)
         )
 
-        decision = month0.withdrawal_decision
+        assert month0.withdrawal_decision.nominal_amount.amount == 0
+        assert month0.withdrawal_decision.loan_draw_amount == 0
+        decision = month1.withdrawal_decision
         assert decision.nominal_amount.amount == total_spending
         assert decision.spending_budget == total_spending
         assert decision.loan_draw_amount == loan_draw
@@ -901,14 +911,16 @@ class TestPart49TimelineSpendingReporting:
         portfolio_value = sum(
             (
                 holding.units
-                * month0.market_snapshot.index_levels[holding.asset_class]
-                for holding in month0.portfolio.holdings
+                * month1.market_snapshot.index_levels[holding.asset_class]
+                for holding in month1.portfolio.holdings
             ),
             Decimal("0"),
         )
         assert abs(portfolio_value - (annual - portfolio_withdrawal)) < Decimal("0.01")
         assert month0.debt_snapshot is not None
-        assert month0.debt_snapshot.loan_balance == loan_draw
+        assert month0.debt_snapshot.loan_balance == Decimal("0")
+        assert month1.debt_snapshot is not None
+        assert month1.debt_snapshot.loan_balance > loan_draw
 
         baseline = Part49NumbaExecutor(materialize_timeline=False).execute(
             EngineExperimentDefinition(

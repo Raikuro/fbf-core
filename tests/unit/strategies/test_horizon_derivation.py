@@ -22,7 +22,6 @@ from fbf.core.domain.policies import (
     BuyAndHoldAllocationPolicy,
     ConstantAllocationPolicy,
     ConstantWithdrawalPolicy,
-    EscalatingWithdrawalPolicy,
     FixedRealWithdrawalPolicy,
     Part49WithdrawalPolicy,
     Part52WithdrawalPolicy,
@@ -75,12 +74,53 @@ from tests.integration.test_part49_numba_executor import (
     _make_context as _part49_context,
 )
 from tests.integration.test_part52_numba_executor import _make_context as _part52_context
-from tests.unit.strategies.test_numba_glidepath_escalating import _market
 
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
 _WEALTH = Decimal("1000000")
 _HORIZONS = (1, 2, 7, 13)
+
+
+def _market(
+    horizon: int,
+    *,
+    underwater_pattern: tuple[int, ...] = (),
+) -> Dataset:
+    periods = horizon - 1
+    equity_returns = [
+        Decimal("1.012") if m % 5 else Decimal("0.994") for m in range(periods)
+    ]
+    bond_returns = [
+        Decimal("1.003") if m % 3 else Decimal("1.001") for m in range(periods)
+    ]
+    equity_price = Decimal("100")
+    bond_price = Decimal("100")
+    current = date(2000, 1, 1)
+    snapshots = []
+    for m in range(horizon):
+        underwater = any(m % modulus == 0 for modulus in underwater_pattern)
+        snapshots.append(
+            MarketSnapshot(
+                date=current,
+                index_levels={_EQ: equity_price, _BD: bond_price},
+                inflation=Decimal("0"),
+                inflation_cumulative=Decimal("0"),
+                is_ath=not underwater,
+                is_underwater=underwater,
+                running_ath=(
+                    equity_price if not underwater else equity_price * Decimal("1.25")
+                ),
+            )
+        )
+        if m < periods:
+            equity_price *= equity_returns[m]
+            bond_price *= bond_returns[m]
+            current = date(
+                current.year + (current.month // 12),
+                current.month % 12 + 1,
+                1,
+            )
+    return Dataset(snapshots=tuple(snapshots), frequency="monthly")
 
 
 def _generic_context(
@@ -147,23 +187,16 @@ def _generic_contexts(family: str, horizons: Sequence[int]) -> list[SimulationCo
     elif family == "constant-nominal":
         allocation = ConstantAllocationPolicy(Decimal("0.57"))
         withdrawal = ConstantWithdrawalPolicy(Decimal("0.04"))
-    elif family == "escalating-monthly":
-        allocation = ConstantAllocationPolicy(Decimal("0.64"))
-        withdrawal = EscalatingWithdrawalPolicy(
-            Decimal("0.035"),
-            Decimal("0.02"),
-            frequency=WithdrawalFrequency.MONTHLY,
-        )
-    elif family == "escalating-annual":
-        allocation = ConstantAllocationPolicy(Decimal("0.64"))
-        withdrawal = EscalatingWithdrawalPolicy(
-            Decimal("0.035"),
-            Decimal("0.02"),
-            frequency=WithdrawalFrequency.ANNUAL,
-        )
-    elif family == "buy-and-hold":
+    elif family in ("buy-and-hold", "buy-and-hold-annual"):
         allocation = BuyAndHoldAllocationPolicy(Decimal("0.68"))
-        withdrawal = FixedRealWithdrawalPolicy(Decimal("0.035"))
+        withdrawal = FixedRealWithdrawalPolicy(
+            Decimal("0.035"),
+            frequency=(
+                WithdrawalFrequency.ANNUAL
+                if family.endswith("-annual")
+                else WithdrawalFrequency.MONTHLY
+            ),
+        )
         expense = Decimal("0.0005")
     elif family == "glidepath-passive":
         allocation = GlidepathAllocationPolicy(
@@ -184,20 +217,6 @@ def _generic_contexts(family: str, horizons: Sequence[int]) -> list[SimulationCo
             cadence=GlidepathCadence.MONTHLY,
         )
         withdrawal = FixedRealWithdrawalPolicy(Decimal("0.035"))
-    elif family == "glidepath-escalating":
-        allocation = GlidepathAllocationPolicy(
-            start_equity=Decimal("0.52"),
-            end_equity=Decimal("0.86"),
-            slope=Decimal("0.01"),
-            mode="passive",
-            cadence=GlidepathCadence.MONTHLY,
-        )
-        withdrawal = EscalatingWithdrawalPolicy(
-            Decimal("0.035"),
-            Decimal("0.02"),
-            frequency=WithdrawalFrequency.MONTHLY,
-        )
-        expense = Decimal("0.0004")
     else:
         raise AssertionError(f"unknown generic family: {family}")
     return [
@@ -218,12 +237,10 @@ _GENERIC_FAMILIES = (
     "constant",
     "constant-external",
     "constant-nominal",
-    "escalating-monthly",
-    "escalating-annual",
     "buy-and-hold",
+    "buy-and-hold-annual",
     "glidepath-passive",
     "glidepath-active",
-    "glidepath-escalating",
 )
 
 
@@ -409,12 +426,10 @@ def test_debt_simulation_receives_float64_monthly_rates(
 def _depleting(policy: WithdrawalPolicy) -> WithdrawalPolicy:
     """Return the same kind of policy with a rate that empties the portfolio in months."""
     rate = Decimal("1.6")
-    if isinstance(policy, EscalatingWithdrawalPolicy):
+    if isinstance(policy, FixedRealWithdrawalPolicy):
         if policy.frequency is WithdrawalFrequency.ANNUAL:
-            rate = Decimal("0.8")  # the second lump sum, in month 12, cannot be paid
-        return EscalatingWithdrawalPolicy(
-            rate, policy.escalation_rate, frequency=policy.frequency
-        )
+            rate = Decimal("0.8")  # the second annual withdrawal cannot be paid
+        return FixedRealWithdrawalPolicy(rate, frequency=policy.frequency)
     if isinstance(policy, Part49WithdrawalPolicy):
         return Part49WithdrawalPolicy(withdrawal_rate=rate)
     if isinstance(policy, Part52WithdrawalPolicy):
@@ -423,7 +438,7 @@ def _depleting(policy: WithdrawalPolicy) -> WithdrawalPolicy:
             borrow_pct=policy.borrow_pct,
             drawdown_threshold=policy.drawdown_threshold,
         )
-    return FixedRealWithdrawalPolicy(rate)
+    raise AssertionError(f"unsupported depleted policy: {type(policy).__name__}")
 
 
 @pytest.mark.parametrize(

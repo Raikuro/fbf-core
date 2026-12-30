@@ -1,6 +1,6 @@
 # 045 - One Set of Rules for Every Policy
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -57,10 +57,25 @@ has none, and it reproduces a published table.
 - Card 042 changes the same debt code, so this card goes first.
 
 ## Acceptance criteria
-- [ ] One test runs every policy on the cases of the table, with a moving market and with a flat one, and all agree in number
+- [x] One test runs every policy on the cases of the table, with a moving market and with a flat one, and all agree in number
   of withdrawals, final wealth, success, failure month, drawdown, and timeline
-- [ ] A new policy that is not in that test makes it fail
-- [ ] The final wealth, the successes, and the published comparisons of Parts 49 and 52 do not change, nor do the results of
+- [x] A new policy that is not in that test makes it fail
+- [x] The final wealth, the successes, and the published comparisons of Parts 49 and 52 do not change, nor do the results of
   the optimizer
-- [ ] The rules are in `ARCHITECTURE.md` once, for every policy
-- [ ] The number of runs whose result changes is measured before and after, for each shipped study
+- [x] The rules are in `ARCHITECTURE.md` once, for every policy
+- [x] The number of runs whose result changes is measured before and after, for each shipped study
+
+## Resolution
+Done as proposed. `tests/unit/strategies/test_one_set_of_rules.py` holds the cases and refuses a policy that is not in them.
+
+Measured in the 14 shipped studies, `main` against the branch: Part 49 and Part 52 with every cohort, the others with a sample
+of cohorts. Success, final wealth, and state of the failure are equal in all of them, and the drawdown within 1e-9.
+
+| Study | Runs compared | Runs whose result changes |
+|---|---:|---|
+| Part 49 | 10,434 | 38 of its 39 failures are one month later; the other was already in the last month |
+| Part 52 | 10,434 | none |
+| The other 12 | 152,066 | none |
+
+The optimizer of Part 52 gives identical results in the 16 published scenarios. The gated tests of Parts 49 and 52 pass
+without a change in their published values.

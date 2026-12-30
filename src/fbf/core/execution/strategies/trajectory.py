@@ -169,13 +169,13 @@ def build_simulation_timeline(
 ) -> SimulationTimeline:
     """Reconstruct a ``SimulationTimeline`` from captured kernel arrays.
 
-    ``values[m]`` is the recorded portfolio value at ``context.dataset[m]``.
-    Its timing depends on the kernel: fixed-real trajectories
-    record end-of-period values, while the beginning-of-period kernels record
-    post-withdrawal values.  ``drawdowns`` carries the optional values computed
-    from that same path; ``None`` means unavailable, not zero.  Only the first
-    ``n_months`` entries are consumed, which is exactly the number of months
-    the kernel simulated (``months_simulated``).
+    Every policy uses the same row timing: ``values[m]`` is row 0's initial
+    value and each later row is the value after the prior period's growth and
+    before the next withdrawal.  ``drawdowns`` carries the optional values
+    computed from that same path; ``None`` means unavailable, not zero.  Only
+    the first ``n_months`` entries are consumed, which is exactly the number of
+    months the kernel simulated (``months_simulated``).  The LTV of a
+    debt snapshot is that of the balances of its row.
     """
     if drawdowns is not None and len(drawdowns) < n_months:
         raise ValueError("drawdowns must contain at least n_months entries")

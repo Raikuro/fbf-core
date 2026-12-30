@@ -51,8 +51,8 @@ and no monorepo layer.
   etc.).
 * **Numba simulation engine** — the single production engine. Dedicated
   executors cover Part 52, Part 49, Part 49 buy-and-hold, and the generic
-  fixed-real, constant-nominal, escalating, buy-and-hold, and glidepath policy
-  families. The engine is fail-closed: an unsupported configuration raises
+  fixed-real, constant-nominal, buy-and-hold, and glidepath policy families.
+  The engine is fail-closed: an unsupported configuration raises
   `UnsupportedConfigurationError` rather than falling back to another engine.
 * **Withdrawal-first recurrence** — withdrawals precede growth, the fee model
   is additive, and horizon derivation shares trajectory prefixes where the
@@ -277,44 +277,40 @@ profiling and timing workflow.
 
 ### 12.2 Withdrawal Timing Semantics
 
-A withdrawal strategy fixes both an amount schedule and a cash-flow timing.
-For fixed-real withdrawals, the horizon includes the pre-retirement snapshot,
-so a trajectory of `H` monthly rows has `H - 1` withdrawal and growth periods.
-Each period withdraws before growth and the final period's return is
-compounded: `V_{m+1} = (V_m - W_m) * g_m`. A monthly withdrawal is
+Every policy follows one set of timing rules, with or without a loan:
+
+1. A trajectory of `H` monthly rows has `H - 1` withdrawal and growth periods.
+   The last row is only a valuation.
+2. Each period withdraws before growth, and every period grows, including the
+   last one: `V_{m+1} = (V_m - W_m) * g_m`.
+3. A withdrawal that cannot be paid in period `m` is a failure in month
+   `m + 1`.
+4. Row 0 is the initial value, and each row records the value, and the loan,
+   before the next withdrawal. Row `m + 1` carries the withdrawal, loan draw, and
+   repayment of period `m`; row 0 has none.
+5. A withdrawal that pays everything and leaves 0 is not a failure; the next
+   withdrawal is, if there is one. With a loan outstanding, 0 is a failure.
+
+`tests/unit/strategies/test_one_set_of_rules.py` runs every policy through the
+same cases. A new policy must be added to it.
+
+For fixed-real withdrawals, a monthly withdrawal is
 `withdrawal_base * withdrawal_rate / 12` in every period. An annual withdrawal
 is `withdrawal_base * withdrawal_rate` in periods `m % 12 == 0` (including the
 first period) and zero otherwise. The withdrawal base defaults to the initial
-portfolio value for constant allocations and to `initial_wealth` for
-glidepath; an explicit withdrawal base overrides both. In the timeline, period
-`m` is month `m + 1`, so annual withdrawals fall in months 1, 13, 25, and so on.
+portfolio value for constant allocations and buy-and-hold, and to
+`initial_wealth` for glidepath; an explicit withdrawal base overrides both. A
+buy-and-hold withdrawal sells both assets pro rata, while weights drift with
+the asset returns. `ConstantWithdrawalPolicy` withdraws
+`V_m * withdrawal_rate / 12` in every period and runs only monthly.
 
-For the escalating-withdrawal strategy:
+The deterministic Experiment E adapter retains its own contract: each row
+withdraws, including the last row, using the escalating annual schedule. It is
+not a generic Numba policy.
 
-* **Annual lump sums occur at month 0.** The first annual withdrawal is taken at
-  `m = 0` using the base annual amount before any escalation; escalation then
-  advances once per year at `m % 12 == 0`, using
-  `(1 + escalation_rate) ** (m // 12)`.
-* **Monthly withdrawals are one twelfth of the applicable annual amount**, taken
-  every month, with the escalation step still advancing at annual boundaries.
-* **Withdrawal precedes growth.** Each month's withdrawal is applied to the
-  portfolio value before that month's market return.
-* **No growth after the final withdrawal.** Market growth is applied for months
-  `0 … horizon - 2`; the last scheduled withdrawal closes the trajectory.
-
-When escalating withdrawals are combined with a glidepath allocation, the
-withdrawal timing above is preserved. The glidepath target advances according to
-its configured cadence (`MONTHLY`, or annually at `m // 12` boundaries) and is
-rebalanced monthly before each growth period. This combined path is distinct
-from the fixed-real glidepath recurrence and from the deterministic
-Experiment E adapter, which retain their own contracts.
-
-The failure boundary is intentional: a scheduled withdrawal **strictly greater**
-than the available value fails at that month, whereas a withdrawal **exactly
-equal** to it drains the portfolio to zero without triggering that failure
-condition. These rules are encoded by the Numba kernel (`numba_kernel.py`) and
-pinned by hand-calculated and independent-recurrence tests. Changing them
-changes results and is a semantic change, not a refactor. See
+These rules are encoded by the Numba kernels (`numba_kernel.py`) and pinned by
+hand-calculated and independent-recurrence tests. Changing them changes
+results and is a semantic change, not a refactor. See
 [`docs/DESIGN.md`](./docs/DESIGN.md#withdrawal-timing-semantics) for rationale.
 
 ### 12.3 Public Execution API

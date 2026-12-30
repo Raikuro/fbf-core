@@ -175,101 +175,78 @@ def test_complete_numerical_trace() -> None:
     months = _execute(sim_context)
     result_month0 = months[0]
 
-    # Verify Month 0
+    # Row 0 is the initial state; it has no prior-period decision.
     assert result_month0.withdrawal_decision is not None
-    _assert_decimal_close(result_month0.withdrawal_decision.nominal_amount.amount, BUDGET)
+    assert result_month0.withdrawal_decision.nominal_amount.amount == Decimal("0")
     assert result_month0.withdrawal_decision.loan_draw_amount == Decimal("0")
     assert result_month0.withdrawal_decision.is_repayment is False
     assert result_month0.debt_snapshot is not None
     assert result_month0.debt_snapshot.loan_balance == Decimal("0")
     assert result_month0.debt_snapshot.cash_balance == Decimal("0")
 
-    # Execute Month 1: BORROW (drawdown = 25% >= 20%, loan_balance = 0)
+    # Row 1 carries period 0's normal withdrawal and beginning-period-1 state.
     result_month1 = months[1]
-
-    # Verify Month 1
-    # BORROW: nominal = C (full budget; WithdrawalExecution consumes loan_draw
-    # from cash first, selling C - X from portfolio = ERN W = V - X)
     assert result_month1.withdrawal_decision is not None
-    expected_loan_draw = BUDGET * BORROW_PCT
-    expected_nominal_m1 = BUDGET
     _assert_decimal_close(
-        result_month1.withdrawal_decision.loan_draw_amount, expected_loan_draw
+        result_month1.withdrawal_decision.nominal_amount.amount, BUDGET
     )
-    _assert_decimal_close(
-        result_month1.withdrawal_decision.nominal_amount.amount, expected_nominal_m1
-    )
+    assert result_month1.withdrawal_decision.loan_draw_amount == Decimal("0")
     assert result_month1.withdrawal_decision.is_repayment is False
-    # ERN ordering: interest accrues on PRIOR balance (0), then draw is added.
-    # T(N) = Y(N-1) * (1+M), Y(N) = X(N) + T(N)
-    expected_loan_balance_m1 = expected_loan_draw  # draw added after interest
     assert result_month1.debt_snapshot is not None
-    _assert_decimal_close(
-        result_month1.debt_snapshot.loan_balance, expected_loan_balance_m1
-    )
-    assert result_month1.debt_snapshot.cash_balance == Decimal("0")  # Cash consumed
+    assert result_month1.debt_snapshot.loan_balance == Decimal("0")
 
-    # Execute Month 2: BORROW (drawdown=30% >= threshold, loan_balance > 0)
-    # Monthly-draw: a new draw occurs every eligible month regardless of
-    # existing loan balance.
+    # Row 2 carries period 1's BORROW decision. The beginning-period-2 loan
+    # already includes period 2's interest on the period-1 draw.
     result_month2 = months[2]
-
-    # Verify Month 2 — new draw on top of existing loan
-    # BORROW: nominal = C (full budget; WithdrawalExecution handles loan_draw)
+    expected_loan_draw = BUDGET * BORROW_PCT
     assert result_month2.withdrawal_decision is not None
-    expected_loan_draw_m2 = BUDGET * BORROW_PCT
-    expected_nominal_m2 = BUDGET
     _assert_decimal_close(
-        result_month2.withdrawal_decision.loan_draw_amount, expected_loan_draw_m2
+        result_month2.withdrawal_decision.loan_draw_amount, expected_loan_draw
     )
     _assert_decimal_close(
-        result_month2.withdrawal_decision.nominal_amount.amount, expected_nominal_m2
+        result_month2.withdrawal_decision.nominal_amount.amount, BUDGET
     )
     assert result_month2.withdrawal_decision.is_repayment is False
-    # ERN ordering: interest accrues on PRIOR balance, then draw is added.
-    # T(N) = Y(N-1) * (1+M), Y(N) = X(N) + T(N)
-    expected_interest_m2 = (
-        expected_loan_balance_m1 * INTEREST_RATE / Decimal("12")
-    )
-    expected_loan_balance_m2 = (
-        expected_loan_balance_m1 + expected_interest_m2 + expected_loan_draw_m2
+    expected_loan_balance_m2 = expected_loan_draw * (
+        Decimal("1") + INTEREST_RATE / Decimal("12")
     )
     assert result_month2.debt_snapshot is not None
     _assert_decimal_close(
         result_month2.debt_snapshot.loan_balance, expected_loan_balance_m2
     )
+    assert result_month2.debt_snapshot.cash_balance == Decimal("0")
 
-    # Execute Month 3: REPAY (compound_drawdown == 0, loan_balance > 0)
+    # Row 3 carries period 2's BORROW decision. Its state includes the new
+    # draw plus period 3's interest on the combined balance.
     result_month3 = months[3]
-
-    # Verify Month 3
-    # REPAY: nominal_amount = C (not C - D_{t-1})
+    expected_loan_draw_m2 = BUDGET * BORROW_PCT
     assert result_month3.withdrawal_decision is not None
-    _assert_decimal_close(result_month3.withdrawal_decision.nominal_amount.amount, BUDGET)
-    assert result_month3.withdrawal_decision.loan_draw_amount == Decimal("0")
-    assert result_month3.withdrawal_decision.is_repayment is True
-    # Interest accrues BEFORE repayment (seq 26 < seq 32)
-    expected_interest_m3 = expected_loan_balance_m2 * INTEREST_RATE / Decimal("12")
-    loan_balance_after_interest_m3 = expected_loan_balance_m2 + expected_interest_m3
-    # Repayment is min(Y, C): the monthly budget repays the loan
-    # until it is cleared.  The loan after interest is below C here.
-    repayment_m3 = min(BUDGET, loan_balance_after_interest_m3)
-    expected_loan_balance_after_repayment = loan_balance_after_interest_m3 - repayment_m3
+    _assert_decimal_close(
+        result_month3.withdrawal_decision.loan_draw_amount, expected_loan_draw_m2
+    )
+    _assert_decimal_close(
+        result_month3.withdrawal_decision.nominal_amount.amount, BUDGET
+    )
+    assert result_month3.withdrawal_decision.is_repayment is False
+    expected_loan_balance_m3 = (
+        expected_loan_balance_m2 + expected_loan_draw_m2
+    ) * (Decimal("1") + INTEREST_RATE / Decimal("12"))
     assert result_month3.debt_snapshot is not None
     _assert_decimal_close(
-        result_month3.debt_snapshot.loan_balance,
-        expected_loan_balance_after_repayment,
+        result_month3.debt_snapshot.loan_balance, expected_loan_balance_m3
     )
 
-    # Month 4 is the terminal valuation row: no draw, withdrawal, or repayment.
+    # Row 4 carries period 3's REPAY decision. The loan was cleared in period
+    # 3, so the beginning-period-4 balance is zero.
     result_month4 = months[4]
     assert result_month4.withdrawal_decision is not None
     _assert_decimal_close(
-        result_month4.withdrawal_decision.nominal_amount.amount, Decimal("0")
+        result_month4.withdrawal_decision.nominal_amount.amount, BUDGET
     )
     assert result_month4.withdrawal_decision.loan_draw_amount == Decimal("0")
-    assert result_month4.withdrawal_decision.is_repayment is False
-
+    assert result_month4.withdrawal_decision.is_repayment is True
+    assert result_month4.debt_snapshot is not None
+    assert result_month4.debt_snapshot.loan_balance == Decimal("0")
 
 def test_fixed_rate_compatibility() -> None:
     """Verify that interest_rate_schedule=None produces identical behavior."""
@@ -338,8 +315,10 @@ def test_fixed_rate_compatibility() -> None:
     assert month0.debt_snapshot is not None
     assert month0.debt_snapshot.loan_balance == Decimal("0")  # No debt in normal mode
     assert month0.withdrawal_decision is not None
-    _assert_decimal_close(month0.withdrawal_decision.nominal_amount.amount, BUDGET)
+    _assert_decimal_close(
+        month0.withdrawal_decision.nominal_amount.amount, Decimal("0")
+    )
 
     month1 = months[1]
     assert month1.withdrawal_decision is not None
-    _assert_decimal_close(month1.withdrawal_decision.nominal_amount.amount, Decimal("0"))
+    _assert_decimal_close(month1.withdrawal_decision.nominal_amount.amount, BUDGET)

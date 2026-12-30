@@ -215,14 +215,6 @@ def _make_mixed_generic_built_study() -> BuiltStudy:
             ConstantWithdrawalPolicy(Decimal("0.04")),
         ),
         (
-            ConstantAllocationPolicy(Decimal("0.6")),
-            EscalatingWithdrawalPolicy(
-                Decimal("0.035"),
-                Decimal("0.02"),
-                frequency=WithdrawalFrequency.MONTHLY,
-            ),
-        ),
-        (
             BuyAndHoldAllocationPolicy(Decimal("0.6")),
             FixedRealWithdrawalPolicy(Decimal("0.04")),
         ),
@@ -248,6 +240,12 @@ def _make_mixed_generic_built_study() -> BuiltStudy:
                 Decimal("0.005"),
                 "passive",
             ),
+            FixedRealWithdrawalPolicy(
+                Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
+            ),
+        ),
+        (
+            BuyAndHoldAllocationPolicy(Decimal("0.6")),
             FixedRealWithdrawalPolicy(
                 Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
             ),
@@ -264,28 +262,13 @@ def test_supported_generic_families_execute(
     assert len(result.results) == 1
 
 
-@pytest.mark.parametrize(
-    ("allocation_policy", "withdrawal_policy"),
-    [
-        (
-            ConstantAllocationPolicy(Decimal("0.6")),
-            ConstantWithdrawalPolicy(
-                Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
-            ),
+def test_annual_constant_nominal_rejected_by_monthly_only_kernel() -> None:
+    built = _make_built_study(
+        ConstantAllocationPolicy(Decimal("0.6")),
+        ConstantWithdrawalPolicy(
+            Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
         ),
-        (
-            BuyAndHoldAllocationPolicy(Decimal("0.6")),
-            FixedRealWithdrawalPolicy(
-                Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
-            ),
-        ),
-    ],
-)
-def test_annual_frequency_rejected_by_monthly_only_generic_kernels(
-    allocation_policy: Any,
-    withdrawal_policy: Any,
-) -> None:
-    built = _make_built_study(allocation_policy, withdrawal_policy)
+    )
     context = _extract_simulation_contexts(built.plan)[0]
 
     assert not is_numba_context_eligible(context)
@@ -314,19 +297,49 @@ def test_annual_part52_frequency_rejected_by_dispatch() -> None:
         execute_study_plan(built, ExecutionOptions(summary_only=True))
 
 
-def test_annual_escalating_frequency_executes() -> None:
+@pytest.mark.parametrize(
+    ("allocation_policy", "frequency"),
+    [
+        (
+            ConstantAllocationPolicy(Decimal("0.6")),
+            WithdrawalFrequency.MONTHLY,
+        ),
+        (
+            ConstantAllocationPolicy(Decimal("0.6")),
+            WithdrawalFrequency.ANNUAL,
+        ),
+        (
+            GlidepathAllocationPolicy(
+                Decimal("0.4"),
+                Decimal("0.8"),
+                Decimal("0.005"),
+                "passive",
+            ),
+            WithdrawalFrequency.ANNUAL,
+        ),
+    ],
+)
+def test_escalating_policy_is_rejected_by_generic_numba(
+    allocation_policy: Any,
+    frequency: WithdrawalFrequency,
+) -> None:
     built = _make_built_study(
-        ConstantAllocationPolicy(Decimal("0.6")),
+        allocation_policy,
         EscalatingWithdrawalPolicy(
             Decimal("0.035"),
             Decimal("0.02"),
-            frequency=WithdrawalFrequency.ANNUAL,
+            frequency=frequency,
         ),
     )
+    context = _extract_simulation_contexts(built.plan)[0]
 
-    result = execute_study_plan(built, _fast_options())
-
-    assert len(result.results) == 1
+    assert not is_numba_context_eligible(context)
+    with pytest.raises(UnsupportedConfigurationError):
+        execute_study_plan(built, _fast_options())
+    with pytest.raises(UnsupportedConfigurationError):
+        execute_study_plan(built, ExecutionOptions())
+    with pytest.raises(UnsupportedConfigurationError):
+        _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))
 
 
 def test_auto_routes_constant_nominal() -> None:

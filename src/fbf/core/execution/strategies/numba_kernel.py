@@ -7,13 +7,12 @@ oracle's monthly pipeline using float64 arithmetic:
 
     V_{m+1} = (V_m - C_m) * g_m
 
-with withdrawal before growth and growth applied only for ``m < horizon - 1``
-unless the kernel's documented recurrence states otherwise.
+with withdrawal before growth in every period, including the last one.
 
 Kernels cover fixed-real and net-cash-flow trajectories, constant
-nominal withdrawals, escalating withdrawals, buy-and-hold drift, and the
-Part 49 / Part 52 leverage trajectories.  Growth-factor helpers cover static
-and time-varying (glidepath) equity weights.
+nominal withdrawals, buy-and-hold drift, and the Part 49 / Part 52 leverage
+trajectories.  Growth-factor helpers cover static and time-varying
+(glidepath) equity weights.
 
 The engine fails at month ``m`` when the portfolio cannot cover the
 withdrawal; on depletion the remaining value is 0, matching the Decimal
@@ -151,144 +150,55 @@ def _simulate_trajectory_constant_nominal(
     horizon: int,
     out_values: NDArray[np.float64] | None = None,
 ) -> tuple[float, bool, int, float]:
-    """Simulate one trajectory with constant nominal withdrawal (beginning-of-period).
+    """Simulate one trajectory with withdrawals proportional to current value.
 
-    Implements ConstantWithdrawalPolicy: the withdrawal is a percentage of the
-    current portfolio value, then growth is applied.
+    Implements ``ConstantWithdrawalPolicy`` with one set of timing rules::
 
-    Recurrence:
         V_0 = initial_value
-        For m in 0..horizon-1:
+        for m in 0 .. horizon-1:
             C_m = V_m * withdrawal_rate / 12
-            If C_m > V_m: failure at month m
-            V_m' = V_m - C_m = V_m * (1 - withdrawal_rate/12)
-            If m < horizon - 1: V_{m+1} = V_m' * growth_factors[m]
-        Final value = V_horizon (after last withdrawal, no growth)
+            if C_m > V_m: failure at period m
+            V_{m+1} = (V_m - C_m) * growth_factors[m]
+
+    The withdrawal precedes growth in every period, including the last one.
+    ``out_values`` has length ``horizon + 1``: row 0 is the initial value and
+    each later row is the value after that period's growth and before the next
+    withdrawal.
 
     Parameters
     ----------
     growth_factors:
-        Precomputed growth factors (length = horizon).  Only entries
-        0..horizon-2 are used; the last entry is ignored.
+        Precomputed growth factors (length >= horizon).
     initial_value:
-        Portfolio value at month 0.
+        Portfolio value at the initial row.
     withdrawal_rate:
-        Annual withdrawal rate (e.g., 0.04 for 4%). Monthly rate = withdrawal_rate/12.
+        Annual withdrawal rate (e.g., 0.04 for 4%). Monthly rate is one
+        twelfth of this value.
     horizon:
-        Number of months to simulate.
+        Number of withdrawal / growth periods.
+    out_values:
+        Optional destination for the value path (length ``horizon + 1``).
 
     Returns
     -------
-    tuple of (final_value, success, failure_month, post_withdrawal_value)
+    tuple of (final_value, success, failure_month, final_value)
 
     On depletion, final_value is 0.0. On success, failure_month is -1.
     """
     value = initial_value
     rate_monthly = withdrawal_rate / 12.0
-    factor = 1.0 - rate_monthly
+    if out_values is not None:
+        out_values[0] = value
 
     for m in range(horizon):
-        # Withdrawal scales with current portfolio value
-        withdrawal_monthly = value * rate_monthly
-
-        # Depletion check: withdrawal exceeds portfolio value
-        if withdrawal_monthly > value:
-            return 0.0, False, m, 0.0
-
-        # Apply withdrawal
-        value = value * factor
-        if out_values is not None:
-            out_values[m] = value
-
-        # Apply growth (except for the last month)
-        if m < horizon - 1:
-            value *= growth_factors[m]
-
-    return value, True, -1, value
-
-
-@numba.njit(cache=True)
-def _simulate_trajectory_escalating(
-    growth_factors: NDArray[np.float64],
-    initial_value: float,
-    withdrawal_rate: float,
-    escalation_rate: float,
-    horizon: int,
-    annual: bool,
-    out_values: NDArray[np.float64] | None = None,
-) -> tuple[float, bool, int, float]:
-    """Simulate one trajectory with an annually escalating withdrawal schedule.
-
-    Matches ``EscalatingWithdrawalPolicy``: the withdrawal is a fixed,
-    value-independent amount derived from the *initial* value,
-
-        C_year = initial_value * withdrawal_rate * (1 + escalation_rate) ** year
-
-    where ``year = m // 12``.  With ``annual=True`` a single lump withdrawal is
-    taken at each annual boundary (``m % 12 == 0``) and zero otherwise; with
-    ``annual=False`` the annual amount is divided by twelve and taken every
-    month.
-
-    The recurrence follows the beginning-of-period convention used
-    by the other Numba kernels::
-
-        V_0 = initial_value
-        C_m = schedule(m)
-        if C_m > V_m: failure at month m
-        V_{m+1} = (V_m - C_m) * growth_factors[m]     (growth only for m < horizon-1)
-
-    Parameters
-    ----------
-    growth_factors:
-        Precomputed growth factors (length = horizon).  Only entries
-        ``0..horizon-2`` are used; the last entry is ignored.
-    initial_value:
-        Portfolio value at month 0 (the withdrawal base).
-    withdrawal_rate:
-        Initial annual withdrawal rate (e.g. ``0.035`` for 3.5%).
-    escalation_rate:
-        Annual escalation rate (e.g. ``0.02`` for 2%).
-    horizon:
-        Number of months to simulate.
-    annual:
-        ``True`` for one lump sum per year, ``False`` for monthly twelfth.
-
-    Returns
-    -------
-    tuple of (final_value, success, failure_month, post_withdrawal_value)
-
-    On depletion, final_value is 0.0.  On success, failure_month is -1.
-
-    The timing rules encoded here (first annual lump at ``m = 0``, withdrawal
-    before growth, no growth after the final withdrawal, and the depletion
-    boundary) are intentional strategy semantics documented in
-    ``docs/DESIGN.md`` ("Withdrawal Timing Semantics"), and pinned by the
-    independent-recurrence and schedule-contract tests in
-    ``tests/unit/strategies/test_numba_escalating.py``.
-    """
-    value = initial_value
-    base_annual = initial_value * withdrawal_rate
-
-    for m in range(horizon):
-        year = m // 12
-        escalated = base_annual * (1.0 + escalation_rate) ** year
-
-        if annual and m % 12 != 0:
-            withdrawal = 0.0
-        elif annual:
-            withdrawal = escalated
-        else:
-            withdrawal = escalated / 12.0
-
+        withdrawal = value * rate_monthly
         if withdrawal > value:
             return 0.0, False, m, 0.0
 
         value -= withdrawal
+        value *= growth_factors[m]
         if out_values is not None:
-            out_values[m] = value
-
-        if m < horizon - 1:
-            value *= growth_factors[m]
+            out_values[m + 1] = value
 
     return value, True, -1, value
 
@@ -299,11 +209,12 @@ def _simulate_trajectory_buy_and_hold(
     bond_growth: NDArray[np.float64],
     initial_value: float,
     equity_weight: float,
-    withdrawal_monthly: float,
+    withdrawal: float,
     horizon: int,
     fee_annual: float = 0.0,
     out_values: NDArray[np.float64] | None = None,
     out_weights: NDArray[np.float64] | None = None,
+    withdrawal_interval: int = 1,
 ) -> tuple[float, bool, int, float]:
     """Simulate one buy-and-hold trajectory with explicit unit/weight tracking.
 
@@ -315,68 +226,75 @@ def _simulate_trajectory_buy_and_hold(
         V_0 = initial_value,  w_0 = equity_weight
         fee_m = fee_annual / 12
         for m in 0 .. horizon-1:
-            if withdrawal_monthly > V_m: failure at month m
-            V_m <- V_m - withdrawal_monthly          (pro rata: w unchanged)
-            if m < horizon - 1:
-                g_e = equity_growth[m], g_b = bond_growth[m]
-                G   = w_m * g_e + (1 - w_m) * g_b
-                w_{m+1} = w_m * g_e / G
-                V_{m+1} = V_m * (G - fee_m)
+            due = withdrawal if m % withdrawal_interval == 0 else 0
+            if due > V_m: failure at period m
+            g_e = equity_growth[m], g_b = bond_growth[m]
+            G   = w_m * g_e + (1 - w_m) * g_b
+            V_{m+1} = (V_m - due) * (G - fee_m)
+            w_{m+1} = w_m * g_e / G
 
-    The fee follows the additive convention: the monthly expense is
-    subtracted from the blended gross return *after* the withdrawal.  Weight
+    Every period withdraws before growth and grows, including the final
+    period.  The fee follows the additive convention: the monthly expense is
+    subtracted from the blended gross return after the withdrawal.  Weight
     drift uses the gross blended return because the portfolio-level fee does
-    not change the relative asset holdings.  The recurrence follows the same
-    beginning-of-period convention as the other Numba kernels (withdrawal
-    before growth, growth only for ``m < horizon - 1``); the target allocation
-    is applied once before the first growth period.
+    not change the relative asset holdings.
 
     Parameters
     ----------
     equity_growth:
-        Per-asset monthly equity growth factors ``P_{m+1} / P_m`` (length =
-        horizon).  Only entries ``0..horizon-2`` are used.
+        Per-asset monthly equity growth factors ``P_{m+1} / P_m`` (length >=
+        horizon).
     bond_growth:
-        Per-asset monthly bond growth factors (length = horizon).
+        Per-asset monthly bond growth factors (length >= horizon).
     initial_value:
-        Portfolio value at month 0 (the withdrawal base).
+        Portfolio value at the initial row.
     equity_weight:
         Target equity allocation applied once at the start (0.0-1.0).
-    withdrawal_monthly:
-        Constant monthly withdrawal amount.
+    withdrawal:
+        Constant withdrawal amount per due period.
     horizon:
-        Number of months to simulate.
+        Number of withdrawal / growth periods.
     fee_annual:
-        Annual expense ratio applied as ``fee_annual / 12`` each growth period.
+        Annual expense ratio applied as ``fee_annual / 12`` each period.
         ``0.0`` reproduces the fee-free recurrence exactly.
+    out_values:
+        Optional destination for the value path (length ``horizon + 1``).
+    out_weights:
+        Optional destination for the equity weight path (length
+        ``horizon + 1``).
+    withdrawal_interval:
+        Number of periods between withdrawals (1 monthly, 12 annual).
 
     Returns
     -------
-    tuple of (final_value, success, failure_month, post_withdrawal_value)
+    tuple of (final_value, success, failure_month, final_value)
 
-    On depletion, final_value is 0.0.  On success, failure_month is -1.
+    On depletion, final_value is 0.0. On success, failure_month is -1.
     """
     value = initial_value
     weight = equity_weight
     fee_monthly = fee_annual / 12.0
+    if out_values is not None:
+        out_values[0] = value
+    if out_weights is not None:
+        out_weights[0] = weight
 
     for m in range(horizon):
-        if withdrawal_monthly > value:
+        due = withdrawal if m % withdrawal_interval == 0 else 0.0
+        if due > value:
             return 0.0, False, m, 0.0
 
-        value -= withdrawal_monthly
+        value -= due
+        ge = equity_growth[m]
+        gb = bond_growth[m]
+        blended = weight * ge + (1.0 - weight) * gb
+        if blended != 0.0:
+            weight = weight * ge / blended
+        value *= blended - fee_monthly
         if out_values is not None:
-            out_values[m] = value
+            out_values[m + 1] = value
         if out_weights is not None:
-            out_weights[m] = weight
-
-        if m < horizon - 1:
-            ge = equity_growth[m]
-            gb = bond_growth[m]
-            blended = weight * ge + (1.0 - weight) * gb
-            if blended != 0.0:
-                weight = weight * ge / blended
-            value *= blended - fee_monthly
+            out_weights[m + 1] = weight
 
     return value, True, -1, value
 
@@ -532,6 +450,7 @@ def _simulate_part52(
     on_track_portfolio_return: float = 0.04,
     on_track_loan_rate: float = 0.01,
     on_track_final_value_target: float = 0.25,
+    out_ltv: NDArray[np.float64] | None = None,
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one Part52 trajectory using the scalar recurrence.
 
@@ -602,6 +521,10 @@ def _simulate_part52(
     eq_prev = equity_prices[0]
     min_nw = 1e300
     max_lp = 0.0
+    if out_repay is not None:
+        out_repay[0] = False
+    if out_draw is not None:
+        out_draw[0] = 0.0
 
     for m in range(horizon):
         # --- Interest accrual ---
@@ -609,6 +532,12 @@ def _simulate_part52(
         if Y > 0.0:
             interest = Y * monthly_rates[m]
             Y += interest
+
+        # Beginning-of-month balances are recorded before this month's flows.
+        if out_values is not None:
+            out_values[m] = V
+        if out_loan is not None:
+            out_loan[m] = Y
 
         # Beginning-of-month net worth (portfolio minus loan), before the
         # cash-flow decision.
@@ -657,14 +586,21 @@ def _simulate_part52(
                 Y += draw
 
             # --- Withdrawal execution ---
-            # Cash-first consumption, then portfolio sale.
+            # Cash-first consumption, then portfolio sale.  A sale or
+            # repayment that exceeds the portfolio cannot be paid.
             cash_consumed = min(draw, withdrawal_monthly)
             portfolio_sale = withdrawal_monthly - cash_consumed
 
+            if portfolio_sale > V:
+                if out_metrics is not None:
+                    out_metrics[0] = min_nw
+                    out_metrics[1] = max(max_lp, 1.01)
+                    out_metrics[2] = -Y
+                    out_metrics[3] = 0.0
+                return 0.0, False, m + 1, Y, _PART52_DEPLETED
+
             if portfolio_sale > 0.0:
                 V -= portfolio_sale
-                if V < 0.0:
-                    V = 0.0
 
             # --- Loan repayment ---
             # Repayment = min(Y, C): at most one monthly budget.
@@ -673,17 +609,29 @@ def _simulate_part52(
                 repayment = withdrawal_monthly
                 if repayment > Y:
                     repayment = Y
+                if repayment > V:
+                    if out_metrics is not None:
+                        out_metrics[0] = min_nw
+                        out_metrics[1] = max(max_lp, 1.01)
+                        out_metrics[2] = -Y
+                        out_metrics[3] = 0.0
+                    return 0.0, False, m + 1, Y, _PART52_DEPLETED
                 V -= repayment
-                if V < 0.0:
-                    V = 0.0
                 Y -= repayment
 
+            if out_repay is not None:
+                out_repay[m + 1] = is_repay
+            if out_draw is not None:
+                out_draw[m + 1] = draw
+
         # Post-withdrawal loan / gross portfolio, or 1.01 when no portfolio is
-        # left.  Record it before any optional LTV liquidation so the
+        # left to cover a loan.  Record it before any optional LTV liquidation so the
         # observed feasibility metric is not hidden by enforcement.
-        lp = Y / V if V > 0.0 else 1.01
+        lp = Y / V if V > 0.0 else (1.01 if Y > 0.0 else 0.0)
         if lp > max_lp:
             max_lp = lp
+        if out_ltv is not None:
+            out_ltv[m] = lp
 
         # --- LTV evaluation ---
         # The portfolio is valued at dataset[m]: it includes the growth of the
@@ -713,25 +661,19 @@ def _simulate_part52(
                             out_metrics[1] = max_lp
                             out_metrics[2] = V - Y
                             out_metrics[3] = 0.0
-                        return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
+                        return V, False, min(m + 1, horizon - 1), Y, _PART52_MARGIN_CALL_TERMINAL
 
         # --- Failure detection ---
-        if V <= 0.0:
+        # A zero portfolio without debt is a successful exact-boundary
+        # payment; the next due withdrawal will fail.  With debt it is a
+        # failure, as D023 requires.
+        if V == 0.0 and Y > 0.0:
             if out_metrics is not None:
                 out_metrics[0] = min_nw
                 out_metrics[1] = max_lp
-                out_metrics[2] = V - Y
+                out_metrics[2] = -Y
                 out_metrics[3] = 0.0
-            return 0.0, False, m, Y, _PART52_DEPLETED
-
-        if out_values is not None:
-            out_values[m] = V
-        if out_loan is not None:
-            out_loan[m] = Y
-        if out_repay is not None:
-            out_repay[m] = is_repay
-        if out_draw is not None:
-            out_draw[m] = draw
+            return 0.0, False, min(m + 1, horizon - 1), Y, _PART52_DEPLETED
 
         # --- Growth (implicit in price change) ---
         # Applied AFTER LTV evaluation.  gf[m] is the growth from
@@ -778,6 +720,7 @@ def _simulate_part49(
     ltv_enforcement: bool = True,
     out_values: NDArray[np.float64] | None = None,
     out_loan: NDArray[np.float64] | None = None,
+    out_ltv: NDArray[np.float64] | None = None,
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one Part 49 leverage trajectory using the scalar recurrence.
 
@@ -816,17 +759,26 @@ def _simulate_part49(
         if Y > 0.0:
             Y += Y * monthly_rates[m]
 
+        # Beginning-of-month balances are recorded before this month's flows.
+        if out_values is not None:
+            out_values[m] = V
+        if out_loan is not None:
+            out_loan[m] = Y
+
         is_terminal = m == horizon - 1
         if not is_terminal:
             # --- Loan draw: fixed monthly draw ---
             Y += loan_draw
 
             # --- Withdrawal execution: cash-first, then portfolio ---
+            if portfolio_withdrawal > V:
+                return 0.0, False, m + 1, Y, _PART52_DEPLETED
             V -= portfolio_withdrawal
-            if V < 0.0:
-                V = 0.0
 
         # --- LTV evaluation ---
+        lp = Y / V if V > 0.0 else (1.01 if Y > 0.0 else 0.0)
+        if out_ltv is not None:
+            out_ltv[m] = lp
         if ltv_enforcement and Y > 0.0 and V > 0.0:
             ltv = Y / V
             if ltv > ltv_limit:
@@ -845,16 +797,13 @@ def _simulate_part49(
                         # Satisfiable liquidation is terminal.
                         V -= liq
                         Y -= liq
-                        return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
+                        return V, False, min(m + 1, horizon - 1), Y, _PART52_MARGIN_CALL_TERMINAL
 
         # --- Failure detection ---
-        if V <= 0.0:
-            return 0.0, False, m, Y, _PART52_DEPLETED
-
-        if out_values is not None:
-            out_values[m] = V
-        if out_loan is not None:
-            out_loan[m] = Y
+        # A zero portfolio without debt is a successful exact-boundary
+        # payment; with debt it is a failure (D023).
+        if V == 0.0 and Y > 0.0:
+            return 0.0, False, min(m + 1, horizon - 1), Y, _PART52_DEPLETED
 
         # --- Growth (implicit in price change) ---
         if m < horizon - 1:
@@ -879,6 +828,7 @@ def _simulate_part49_buy_and_hold(
     out_loan: NDArray[np.float64] | None = None,
     out_weights: NDArray[np.float64] | None = None,
     fee_monthly: float = 0.0,
+    out_ltv: NDArray[np.float64] | None = None,
 ) -> tuple[float, bool, int, float, int]:
     """Simulate one leveraged buy-and-hold trajectory (Part 49 debt + drift).
 
@@ -922,17 +872,28 @@ def _simulate_part49_buy_and_hold(
         if Y > 0.0:
             Y += Y * monthly_rates[m]
 
+        # Beginning-of-month balances are recorded before this month's flows.
+        if out_values is not None:
+            out_values[m] = V
+        if out_loan is not None:
+            out_loan[m] = Y
+        if out_weights is not None:
+            out_weights[m] = w
+
         is_terminal = m == horizon - 1
         if not is_terminal:
             # --- Loan draw: fixed monthly draw ---
             Y += loan_draw
 
             # --- Withdrawal execution: pro-rata sale preserves the weights.
+            if portfolio_withdrawal > V:
+                return 0.0, False, m + 1, Y, _PART52_DEPLETED
             V -= portfolio_withdrawal
-            if V < 0.0:
-                V = 0.0
 
         # --- LTV evaluation ---
+        lp = Y / V if V > 0.0 else (1.01 if Y > 0.0 else 0.0)
+        if out_ltv is not None:
+            out_ltv[m] = lp
         if ltv_enforcement and Y > 0.0 and V > 0.0:
             ltv = Y / V
             if ltv > ltv_limit:
@@ -951,18 +912,13 @@ def _simulate_part49_buy_and_hold(
                         # Satisfiable liquidation is terminal.
                         V -= liq
                         Y -= liq
-                        return V, False, m, Y, _PART52_MARGIN_CALL_TERMINAL
+                        return V, False, min(m + 1, horizon - 1), Y, _PART52_MARGIN_CALL_TERMINAL
 
         # --- Failure detection ---
-        if V <= 0.0:
-            return 0.0, False, m, Y, _PART52_DEPLETED
-
-        if out_values is not None:
-            out_values[m] = V
-        if out_loan is not None:
-            out_loan[m] = Y
-        if out_weights is not None:
-            out_weights[m] = w
+        # A zero portfolio without debt is a successful exact-boundary
+        # payment; with debt it is a failure (D023).
+        if V == 0.0 and Y > 0.0:
+            return 0.0, False, min(m + 1, horizon - 1), Y, _PART52_DEPLETED
 
         # --- Growth: per-asset blend, weights drift endogenously ---
         if m < horizon - 1:

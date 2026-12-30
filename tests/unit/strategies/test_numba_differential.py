@@ -1,7 +1,7 @@
 """Differential tests: independent Decimal recurrence vs production Numba kernels.
 
 Each case compares an independent Decimal recurrence with float64 growth factors
-and the scalar escalating trajectory kernel using zero escalation.
+and the scalar fixed-real trajectory kernel.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution.strategies.numba_kernel import (
     _compute_growth_factors_numpy,
     _materialize_price_float,
-    _simulate_trajectory_escalating,
+    _simulate_trajectory_fixed_real,
 )
 from fbf.core.study.builder import build_initial_portfolio
 
@@ -122,7 +122,12 @@ def _independent_recurrence(
     dataset: Dataset,
     horizon: int,
 ) -> _IndependentResult:
-    """Independent beginning-of-period Decimal recurrence."""
+    """Independent withdrawal-first Decimal recurrence.
+
+    A horizon of ``horizon`` rows has ``horizon - 1`` periods. Each period
+    withdraws before growth, growth is applied in every period including the
+    last, and a failed withdrawal in period ``m`` is month ``m + 1``.
+    """
     portfolio = build_initial_portfolio(initial_wealth, dataset)
     value = sum(
         (
@@ -133,21 +138,20 @@ def _independent_recurrence(
     )
     withdrawal = value * withdrawal_rate / Decimal("12")
 
-    for m in range(horizon):
+    for m in range(horizon - 1):
         if value < withdrawal:
-            return _IndependentResult(False, m, Decimal("0"))
+            return _IndependentResult(False, m + 1, Decimal("0"))
         value -= withdrawal
-        if m < horizon - 1:
-            equity_growth = (
-                dataset[m + 1].index_levels[EQ] / dataset[m].index_levels[EQ]
-            )
-            bond_growth = (
-                dataset[m + 1].index_levels[BD] / dataset[m].index_levels[BD]
-            )
-            value *= (
-                equity_weight * equity_growth
-                + (Decimal("1") - equity_weight) * bond_growth
-            )
+        equity_growth = (
+            dataset[m + 1].index_levels[EQ] / dataset[m].index_levels[EQ]
+        )
+        bond_growth = (
+            dataset[m + 1].index_levels[BD] / dataset[m].index_levels[BD]
+        )
+        value *= (
+            equity_weight * equity_growth
+            + (Decimal("1") - equity_weight) * bond_growth
+        )
 
     return _IndependentResult(True, None, value)
 
@@ -187,10 +191,13 @@ def _run_differential(
     )
     prices = _materialize_price_float(asset_classes, price_series)
     gf = _compute_growth_factors_numpy(weights, prices, horizon)
-    numba_value, numba_ok, failure_month, _ = _simulate_trajectory_escalating(
-        gf, float(portfolio_value.amount), float(withdrawal_rate), 0.0, horizon, False
+    numba_value, numba_ok, failure_month, _ = _simulate_trajectory_fixed_real(
+        gf,
+        float(portfolio_value.amount),
+        float(portfolio_value.amount) * float(withdrawal_rate) / 12.0,
+        horizon - 1,
     )
-    numba_fm = None if failure_month == -1 else failure_month
+    numba_fm = None if failure_month == -1 else failure_month + 1
 
     return ref, numba_ok, numba_fm, numba_value
 
@@ -357,12 +364,15 @@ class TestOneMonthHorizon:
         )
         _assert_matches(ref, ok, fm, fv, "one_month_success")
 
-    def test_one_month_depletion(self) -> None:
+    def test_one_month_horizon_has_no_withdrawal(self) -> None:
         ds = _make_flat_dataset(1)
         ref, ok, fm, fv = _run_differential(
             Decimal("0.6"), Decimal("2.00"), Money(Decimal("100000"), Currency.EUR), ds, 1
         )
-        _assert_matches(ref, ok, fm, fv, "one_month_depletion")
+        _assert_matches(ref, ok, fm, fv, "one_month_no_withdrawal")
+        assert ok is True
+        assert fm is None
+        assert fv == 100_000.0
 
 
 class TestExactBoundary:

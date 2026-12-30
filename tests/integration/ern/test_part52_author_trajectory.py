@@ -28,16 +28,20 @@ RATIO = 1e-9
 
 
 def _run(context: SimulationContext) -> list[tuple[float, float, float, bool]]:
-    """Return portfolio and loan after the flows, amount borrowed, and repayment."""
+    """Return each month: portfolio and loan before its flows, amount borrowed, and repayment.
+
+    The flows of a month are in the next row of the timeline.  The last month has none.
+    """
     run = Part52NumbaExecutor(materialize_timeline=True).execute(
         ExperimentDefinition(
             name="part52-author", description="", simulation_contexts=(context,)
         )
     )
     months = []
-    for result in run.simulation_results[0].timeline.monthly_results:
+    rows = run.simulation_results[0].timeline.monthly_results
+    for result, following in zip(rows, (*rows[1:], None), strict=True):
         debt = result.debt_snapshot
-        decision = result.withdrawal_decision
+        decision = following.withdrawal_decision if following else None
         levels = result.market_snapshot.index_levels
         portfolio = sum(
             float(holding.units * levels[holding.asset_class])
@@ -69,11 +73,21 @@ def test_trigger_and_repayment_match_every_month() -> None:
     assert len(months) == len(expected) == 361
     for row, (portfolio, loan, draw, repays) in zip(expected, months, strict=True):
         month = row["date"]
-        assert portfolio == pytest.approx(
+        assert portfolio == pytest.approx(float(row["portfolio"]), abs=DOLLARS), month
+        assert loan == pytest.approx(float(row["debt"]), abs=DOLLARS), month
+        repaid = min(loan, float(row["consumption"])) if repays else 0.0
+        spent = float(row["consumption"] or 0)
+        portfolio_after = portfolio - (spent - draw) - repaid
+        loan_after = loan + draw - repaid
+        assert portfolio_after == pytest.approx(
             float(row["portfolio_after_withdrawal"]), abs=DOLLARS
         ), month
-        assert loan == pytest.approx(float(row["debt_after_draw"]), abs=DOLLARS), month
-        assert loan / portfolio == pytest.approx(float(row["ltv"]), abs=RATIO), month
+        assert loan_after == pytest.approx(
+            float(row["debt_after_draw"]), abs=DOLLARS
+        ), month
+        assert loan_after / portfolio_after == pytest.approx(
+            float(row["ltv"]), abs=RATIO
+        ), month
         # The last row is only a valuation, without flows.
         assert (draw > 0) == (row["draw_flag"] == "1"), month
         assert repays == (row["repay_flag"] == "1"), month
@@ -163,14 +177,8 @@ def test_borrowing_every_month_matches_every_month(
         )
     )
 
-    # The author's balances are before the flows of the month; the kernel's are after
-    # them: $2,500 sold and $833.33 borrowed. The last month has no flows.
+    # Both balances are before the flows of the month.
     assert len(months) == len(expected) == 361
-    for index, (row, (portfolio, loan, _, _)) in enumerate(
-        zip(expected, months, strict=True)
-    ):
-        flows = index < len(months) - 1
-        sold = 2500.0 if flows else 0.0
-        borrowed = 2500.0 / 3 if flows else 0.0
-        assert portfolio + sold == pytest.approx(float(row["portfolio"]), abs=DOLLARS)
-        assert loan - borrowed == pytest.approx(float(row[column]), abs=DOLLARS)
+    for row, (portfolio, loan, _, _) in zip(expected, months, strict=True):
+        assert portfolio == pytest.approx(float(row["portfolio"]), abs=DOLLARS)
+        assert loan == pytest.approx(float(row[column]), abs=DOLLARS)

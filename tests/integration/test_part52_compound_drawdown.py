@@ -221,7 +221,7 @@ class TestCompoundDrawdownPipeline:
         initial_portfolio: Portfolio,
         decision_month: int,
     ) -> MonthlyResult:
-        """Run through *decision_month* plus a terminal valuation row."""
+        """Return the row with the flows of *decision_month*, which is the next one."""
         horizon = decision_month + 2
         from fbf.core.domain.policies.concrete import ConstantAllocationPolicy
 
@@ -254,7 +254,7 @@ class TestCompoundDrawdownPipeline:
         )
         executor = Part52NumbaExecutor(materialize_timeline=True)
         result = executor.execute(definition).simulation_results[0]
-        return result.timeline.monthly_results[decision_month]
+        return result.timeline.monthly_results[decision_month + 1]
 
     def test_compound_dd_at_month1_triggers_borrow(
         self, dataset: Dataset, initial_portfolio: Portfolio

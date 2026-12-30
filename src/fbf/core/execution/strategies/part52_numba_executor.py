@@ -246,9 +246,9 @@ class Part52FeasibilityMetrics:
     ``gross_survival`` is the existing production success predicate and is
     deliberately separate from ``feasible``.
 
-    ``withdrawal_months`` counts executed withdrawals. A successful or
-    terminal-failure trajectory reports ``horizon - 1``; a non-terminal failure
-    includes that month's executed withdrawal.
+    ``withdrawal_months`` counts the withdrawals, including the one of the month
+    that fails. A successful path or a failure in the last row reports
+    ``horizon - 1``.
     """
 
     gross_survival: bool
@@ -380,10 +380,7 @@ def evaluate_part52_feasibility(
     lp_ok = max_lp <= max_loan_to_portfolio_limit
     gross_survival = bool(success)
     feasible = gross_survival and min_ok and final_ok and lp_ok
-    if success or failure_month == horizon - 1:
-        withdrawal_months = max(horizon - 1, 0)
-    else:
-        withdrawal_months = max(failure_month + 1, 0)
+    withdrawal_months = horizon - 1 if success else failure_month
 
     return Part52FeasibilityMetrics(
         gross_survival=gross_survival,
@@ -432,6 +429,7 @@ def _simulate(
     withdrawal = v0 * float(policy.withdrawal_rate) / 12.0
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
+    ltv_after = np.empty(horizon, dtype=np.float64)
     repayments = np.empty(horizon, dtype=np.bool_) if materialize_timeline else None
     loan_draws = np.empty(horizon, dtype=np.float64) if materialize_timeline else None
     output = _simulate_part52(
@@ -455,16 +453,15 @@ def _simulate(
         float(policy.on_track.portfolio_return) if policy.on_track is not None else 0.04,
         float(policy.on_track.loan_rate) if policy.on_track is not None else 0.01,
         float(policy.on_track.final_value_target) if policy.on_track is not None else 0.25,
+        ltv_after,
     )
-    # The final month is a terminal valuation: it applies growth and
-    # interest but takes no withdrawal.
     return simulated_debt_path(
         output,
         values,
         loan_balances,
         Decimal(str(withdrawal)),
         max_ltv=ltv_limit(context),
-        final_month_withdrawal=False,
+        ltv_after=ltv_after,
         loan_draws=loan_draws,
         is_repayments=repayments,
     )

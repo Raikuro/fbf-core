@@ -25,9 +25,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import (
     ConstantAllocationPolicy,
     ConstantWithdrawalPolicy,
-    EscalatingWithdrawalPolicy,
     FixedRealWithdrawalPolicy,
-    WithdrawalFrequency,
     WithdrawalPolicy,
 )
 from fbf.core.execution.pipeline.executor import SimulationExecutor
@@ -320,9 +318,11 @@ def _constant_nominal_recurrence(
 ) -> tuple[Decimal, bool, int | None]:
     """Independent Decimal recurrence for two-asset constant-nominal withdrawal.
 
-    Each month withdraws ``value * rate / 12`` from the current value, then
+    Each period withdraws ``value * rate / 12`` from the current value, then
     grows the remainder by the weighted asset return minus the additive
-    monthly fee.  The final month has no subsequent growth.
+    monthly fee.  A horizon of ``H`` rows has ``H - 1`` periods, including
+    growth in the final period; a failed withdrawal in period ``m`` is month
+    ``m + 1``.
     """
     dataset = context.dataset
     allocation = context.allocation_policy
@@ -344,25 +344,24 @@ def _constant_nominal_recurrence(
     rate = withdrawal_policy.withdrawal_rate
 
     value = initial_value
-    for month in range(context.horizon_months):
+    for period in range(context.horizon_months - 1):
         withdrawal = value * rate / Decimal("12")
         if withdrawal > value:
-            return Decimal("0"), False, month
-        value *= Decimal("1") - rate / Decimal("12")
-        if month < context.horizon_months - 1:
-            equity_growth = (
-                dataset[month + 1].index_levels[_EQ]
-                / dataset[month].index_levels[_EQ]
-            )
-            bond_growth = (
-                dataset[month + 1].index_levels[_BD]
-                / dataset[month].index_levels[_BD]
-            )
-            value *= (
-                equity_weight * equity_growth
-                + bond_weight * bond_growth
-                - fee_monthly
-            )
+            return Decimal("0"), False, period + 1
+        value -= withdrawal
+        equity_growth = (
+            dataset[period + 1].index_levels[_EQ]
+            / dataset[period].index_levels[_EQ]
+        )
+        bond_growth = (
+            dataset[period + 1].index_levels[_BD]
+            / dataset[period].index_levels[_BD]
+        )
+        value *= (
+            equity_weight * equity_growth
+            + bond_weight * bond_growth
+            - fee_monthly
+        )
     return value, True, None
 
 
@@ -633,12 +632,6 @@ class TestGrowthFactorCache:
             ),
             pytest.param(
                 ConstantWithdrawalPolicy(Decimal("0.04")), id="constant-nominal"
-            ),
-            pytest.param(
-                EscalatingWithdrawalPolicy(
-                    Decimal("0.04"), frequency=WithdrawalFrequency.MONTHLY
-                ),
-                id="escalating",
             ),
         ],
     )

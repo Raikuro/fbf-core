@@ -928,8 +928,8 @@ class TestPart52NumbaKernelBehavior:
 
         assert stats.success is False
         assert stats.failure_state == "margin_call_terminal"
-        assert stats.failure_month == 40
-        assert stats.months_simulated == 40
+        assert stats.failure_month == 41
+        assert stats.months_simulated == 41
         assert stats.final_wealth.amount > Decimal("0")
 
     def test_limit_one_enforcement_depletes_without_division_by_zero(self) -> None:
@@ -953,7 +953,7 @@ class TestPart52NumbaKernelBehavior:
             True,
         )
         assert output[1] is False
-        assert output[2] == 0
+        assert output[2] == 1
         assert output[4] == _PART52_DEPLETED
 
     def test_zero_ltv_limit_is_not_replaced_by_default(self) -> None:
@@ -967,7 +967,7 @@ class TestPart52NumbaKernelBehavior:
         default_stats = _alone_statistics(base)
         assert default_stats.success is False
         assert default_stats.failure_state == "margin_call_terminal"
-        assert default_stats.failure_month == 40
+        assert default_stats.failure_month == 41
 
         zero_stats = _alone_statistics(zero_ltv)
         assert zero_stats.success is False
@@ -1370,7 +1370,10 @@ class TestPart52IndependentDebtReference:
         assert metrics.gross_survival is reference.success
 
     def test_early_depletion_metrics_match_independent_reference(self) -> None:
-        """Failure metrics use beginning-of-month NW and executed withdrawals."""
+        """Failure metrics use beginning-of-month NW and count the unpaid withdrawal.
+
+        Two payments of 500,000 leave exactly 0, so the third one fails.
+        """
         horizon = 12
         ctx = _make_context(
             _create_dataset(horizon), horizon, interest_rate_schedule=None
@@ -1393,7 +1396,7 @@ class TestPart52IndependentDebtReference:
         assert reference.max_loan_to_portfolio is not None
         assert reference.withdrawal_months is not None
         assert metrics.gross_survival is False
-        assert metrics.withdrawal_months == 2
+        assert metrics.withdrawal_months == 3
         assert metrics.withdrawal_months == reference.withdrawal_months
         assert abs(metrics.min_net_worth - reference.min_net_worth) < _WEALTH_TOLERANCE
         assert abs(metrics.final_net_worth - reference.final_net_worth) < _WEALTH_TOLERANCE
@@ -1417,7 +1420,7 @@ class TestPart52IndependentDebtReference:
         )
         result = run.simulation_results[0]
         months = result.timeline.monthly_results
-        repayment_month = draw_months + 1
+        repayment_month = draw_months + 2
         prior = months[repayment_month - 1].debt_snapshot
         assert prior is not None
         repayment = months[repayment_month]
@@ -1426,18 +1429,19 @@ class TestPart52IndependentDebtReference:
         assert repayment.withdrawal_decision.is_repayment is True
 
         budget = INITIAL_WEALTH.amount * WITHDRAWAL_RATE / Decimal("12")
-        loan_after_interest = prior.loan_balance * (
+        loan_before_repayment = prior.loan_balance
+        expected_repayment = min(budget, loan_before_repayment)
+        loan_after_repayment = loan_before_repayment - expected_repayment
+        expected_loan = loan_after_repayment * (
             Decimal("1") + INTEREST_RATE / Decimal("12")
         )
-        expected_repayment = min(budget, loan_after_interest)
-        expected_loan = loan_after_interest - expected_repayment
         assert abs(repayment.debt_snapshot.loan_balance - expected_loan) < Decimal(
             "0.000001"
         )
         if draw_months == 2:
-            assert expected_loan == Decimal("0")
+            assert loan_after_repayment == Decimal("0")
         else:
-            assert expected_loan > Decimal("0")
+            assert loan_after_repayment > Decimal("0")
 
         reference = _independent_result(ctx)
         assert abs(
@@ -1508,8 +1512,8 @@ class TestPart52IndependentDebtReference:
 
         assert reference.success is False
         assert reference.failure_state == "margin_call_terminal"
-        assert reference.failure_month == 40
-        assert reference.months_simulated == 40
+        assert reference.failure_month == 41
+        assert reference.months_simulated == 41
         assert reference.final_value > Decimal("0")
 
     def test_depleted_matches_independent_reference(self) -> None:
@@ -1529,8 +1533,8 @@ class TestPart52IndependentDebtReference:
 
         assert reference.success is False
         assert reference.failure_state == "ltv_exceeded"
-        assert reference.failure_month == 11
-        assert reference.months_simulated == 18
+        assert reference.failure_month == 12
+        assert reference.months_simulated == 19
         assert reference.final_value == Decimal("0")
         assert numba.statistics.final_wealth.amount == Decimal("0")
 

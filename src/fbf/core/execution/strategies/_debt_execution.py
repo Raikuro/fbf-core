@@ -72,20 +72,24 @@ def simulated_debt_path(
     withdrawal: Decimal,
     *,
     max_ltv: float,
-    final_month_withdrawal: bool = True,
+    ltv_after: NDArray[np.float64],
     loan_draw_amount: Decimal = Decimal("0"),
     loan_draws: NDArray[np.float64] | None = None,
     is_repayments: NDArray[np.bool_] | None = None,
     actual_equity_weights: NDArray[np.float64] | None = None,
 ) -> SimulatedPath:
-    """Interpret the output of a debt kernel.
+    """Interpret the output of a debt kernel under the unified timing rules.
 
-    Depletion reports a zero final value; a terminal margin-call liquidation
-    reports the post-liquidation portfolio value.  A path whose LTV exceeds
-    ``max_ltv`` fails at the first such month, but keeps the months and the
-    final value that the kernel calculated.  ``withdrawal`` is taken every
-    month, except in the last month of a complete path when
-    ``final_month_withdrawal`` is false.
+    ``values`` and ``loan_balances`` hold beginning-of-period balances (before
+    the row's flows).  ``withdrawal_amounts`` and ``flows`` follow the generic
+    row convention: row 0 has no withdrawal, and each later row carries the
+    prior period's withdrawal.  A period-``m`` failure reports month ``m + 1``.
+    A failure in the last row, which is only a valuation, reports that row.
+    ``ltv_after[m]`` is the LTV after the flows of period ``m``: a path whose LTV
+    exceeds ``max_ltv`` fails at the first such month, but keeps the months and
+    the final value that the kernel calculated.  Depletion reports a zero final
+    value; a terminal margin-call liquidation reports the post-liquidation
+    portfolio value.
     """
     from fbf.core.execution.strategies.numba_kernel import (
         _PART52_DEPLETED,
@@ -94,7 +98,7 @@ def simulated_debt_path(
 
     final_value, _, fail_month, _, reason = kernel_output
     horizon = len(values)
-    failed = 0 <= fail_month < horizon
+    failed = fail_month > 0
     failure_state = None
     if failed:
         failure_state = {
@@ -103,27 +107,30 @@ def simulated_debt_path(
         }[reason]
         if reason != _PART52_MARGIN_CALL_TERMINAL:
             final_value = 0.0
-    months = fail_month if failed else horizon
-    failure_month = fail_month if failed else None
-    # Every month before a failure in the kernel has a positive value.
-    breaches = loan_balances[:months] / values[:months] > max_ltv
+        months = fail_month
+        failure_month = fail_month
+    else:
+        months = horizon
+        failure_month = None
+
+    completed = fail_month - 1 if failed else horizon
+    breaches = ltv_after[:completed] > max_ltv
     if breaches.any():
-        failure_month = int(breaches.argmax())
+        failure_month = min(int(breaches.argmax()) + 1, horizon - 1)
         failure_state = "ltv_exceeded"
-    withdrawals = [withdrawal] * months
+
+    withdrawal_amounts = [Decimal("0")] + [withdrawal] * (months - 1)
     flows = np.full(months, -float(withdrawal), dtype=np.float64)
-    if months == horizon and not final_month_withdrawal:
-        withdrawals[-1] = Decimal("0")
-        flows[-1] = 0.0
+    flows[0] = 0.0
     return SimulatedPath(
         values=values,
         final_value=final_value,
         failure_month=failure_month,
         failure_state=failure_state,
         months_simulated=months,
-        withdrawal_amounts=withdrawals,
+        withdrawal_amounts=withdrawal_amounts,
         flows=flows,
-        flow_timing=FlowTiming.END,
+        flow_timing=FlowTiming.BEGINNING,
         loan_balances=loan_balances,
         loan_draw_amount=loan_draw_amount,
         loan_draw_amounts=(

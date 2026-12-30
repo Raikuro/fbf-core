@@ -157,20 +157,32 @@ def test_ffr_schedule_used_in_interest_accrual() -> None:
     # Execute Month 0: Normal (ATH) — no borrowing
     assert months[0].debt_snapshot is None
 
-    # Execute Month 1: Drawdown below threshold — borrowing
-    assert months[1].debt_snapshot is not None
-    loan_after_m1 = months[1].debt_snapshot.loan_balance
-    assert loan_after_m1 > Decimal("0"), "Should have borrowed in Month 1"
-
-    # Execute Month 2: Drawdown still >= threshold → new draw + interest at FFR[2]
-    # Monthly-draw: interest on PRIOR balance, then draw is added (ERN order)
+    # Row 2 carries period 1's BORROW decision; its state includes period 2's
+    # interest on that draw at FFR[2].
     assert months[2].debt_snapshot is not None
-    new_draw_m2 = BUDGET * BORROW_PCT
-    expected_interest_m2 = loan_after_m1 * ffr_schedule[2] / Decimal("12")
-    expected_loan_m2 = loan_after_m1 + expected_interest_m2 + new_draw_m2
-    _assert_decimal_close(months[2].debt_snapshot.loan_balance, expected_loan_m2)
+    expected_draw = BUDGET * BORROW_PCT
+    loan_after_m2 = months[2].debt_snapshot.loan_balance
+    expected_loan_m2 = expected_draw * (
+        Decimal("1") + ffr_schedule[2] / Decimal("12")
+    )
+    _assert_decimal_close(loan_after_m2, expected_loan_m2)
+    assert loan_after_m2 > Decimal("0"), "Should have borrowed in period 1"
     assert months[2].withdrawal_decision is not None
-    assert months[2].withdrawal_decision.loan_draw_amount > Decimal("0")
+    _assert_decimal_close(
+        months[2].withdrawal_decision.loan_draw_amount, expected_draw
+    )
+
+    # Row 3 carries period 2's BORROW decision. The period-2 draw is followed
+    # by period 3 interest at FFR[3] on the combined balance.
+    assert months[3].debt_snapshot is not None
+    expected_loan_m3 = (loan_after_m2 + expected_draw) * (
+        Decimal("1") + ffr_schedule[3] / Decimal("12")
+    )
+    _assert_decimal_close(months[3].debt_snapshot.loan_balance, expected_loan_m3)
+    assert months[3].withdrawal_decision is not None
+    _assert_decimal_close(
+        months[3].withdrawal_decision.loan_draw_amount, expected_draw
+    )
 
 
 def test_ffr_schedule_zero_spread_matches_fixed_rate() -> None:
@@ -264,15 +276,21 @@ def test_no_schedule_falls_back_to_fixed_rate() -> None:
     assert months[0].debt_snapshot is not None
     assert months[0].debt_snapshot.loan_balance == Decimal("0")
 
-    # Execute Month 1: Borrow
-    assert months[1].debt_snapshot is not None
-    loan_after_m1 = months[1].debt_snapshot.loan_balance
-    assert loan_after_m1 > Decimal("0")
-
-    # Execute Month 2: Drawdown still >= threshold → new draw + interest at fixed rate
-    # ERN ordering: interest on PRIOR balance, then draw is added
+    # Row 2 carries period 1's BORROW decision; its state includes period 2's
+    # interest on that draw.
     assert months[2].debt_snapshot is not None
-    new_draw_m2 = BUDGET * BORROW_PCT
-    expected_interest = loan_after_m1 * fixed_rate / Decimal("12")
-    expected_loan = loan_after_m1 + expected_interest + new_draw_m2
-    _assert_decimal_close(months[2].debt_snapshot.loan_balance, expected_loan)
+    expected_draw = BUDGET * BORROW_PCT
+    loan_after_m2 = months[2].debt_snapshot.loan_balance
+    _assert_decimal_close(
+        loan_after_m2,
+        expected_draw * (Decimal("1") + fixed_rate / Decimal("12")),
+    )
+    assert loan_after_m2 > Decimal("0")
+
+    # Row 3 carries period 2's BORROW decision; its state includes the new
+    # draw plus another month of interest on the combined balance.
+    assert months[3].debt_snapshot is not None
+    expected_loan = (loan_after_m2 + expected_draw) * (
+        Decimal("1") + fixed_rate / Decimal("12")
+    )
+    _assert_decimal_close(months[3].debt_snapshot.loan_balance, expected_loan)

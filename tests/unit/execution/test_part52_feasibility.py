@@ -114,11 +114,12 @@ def test_depletion_is_not_feasible_despite_initial_net_worth() -> None:
     )
 
     assert metrics.gross_survival is False
-    assert metrics.min_net_worth_ok is True
+    assert metrics.min_net_worth == Decimal("0")
+    assert metrics.min_net_worth_ok is False
     assert metrics.feasible is False
     assert metrics.final_portfolio_value == Decimal("0.0")
     assert metrics.max_loan_to_portfolio > Decimal("0.5")
-    assert metrics.withdrawal_months == 2
+    assert metrics.withdrawal_months == 3
 
 
 def test_gross_survival_can_be_separate_from_feasibility() -> None:

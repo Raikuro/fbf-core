@@ -542,3 +542,34 @@ def test_float64_equivalent_initial_value_is_eligible() -> None:
     )
     assert _initial_value_equals_wealth(rejected) is False
     assert is_numba_context_eligible(rejected) is False
+
+
+def test_fixed_real_glidepath_groups_by_expense_ratio() -> None:
+    dataset = _build_dataset(
+        [Decimal("1.006")] * 24, [Decimal("1.002")] * 24, [False] * 24
+    )
+    policy = GlidepathAllocationPolicy(
+        start_equity=Decimal("0.60"),
+        end_equity=Decimal("0.90"),
+        slope=Decimal("0.01"),
+        mode="passive",
+    )
+    contexts = tuple(
+        _build_context(dataset, policy, Decimal("0.04"), fee)
+        for fee in (Decimal("0"), Decimal("0.01"))
+    )
+
+    executor = NumbaSimulationExecutor(materialize_timeline=True)
+    together = executor.execute(
+        EngineExperimentDefinition(
+            name="glidepath-recurrence",
+            description="fee grouping regression",
+            simulation_contexts=contexts,
+        )
+    ).simulation_results
+
+    assert executor.report is not None
+    assert executor.report.groups == 2
+    finals = [result.statistics.final_wealth.amount for result in together]
+    assert finals[0] > finals[1]
+    assert finals == [_run(context).statistics.final_wealth.amount for context in contexts]

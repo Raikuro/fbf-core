@@ -635,13 +635,19 @@ spending is 3% portfolio withdrawal plus 1% loan draw, or 4% total. Net worth is
 5. Check LTV once per monthly data point. If enforcement is on and LTV exceeds its
    limit, liquidate `(loan - limit * portfolio) / (1 - limit)` to restore the
    limit. A satisfiable liquidation terminates as `margin_call_terminal`.
-6. Check failure. A zero portfolio terminates as `depleted`. If enforcement is on and the
+6. Check failure. A withdrawal or repayment that the portfolio cannot pay terminates as
+   `depleted`, and so does a zero portfolio with a loan. Zero without a loan is not a failure:
+   Part 1 asks for a final value of zero. If enforcement is on and the
    loan exceeds the portfolio, step 5 has sold everything, so the path also ends as
    `depleted`. If enforcement is off, a path whose LTV exceeds the limit is calculated to the
    end, but it is a failure (`ltv_exceeded`) at the first such month. The limit is 100 %
    unless the study sets another: see
    [D023](DECISIONS.md#maximum-ltv-and-debt-failure).
 7. Apply market growth, minus one twelfth of the annual fee.
+
+A failure in period `m` is dated in month `m + 1`. Each row of the timeline has the portfolio
+and the loan of step 1, before the flows, as the author publishes them, and the flows of the
+period before it.
 
 The last month is valuation only: accrue interest, but do not draw, withdraw,
 or repay. The implementation is

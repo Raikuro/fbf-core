@@ -17,12 +17,10 @@ from fbf.core.domain.policies import (
     BuyAndHoldAllocationPolicy,
     ConstantAllocationPolicy,
     ConstantWithdrawalPolicy,
-    EscalatingWithdrawalPolicy,
     FixedRealWithdrawalPolicy,
     WithdrawalPolicy,
 )
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
-from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy
 from fbf.core.domain.policies.part49_withdrawal import Part49WithdrawalPolicy
 from fbf.core.domain.policies.part52_withdrawal import Part52WithdrawalPolicy
@@ -169,36 +167,6 @@ def test_fixed_real_family_neutralizes_withdrawals(
         horizon,
         allocation_policy=allocation_policy,
         withdrawal_policy=FixedRealWithdrawalPolicy(Decimal("0.04")),
-    )
-
-    _assert_neutralized_withdrawals(context)
-
-
-@pytest.mark.parametrize(
-    ("allocation_policy", "frequency"),
-    [
-        (ConstantAllocationPolicy(Decimal("0.6")), WithdrawalFrequency.MONTHLY),
-        (ConstantAllocationPolicy(Decimal("0.6")), WithdrawalFrequency.ANNUAL),
-        (GlidepathAllocationPolicy(
-            Decimal("0.6"), Decimal("0.8"), Decimal("0.01"), "passive"
-        ), WithdrawalFrequency.MONTHLY),
-    ],
-    ids=["constant-monthly", "constant-annual", "glidepath-monthly"],
-)
-def test_escalating_family_neutralizes_withdrawals(
-    allocation_policy: AllocationPolicy,
-    frequency: WithdrawalFrequency,
-) -> None:
-    horizon = 24
-    context = _context(
-        _dataset([Decimal("0")] * horizon),
-        horizon,
-        allocation_policy=allocation_policy,
-        withdrawal_policy=EscalatingWithdrawalPolicy(
-            Decimal("0.04"),
-            Decimal("0.02"),
-            frequency=frequency,
-        ),
     )
 
     _assert_neutralized_withdrawals(context)
@@ -439,9 +407,9 @@ def test_part49_drawdowns_use_net_worth_and_total_spending() -> None:
     expected = compute_optional_drawdown(
         net_worth,
         withdrawals_as_contribution_flows(
-            [total_spending] * (len(net_worth) - 1) + [Decimal("0")]
+            [Decimal("0")] + [total_spending] * (len(net_worth) - 1)
         ),
-        flow_timing=FlowTiming.END,
+        flow_timing=FlowTiming.BEGINNING,
     )
 
     for month, expected_drawdown in zip(
@@ -505,9 +473,9 @@ def test_part49_buy_and_hold_drawdowns_use_net_worth() -> None:
     expected = compute_optional_drawdown(
         net_worth,
         withdrawals_as_contribution_flows(
-            [total_spending] * (len(net_worth) - 1) + [Decimal("0")]
+            [Decimal("0")] + [total_spending] * (len(net_worth) - 1)
         ),
-        flow_timing=FlowTiming.END,
+        flow_timing=FlowTiming.BEGINNING,
     )
 
     for month, expected_drawdown in zip(
@@ -571,13 +539,11 @@ def test_part52_drawdowns_use_net_worth_and_consumption() -> None:
     )
     net_worth = _observed_net_worth(materialized)
     withdrawal = Decimal("1000000") * Decimal("0.04") / Decimal("12")
-    withdrawal_amounts = [withdrawal] * len(net_worth)
-    if materialized.statistics.success:
-        withdrawal_amounts[-1] = Decimal("0")
+    withdrawal_amounts = [Decimal("0")] + [withdrawal] * (len(net_worth) - 1)
     expected = compute_optional_drawdown(
         net_worth,
         withdrawals_as_contribution_flows(withdrawal_amounts),
-        flow_timing=FlowTiming.END,
+        flow_timing=FlowTiming.BEGINNING,
     )
 
     for month, expected_drawdown in zip(

@@ -139,7 +139,9 @@ def simulate_part49_reference(
 
     Ordering per month: interest on the prior loan balance, fixed loan draw,
     portfolio withdrawal, LTV enforcement, failure detection, then market
-    growth.  The final month has no subsequent growth, matching the executor.
+    growth.  A period-``m`` failure reports month ``m + 1``.  Paying exactly
+    the available portfolio without debt succeeds; with debt a zero portfolio
+    fails.
     """
     with localcontext() as context:
         context.prec = 50
@@ -158,11 +160,27 @@ def simulate_part49_reference(
             if loan > 0:
                 loan += loan * monthly_rates[month]
             is_terminal = month == horizon - 1
+            failed_month = min(month + 1, horizon - 1)
             if not is_terminal:
                 loan += loan_draw
+                if portfolio_withdrawal > value:
+                    return DebtReferenceResult(
+                        final_value=_ZERO,
+                        success=False,
+                        failure_month=(
+                            ltv_failure_month
+                            if ltv_failure_month is not None
+                            else failed_month
+                        ),
+                        failure_state=(
+                            "ltv_exceeded"
+                            if ltv_failure_month is not None
+                            else "depleted"
+                        ),
+                        final_loan=loan,
+                        months_simulated=failed_month,
+                    )
                 value -= portfolio_withdrawal
-                if value < 0:
-                    value = _ZERO
 
             if ltv_enforcement and loan > 0 and value > 0:
                 ltv = loan / value
@@ -181,28 +199,36 @@ def simulate_part49_reference(
                             return DebtReferenceResult(
                                 final_value=value,
                                 success=False,
-                                failure_month=month,
-                                failure_state="margin_call_terminal",
+                                failure_month=(
+                                    ltv_failure_month
+                                    if ltv_failure_month is not None
+                                    else failed_month
+                                ),
+                                failure_state=(
+                                    "ltv_exceeded"
+                                    if ltv_failure_month is not None
+                                    else "margin_call_terminal"
+                                ),
                                 final_loan=loan,
-                                months_simulated=month,
+                                months_simulated=failed_month,
                             )
 
-            if value <= 0:
+            if value == 0 and loan > 0:
                 return DebtReferenceResult(
                     final_value=_ZERO,
                     success=False,
                     failure_month=(
-                        ltv_failure_month if ltv_failure_month is not None else month
+                        ltv_failure_month if ltv_failure_month is not None else failed_month
                     ),
                     failure_state=(
                         "ltv_exceeded" if ltv_failure_month is not None else "depleted"
                     ),
                     final_loan=loan,
-                    months_simulated=month,
+                    months_simulated=failed_month,
                 )
 
             if loan > ltv_limit * value and ltv_failure_month is None:
-                ltv_failure_month = month
+                ltv_failure_month = failed_month
 
             if month < horizon - 1:
                 value *= growth_factors[month]
@@ -241,7 +267,7 @@ def simulate_part52_reference(
     drawdown, and previous draw/repay amount.  Borrowing is triggered when the
     compound drawdown is at or below ``-drawdown_threshold``; repayment is
     triggered at a fresh ATH (compound drawdown exactly zero) while a loan is
-    outstanding.
+    outstanding.  A period-``m`` failure reports month ``m + 1``.
     """
     with localcontext() as context:
         context.prec = 50
@@ -270,6 +296,7 @@ def simulate_part52_reference(
                 min_net_worth = nw_pre
 
             is_terminal = month == horizon - 1
+            failed_month = min(month + 1, horizon - 1)
             draw = _ZERO
             is_repayment = False
 
@@ -284,20 +311,62 @@ def simulate_part52_reference(
 
                 cash_consumed = draw if draw < budget else budget
                 portfolio_sale = budget - cash_consumed
+                if portfolio_sale > value:
+                    return DebtReferenceResult(
+                        final_value=_ZERO,
+                        success=False,
+                        failure_month=(
+                            ltv_failure_month
+                            if ltv_failure_month is not None
+                            else failed_month
+                        ),
+                        failure_state=(
+                            "ltv_exceeded"
+                            if ltv_failure_month is not None
+                            else "depleted"
+                        ),
+                        final_loan=loan,
+                        months_simulated=failed_month,
+                        min_net_worth=min_net_worth,
+                        final_net_worth=-loan,
+                        max_loan_to_portfolio=max(max_loan_to_portfolio, Decimal("1.01")),
+                        withdrawal_months=failed_month,
+                    )
                 if portfolio_sale > 0:
                     value -= portfolio_sale
-                    if value < 0:
-                        value = _ZERO
 
                 if is_repayment and loan > 0:
                     # Repayment of at most one budget: portfolio pays C + MIN(loan,C).
                     repayment = budget if budget < loan else loan
+                    if repayment > value:
+                        return DebtReferenceResult(
+                            final_value=_ZERO,
+                            success=False,
+                            failure_month=(
+                                ltv_failure_month
+                                if ltv_failure_month is not None
+                                else failed_month
+                            ),
+                            failure_state=(
+                                "ltv_exceeded"
+                                if ltv_failure_month is not None
+                                else "depleted"
+                            ),
+                            final_loan=loan,
+                            months_simulated=failed_month,
+                            min_net_worth=min_net_worth,
+                            final_net_worth=-loan,
+                            max_loan_to_portfolio=max(
+                                max_loan_to_portfolio, Decimal("1.01")
+                            ),
+                            withdrawal_months=failed_month,
+                        )
                     value -= repayment
-                    if value < 0:
-                        value = _ZERO
                     loan -= repayment
 
-            loan_to_portfolio = loan / value if value > 0 else Decimal("1.01")
+            loan_to_portfolio = loan / value if value > 0 else (
+                Decimal("1.01") if loan > 0 else _ZERO
+            )
             if loan_to_portfolio > max_loan_to_portfolio:
                 max_loan_to_portfolio = loan_to_portfolio
 
@@ -318,40 +387,44 @@ def simulate_part52_reference(
                             return DebtReferenceResult(
                                 final_value=value,
                                 success=False,
-                                failure_month=month,
-                                failure_state="margin_call_terminal",
+                                failure_month=(
+                                    ltv_failure_month
+                                    if ltv_failure_month is not None
+                                    else failed_month
+                                ),
+                                failure_state=(
+                                    "ltv_exceeded"
+                                    if ltv_failure_month is not None
+                                    else "margin_call_terminal"
+                                ),
                                 final_loan=loan,
-                                months_simulated=month,
+                                months_simulated=failed_month,
                                 min_net_worth=min_net_worth,
                                 final_net_worth=value - loan,
                                 max_loan_to_portfolio=max_loan_to_portfolio,
-                                withdrawal_months=(
-                                    horizon - 1
-                                    if month == horizon - 1
-                                    else month + 1
-                                ),
+                                withdrawal_months=failed_month,
                             )
 
-            if value <= 0:
+            if value == 0 and loan > 0:
                 return DebtReferenceResult(
                     final_value=_ZERO,
                     success=False,
                     failure_month=(
-                        ltv_failure_month if ltv_failure_month is not None else month
+                        ltv_failure_month if ltv_failure_month is not None else failed_month
                     ),
                     failure_state=(
                         "ltv_exceeded" if ltv_failure_month is not None else "depleted"
                     ),
                     final_loan=loan,
-                    months_simulated=month,
+                    months_simulated=failed_month,
                     min_net_worth=min_net_worth,
-                    final_net_worth=value - loan,
+                    final_net_worth=-loan,
                     max_loan_to_portfolio=max_loan_to_portfolio,
-                    withdrawal_months=(horizon - 1 if month == horizon - 1 else month + 1),
+                    withdrawal_months=failed_month,
                 )
 
             if loan > ltv_limit * value and ltv_failure_month is None:
-                ltv_failure_month = month
+                ltv_failure_month = failed_month
 
             if month < horizon - 1:
                 value *= growth_factors[month]

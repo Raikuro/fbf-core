@@ -15,8 +15,8 @@ reused.
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
 | [042 - Invest with fixed loans](042-invest-with-a-fixed-loan.md) | approved | medium |
 | [043 - Loans with a variable rate](043-variable-rate-loans.md) | approved | medium |
-| [044 - Buy and hold with the rules of the fixed real rate](044-buy-and-hold-with-the-fixed-real-rules.md) | approved | medium |
-| [045 - One set of rules for every policy](045-one-set-of-rules-for-every-policy.md) | approved | medium |
+| [044 - Buy and hold with the rules of the fixed real rate](044-buy-and-hold-with-the-fixed-real-rules.md) | done | medium |
+| [045 - One set of rules for every policy](045-one-set-of-rules-for-every-policy.md) | done | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 

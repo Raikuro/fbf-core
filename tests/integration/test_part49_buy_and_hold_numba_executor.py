@@ -258,49 +258,58 @@ def _part49_buy_and_hold_reference(
         is_terminal = m == horizon_months - 1
         if not is_terminal:
             loan += loan_draw
-            if portfolio_withdrawal >= value:
-                return Decimal("0"), False, m, "depleted", loan
+            if portfolio_withdrawal > value:
+                return (
+                    Decimal("0"),
+                    False,
+                    ltv_failure_month if ltv_failure_month is not None else m + 1,
+                    "ltv_exceeded" if ltv_failure_month is not None else "depleted",
+                    loan,
+                )
+            if portfolio_withdrawal > 0:
+                sell_fraction = portfolio_withdrawal / value
+                eq_units = eq_units * (one - sell_fraction)
+                bd_units = bd_units * (one - sell_fraction)
+                value -= portfolio_withdrawal
 
-            # Pro-rata sale preserves the (drifting) equity/bond split.
-            sell_fraction = portfolio_withdrawal / value
-            eq_units = eq_units * (one - sell_fraction)
-            bd_units = bd_units * (one - sell_fraction)
-            value_after = value - portfolio_withdrawal
-        else:
-            value_after = value
-
-        if ltv_enforcement and loan > 0 and value_after > 0:
-            ltv = loan / value_after
+        if ltv_enforcement and loan > 0 and value > 0:
+            ltv = loan / value
             if ltv > ltv_limit:
                 if ltv_limit >= one:
-                    loan -= value_after
-                    value_after = Decimal("0")
+                    loan -= value
+                    value = Decimal("0")
                 else:
-                    liquidation = (loan - ltv_limit * value_after) / (one - ltv_limit)
-                    if liquidation > value_after:
-                        loan -= value_after
-                        value_after = Decimal("0")
+                    liquidation = (loan - ltv_limit * value) / (one - ltv_limit)
+                    if liquidation > value:
+                        loan -= value
+                        value = Decimal("0")
                     else:
+                        value -= liquidation
+                        loan -= liquidation
                         return (
-                            value_after - liquidation,
+                            value,
                             False,
-                            m,
-                            "margin_call_terminal",
-                            loan - liquidation,
+                            ltv_failure_month
+                            if ltv_failure_month is not None
+                            else m + 1,
+                            "ltv_exceeded"
+                            if ltv_failure_month is not None
+                            else "margin_call_terminal",
+                            loan,
                         )
 
-        if value_after <= 0:
+        if value < 0 or (value == 0 and loan > 0):
             return (
                 Decimal("0"),
                 False,
-                ltv_failure_month if ltv_failure_month is not None else m,
+                ltv_failure_month if ltv_failure_month is not None else m + 1,
                 "ltv_exceeded" if ltv_failure_month is not None else "depleted",
                 loan,
             )
-        if loan > ltv_limit * value_after and ltv_failure_month is None:
-            ltv_failure_month = m
+        if loan > ltv_limit * value and ltv_failure_month is None:
+            ltv_failure_month = m + 1
 
-        if not is_terminal and fee_monthly != 0:
+        if not is_terminal and fee_monthly != 0 and value > 0:
             next_snapshot = dataset[m + 1]
             eq_growth = (
                 next_snapshot.index_levels[EQUITY_ASSET]
@@ -313,7 +322,7 @@ def _part49_buy_and_hold_reference(
             gross_growth = (
                 eq_units * snapshot.index_levels[EQUITY_ASSET] * eq_growth
                 + bd_units * snapshot.index_levels[BOND_ASSET] * bd_growth
-            ) / value_after
+            ) / value
             fee_factor = (gross_growth - fee_monthly) / gross_growth
             eq_units *= fee_factor
             bd_units *= fee_factor
@@ -323,13 +332,15 @@ def _part49_buy_and_hold_reference(
         eq_units * final_snapshot.index_levels[EQUITY_ASSET]
         + bd_units * final_snapshot.index_levels[BOND_ASSET]
     )
-    return (
-        final_value,
-        ltv_failure_month is None,
-        ltv_failure_month,
-        "ltv_exceeded" if ltv_failure_month is not None else None,
-        loan,
-    )
+    if ltv_failure_month is not None:
+        return (
+            final_value,
+            False,
+            ltv_failure_month,
+            "ltv_exceeded",
+            loan,
+        )
+    return final_value, True, None, None, loan
 
 
 def _reference_from_context(
@@ -460,9 +471,12 @@ class TestPart49BuyAndHoldKernelHandCalculated:
             and row.withdrawal_decision.loan_draw_amount > 0
             for row in rows
         ) == 360
+        assert rows[0].withdrawal_decision is not None
+        assert rows[0].withdrawal_decision.nominal_amount.amount == 0
+        assert rows[0].withdrawal_decision.loan_draw_amount == 0
         assert rows[-1].withdrawal_decision is not None
-        assert rows[-1].withdrawal_decision.nominal_amount.amount == 0
-        assert rows[-1].withdrawal_decision.loan_draw_amount == 0
+        assert rows[-1].withdrawal_decision.nominal_amount.amount > 0
+        assert rows[-1].withdrawal_decision.loan_draw_amount > 0
 
     def test_fee_matches_one_month_calculation(self) -> None:
         ctx = _make_context(
@@ -506,7 +520,7 @@ class TestPart49BuyAndHoldKernelHandCalculated:
             True,
         )
         assert output[1] is False
-        assert output[2] == 0
+        assert output[2] == 1
         assert output[4] == _PART52_DEPLETED
 
 
@@ -652,7 +666,7 @@ class TestPart49BuyAndHoldIndependentReference:
         zero_stats = _numba_result(zero_ltv).statistics
         assert zero_stats.success is False
         assert zero_stats.failure_state == "margin_call_terminal"
-        assert zero_stats.failure_month == 0
+        assert zero_stats.failure_month == 1
 
     def test_none_ltv_limit_uses_default(self) -> None:
         horizon = 120
@@ -1043,7 +1057,9 @@ class TestPart49BuyAndHoldTimelineSpendingReporting:
         result = run.simulation_results[0]
         assert result.timeline is not None
         month0 = result.timeline.monthly_results[0]
+        month1 = result.timeline.monthly_results[1]
         assert month0.withdrawal_decision is not None
+        assert month1.withdrawal_decision is not None
 
         annual = INITIAL_WEALTH.amount
         portfolio_withdrawal = Decimal(
@@ -1054,7 +1070,9 @@ class TestPart49BuyAndHoldTimelineSpendingReporting:
             str(float(annual) * (float(WITHDRAWAL_RATE) + float(LOAN_DRAW_RATE)) / 12.0)
         )
 
-        decision = month0.withdrawal_decision
+        assert month0.withdrawal_decision.nominal_amount.amount == 0
+        assert month0.withdrawal_decision.loan_draw_amount == 0
+        decision = month1.withdrawal_decision
         assert decision.nominal_amount.amount == total_spending
         assert decision.spending_budget == total_spending
         assert decision.loan_draw_amount == loan_draw
@@ -1062,14 +1080,16 @@ class TestPart49BuyAndHoldTimelineSpendingReporting:
         portfolio_value = sum(
             (
                 holding.units
-                * month0.market_snapshot.index_levels[holding.asset_class]
-                for holding in month0.portfolio.holdings
+                * month1.market_snapshot.index_levels[holding.asset_class]
+                for holding in month1.portfolio.holdings
             ),
             Decimal("0"),
         )
         assert abs(portfolio_value - (annual - portfolio_withdrawal)) < Decimal("0.01")
         assert month0.debt_snapshot is not None
-        assert month0.debt_snapshot.loan_balance == loan_draw
+        assert month0.debt_snapshot.loan_balance == Decimal("0")
+        assert month1.debt_snapshot is not None
+        assert month1.debt_snapshot.loan_balance > loan_draw
 
         baseline = Part49BuyAndHoldNumbaExecutor(materialize_timeline=False).execute(
             EngineExperimentDefinition(

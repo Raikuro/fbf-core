@@ -159,17 +159,11 @@ def experiment_c_observe_only_result() -> ResearchExecutionResult:
 def _ratio_before_month(
     simulation: SimulationResult,
     month_number: int,
-    withdrawal_rate: Decimal,
-    loan_draw_rate: Decimal,
 ) -> Decimal:
     assert simulation.timeline is not None
     month = simulation.timeline.monthly_results[month_number]
     assert month.debt_snapshot is not None
-    withdrawal = _INITIAL_WEALTH.amount * withdrawal_rate / Decimal("12")
-    draw = _INITIAL_WEALTH.amount * loan_draw_rate / Decimal("12")
-    portfolio_before = _portfolio_value(month) + withdrawal
-    loan_before = month.debt_snapshot.loan_balance - draw
-    return loan_before / portfolio_before
+    return month.debt_snapshot.loan_balance / _portfolio_value(month)
 
 
 @pytest.mark.ern_e2e
@@ -234,9 +228,7 @@ def test_experiment_c_chart_reproduction_observe_only(
     month_238 = anchor.timeline.monthly_results[238]
     assert month_238.debt_snapshot is not None
     portfolio = _portfolio_value(month_238)
-    loan = month_238.debt_snapshot.loan_balance - (
-        _INITIAL_WEALTH.amount * Decimal("0.04") / Decimal("12")
-    )
+    loan = month_238.debt_snapshot.loan_balance
     net_worth = portfolio - loan
 
     assert abs(portfolio - Decimal("1185000")) <= Decimal("1000")
@@ -335,8 +327,6 @@ def test_experiments_d_and_e_published_ratios() -> None:
                 measured = _ratio_before_month(
                     _find(result, Decimal("0.75"), rate),
                     month_number,
-                    withdrawal,
-                    draw,
                 )
                 assert abs(measured - expected) <= Decimal("0.001"), (
                     f"{cohort=} {withdrawal=} {draw=} {rate=} {month_number=}: "

@@ -166,8 +166,9 @@ def _simulate(
     loan_draw = v0 * float(context.loan_draw_rate or Decimal("0")) / 12.0
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
-    loan_draws = np.full(horizon, loan_draw, dtype=np.float64)
-    loan_draws[-1] = 0.0
+    ltv_after = np.empty(horizon, dtype=np.float64)
+    loan_draws = np.zeros(horizon, dtype=np.float64)
+    loan_draws[1:] = loan_draw
     output = _simulate_part49(
         market.static_growth[gf_cache_key(context)][:horizon],
         rates,
@@ -179,6 +180,7 @@ def _simulate(
         context.ltv_enforcement,
         values,
         loan_balances,
+        ltv_after,
     )
     return simulated_debt_path(
         output,
@@ -188,7 +190,7 @@ def _simulate(
         loan_draw_amount=Decimal(str(loan_draw)),
         loan_draws=loan_draws,
         max_ltv=ltv_limit(context),
-        final_month_withdrawal=False,
+        ltv_after=ltv_after,
     )
 
 

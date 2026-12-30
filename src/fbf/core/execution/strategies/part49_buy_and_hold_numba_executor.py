@@ -154,8 +154,9 @@ def _simulate(
     loan_draw = v0 * float(context.loan_draw_rate or Decimal("0")) / 12.0
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
-    loan_draws = np.full(horizon, loan_draw, dtype=np.float64)
-    loan_draws[-1] = 0.0
+    ltv_after = np.empty(horizon, dtype=np.float64)
+    loan_draws = np.zeros(horizon, dtype=np.float64)
+    loan_draws[1:] = loan_draw
     weights = np.empty(horizon, dtype=np.float64) if materialize_timeline else None
     equity_growth, bond_growth = market.buy_and_hold_growth(context)
     output = _simulate_part49_buy_and_hold(
@@ -173,6 +174,7 @@ def _simulate(
         loan_balances,
         weights,
         fee_monthly=float(context.expense_ratio or Decimal("0")) / 12.0,
+        out_ltv=ltv_after,
     )
     return simulated_debt_path(
         output,
@@ -182,7 +184,7 @@ def _simulate(
         loan_draw_amount=Decimal(str(loan_draw)),
         loan_draws=loan_draws,
         max_ltv=ltv_limit(context),
-        final_month_withdrawal=False,
+        ltv_after=ltv_after,
         actual_equity_weights=weights,
     )
 
