@@ -17,7 +17,6 @@ different repositories that do not depend on each other can run at the same time
 | Step | Card | Why here | Needs |
 |---:|---|---|---|
 | 24 | UI 006 | Board of runs | - |
-| 25 | UI 003 | It no longer applies: the UI has no data directory. The owner discards it | - |
 | 26 | UI 004 | Page texts | UI 006 |
 | 27 | UI 005 | Charts read from the new API | - |
 

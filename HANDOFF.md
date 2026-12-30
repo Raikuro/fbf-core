@@ -6,7 +6,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Done last:** step 23, `fbf-ui` is a client of `fbf-api` and no longer runs or stores studies. Nothing but this
   repository uses its persistence layer now, so card 019 can start.
 - **In progress:** nothing.
-- **Waiting for the owner:** discarding UI 003 (step 25), which no longer applies, and approving UI 009. `fbf-cli` 010 needs a review of the studies before the decision. The review of
+- **Waiting for the owner:** nothing now. `fbf-cli` 010 needs a review of the studies before the decision. The review of
   [`docs/UNEXPLAINED_DIFFERENCES.md`](docs/UNEXPLAINED_DIFFERENCES.md) is the last step of the
   roadmap; until then, add to it any difference from an article that has no explanation.
 - **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
