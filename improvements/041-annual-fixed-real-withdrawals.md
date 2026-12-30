@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
-- **Related:** 040, `WithdrawalFrequency`, `EscalatingWithdrawalPolicy`
+- **Related:** `WithdrawalFrequency`, `EscalatingWithdrawalPolicy`
 
 ## Motivation
 `frequency: annual` models a person who takes the spending of the next 12 months at once, at the start of each year. A

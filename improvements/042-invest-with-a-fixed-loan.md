@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
-- **Related:** 040, 043, [D023](../docs/DECISIONS.md#maximum-ltv-and-debt-failure)
+- **Related:** 043, [D023](../docs/DECISIONS.md#maximum-ltv-and-debt-failure)
 
 ## Motivation
 An allocation of 150 % equity is a valid study: 100 % of own money and 50 % borrowed. The engine refuses it. Removing the limit
