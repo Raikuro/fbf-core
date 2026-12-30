@@ -13,7 +13,8 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
+| [039 - Memory estimate too low on other computers](039-memory-estimate-on-other-computers.md) | proposed | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
-The next number is 039.
+The next number is 040.
