@@ -3,14 +3,13 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** the spread of a variable rate can be negative, and the rate of a month too (D052).
+- **Done last:** stricter type checks with fixed versions of the linters, and cards 046 to 048.
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing.
+- **Waiting for the owner:** approval of steps 40 to 43 of the order of work.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** nothing approved is left in any repository. The [order of work](docs/ROADMAP.md#order-of-work) has
-  only deferred steps.
+- **Next step:** step 40 of the [order of work](docs/ROADMAP.md#order-of-work), once approved.
 
 ## Known test failures
 
@@ -22,8 +21,7 @@ None.
   `tools/create-worktree.sh` does it.
 - The full gated suite last passed on 2026-12-30, with the memory benchmark (`RUN_MEMORY_BENCH=1`). Time and memory are in
   [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
-- In the primary checkout, `mypy` also reads the ignored `private_data/` and reports three errors
-  there. In a worktree it passes.
+- Ruff and mypy have a fixed version in `pyproject.toml`, the same in every repository. Change it in all of them at once.
 - The `.venv` uses Python 3.14, while CI uses 3.13 and runs only for releases (D040).
 - The full suite takes from 40 seconds to 4 minutes with `tools/run-tests.sh -j 6`.
 - When an assertion fails in a test that holds a large study, pytest can print the whole
