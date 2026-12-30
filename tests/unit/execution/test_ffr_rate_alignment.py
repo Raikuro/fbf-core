@@ -226,6 +226,11 @@ def test_load_ffr_rates_empty_dataset(tmp_path: Path) -> None:
 
 
 
+# ---------------------------------------------------------------------------
+# T=0 boundary tests (ERN Part 52 lag_months=1)
+# ---------------------------------------------------------------------------
+
+
 def test_build_schedule_lag_months_1_at_dataset_boundary() -> None:
     """Verify lag_months=1 works when start_date equals the earliest FFR date.
 

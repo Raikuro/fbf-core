@@ -63,8 +63,3 @@ def test_real_ffr_known_values() -> None:
         assert abs(actual - expected) < Decimal("0.00005"), (
             f"FFR value mismatch for {d}: expected {expected}, got {actual}"
         )
-
-
-# ---------------------------------------------------------------------------
-# T=0 boundary tests (ERN Part 52 lag_months=1)
-# ---------------------------------------------------------------------------
