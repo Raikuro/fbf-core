@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
-- **Related:** 042, `build_interest_rate_schedule`
+- **Related:** [D051](../docs/DECISIONS.md#d051-loans-to-invest), `build_interest_rate_schedule`
 
 ## Motivation
 Many real loans charge a risk-free rate plus a spread. The owner asked for them on 2026-12-30.
@@ -19,7 +19,7 @@ combined with `debt.interest_rate_is_real`.
 - The instalment of a variable loan is calculated again every so often. That period must be in the study.
 
 ## Proposal
-Each loan of card 042 accepts either a fixed rate or a reference rate plus a spread, with the same schedule and the same
+Each loan of the `loans` list accepts either a fixed rate or a reference rate plus a spread, with the same schedule and the same
 conversion to real terms as Parts 49 and 52.
 
 - The study names the reference rate. The Federal Funds Rate is the only one with data today; another one needs its file.

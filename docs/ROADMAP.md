@@ -15,8 +15,7 @@ different repositories that do not depend on each other can run at the same time
 | Step | Card | Needs | Status |
 |---:|---|---|---|
 | 35 | `fbf-cli` 010: compare large runs with less memory | | approved |
-| 42 | `fbf-core` [042](../improvements/042-invest-with-a-fixed-loan.md): invest with fixed loans | | approved |
-| 43 | `fbf-core` [043](../improvements/043-variable-rate-loans.md): loans with a variable rate | 42 | approved |
+| 43 | `fbf-core` [043](../improvements/043-variable-rate-loans.md): loans with a variable rate | | approved |
 | 38 | `fbf-ui` 013: the owner tries the UI | | deferred |
 | 39 | `fbf-core` [038](../improvements/038-break-down-unexplained-differences.md): break down the unexplained differences | | deferred to the end |
 
