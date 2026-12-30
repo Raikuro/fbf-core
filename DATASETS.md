@@ -177,6 +177,7 @@ during a run.
 The historical segment matches the raw FRED series after `/100` for all 810 overlapping
 months (`1954-07..2021-12`). The short-term yield used before 1954-07 has no documented
 upstream vintage. This is a fidelity limitation; external reconstruction must not replace it.
+Part 52 and the [loans with a variable rate](docs/DECISIONS.md#d052-loans-with-a-variable-rate) read this series.
 
 A T-bill total-return series is not a federal funds rate. It must not be used as an FFR
 source, fallback, or extension.

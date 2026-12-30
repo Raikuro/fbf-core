@@ -2,8 +2,8 @@
 
 The reference does not follow the steps of the kernel.  It keeps each debt in the money of its
 contract: nominal, unless its rate is real.  An instalment is calculated once, when the loan is
-taken, and again only after a forced sale.  The portfolio left after a forced sale is searched by
-bisection.
+taken, and again only after a forced sale or a review of its variable rate.  The portfolio left
+after a forced sale is searched by bisection.
 """
 
 from __future__ import annotations
@@ -18,7 +18,12 @@ import pytest
 
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
-from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
+from fbf.core.domain.model.loan import (
+    InvestmentLoan,
+    LoanRepayment,
+    ReferenceRate,
+    VariableRate,
+)
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import (
@@ -51,19 +56,30 @@ _ONE = Decimal("1")
 _ZERO = Decimal("0")
 
 
-def _loan(amount: str, rate: str, **settings: Any) -> InvestmentLoan:
+def _loan(amount: str, rate: str | None, **settings: Any) -> InvestmentLoan:
     values: dict[str, Any] = {
         "repayment": LoanRepayment.AT_END,
         "ltv_enforcement": False,
         "ltv_is_failure": False,
     }
     return InvestmentLoan(
-        amount=Decimal(amount), interest_rate=Decimal(rate), **(values | settings)
+        amount=Decimal(amount),
+        interest_rate=None if rate is None else Decimal(rate),
+        **(values | settings),
     )
 
 
 def _limit(value: str, *, sale: bool, failure: bool) -> dict[str, Any]:
     return {"ltv_limit": Decimal(value), "ltv_enforcement": sale, "ltv_is_failure": failure}
+
+
+def _variable(spread: str) -> dict[str, Any]:
+    return {"variable_rate": VariableRate(ReferenceRate.FEDERAL_FUNDS, Decimal(spread))}
+
+
+def _observed(month: int) -> Decimal:
+    """Reference rate published in a month: it moves, with no period of 12 months."""
+    return Decimal("0.02") + Decimal("0.004") * (month * month % 17)
 
 
 def _instalments(years: int) -> dict[str, Any]:
@@ -102,6 +118,46 @@ _CASES = {
     ),
     "instalments-end-with-the-study": _Case(
         (_loan("0.3", "0.05", **_instalments(10)),), True
+    ),
+    "variable": _Case((_loan("0.5", None, **_variable("0.01")),), True),
+    "variable-instalments": _Case(
+        (_loan("0.3", None, **_variable("0.01"), **_instalments(30), review_months=12),), True
+    ),
+    "variable-instalments-reviewed-each-month": _Case(
+        (_loan("0.3", None, **_variable("0"), **_instalments(5), review_months=1),), True
+    ),
+    "variable-instalments-never-reviewed": _Case(
+        (_loan("0.3", None, **_variable("0.01"), **_instalments(5), review_months=60),), True
+    ),
+    # The last review comes 4 months before the end of the loan.
+    "variable-instalments-uneven-reviews": _Case(
+        (_loan("0.3", None, **_variable("0.01"), **_instalments(5), review_months=7),), True
+    ),
+    "variable-and-fixed": _Case(
+        (
+            _MORTGAGE,
+            _loan("0.2", None, **_variable("0.02"), **_limit("0.18", sale=True, failure=False)),
+            _loan("0.2", None, **_variable("0"), **_instalments(8), review_months=6),
+        ),
+        True,
+    ),
+    "variable-without-inflation-data": _Case(
+        (_loan("0.5", None, **_variable("0.01")),), True, inflation=_ZERO
+    ),
+    "sale-between-reviews": _Case(
+        (
+            _loan(
+                "0.5",
+                None,
+                **_variable("0.01"),
+                **_instalments(20),
+                **_limit("0.35", sale=True, failure=False),
+                review_months=9,
+            ),
+        ),
+        True,
+        market="crash",
+        rate=Decimal("0.02"),
     ),
     "annual-withdrawals": _Case(
         (_MORTGAGE,), True, frequency=WithdrawalFrequency.ANNUAL
@@ -260,11 +316,25 @@ def _run(case: _Case, *others: int, executor: Any = None) -> list[SimulationResu
         expense_ratio=case.fee,
         final_value_target=case.target,
         loans=case.loans,
+        # The interest of a month uses the rate published in the month before it.
+        reference_rates=(
+            tuple(_observed(max(month - 1, 0)) for month in range(case.rows))
+            if any(loan.variable_rate is not None for loan in case.loans)
+            else None
+        ),
     )
     contexts = [context]
     for rows in others:
         shorter = Dataset(snapshots=dataset.snapshots[:rows], frequency="monthly")
-        contexts.append(replace(context, horizon_months=rows, dataset=shorter))
+        rates = context.reference_rates
+        contexts.append(
+            replace(
+                context,
+                horizon_months=rows,
+                dataset=shorter,
+                reference_rates=None if rates is None else rates[:rows],
+            )
+        )
     if executor is None:
         executor = LoansNumbaExecutor if case.loans else NumbaSimulationExecutor
     run = executor(materialize_timeline=True).execute(
@@ -280,10 +350,23 @@ class _Debt:
     loan: InvestmentLoan
     owed: Decimal  # in the money of the contract
     instalment: Decimal = _ZERO
+    rate: Decimal = _ZERO
 
-    @property
-    def rate(self) -> Decimal:
-        return self.loan.interest_rate / 12
+    def review(self, month: int) -> None:
+        """Take the rate published in *month*, and its instalment, for the next months."""
+        variable = self.loan.variable_rate
+        if variable is None:
+            if month:
+                return
+            assert self.loan.interest_rate is not None
+            self.rate = self.loan.interest_rate / 12
+        else:
+            if month % (self.loan.review_months or 1):
+                return
+            self.rate = (_observed(month) + variable.spread) / 12
+        left = (self.loan.term_years or 0) * 12 - month
+        if left > 0:
+            self.set_instalment(left)
 
     def set_instalment(self, payments: int) -> None:
         """Set the constant payment whose present value is the debt."""
@@ -338,8 +421,7 @@ def _calculate(case: _Case) -> _Expected:
     portfolio = _OWN * (_ONE + borrowed)
     debts = [_Debt(loan, _OWN * loan.amount) for loan in case.loans]
     for debt in debts:
-        if debt.loan.term_years is not None:
-            debt.set_instalment(debt.loan.term_years * 12)
+        debt.review(0)
     annual = case.frequency is WithdrawalFrequency.ANNUAL
     last = case.rows - 1
 
@@ -385,6 +467,9 @@ def _calculate(case: _Case) -> _Expected:
                         debt.owed = _ZERO
             out.spending.append(spending)
 
+        if month:
+            for debt in debts:
+                debt.review(month)
         failure_month = min(month + 1, last)
         sellers = [debt for debt in debts if debt.loan.ltv_enforcement]
         after = _portfolio_after_sales(
@@ -494,7 +579,9 @@ def test_the_cases_reach_what_they_test() -> None:
         assert (both.debt, both.state) != (no_limit.debt, no_limit.state)
 
 
-@pytest.mark.parametrize("name", ["both-types", "sells-and-goes-on", "breach-is-a-failure"])
+@pytest.mark.parametrize(
+    "name", ["both-types", "variable-and-fixed", "sells-and-goes-on", "breach-is-a-failure"]
+)
 def test_shorter_horizons_in_the_same_run(name: str) -> None:
     case = _CASES[name]
     horizons = (61, 13, 2)

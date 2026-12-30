@@ -39,6 +39,7 @@ def simulation_context_for_unit(
         loan_draw_rate=unit.loan_draw_rate,
         interest_rate=unit.interest_rate,
         interest_rate_schedule=unit.interest_rate_schedule,
+        reference_rates=unit.reference_rates,
         ltv_limit=unit.ltv_limit,
         ltv_enforcement=unit.ltv_enforcement,
         expense_ratio=unit.expense_ratio,

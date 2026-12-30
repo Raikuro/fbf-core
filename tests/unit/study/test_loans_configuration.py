@@ -1,4 +1,4 @@
-"""Configuration, weight and definition contracts for fixed investment loans."""
+"""Configuration, weight and definition contracts for investment loans."""
 
 from __future__ import annotations
 
@@ -11,7 +11,12 @@ from typing import Any
 
 import pytest
 
-from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
+from fbf.core.domain.model.loan import (
+    InvestmentLoan,
+    LoanRepayment,
+    ReferenceRate,
+    VariableRate,
+)
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import ConstantAllocationPolicy
 from fbf.core.study.builder import (
@@ -32,7 +37,8 @@ def _loan(**overrides: Any) -> dict[str, Any]:
         "ltv_is_failure": False,
     }
     values.update(overrides)
-    return values
+    # A key set to None is left out, as in the YAML of a user.
+    return {key: value for key, value in values.items() if value is not None}
 
 
 def _data(*, loans: Any = None, allocation: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -101,6 +107,182 @@ def test_yaml_parses_all_loan_fields() -> None:
     assert config.weight_total == Decimal("1.75")
 
 
+def test_yaml_parses_variable_loan_fields() -> None:
+    config = _config(
+        loans=[
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "0.015"},
+                repayment="instalments",
+                term_years=10,
+                review_months=24,
+            ),
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "0"},
+            ),
+        ]
+    )
+    assert config.uses_federal_funds_rate
+    assert config.loans[0].variable_rate == VariableRate(
+        reference=ReferenceRate.FEDERAL_FUNDS, spread=Decimal("0.015")
+    )
+    assert config.loans[0].review_months == 24
+    assert config.loans[1].variable_rate == VariableRate(
+        reference=ReferenceRate.FEDERAL_FUNDS, spread=Decimal("0")
+    )
+    assert config.loans[1].review_months is None
+
+    fixed = _config(loans=[_loan()])
+    assert not fixed.uses_federal_funds_rate
+
+
+@pytest.mark.parametrize(
+    ("loan", "pattern"),
+    [
+        (
+            _loan(interest_rate=None),
+            r"loans\[0\]\.interest_rate or variable_rate is required, and not both",
+        ),
+        (
+            _loan(variable_rate={"reference": "federal_funds", "spread": "0.01"}),
+            r"loans\[0\]\.interest_rate or variable_rate is required, and not both",
+        ),
+        (
+            _loan(interest_rate=None, variable_rate={"spread": "0.01"}),
+            r"loans\[0\]\.variable_rate\.reference is required",
+        ),
+        (
+            _loan(interest_rate=None, variable_rate={"reference": "federal_funds"}),
+            r"loans\[0\]\.variable_rate\.spread is required",
+        ),
+        (
+            _loan(interest_rate=None, variable_rate="federal_funds"),
+            r"loans\[0\]\.variable_rate must be a mapping",
+        ),
+        (
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "sofr", "spread": "0.01"},
+            ),
+            r"loans\[0\]\.variable_rate\.reference must be one of federal_funds",
+        ),
+        (
+            _loan(
+                interest_rate=None,
+                variable_rate={
+                    "reference": "federal_funds",
+                    "spread": "0.01",
+                    "extra": 1,
+                },
+            ),
+            r"loans\[0\]\.variable_rate has unknown keys: extra",
+        ),
+        (
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "-0.01"},
+            ),
+            r"spread must be non-negative",
+        ),
+        (
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "0.01"},
+                interest_rate_is_real=True,
+            ),
+            r"interest_rate_is_real cannot be true with variable_rate",
+        ),
+        (
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "0.01"},
+                repayment="instalments",
+                term_years=5,
+            ),
+            r"review_months is required",
+        ),
+        (
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "0.01"},
+                repayment="instalments",
+                term_years=5,
+                review_months=61,
+            ),
+            r"review_months must be at most 60",
+        ),
+        (
+            _loan(review_months=12),
+            r"review_months must be omitted unless repayment is instalments",
+        ),
+        (
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "0.01"},
+                review_months=12,
+            ),
+            r"review_months must be omitted unless repayment is instalments",
+        ),
+    ],
+)
+def test_invalid_variable_rate_loans_are_refused(
+    loan: dict[str, Any], pattern: str
+) -> None:
+    with pytest.raises(ValueError, match=pattern):
+        _config(loans=[loan])
+
+
+@pytest.mark.parametrize(
+    ("debt", "pattern"),
+    [
+        (
+            {"ffr": {"spread": "0.01"}},
+            r"debt\.ffr is no longer supported; use debt\.variable_rate",
+        ),
+        ({"variable_rate": "federal_funds"}, r"debt\.variable_rate must be a mapping"),
+        (
+            {"variable_rate": {"spread": "0.01"}},
+            r"debt\.variable_rate\.reference is required",
+        ),
+        (
+            {"variable_rate": {"reference": "federal_funds"}},
+            r"debt\.variable_rate\.spread is required",
+        ),
+        (
+            {"variable_rate": {"reference": "sofr", "spread": "0.01"}},
+            r"debt\.variable_rate\.reference must be one of federal_funds",
+        ),
+        (
+            {"variable_rate": {"reference": "federal_funds", "spread": "0.01", "x": 1}},
+            r"debt\.variable_rate has unknown keys: x",
+        ),
+    ],
+)
+def test_debt_variable_rate_refuses_invalid_values(
+    debt: dict[str, Any], pattern: str
+) -> None:
+    data = _data()
+    data["debt"] = debt
+    with pytest.raises(ValueError, match=pattern):
+        StudyConfiguration.from_yaml(data)
+
+
+def test_debt_variable_rate_parses_reference_and_inflation_adjustment() -> None:
+    data = _data()
+    data["debt"] = {
+        "variable_rate": {
+            "reference": "federal_funds",
+            "spread": "0.005",
+            "inflation_adjustment": "0.02",
+        }
+    }
+    config = StudyConfiguration.from_yaml(data)
+    assert config.uses_federal_funds_rate
+    assert config.ffr_spread == Decimal("0.005")
+    assert config.ffr_inflation_adjustment == Decimal("0.02")
+
+
 def test_absent_loans_and_flags_default_to_existing_behaviour() -> None:
     config = StudyConfiguration.from_yaml(load_yaml(Path("examples/studies/ern_part52.yaml")))
     assert config.loans == ()
@@ -111,7 +293,6 @@ def test_absent_loans_and_flags_default_to_existing_behaviour() -> None:
     ("missing", "pattern"),
     [
         ("amount", r"loans\[0\]\.amount is required"),
-        ("interest_rate", r"loans\[0\]\.interest_rate is required"),
         ("repayment", r"loans\[0\]\.repayment is required"),
         ("ltv_enforcement", r"loans\[0\]\.ltv_enforcement.*study must decide"),
         ("ltv_is_failure", r"loans\[0\]\.ltv_is_failure.*study must decide"),
@@ -284,7 +465,11 @@ def test_loans_cannot_be_combined_with_spending_debt_or_ffr() -> None:
         ("debt", "ltv_enforcement", False),
         ("debt", "ltv_is_failure", False),
         ("debt", "interest_rate_is_real", True),
-        ("debt", "ffr", {"spread": "0.01"}),
+        (
+            "debt",
+            "variable_rate",
+            {"reference": "federal_funds", "spread": "0.01"},
+        ),
         (
             "omy",
             None,
@@ -392,6 +577,73 @@ def test_definition_version_round_trips_loans_and_flag() -> None:
     assert StudyDefinition.from_text(with_loans.to_text()) == with_loans
 
 
+def test_definition_version_3_round_trips_variable_loans() -> None:
+    config = _config(
+        loans=[
+            _loan(
+                interest_rate=None,
+                variable_rate={"reference": "federal_funds", "spread": "0.01"},
+                repayment="instalments",
+                term_years=5,
+                review_months=12,
+            ),
+            _loan(),
+        ]
+    )
+    definition = _definition(config)
+    payload = json.loads(definition.to_text())
+    assert payload["format_version"] == 3
+    assert payload["config"]["loans"][0]["variable_rate"] == {
+        "reference": "federal_funds",
+        "spread": "0.01",
+    }
+    assert payload["config"]["loans"][0]["review_months"] == 12
+    assert payload["config"]["loans"][1]["variable_rate"] is None
+    assert payload["config"]["loans"][1]["review_months"] is None
+    assert StudyDefinition.from_text(definition.to_text()) == definition
+
+
+def test_version_1_and_2_refuse_variable_loan_fields_and_default_them() -> None:
+    variable = _definition(
+        _config(
+            loans=[
+                _loan(
+                    interest_rate=None,
+                    variable_rate={"reference": "federal_funds", "spread": "0.01"},
+                )
+            ]
+        )
+    )
+    payload = json.loads(variable.to_text())
+    payload["format_version"] = 1
+    with pytest.raises(ValueError, match=r"\$\.config\.loans: unknown key"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+    payload = json.loads(variable.to_text())
+    payload["format_version"] = 2
+    with pytest.raises(
+        ValueError,
+        match=r"\$\.config\.loans\[0\]\.variable_rate: unknown key",
+    ):
+        StudyDefinition.from_text(json.dumps(payload))
+
+    payload = json.loads(variable.to_text())
+    payload["format_version"] = 2
+    del payload["config"]["loans"][0]["variable_rate"]
+    with pytest.raises(
+        ValueError,
+        match=r"\$\.config\.loans\[0\]\.review_months: unknown key",
+    ):
+        StudyDefinition.from_text(json.dumps(payload))
+
+    fixed = _definition(_config(loans=[_loan()]))
+    fixed_payload = json.loads(fixed.to_text())
+    assert fixed_payload["format_version"] == 2
+    assert "variable_rate" not in fixed_payload["config"]["loans"][0]
+    assert "review_months" not in fixed_payload["config"]["loans"][0]
+    assert StudyDefinition.from_text(fixed.to_text()) == fixed
+
+
 def test_version_1_rejects_loan_fields_and_version_2_requires_them() -> None:
     payload = json.loads(_definition(_config()).to_text())
     payload["config"]["loans"] = []
@@ -409,6 +661,21 @@ def test_version_1_rejects_loan_fields_and_version_2_requires_them() -> None:
     payload["format_version"] = 2
     with pytest.raises(ValueError, match=r"\$\.config\.debt_ltv_is_failure: missing key"):
         StudyDefinition.from_text(json.dumps(payload))
+
+
+def test_the_hash_of_a_study_with_fixed_loans_is_unchanged() -> None:
+    data = load_yaml(Path("examples/studies/ern_part2.yaml"))
+    data["allocation_policy"] = {
+        "type": "ConstantAllocationPolicy",
+        "equity_allocation": ["0.75", "1.5"],
+    }
+    data["loans"] = [
+        _loan(amount="0.3", repayment="instalments", term_years=20),
+        _loan(amount="0.2", interest_rate="0.04", ltv_enforcement=True, ltv_limit="0.35"),
+    ]
+    assert _definition(StudyConfiguration.from_yaml(data)).definition_hash == (
+        "bf3270193c72673564ac86e397d002b2bdbaad9bb46b3c4153f8b75bd7d9a4cf"
+    )
 
 
 def test_existing_definition_hashes_are_unchanged() -> None:

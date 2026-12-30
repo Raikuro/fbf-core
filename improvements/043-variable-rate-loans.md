@@ -1,6 +1,6 @@
 # 043 - Loans with a Variable Rate
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -34,7 +34,17 @@ conversion to real terms as Parts 49 and 52.
 - A new format changes the YAML of Part 52 and may change its `definition_hash`. `fbf-ui` writes `debt.ffr`, so it changes too.
 
 ## Acceptance criteria
-- [ ] A variable rate without its reference, or variable instalments without their review period, are refused
-- [ ] A variable loan matches an independent calculation, month by month
-- [ ] A schedule with the same rate every month gives the figures of the fixed rate
-- [ ] The studies of Parts 49 and 52 give the same figures as before
+- [x] A variable rate without its reference, or variable instalments without their review period, are refused
+- [x] A variable loan matches an independent calculation, month by month
+- [x] A schedule with the same rate every month gives the figures of the fixed rate
+- [x] The studies of Parts 49 and 52 give the same figures as before
+
+## Resolution
+Both kinds of loan have `variable_rate`, with its `reference` and its `spread`, and a loan to invest with instalments also has
+`review_months`. The rules are in [D052](../docs/DECISIONS.md#d052-loans-with-a-variable-rate).
+
+- `debt.variable_rate` replaces `debt.ffr`. The `definition_hash` of Part 52 does not change, because its field already
+  names the reference.
+- A negative spread is refused.
+- The results compared with the previous code, all runs of Parts 49 and 52 and a sample of the other studies, are
+  identical, and so are the hashes of the 14 shipped studies and of a study with fixed loans.

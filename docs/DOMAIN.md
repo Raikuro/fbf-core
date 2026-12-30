@@ -196,7 +196,7 @@ loans:
     ltv_enforcement: false
     ltv_is_failure: false
   - amount: 0.2
-    interest_rate: 0.04
+    variable_rate: {reference: federal_funds, spread: 0.015}
     repayment: at_end
     ltv_enforcement: true
     ltv_is_failure: true
@@ -206,7 +206,9 @@ loans:
 | Field | Meaning |
 |---|---|
 | `amount` | Fraction of the own money, above 0 |
-| `interest_rate` | Annual rate. Nominal, unless `interest_rate_is_real` is `true` |
+| `interest_rate` | Fixed annual rate. Nominal, unless `interest_rate_is_real` is `true` |
+| `variable_rate` | Instead of `interest_rate`: the `reference` rate, `federal_funds`, plus a `spread` of 0 or more. Always nominal |
+| `review_months` | Every how many months the rate and the instalment are reviewed, up to the whole term. Only with `variable_rate` and `instalments`, and required there |
 | `repayment` | `at_end`: the interest is added to the debt. `instalments`: the portfolio pays a constant amount each month, nominal unless the rate is real |
 | `term_years` | From 1 to 100. Only with `instalments`, and required there |
 | `ltv_enforcement` | Required. If passing the maximum LTV forces a sale |
@@ -217,9 +219,11 @@ The weights are fractions of the own money and must add up to 1 plus the loans, 
 the rest is bonds. In these studies `final_wealth` is the net worth: the portfolio minus all debts.
 
 The loan for spending of Parts 49 and 52 has the same two settings, `debt.ltv_enforcement` and
-`debt.ltv_is_failure`, both `true` by default. For what each combination does, see
-[D023](DECISIONS.md#maximum-ltv-and-debt-failure); for the rules of these loans, and the studies that can have them,
-see [D051](DECISIONS.md#d051-loans-to-invest).
+`debt.ltv_is_failure`, both `true` by default, and the same `variable_rate`, in `debt.variable_rate`. There it also
+accepts `inflation_adjustment`, an annual inflation to subtract, for data without a price level. For what each
+combination of the LTV settings does, see [D023](DECISIONS.md#maximum-ltv-and-debt-failure); for the rules of the loans
+to invest, and the studies that can have them, see [D051](DECISIONS.md#d051-loans-to-invest); for the variable rates and
+the limits of their data, see [D052](DECISIONS.md#d052-loans-with-a-variable-rate).
 
 ---
 

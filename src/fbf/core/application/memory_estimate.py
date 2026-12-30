@@ -144,7 +144,7 @@ def _cohort_bytes(study: OpenStudy, mode: OutputMode) -> Fraction:
             + _MONTH_BYTES * longest + _HORIZON_MONTH_BYTES * horizon_months
         )
         per_cohort += _GROWTH_MONTH_BYTES * len(growth_series) * longest
-    if config.ffr_spread is not None:
+    if config.uses_federal_funds_rate:
         # The plan holds the schedule even when no debt uses it.
         per_cohort += _SCHEDULE_MONTH_BYTES * horizon_months
 

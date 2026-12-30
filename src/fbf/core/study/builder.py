@@ -262,7 +262,7 @@ def _load_study_inputs(
         )
         dataset = prepared.dataset
         metadata = prepared.metadata
-    if config.ffr_spread is None:
+    if not config.uses_federal_funds_rate:
         return StudyInputs(dataset=dataset, metadata=metadata, ffr=None)
 
     projection = config.projection_config

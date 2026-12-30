@@ -39,6 +39,7 @@ class SimulationContext:
     loan_draw_rate: Decimal | None = None
     interest_rate: Decimal | None = None
     interest_rate_schedule: tuple[Decimal, ...] | None = None
+    reference_rates: tuple[Decimal, ...] | None = None
     ltv_limit: Decimal | None = None
     ltv_enforcement: bool = True
     expense_ratio: Decimal | None = None
@@ -58,6 +59,10 @@ class SimulationContext:
         if self.interest_rate_schedule is not None:
             validate_non_negative_decimal_sequence(
                 self.interest_rate_schedule, field="interest_rate_schedule"
+            )
+        if self.reference_rates is not None:
+            validate_non_negative_decimal_sequence(
+                self.reference_rates, field="reference_rates"
             )
         if self.ltv_limit is not None:
             validate_unit_interval_decimal(

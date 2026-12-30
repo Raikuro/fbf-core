@@ -149,8 +149,9 @@ no cohort is excluded. CAPE is the canonical series defined in
 The Part 52 loan rate is FFR plus a fixed spread, divided by 12, deflated by
 `CPI_{t-1}/CPI_t`, with a one-month FFR lag and interest applied before the
 current draw/repayment. The historical FFR segment, compiled by the author, ends in
-`2021-12`. The frozen FRED extension is the same H.15 effective-rate measure and
-is admissible only in the historical diagnostic. Forward-filled months are
+`2021-12`; before July 1954 it is a short-term yield whose source is not
+documented. The frozen FRED extension is the same H.15 effective-rate measure
+and is admissible only in the historical diagnostic. Forward-filled months are
 never part of historical acceptance. See `DATASETS.md` for provenance and
 restrictions.
 

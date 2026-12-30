@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D052, with the heading
+Cite decisions by number. A new decision takes the next number, D053, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -47,6 +47,7 @@ Cite decisions by number. A new decision takes the next number, D052, with the h
 | D049 | [Research Data Lives in Its Own Repository](#d049-research-data-lives-in-its-own-repository) |
 | D050 | [Two Percentile Rules: One for Studies, One to Compare with the Articles](#d050-two-percentile-rules-one-for-studies-one-to-compare-with-the-articles) |
 | D051 | [Loans to Invest](#d051-loans-to-invest) |
+| D052 | [Loans with a Variable Rate](#d052-loans-with-a-variable-rate) |
 
 ---
 
@@ -640,6 +641,29 @@ weights must add up to 100% plus the loans, and without loans to 100%.
 **Why:** 150% of equity is a valid study: 100% of own money and 50% borrowed. The bond weight is `1 - equity`, so
 without a loan it would hold -50% of bonds: a loan at the return of the bond, without its own interest or LTV.
 
-**Consequence:** A study definition with loans, or with `debt.ltv_is_failure: false`, has `format_version` 2. Any other
-one has version 1, so its hash does not depend on these settings. The property bought with a mortgage is not in the
-portfolio: the study models a mortgage whose money is invested.
+**Consequence:** A study definition with loans, or with `debt.ltv_is_failure: false`, has `format_version` 2, or 3 if the
+rate of a loan is [variable](#d052-loans-with-a-variable-rate). Any other one has version 1, so its hash does not depend
+on these settings. The property bought with a mortgage is not in the portfolio: the study models a mortgage whose money
+is invested.
+
+## D052. Loans with a Variable Rate
+
+**Decision:** A loan can have a `variable_rate` instead of a fixed `interest_rate`: a reference rate plus a spread. The loans
+to invest and the loan for spending use the same format.
+
+- The study names the reference, and there is no default. `federal_funds` is the only one with data; another one needs
+  its file.
+- The interest of a month uses the rate published in the month before it, as Part 52 does. The debt is converted to real
+  money as with a fixed nominal rate, so `interest_rate_is_real` is refused.
+- Without instalments, the rate changes each month. With instalments, the study says every how many months the loan is
+  reviewed, `review_months`. A review takes the last published rate and calculates the instalment again over the months
+  that are left. Between reviews, both stay the same, except that a forced sale lowers the instalment.
+- `dataset.projection.ffr` decides the rate of the months after the last observation.
+
+**Why:** Many real loans charge a risk-free rate plus a spread, and which rate that is changes the result. Their lenders
+review the instalment every so often, not each month.
+
+**Consequence:** A study definition with a variable loan to invest has `format_version` 3. The loan for spending keeps the
+same definition: its field, `ffr_spread`, already names the reference.
+
+**Limit:** Before July 1954, `ffr.csv` is not the federal funds rate but a short-term yield whose source is not documented.

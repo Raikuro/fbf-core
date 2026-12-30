@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -47,7 +48,7 @@ class DebtFamily:
     is_eligible: Callable[[SimulationContext], bool]
     unsupported_message: Callable[[SimulationContext], str]
     group_key: Callable[[SimulationContext], tuple[object, ...]]
-    monthly_rates: Callable[[SimulationContext, int], tuple[Decimal, ...]]
+    monthly_rates: Callable[[SimulationContext, int], tuple[Any, ...]]
     ensure_growth: Callable[[MarketCache, SimulationContext, int], bool]
     simulate: Callable[
         [MarketCache, SimulationContext, int, NDArray[np.float64], bool],
@@ -181,7 +182,7 @@ def execute_debt_study(
     # The definition keeps every context alive for the whole call, so the
     # identity-based cache key cannot be reused by another object meanwhile.
     rates_cache: dict[
-        tuple[int, int, Decimal | None, bool, int], NDArray[np.float64]
+        tuple[int, int, Decimal | None, bool, int, int], NDArray[np.float64]
     ] = {}
 
     def rates_for(context: SimulationContext) -> NDArray[np.float64]:
@@ -191,16 +192,12 @@ def execute_debt_study(
             context.interest_rate,
             context.debt_interest_rate_is_real,
             context.horizon_months,
+            id(context.reference_rates),
         )
         rates = rates_cache.get(key)
         if rates is None:
             rates = np.array(
-                [
-                    float(rate)
-                    for rate in family.monthly_rates(
-                        context, context.horizon_months
-                    )
-                ],
+                family.monthly_rates(context, context.horizon_months),
                 dtype=np.float64,
             )
             rates_cache[key] = rates

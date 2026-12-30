@@ -268,7 +268,7 @@ def test_invalid_json_has_a_path() -> None:
 
 def test_unknown_version_and_keys_are_rejected() -> None:
     payload = json.loads(_definition().to_text())
-    payload["format_version"] = 3
+    payload["format_version"] = 4
     with pytest.raises(ValueError, match=r"\$\.format_version: unsupported"):
         StudyDefinition.from_text(json.dumps(payload))
 

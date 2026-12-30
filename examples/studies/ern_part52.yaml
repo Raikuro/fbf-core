@@ -11,7 +11,8 @@
 #   - Repayment: double withdrawal at fresh ATH, excess repays margin loan
 #   - Maximum LTV: 100% (default); the article's 50% only bounds its optimizer
 #   - Final net-worth target: $250,000 (0.25 × initial)
-#   - Interest rate: FFR + 0.50% spread, CPI-adjusted (canonical ERN formula)
+#   - Interest rate: FFR + 0.50% spread, CPI-adjusted (canonical ERN formula).
+#     Before July 1954, ffr.csv is a short-term yield whose source is not documented.
 #
 # Grid: 3 drawdown_threshold x 2 borrow_pct x 1 SWR x 1 horizon = 6 cells
 # Each cell runs over rolling cohorts from the ERN dataset.
@@ -43,7 +44,8 @@ withdrawal_policy:
 
 # Part 52 timing-leverage configuration
 debt:
-  ffr:
+  variable_rate:
+    reference: federal_funds
     spread: 0.005
   ltv_enforcement: false
   borrow_pct: [0.0, 0.4108]

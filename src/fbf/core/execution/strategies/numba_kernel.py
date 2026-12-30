@@ -1019,9 +1019,10 @@ def _simulate_loans(
     out_values: NDArray[np.float64],
     out_debt: NDArray[np.float64],
 ) -> tuple[float, int, int, int]:
-    """Simulate a rebalanced portfolio bought with own money and fixed loans.
+    """Simulate a rebalanced portfolio bought with own money and loans.
 
-    Every amount is real.  Recurrence per month ``m``:
+    Every amount is real.  ``monthly_rates[loan, m]`` is the monthly rate of
+    each loan in month ``m``.  Recurrence per month ``m``:
     1. Except in month 0, add the interest of each loan.  The real debt of a nominal
        rate also falls with ``inflation_factors[m] = CPI[m-1] / CPI[m]``.
     2. Except in the last month, pay the withdrawal and then, from month 1, the
@@ -1047,7 +1048,7 @@ def _simulate_loans(
     for m in range(horizon):
         if m > 0:
             for loan in range(count):
-                debts[loan] *= 1.0 + monthly_rates[loan]
+                debts[loan] *= 1.0 + monthly_rates[loan, m]
                 if not is_real[loan]:
                     debts[loan] *= inflation_factors[m]
         out_values[m] = V
@@ -1064,7 +1065,7 @@ def _simulate_loans(
                     payments = term_months[loan] - (m - 1)
                     if payments < 1 or debts[loan] == 0.0:
                         continue
-                    rate = monthly_rates[loan]
+                    rate = monthly_rates[loan, m]
                     if payments == 1:
                         due = debts[loan]
                     elif rate == 0.0:

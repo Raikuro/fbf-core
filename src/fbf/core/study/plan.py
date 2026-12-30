@@ -82,6 +82,7 @@ class PlannedSimulationUnit:
     # Part 49 debt parameters (None when leverage is not configured)
     interest_rate: Decimal | None = None
     interest_rate_schedule: tuple[Decimal, ...] | None = None
+    reference_rates: tuple[Decimal, ...] | None = None
     ltv_limit: Decimal | None = None
     ltv_enforcement: bool = True
     loan_draw_rate: Decimal | None = None
@@ -124,6 +125,10 @@ class PlannedSimulationUnit:
         if self.interest_rate_schedule is not None:
             validate_non_negative_decimal_sequence(
                 self.interest_rate_schedule, field="interest_rate_schedule"
+            )
+        if self.reference_rates is not None:
+            validate_non_negative_decimal_sequence(
+                self.reference_rates, field="reference_rates"
             )
         if self.ltv_limit is not None:
             validate_unit_interval_decimal(
@@ -321,9 +326,11 @@ def materialize_research_plan(
         FFR dataset as ordered (date, annual_rate) pairs. When provided
         together with *ffr_spread*, a per-cohort interest_rate_schedule is
         built automatically using the cohort's start date and horizon.
+        A variable loan in *loans* gets the rates without a spread, in
+        ``reference_rates``.
     ffr_spread:
         Spread to add to each FFR rate (e.g. 0.0050 for FFR + 0.50%).
-        Required when *ffr_rates* is provided.
+        ``None`` when the loan for spending has no variable rate.
     ltv_limit:
         Loan-to-value limit for margin calls (Part 49). ``None`` when
         leverage is not configured.
@@ -352,7 +359,12 @@ def materialize_research_plan(
     """
     units: list[PlannedSimulationUnit] = []
     materialization_cache: dict[
-        tuple[date, int], tuple[Dataset, tuple[Decimal, ...] | None]
+        tuple[date, int],
+        tuple[
+            Dataset,
+            tuple[Decimal, ...] | None,
+            tuple[Decimal, ...] | None,
+        ],
     ] = {}
     # Late imports keep the study builder and plan modules acyclic.
     from fbf.core.study.builder import build_initial_portfolio
@@ -387,8 +399,27 @@ def materialize_research_plan(
                         forward_fill=ffr_forward_fill,
                         forward_rate=ffr_forward_rate,
                     )
-                materialization_cache[cache_key] = (cohort_dataset, unit_schedule)
-            cohort_dataset, unit_schedule = materialization_cache[cache_key]
+                reference_rates = None
+                if ffr_rates is not None and any(
+                    loan.variable_rate is not None for loan in loans
+                ):
+                    reference_rates = build_interest_rate_schedule(
+                        ffr_rates=ffr_rates,
+                        spread=Decimal("0"),
+                        start_date=cohort.start_date,
+                        horizon_months=horizon_months,
+                        lag_months=1,
+                        forward_fill=ffr_forward_fill,
+                        forward_rate=ffr_forward_rate,
+                    )
+                materialization_cache[cache_key] = (
+                    cohort_dataset,
+                    unit_schedule,
+                    reference_rates,
+                )
+            cohort_dataset, unit_schedule, reference_rates = materialization_cache[
+                cache_key
+            ]
             units.append(
                 PlannedSimulationUnit(
                     cohort=cohort,
@@ -403,6 +434,7 @@ def materialize_research_plan(
                     final_value_target=final_value_target,
                     interest_rate=unit_interest_rate,
                     interest_rate_schedule=unit_schedule,
+                    reference_rates=reference_rates,
                     ltv_limit=ltv_limit,
                     ltv_enforcement=ltv_enforcement,
                     loan_draw_rate=loan_draw_rate,

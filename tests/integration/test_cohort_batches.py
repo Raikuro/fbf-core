@@ -20,7 +20,13 @@ from fbf.core.application.cohort_batches import (
     run_cohort_batch,
     run_trajectories,
 )
-from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
+from fbf.core.datasets.ern import FfrFuturePolicy, ProjectionConfig
+from fbf.core.domain.model.loan import (
+    InvestmentLoan,
+    LoanRepayment,
+    ReferenceRate,
+    VariableRate,
+)
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import WithdrawalFrequency
 from fbf.core.errors import CoreError
@@ -29,6 +35,7 @@ from fbf.core.study.builder import (
     BuiltStudy,
     StudyConfiguration,
     build_cohort_plan as _build_cohort_plan,
+    load_ffr_rates,
     load_yaml,
 )
 from fbf.core.study.definition import StudyDefinition
@@ -55,6 +62,37 @@ LOANS: dict[str, Any] = {
             ltv_enforcement=True,
             ltv_is_failure=False,
             ltv_limit=Decimal("0.35"),
+        ),
+    ),
+}
+
+
+# A mortgage and a margin loan, both at the federal funds rate plus a spread.
+VARIABLE_LOANS: dict[str, Any] = {
+    "allocation_policy_values": (Decimal("0.75"), Decimal("1.5")),
+    "loans": (
+        InvestmentLoan(
+            amount=Decimal("0.3"),
+            interest_rate=None,
+            repayment=LoanRepayment.INSTALMENTS,
+            term_years=20,
+            review_months=24,
+            ltv_enforcement=False,
+            ltv_is_failure=False,
+            variable_rate=VariableRate(
+                reference=ReferenceRate.FEDERAL_FUNDS, spread=Decimal("0.015")
+            ),
+        ),
+        InvestmentLoan(
+            amount=Decimal("0.2"),
+            interest_rate=None,
+            repayment=LoanRepayment.AT_END,
+            ltv_enforcement=True,
+            ltv_is_failure=False,
+            ltv_limit=Decimal("0.35"),
+            variable_rate=VariableRate(
+                reference=ReferenceRate.FEDERAL_FUNDS, spread=Decimal("0.025")
+            ),
         ),
     ),
 }
@@ -158,8 +196,9 @@ def test_trajectories_of_every_shipped_study_match_the_batch(study: str) -> None
             },
         ),
         ("ern_part2.yaml", LOANS),
+        ("ern_part2.yaml", VARIABLE_LOANS),
     ],
-    ids=("part49-buy-and-hold", "social-security", "loans"),
+    ids=("part49-buy-and-hold", "social-security", "loans", "variable-loans"),
 )
 def test_batches_match_in_cases_that_no_shipped_study_has(
     study: str, changes: dict[str, Any]
@@ -179,8 +218,9 @@ def test_batches_match_in_cases_that_no_shipped_study_has(
             },
         ),
         ("ern_part2.yaml", LOANS),
+        ("ern_part2.yaml", VARIABLE_LOANS),
     ],
-    ids=("part49-buy-and-hold", "social-security", "loans"),
+    ids=("part49-buy-and-hold", "social-security", "loans", "variable-loans"),
 )
 def test_trajectories_match_the_batch_in_cases_that_no_shipped_study_has(
     study: str, changes: dict[str, Any]
@@ -210,6 +250,67 @@ def test_the_loans_of_a_study_reach_its_results() -> None:
             assert float(trajectory.outcome.final_wealth.amount) == pytest.approx(
                 float(final.net_worth), abs=1
             )
+
+
+@pytest.mark.parametrize(
+    ("policy", "after_the_cutoff"),
+    [
+        (FfrFuturePolicy(), "0.0545"),
+        (FfrFuturePolicy("constant_rate", Decimal("0.031")), "0.031"),
+    ],
+)
+def test_a_variable_loan_follows_the_projection_of_its_reference(
+    policy: FfrFuturePolicy, after_the_cutoff: str
+) -> None:
+    rates = _rates_after_a_cutoff(policy)
+
+    # The cutoff is January 2000, month 48, whose rate is that of the interest of month 49.
+    assert rates[49] == Decimal("0.0545")
+    assert set(rates[50:]) == {Decimal(after_the_cutoff)}
+
+
+def test_a_variable_loan_without_rates_after_the_cutoff_can_be_refused() -> None:
+    with pytest.raises(ValueError, match="forward filling is disabled"):
+        _rates_after_a_cutoff(FfrFuturePolicy("fail"))
+
+
+def _rates_after_a_cutoff(policy: FfrFuturePolicy) -> tuple[Decimal, ...]:
+    definition = _definition(
+        "ern_part2.yaml",
+        **VARIABLE_LOANS,
+        cohort_start_date=date(1996, 1, 1),
+        cohort_end_date=date(1996, 1, 1),
+        projection_config=ProjectionConfig(
+            historical_data_cutoff=date(2000, 1, 1), ffr=policy
+        ),
+    )
+    rates = definition.build(DATA_DIR).plan.units[0].reference_rates
+    assert rates is not None
+    return rates
+
+
+def test_variable_loan_rates_reach_the_results() -> None:
+    study = open_study(_definition("ern_part2.yaml", **VARIABLE_LOANS), DATA_DIR)
+    last = len(study.param_configs) - 1
+    rates = dict(load_ffr_rates(DATA_DIR))
+
+    for trajectory in run_trajectories(study, range(3), last):
+        first, second = trajectory.months[:2]
+        assert second.debt_snapshot is not None
+        start_rate = rates[first.market_snapshot.date]
+        prices = (
+            second.market_snapshot.inflation_cumulative
+            / first.market_snapshot.inflation_cumulative
+        )
+        mortgage = 300_000 * (
+            1 + (start_rate + Decimal("0.015")) / 12
+        )
+        margin = 200_000 * (
+            1 + (start_rate + Decimal("0.025")) / 12
+        )
+        assert float(second.debt_snapshot.loan_balance) == pytest.approx(
+            float((mortgage + margin) / prices)
+        )
 
 
 @pytest.mark.parametrize("study", ["ern_part49.yaml", "ern_part52.yaml"])

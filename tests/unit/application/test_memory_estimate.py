@@ -16,6 +16,12 @@ from fbf.core.application.memory_estimate import (
 )
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
+from fbf.core.domain.model.loan import (
+    InvestmentLoan,
+    LoanRepayment,
+    ReferenceRate,
+    VariableRate,
+)
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
@@ -365,3 +371,26 @@ def test_estimate_does_not_build_a_plan(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(cohort_batches, "build_cohort_plan", fail)
 
     assert isinstance(estimate_memory(_study()), MemoryEstimate)
+
+
+def test_the_rates_of_a_variable_loan_count() -> None:
+    fixed = InvestmentLoan(
+        amount=Decimal("0.5"),
+        interest_rate=Decimal("0.03"),
+        repayment=LoanRepayment.AT_END,
+        ltv_enforcement=False,
+        ltv_is_failure=False,
+    )
+    variable = replace(
+        fixed,
+        interest_rate=None,
+        variable_rate=VariableRate(ReferenceRate.FEDERAL_FUNDS, Decimal("0.01")),
+    )
+
+    def run_bytes(loan: InvestmentLoan) -> int:
+        study = _study()
+        config = replace(study.definition.config, loans=(loan,))
+        definition = replace(study.definition, config=config)
+        return estimate_memory(replace(study, definition=definition)).run_bytes
+
+    assert run_bytes(variable) > run_bytes(fixed)

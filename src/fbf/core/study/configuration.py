@@ -14,7 +14,12 @@ from pathlib import Path
 from typing import Any
 
 from fbf.core.datasets.ern import FfrFuturePolicy, InflationProjectionPolicy, ProjectionConfig
-from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
+from fbf.core.domain.model.loan import (
+    InvestmentLoan,
+    LoanRepayment,
+    ReferenceRate,
+    VariableRate,
+)
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies import (
     AllocationPolicyType,
@@ -395,6 +400,28 @@ _LOAN_KEYS = {field.name for field in fields(InvestmentLoan)}
 _MAX_LOANS = 10
 
 
+def _parse_variable_rate(raw: object, path: str, *optional: str) -> VariableRate:
+    """Parse a reference rate and its spread; *optional* names other keys the caller reads."""
+    if not isinstance(raw, Mapping):
+        raise ValueError(f"{path} must be a mapping")
+    unknown = set(raw) - {"reference", "spread", *optional}
+    if unknown:
+        raise ValueError(f"{path} has unknown keys: " + ", ".join(sorted(map(str, unknown))))
+    for key in ("reference", "spread"):
+        if raw.get(key) is None:
+            raise ValueError(f"{path}.{key} is required")
+    try:
+        reference = ReferenceRate(raw["reference"])
+    except ValueError:
+        valid = ", ".join(item.value for item in ReferenceRate)
+        raise ValueError(f"{path}.reference must be one of {valid}") from None
+    spread = _to_decimal(raw["spread"], f"{path}.spread must be a valid decimal number")
+    try:
+        return VariableRate(reference, spread)
+    except ValueError as exc:
+        raise ValueError(f"{path}.{exc}") from exc
+
+
 def _parse_loans(data: Mapping[str, Any]) -> tuple[InvestmentLoan, ...]:
     """Parse the optional top-level ``loans`` list. ``InvestmentLoan`` checks its values."""
     raw = data.get("loans")
@@ -410,7 +437,7 @@ def _parse_loans(data: Mapping[str, Any]) -> tuple[InvestmentLoan, ...]:
         unknown = set(entry) - _LOAN_KEYS
         if unknown:
             raise ValueError(f"{path} has unknown keys: " + ", ".join(sorted(map(str, unknown))))
-        for key in ("amount", "interest_rate", "repayment"):
+        for key in ("amount", "repayment"):
             if entry.get(key) is None:
                 raise ValueError(f"{path}.{key} is required")
         for key in ("ltv_enforcement", "ltv_is_failure"):
@@ -419,10 +446,14 @@ def _parse_loans(data: Mapping[str, Any]) -> tuple[InvestmentLoan, ...]:
                     f"{path}.{key} is required: the study must decide what happens above "
                     "the maximum LTV"
                 )
-        values = dict(entry)
+        values = {"interest_rate": None, **entry}
         for key in ("amount", "interest_rate", "ltv_limit"):
             if values.get(key) is not None:
                 values[key] = _to_decimal(values[key], f"{path}.{key} must be a decimal number")
+        if values.get("variable_rate") is not None:
+            values["variable_rate"] = _parse_variable_rate(
+                values["variable_rate"], f"{path}.variable_rate"
+            )
         try:
             values["repayment"] = LoanRepayment(values["repayment"])
         except ValueError:
@@ -747,6 +778,13 @@ class StudyConfiguration:
         """Sum to which allocation weights must add: own money plus loans."""
         return Decimal("1") + sum(
             (loan.amount for loan in self.loans), Decimal("0")
+        )
+
+    @property
+    def uses_federal_funds_rate(self) -> bool:
+        """Whether the study reads the federal funds rate series."""
+        return self.ffr_spread is not None or any(
+            loan.variable_rate is not None for loan in self.loans
         )
 
     @property
@@ -1457,19 +1495,20 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
             if debt_drawdown_threshold is not None or debt_drawdown_threshold_values is not None:
                 raise ValueError("debt.on_track cannot be combined with debt.drawdown_threshold")
 
-        # Parse S6.2 FFR integration parameters
-        raw_ffr = debt_data.get("ffr")
-        if isinstance(raw_ffr, dict):
-            raw_spread = raw_ffr.get("spread")
-            if raw_spread is not None:
-                ffr_spread = _to_decimal(
-                    raw_spread, "debt.ffr.spread must be a valid decimal number"
-                )
-            raw_inflation = raw_ffr.get("inflation_adjustment")
-            if raw_inflation is not None:
+        if "ffr" in debt_data:
+            raise ValueError(
+                "debt.ffr is no longer supported; use debt.variable_rate with "
+                "reference and spread"
+            )
+        if "variable_rate" in debt_data:
+            raw_rate = debt_data["variable_rate"]
+            ffr_spread = _parse_variable_rate(
+                raw_rate, "debt.variable_rate", "inflation_adjustment"
+            ).spread
+            if raw_rate.get("inflation_adjustment") is not None:
                 ffr_inflation_adjustment = _to_decimal(
-                    raw_inflation,
-                    "debt.ffr.inflation_adjustment must be a valid decimal number",
+                    raw_rate["inflation_adjustment"],
+                    "debt.variable_rate.inflation_adjustment must be a valid decimal number",
                 )
 
     return _DebtSection(

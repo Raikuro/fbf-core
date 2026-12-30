@@ -1,4 +1,4 @@
-"""Numba-accelerated executor for studies with fixed investment loans."""
+"""Numba-accelerated executor for studies with investment loans."""
 
 from __future__ import annotations
 
@@ -32,8 +32,13 @@ from fbf.core.execution.strategies.eligibility import (
 
 
 def is_loans_eligible(context: SimulationContext) -> bool:
-    """Return True when *context* can use the fixed-loans Numba executor."""
+    """Return True when *context* can use the loans Numba executor."""
     if not context.loans:
+        return False
+    if any(loan.variable_rate is not None for loan in context.loans) and (
+        context.reference_rates is None
+        or len(context.reference_rates) < context.horizon_months
+    ):
         return False
     if not is_constant_allocation_eligible(context):
         return False
@@ -65,22 +70,26 @@ def _loans_group_key(context: SimulationContext) -> tuple[object, ...]:
     )
 
 
-def _inflation_factors(
+def _loan_monthly_rates(
     context: SimulationContext, horizon: int
-) -> tuple[Decimal, ...]:
-    """Return ``CPI[m-1] / CPI[m]`` of each month, or 1 without a price level."""
-    factors: list[Decimal] = []
+) -> tuple[tuple[Decimal, Decimal], ...]:
+    """Return ``(inflation factor, reference rate)`` of each month.
+
+    The inflation factor is ``CPI[m-1] / CPI[m]``, or 1 without a price level.
+    """
+    references = context.reference_rates or (Decimal("0"),) * horizon
+    rates: list[tuple[Decimal, Decimal]] = []
     for m in range(horizon):
         if m == 0:
-            factors.append(Decimal("1"))
-            continue
-        current = context.dataset[m].inflation_cumulative
-        previous = context.dataset[m - 1].inflation_cumulative
-        if current == 0 or previous == 0:
-            factors.append(Decimal("1"))
+            factor = Decimal("1")
         else:
-            factors.append(previous / current)
-    return tuple(factors)
+            current = context.dataset[m].inflation_cumulative
+            previous = context.dataset[m - 1].inflation_cumulative
+            factor = (
+                Decimal("1") if current == 0 or previous == 0 else previous / current
+            )
+        rates.append((factor, references[m]))
+    return tuple(rates)
 
 
 def _unsupported_message(context: SimulationContext) -> str:
@@ -88,8 +97,9 @@ def _unsupported_message(context: SimulationContext) -> str:
         "LoansNumbaExecutor received an unsupported configuration "
         f"(cohort={context.cohort!r}, "
         f"start_date={context.start_date.isoformat()!r}). "
-        "Fixed-loans execution requires a ConstantAllocationPolicy, a "
-        "FixedRealWithdrawalPolicy, one or more declared loans, and no "
+        "Loans execution requires a ConstantAllocationPolicy, a "
+        "FixedRealWithdrawalPolicy, one or more declared loans, reference "
+        "rates covering the horizon when a loan is variable, and no "
         "interest rate, interest-rate schedule, loan draw rate, LTV limit, "
         "withdrawal base, or external cash-flow schedule."
     )
@@ -102,7 +112,7 @@ def _simulate(
     rates: NDArray[np.float64],
     materialize_timeline: bool,
 ) -> SimulatedPath:
-    """Run the kernel for one horizon.  ``rates`` holds the inflation factors."""
+    """Run the kernel for one horizon.  ``rates`` holds inflation factors and references."""
     from fbf.core.execution.strategies.numba_kernel import (
         _LOANS_DEBT_NOT_COVERED,
         _LOANS_DEPLETED,
@@ -117,14 +127,28 @@ def _simulate(
     own = float(_initial_portfolio_value(context))
     withdrawal = own * float(policy.withdrawal_rate) * interval / 12.0
     loans = context.loans
+    monthly_rates = np.zeros((len(loans), horizon), dtype=np.float64)
+    months_elapsed = np.arange(horizon)
+    for index, loan in enumerate(loans):
+        if loan.variable_rate is None:
+            assert loan.interest_rate is not None
+            monthly_rates[index] = float(loan.interest_rate) / 12.0
+            continue
+        # An instalment loan keeps the rate of the first month after its last review.
+        # Month 0 has no interest, so its rate is not used.
+        review = loan.review_months or 1
+        first = np.maximum((months_elapsed - 1) // review * review + 1, 0)
+        monthly_rates[index] = (
+            rates[np.minimum(first, horizon - 1), 1] + float(loan.variable_rate.spread)
+        ) / 12.0
     values = np.empty(horizon, dtype=np.float64)
     debt = np.empty(horizon, dtype=np.float64)
     net_worth, failure_month, reason, months = _simulate_loans(
         market.static_growth[gf_cache_key(context)][:horizon],
-        rates,
+        rates[:, 0],
         own,
         np.array([float(loan.amount) for loan in loans], dtype=np.float64),
-        np.array([float(loan.interest_rate) / 12.0 for loan in loans], dtype=np.float64),
+        monthly_rates,
         np.array([loan.interest_rate_is_real for loan in loans], dtype=np.bool_),
         np.array([(loan.term_years or 0) * 12 for loan in loans], dtype=np.int64),
         np.array([loan.ltv_enforcement for loan in loans], dtype=np.bool_),
@@ -166,14 +190,14 @@ _FAMILY = DebtFamily(
     is_eligible=is_loans_eligible,
     unsupported_message=_unsupported_message,
     group_key=_loans_group_key,
-    monthly_rates=_inflation_factors,
+    monthly_rates=_loan_monthly_rates,
     ensure_growth=MarketCache.ensure_static_growth,
     simulate=_simulate,
 )
 
 
 class LoansNumbaExecutor(SimulationExecutor):
-    """Numba executor for fixed investment loans."""
+    """Numba executor for investment loans."""
 
     processes_whole_definition = True
 
