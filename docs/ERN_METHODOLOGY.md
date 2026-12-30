@@ -400,9 +400,9 @@ against a calculation that does not use the engine. One unit is the last digit s
 program of the author: it interpolates between the cohorts, and the one in position `i` of `n` is the
 percentile `(i - 0.5) / n`. With the data to 2017-07 and the CAPE of 2017, 226 values are not reproduced,
 against 298 with the largest rate that fails in at most that share of the cohorts, and 319 to 492 with the other
-interpolations tried. In the 1 % columns they fall from 79 to 16. The studies of the engine still use the
+interpolations tried. In the 1 % columns they fall from 79 to 16. The studies of the engine use the
 largest rate that fails in at most that share
-([card 037](../improvements/037-percentiles-of-parts-19-and-20.md)).
+([D050](DECISIONS.md#d050-two-percentile-rules-one-for-studies-one-to-compare-with-the-articles)).
 
 **Future returns:** the author changes them with the market conditions of each date. All are real
 and annual, for the first ten years and then after:

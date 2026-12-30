@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D050, with the heading
+Cite decisions by number. A new decision takes the next number, D051, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -589,3 +589,20 @@ directories. Always using the latest version would let expected values drift
 away from the code.
 
 **Limit:** Core's Git history retains the earlier copies of the research data.
+
+---
+
+## D050. Two Percentile Rules: One for Studies, One to Compare with the Articles
+
+**Decision:** The percentile of a study is the largest withdrawal rate that fails in at most that share of the cohorts
+(`percentile_swrs`). The interpolated percentile of the articles is only in
+`tools/ern/compare_published_tables.py`, which compares with their tables.
+
+**Why:** The purpose of the project is what its engine can do, not to copy the articles; their studies are its natural
+end-to-end tests. The rule of the studies answers the question of a user, and its limit on failures is exact for the
+historical cohorts. An interpolated rate can fail in one cohort more. The
+[published percentiles](ERN_METHODOLOGY.md#parts-19-and-20-with-article-data) still need the other rule. The two differ
+by at most 0.058 points in Parts 19 and 20.
+
+**Alternatives rejected:** Interpolate in the studies, which loses the limit. An option in the engine to choose the rule,
+which no study needs.

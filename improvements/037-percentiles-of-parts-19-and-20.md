@@ -1,6 +1,6 @@
 # 037 - Use the Percentile Rule of the Articles in the Studies of Parts 19 and 20
 
-- **Status:** proposed
+- **Status:** discarded, see D050 in `docs/DECISIONS.md`
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-30

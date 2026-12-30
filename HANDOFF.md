@@ -7,9 +7,8 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   The owner keeps the rest as [unexplained](docs/UNEXPLAINED_DIFFERENCES.md) for now;
   [card 038](improvements/038-break-down-unexplained-differences.md) will break it down.
 - **In progress:** nothing.
-- **Waiting for the owner:** the decision on [card 037](improvements/037-percentiles-of-parts-19-and-20.md).
-  `fbf-cli` 010 needs a review of the studies before the decision.
-- **Decided:** a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
+- **Waiting for the owner:** nothing now. `fbf-cli` 010 needs a review of the studies before the decision.
+- **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050); a configurable maximum LTV, 100 % by default, and a run that exceeds it fails
   (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
 - **Next step:** card 036, step 32 of the [order of work](docs/ROADMAP.md#order-of-work).
