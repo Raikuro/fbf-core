@@ -16,7 +16,9 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 
 ## Known test failures
 
-None.
+- The full suite has none.
+- `test_materialized_residency_tracks_slice_not_total`, a manual benchmark (`RUN_MEMORY_BENCH=1`), fails: the peak is
+  417 MB and its limit 388 MB. It failed in the same way before card 019. The peak does not grow with the study.
 
 ## Environment notes
 
