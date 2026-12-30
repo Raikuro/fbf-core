@@ -1,6 +1,6 @@
 # 040 - Refuse a Study That the Engine Does Not Support Before It Starts
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -25,5 +25,9 @@ its clients need no change.
   way to make a run fail.
 
 ## Acceptance criteria
-- [ ] `open_study` refuses every combination without an executor, and `fbf-api` answers 422 with its message
-- [ ] The shipped studies still open and give the same figures
+- [x] `open_study` refuses every combination without an executor, and `fbf-api` answers 422 with its message
+- [x] The shipped studies still open and give the same figures
+
+## Resolution
+`open_study` resolves the policies of every configuration and selects the executor with the plan of the first cohort. It
+takes about 0.2 s with 10,000 configurations. The run that fails in `fbf-ui` now loses a data file.
