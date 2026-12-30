@@ -1,6 +1,6 @@
 # 045 - One Set of Rules for Every Policy
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
@@ -34,13 +34,16 @@ Every study follows the rules of the fixed real rate, which are those of the art
 3. Row 0 of the timeline is the initial value, and each row has the value before the withdrawal of the next period.
 4. Paying everything and having 0 left is not a failure. The next withdrawal is, if there is one.
 
-## Decisions for the owner
-- **Rule 3 in Parts 49 and 52.** Recommended: apply it, so that the month of a failure and the rows agree in every study. The
-  comparison with the author's monthly balances of Part 52 then reads another row, and its figures must be the same.
-- **Rule 4 with a loan.** Recommended: apply it only if no debt is left. A portfolio of 0 with debt is still a failure, as
-  [D023](../docs/DECISIONS.md#maximum-ltv-and-debt-failure) says.
-- **The generic kernels of `EscalatingWithdrawalPolicy`.** No study can build that policy, and Experiment E of Part 20 uses the
-  deterministic engine, so only tests run them. Recommended: delete them instead of changing them.
+## Decided by the owner (2026-12-30)
+- **Rule 3 in Parts 49 and 52:** it applies, for the portfolio and for the loan. It is what the author publishes: his monthly
+  balances of Part 52 start with 1,000,000 and are those before the flows of the month, and the loan of 1,085,000 in
+  month 238 of Part 49 is the one before its draw. The LTV is still measured after the flows, as he does.
+- **Rule 4 with a loan:** as the articles say. For Part 1, "the success criterion is a final asset value of zero". For Part 49,
+  a portfolio that does not cover its loan is a failure "at all times along the entire retirement horizon". So 0 with
+  debt is a failure ([D023](../docs/DECISIONS.md#maximum-ltv-and-debt-failure)), and 0 without debt is not.
+- **The generic kernels of `EscalatingWithdrawalPolicy`** are deleted with their tests. No study can build that policy, and
+  Experiment E of Part 20 uses the deterministic engine.
+- This card goes before 042.
 
 ## Scope
 Out of this card: the deterministic engine. Only Experiment E uses it, with 120 rows and annual withdrawals, so its last row

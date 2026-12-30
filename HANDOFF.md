@@ -5,13 +5,12 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 
 - **Done last:** a fixed real rate also runs with annual withdrawals, except with buy and hold, which is refused
   ([why](docs/DOMAIN.md#withdrawalpolicy)).
-- **In progress:** nothing.
-- **Waiting for the owner:** the decisions of card [045](improvements/045-one-set-of-rules-for-every-policy.md), and if it
-  goes before 042, as proposed.
+- **In progress:** cards 044 and 045, in the worktree `fbf-core_wt_one-set-of-rules`.
+- **Waiting for the owner:** nothing.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 44 of the [order of work](docs/ROADMAP.md#order-of-work), card 044, and then 42 and 43. Step 35,
+- **Next step:** step 44 of the [order of work](docs/ROADMAP.md#order-of-work), card 044, and then 45, 42, and 43. Step 35,
   card 010 of `fbf-cli`, does not depend on them.
 
 ## Known test failures
