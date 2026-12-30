@@ -6,11 +6,12 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Done last:** every repository has a CI workflow, and the pending work of all of them has cards and an
   [order of work](docs/ROADMAP.md#order-of-work).
 - **In progress:** nothing.
-- **Waiting for the owner:** when to do card [039](improvements/039-memory-estimate-on-other-computers.md).
+- **Waiting for the owner:** nothing.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 33, card 006 of `fbf-api`, and then step 34. Both are approved.
+- **Next step:** step 40, card [039](improvements/039-memory-estimate-on-other-computers.md), which goes first. Then step 33,
+  card 006 of `fbf-api`, and step 34. All are approved.
 
 ## Known test failures
 

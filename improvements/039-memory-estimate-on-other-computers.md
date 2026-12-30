@@ -1,6 +1,6 @@
 # 039 - Memory Estimate Too Low on Other Computers
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-30
