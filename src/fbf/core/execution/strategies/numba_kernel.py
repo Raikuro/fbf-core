@@ -423,7 +423,11 @@ def _compute_growth_factors_numpy(
     n_growth = min(horizon, n_prices - 1)
 
     ratios = prices_float[:, 1:] / prices_float[:, :-1]
-    growth = np.dot(weights_float, ratios)
+    # Not np.dot: OpenBLAS has other code for each processor, and with some of them the last digit
+    # of a month depends on the length of the series. A batch must give the same as the whole study.
+    growth = np.zeros(ratios.shape[1], dtype=np.float64)
+    for weight, ratio in zip(weights_float, ratios, strict=True):
+        growth += weight * ratio
 
     growth_factors = np.ones(horizon, dtype=np.float64)
     fee_monthly = fee_annual / 12.0
