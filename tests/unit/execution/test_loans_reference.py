@@ -449,14 +449,17 @@ def _calculate(case: _Case) -> _Expected:
         out.final_wealth = wealth
         return out
 
+    deflator: dict[int, Decimal] = {}
+
+    def real(debt: _Debt) -> Decimal:
+        """Return what is owed in real money, at the prices of the current month."""
+        return debt.owed / deflator[id(debt)]
+
     for month in range(case.rows):
         prices = (_ONE + case.inflation) ** month
         deflator = {
             id(debt): _ONE if debt.loan.interest_rate_is_real else prices for debt in debts
         }
-
-        def real(debt: _Debt, deflator: dict[int, Decimal] = deflator) -> Decimal:
-            return debt.owed / deflator[id(debt)]
 
         if month:
             for debt in debts:

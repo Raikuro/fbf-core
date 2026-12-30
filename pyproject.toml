@@ -35,8 +35,9 @@ numba = [
 dev = [
     "pytest>=8",
     "pytest-cov",
-    "ruff",
-    "mypy",
+    # Fixed, so that CI and every computer give the same result.
+    "ruff==0.17.8",
+    "mypy==2.5.0",
     "pyyaml>=6.0",
     "types-PyYAML",
     "fbf-core[numba]",
@@ -76,11 +77,21 @@ skip_covered = false
 [tool.mypy]
 python_version = "3.13"
 mypy_path = "src"
+exclude = ["^private_data/", "^build/", "^dist/"]
 explicit_package_bases = true
 strict = true
 warn_return_any = true
 warn_unused_configs = true
 warn_unused_ignores = true
+enable_error_code = [
+    "deprecated",
+    "exhaustive-match",
+    "ignore-without-code",
+    "possibly-undefined",
+    "truthy-bool",
+    "truthy-iterable",
+    "unused-awaitable",
+]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 check_untyped_defs = true

@@ -446,7 +446,7 @@ def _parse_loans(data: Mapping[str, Any]) -> tuple[InvestmentLoan, ...]:
                     f"{path}.{key} is required: the study must decide what happens above "
                     "the maximum LTV"
                 )
-        values = {"interest_rate": None, **entry}
+        values: dict[str, Any] = {"interest_rate": None, **entry}
         for key in ("amount", "interest_rate", "ltv_limit"):
             if values.get(key) is not None:
                 values[key] = _to_decimal(values[key], f"{path}.{key} must be a decimal number")

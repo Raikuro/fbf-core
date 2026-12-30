@@ -25,8 +25,10 @@ from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from fbf.core.execution.pipeline.simulation import SimulationResult
     from fbf.core.research.part20_strategies import Part20Strategy
     from fbf.core.study import BuiltStudy, StudyConfiguration
+    from fbf.core.study.plan import PlannedSimulationUnit
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 # A checkout must measure its own code, not the editable install of another one.
@@ -122,6 +124,19 @@ class _Totals:
 def outcome_hash(*values: object) -> bytes:
     """Reduce one outcome to a few bytes, so that keeping it does not hide the memory of a run."""
     return hashlib.blake2b(repr(values).encode(), digest_size=16).digest()
+
+
+def _unit_hash(unit: PlannedSimulationUnit, simulation: SimulationResult) -> bytes:
+    stats = simulation.statistics
+    assert stats is not None and stats.final_wealth is not None
+    return outcome_hash(
+        unit.cohort.start_date,
+        sorted(unit.parameter_config.items()),
+        stats.success,
+        stats.failure_month,
+        stats.failure_state,
+        stats.final_wealth.amount,
+    )
 
 
 def outcome_digest(outcomes: Iterable[bytes]) -> str:
@@ -273,19 +288,8 @@ def _run_study(case: str, split: str, cohorts: int, data_dir: Path) -> SplitResu
             totals.build_seconds += executed - started
             totals.batches += 1
             for unit, simulation in zip(built.plan.units, result.results, strict=True):
-                stats = simulation.statistics
-                assert stats is not None and stats.final_wealth is not None
-                totals.outcomes.append(
-                    outcome_hash(
-                        unit.cohort.start_date,
-                        sorted(unit.parameter_config.items()),
-                        stats.success,
-                        stats.failure_month,
-                        stats.failure_state,
-                        stats.final_wealth.amount,
-                    )
-                )
-            del built, result, unit, simulation, stats
+                totals.outcomes.append(_unit_hash(unit, simulation))
+            del built, result, unit, simulation
             gc.collect()
     return totals.result(case, fixed_cost)
 

@@ -115,7 +115,7 @@ def _build_failure_record(
     stats = result.statistics
     last_mr = (
         result.timeline.monthly_results[-1]
-        if result.timeline and result.timeline.monthly_results
+        if result.timeline.monthly_results
         else None
     )
 
@@ -232,7 +232,7 @@ class Part49Aggregator:
 
         last_mr = (
             result.timeline.monthly_results[-1]
-            if result.timeline and result.timeline.monthly_results
+            if result.timeline.monthly_results
             else None
         )
         if last_mr is not None and last_mr.debt_snapshot is not None:
