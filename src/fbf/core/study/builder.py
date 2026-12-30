@@ -1,7 +1,7 @@
 """Build research plans from study configurations.
 
 Loads the market data, selects the cohorts, and materializes the plan of every kind of study.
-The names that other modules of ``fbf.core.study`` define stay importable from here.
+``__all__`` also exports names that other modules of ``fbf.core.study`` define.
 """
 
 from __future__ import annotations
@@ -559,6 +559,13 @@ def build_study_plan(
     return replace(built, definition=definition)
 
 
+# ---------------------------------------------------------------------------
+# Part 42 OMY study-plan builder
+#
+# Builds a research plan with accumulation pre-processing. For N cohorts
+# × M SWR rates: N accumulation executions (once per cohort), N×M retirement
+# executions.
+# ---------------------------------------------------------------------------
 def build_omy_study_plan(
     config: OmyStudyConfiguration,
     data_dir: str,

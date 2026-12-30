@@ -1,6 +1,6 @@
 # 020 - Split the Study Builder
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-28
@@ -22,5 +22,10 @@ without changing results.
 - The existing builder tests pass without changes.
 
 ## Acceptance criteria
-- [ ] Each module has one responsibility
-- [ ] The public API and the results do not change
+- [x] Each module has one responsibility
+- [x] The public API and the results do not change
+
+## Resolution
+`study/builder.py` keeps the construction of plans. `configuration.py`, `interest_rates.py`,
+`parameter_grid.py`, and `policy_resolution.py` hold the rest. Every definition moved verbatim, and
+no test changed. `builder.py` still exports the names that its callers import.

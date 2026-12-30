@@ -13,7 +13,7 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [006 - Move the research data and fixtures out of the repository](006-separate-research-data.md) | approved | low |
-| [020 - Split the Study Builder](020-split-study-builder.md) | approved | low |
+| [020 - Split the Study Builder](020-split-study-builder.md) | done | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 

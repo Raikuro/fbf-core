@@ -1,9 +1,7 @@
 """Study configuration: the one interpretation of the study YAML.
 
-The YAML is the sole source of study-definition parameters. The three value-bearing fields
-(``allocation_policy.equity_allocation``, ``withdrawal_policy.withdrawal_rate``,
-``cohorts.horizon_years``) are arrays; their Cartesian product is the study configuration space.
-There is no base, fallback, or override layer and no implicit default.
+The YAML is the sole source of study-definition parameters, with no base, fallback, or override
+layer. ``parameter_grid`` turns the declared values into parameter configurations.
 """
 
 from __future__ import annotations
@@ -1327,13 +1325,6 @@ def _parse_horizon_years(cohorts: dict[str, Any]) -> tuple[int, ...]:
     return tuple(raw_values)
 
 
-# ---------------------------------------------------------------------------
-# Part 42 OMY study-plan builder
-#
-# Builds a research plan with accumulation pre-processing. For N cohorts
-# × M SWR rates: N accumulation executions (once per cohort), N×M retirement
-# executions.
-# ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class OmyStudyConfiguration:
     """Configuration for a Part 42 OMY study.
