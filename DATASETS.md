@@ -45,48 +45,21 @@ version tag there, then update `data/VERSION` and `data/SHA256SUMS` here and
 review `tests/integration/test_ern_data_provenance.py` with the new expected
 values.
 
-For research and experiment use, `build_prescribed_dataset(seq)` constructs a
-`Dataset` from a prescribed `ReturnSequence` of 120 monthly equity and bond
-returns (default initial index levels 100). It produces 120 monthly snapshots
-ready for engine consumption and is the programmatic alternative to loading
-canonical CSVs. See [`fbf.core.datasets.build_prescribed_dataset`] for the API.
+`build_prescribed_dataset(seq)` is the programmatic alternative to the canonical CSVs for
+research: it builds a `Dataset` of 120 monthly snapshots from a `ReturnSequence` of 120 monthly
+equity and bond returns, with initial index levels of 100.
 
-`Dataset` requires at least one snapshot, chronological order, unique dates, and
-the same AssetClass index levels in every snapshot. Consistently empty asset
-sets are structurally valid. The loaded dataset is immutable and shared across
-simulations. `Dataset` supports monthly frequency only; construction rejects any
-`frequency` value other than `"monthly"`. Calendar spacing is not validated by
-the generic model. Builders that promise monthly snapshots enforce one calendar
-month between consecutive observations; callers that construct `Dataset`
-directly remain responsible for calendar spacing.
+The canonical loader
+([`datasets/ern.py`](src/fbf/core/datasets/ern.py)) rejects malformed headers, dates that are not
+strictly increasing, and gaps in the months, and it checks that the assets are exactly `equity` and
+`bond`. The default historical cutoff is the earliest latest observation of the source series, not
+the last row of a file. Explicit projection `end_date` and `required_through` values must be the
+first day of a month; other dates are rejected, not silently changed. The generic `Dataset` model
+checks neither the assets nor the calendar spacing: that is up to whoever builds one.
 
-Canonical CSV headers are validated explicitly rather than with `assert`, so
-malformed headers are rejected under optimized Python as well. Equity, bond, and
-CPI source dates must be strictly increasing; duplicate or out-of-order rows are
-rejected. The default historical cutoff is the earliest latest observation
-across the validated source series, not the final physical row of any file.
-
-The canonical loader validates its own invariants after construction:
-historical return dates are strictly increasing and monthly-contiguous through
-the cutoff; projected dates are monthly-contiguous through the effective end;
-every historical return month has a CPI observation; the synthetic `1871-01-31`
-base snapshot has the CPI observation dated `1871-01-01`; ATH/underwater fields
-after the base snapshot match the real equity running maximum; and the asset
-universe is exactly `equity` and `bond`. The base snapshot remains outside the
-ATH consistency check. These canonical asset,
-CPI, and ATH checks are not applied by `Dataset`, `MarketSnapshot`, or the
-prescribed builder. Monthly calendar contiguity is enforced by both the canonical
-loader and `build_prescribed_dataset`; generic `Dataset` construction and custom
-builders remain unvalidated for spacing. The prescribed builder advances dates
-by one calendar month, clamping days that do not exist in the next month (for
-example, January 31 -> February 28/29), and validates the resulting sequence.
-Explicit projection `end_date` and `required_through` values must be first-of-month
-dates; non-month-start values are rejected rather than silently normalized.
-
-Historical snapshots store `inflation = 0` because the canonical equity and bond
-series are real returns; `inflation_cumulative` carries the observed CPI level
-used for nominal-rate deflation. Projected snapshots store the configured
-forward inflation assumption in `inflation` and compound
+Historical snapshots store `inflation = 0` because the canonical equity and bond series are real
+returns; `inflation_cumulative` carries the observed CPI level used for nominal-rate deflation.
+Projected snapshots store the configured forward inflation in `inflation` and compound
 `inflation_cumulative` from the last historical CPI observation.
 
 ### Working-tree data layout
@@ -98,11 +71,8 @@ forward inflation assumption in `inflation` and compound
 | `tests/fixtures/ern/` | The files listed in `data/SHA256SUMS` come from `fbf-data`; the rest are tracked in Core | Test fixtures and pinned oracles |
 | `data/outputs/` | Generated run artifacts | Gitignored scratch output; never canonical input |
 
-After fetching, canonical files are the five series consumed by the production
-loader in `data/inputs/ern/`. Auxiliary extraction files support provenance and
-regeneration but are not production loader inputs. Research fixtures under
-`tests/fixtures/ern/` are test-only; the files tracked in Core there
-are results generated by the project, such as `swr_grid_oracle.csv`, and values published in the articles.
+The files that Core tracks in `tests/fixtures/ern/` are results generated by the project, such as
+`swr_grid_oracle.csv`, and values published in the articles.
 
 ---
 
@@ -150,12 +120,12 @@ reader can check that the files have not changed, but cannot trace their values 
 | `cape_shiller.csv` | 1,866, `1871-01..2026-06` | Shiller CAPE; canonical CAPE source |
 | `reference_returns.csv` | 1,865, `1871-02..2026-06` | Both real returns in one file, for the oracle |
 
-Raw Shiller files and merged series are not canonical CAPE sources. The exact 2016 Shiller vintage
-and the origin of the `1871-1880` values cannot be established. The archived 2016 snapshot is not
-proven identical to the data the author used; Shiller's files omit pre-1881 CAPE, which cannot be
-reconstructed without undocumented earnings history.
+Raw Shiller files and merged series are not canonical CAPE sources. Shiller's files omit CAPE before
+1881, which cannot be reconstructed without undocumented earnings history, so the origin of the
+`1871-1880` values cannot be established. Nor can the vintage that the author used in 2016
+([comparison](docs/ERN_METHODOLOGY.md#historical-cape-provenance-and-2016-vintage)).
 
-Each file has a sibling `<name>.provenance.json` with its description, observation count, date
+Each file of the table has a sibling `<name>.provenance.json` with its description, observation count, date
 range, and SHA-256. `tests/integration/test_ern_data_provenance.py` pins the same values, so a file
 cannot change together with its sidecar without a failure.
 
@@ -172,8 +142,7 @@ documented Part 52 historical-diagnostic exception. It does not permit using
 external sources for new canonical datasets, and it must not be refreshed
 during a run.
 
-`ffr.csv` is frozen by SHA-256
-`98591457d5d03867bd81992d43b57a6cabc4ce967f3ec9324676216abbf2f5f1`.
+`ffr.csv` is frozen: its SHA-256 is pinned in `ffr.provenance.json`.
 The historical segment matches the raw FRED series after `/100` for all 810 overlapping
 months (`1954-07..2021-12`). The short-term yield used before 1954-07 has no documented
 upstream vintage. This is a fidelity limitation; external reconstruction must not replace it.
@@ -185,8 +154,9 @@ source, fallback, or extension.
 ### Non-canonical and research-only artifacts
 
 - `tests/fixtures/ern/part52_author_scenarios.json` and `part52_author_*.csv` hold the
-  author's own market data, monthly balances, and results for Part 52. They are only for
-  comparison. No tool regenerates them.
+  author's own market data, monthly balances, and results for Part 52, and
+  `author_returns_2022.csv` the returns of the author that differ from the canonical ones.
+  They are only for comparison. No tool regenerates them.
 - Projected cohort manifests are built at runtime and must not be committed.
 - `tests/fixtures/ern/cape_vintages/` holds research-only extracts of two 2017 Wayback
   Shiller `ie_data.xls` snapshots (`part1920_20170821` and `part1920_20171013`), with
@@ -198,10 +168,11 @@ source, fallback, or extension.
 
 ## 4. Certification Target
 
-The production E2E compares the engine only with the matrix
-`tests/fixtures/ern/swr_grid_oracle.csv` (T terms, additive fee), which
-`tools/ern/swr_grid_oracle.py` generates from `reference_returns.csv` without the engine.
-Changing production data requires re-certifying that oracle; it never re-baselines published anchors.
+The E2E of the SWR grid compares the engine with the matrix
+`tests/fixtures/ern/swr_grid_oracle.csv`, which
+[`tools/ern/swr_grid_oracle.py`](tools/ern/swr_grid_oracle.py) generates from
+`reference_returns.csv` without the engine. Changing production data requires re-certifying that
+oracle; it never re-baselines published anchors.
 
 ---
 
