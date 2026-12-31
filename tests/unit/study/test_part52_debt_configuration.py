@@ -24,14 +24,14 @@ def _yaml(debt: dict[str, object]) -> dict[str, object]:
 
 
 def test_part52_debt_yaml_defaults_and_valid_rules() -> None:
-    default = StudyConfiguration.from_yaml(_yaml({}))
+    default = StudyConfiguration.from_mapping(_yaml({}))
     assert default.debt_repays is True
     assert default.debt_on_track is None
-    parsed = StudyConfiguration.from_yaml(
+    parsed = StudyConfiguration.from_mapping(
         _yaml({"repays": False, "drawdown_threshold": 0.2})
     )
     assert parsed.debt_repays is False
-    on_track = StudyConfiguration.from_yaml(
+    on_track = StudyConfiguration.from_mapping(
         _yaml({"on_track": {"portfolio_return": "0.05", "loan_rate": "0.02"}})
     )
     assert on_track.debt_on_track == OnTrackRule(Decimal("0.05"), Decimal("0.02"))
@@ -49,4 +49,4 @@ def test_part52_debt_yaml_defaults_and_valid_rules() -> None:
 )
 def test_invalid_part52_debt_yaml_is_rejected(debt: dict[str, object]) -> None:
     with pytest.raises((TypeError, ValueError)):
-        StudyConfiguration.from_yaml(_yaml(debt))
+        StudyConfiguration.from_mapping(_yaml(debt))

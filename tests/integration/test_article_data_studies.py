@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import shutil
 from dataclasses import dataclass, field
 from datetime import date
@@ -14,7 +15,7 @@ import pytest
 
 from fbf.core.datasets.ern import ProjectionConfig, prepare_ern_dataset
 from fbf.core.study import StudyConfiguration
-from fbf.core.study.builder import load_yaml
+from tests.support.yaml import load_yaml
 from tools.ern import compare_published_tables as comparison
 
 STUDIES = Path("examples/studies")
@@ -33,7 +34,7 @@ ARTICLE_STUDIES = (
     ArticleStudy(STUDIES / "ern_grid_2016.yaml", "ern_grid.yaml", comparison.PART1),
     ArticleStudy(STUDIES / "ern_part2_2016.yaml", "ern_part2.yaml", comparison.PART1),
     ArticleStudy(
-        Path("src/fbf/core/research/config/part3_2016.yaml"),
+        Path("src/fbf/core/research/config/part3_2016.json"),
         "ern_part3_replication.yaml",
         comparison.PART1,
         {
@@ -62,16 +63,24 @@ ARTICLE_STUDIES = (
 )
 
 
+def _load_document(path: Path) -> dict[str, Any]:
+    if path.suffix == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert isinstance(data, dict)
+        return data
+    return load_yaml(path)
+
+
 def _projection(study: ArticleStudy) -> ProjectionConfig:
-    projection = StudyConfiguration.from_yaml(load_yaml(study.path)).projection_config
+    projection = StudyConfiguration.from_mapping(_load_document(study.path)).projection_config
     assert projection is not None
     return projection
 
 
 @pytest.mark.parametrize("study", ARTICLE_STUDIES, ids=lambda study: study.path.stem)
 def test_article_study_only_changes_the_data(study: ArticleStudy) -> None:
-    current = load_yaml(STUDIES / study.current)
-    article = load_yaml(study.path)
+    current = _load_document(STUDIES / study.current)
+    article = _load_document(study.path)
     for document in (current, article):
         document.pop("metadata")
     article.pop("dataset")
@@ -84,7 +93,7 @@ def test_current_and_article_studies_charge_the_fee_of_the_articles(
     study: ArticleStudy,
 ) -> None:
     for path in (STUDIES / study.current, study.path):
-        config = StudyConfiguration.from_yaml(load_yaml(path))
+        config = StudyConfiguration.from_mapping(_load_document(path))
         assert config.expense_ratio == Decimal("0.0005"), path
 
 

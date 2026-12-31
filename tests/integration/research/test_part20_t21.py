@@ -54,6 +54,7 @@ from fbf.core.research.part20_strategies import (
 )
 from fbf.core.study.builder import BuiltStudy
 from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.yaml import load_yaml
 
 MANIFEST_PATH = verified_manifest_path()
 AUDIT_SPEC_PATH = Path("tests/fixtures/ern_part20_e2e_audit.yaml")
@@ -141,14 +142,14 @@ class TestStrategyUniverse:
 
 class TestAuditSpec:
     def test_loads_fixture(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         assert sorted(exp.id for exp in spec.experiments) == ["A", "B", "C", "D", "E"]
         assert spec.structural_counts.total_cohorts == 1739
         assert spec.structural_counts.cape_high == 416
         assert spec.structural_counts.strategy_count == 53
 
     def test_anchor_counts(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         assert len(spec.anchors_for("A")) == 10
         assert len(spec.anchors_for("B")) == 11
         assert len(spec.anchors_for("C")) == 42
@@ -157,7 +158,7 @@ class TestAuditSpec:
         assert len(spec.anchors) == 87
 
     def test_experiment_kinds(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         assert isinstance(spec.experiment("A"), PercentileSearchSpec)
         assert isinstance(spec.experiment("B"), PercentileSearchSpec)
         assert isinstance(spec.experiment("C"), FixedSWRSpec)
@@ -165,7 +166,7 @@ class TestAuditSpec:
         assert isinstance(spec.experiment("E"), UnsupportedSpec)
 
     def test_c_fixed_swrs(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         exp_c = spec.experiment("C")
         assert isinstance(exp_c, FixedSWRSpec)
         assert exp_c.fixed_swrs == (
@@ -178,14 +179,14 @@ class TestAuditSpec:
         assert exp_c.horizons_years == (60, 30)
 
     def test_d_reuse_from_a(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         exp_d = spec.experiment("D")
         assert isinstance(exp_d, PercentileSearchSpec)
         assert exp_d.reuse_from == "A"
         assert exp_d.fv_targets == (Decimal(0), Decimal("0.5"), Decimal(1))
 
     def test_e_cases_and_gaps(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         exp_e = spec.experiment("E")
         assert isinstance(exp_e, UnsupportedSpec)
         assert len(exp_e.cases) == 4
@@ -207,7 +208,7 @@ class TestAuditSpec:
         assert "require annual-rebalance mechanics" not in joined
 
     def test_e_anchor_inventory(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         anchors = spec.anchors_for("E")
         expected_metric_counts = {
             "portfolio_y2": 2,
@@ -288,7 +289,7 @@ class TestAuditSpec:
 @pytest.mark.skipif(not MANIFEST_PATH.is_file(), reason="manifest not present")
 class TestCohortPopulations:
     def test_counts(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         manifest = load_part20_manifest(MANIFEST_PATH)
         pops = build_cohort_populations(manifest)
         counts = spec.structural_counts
@@ -757,7 +758,7 @@ class TestClassification:
 
 class TestStructuralAndCompare:
     def test_structural_pass(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         counts = spec.structural_counts
         problems = structural_checks(
             counts,
@@ -774,7 +775,7 @@ class TestStructuralAndCompare:
         assert problems == []
 
     def test_structural_fail(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         problems = structural_checks(
             spec.structural_counts,
             total_cohorts=1738,
@@ -790,7 +791,7 @@ class TestStructuralAndCompare:
         assert problems == ["total_cohorts=1738 != 1739"]
 
     def test_compare_anchor_capability_gap_when_unobserved(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         anchor = spec.anchors_for("E")[0]
         strategy = next(
             (s for s in part20_strategy_universe() if s.id == anchor.strategy),
@@ -801,7 +802,7 @@ class TestStructuralAndCompare:
         assert comparison.strategy_id == "gp_070_090_annual"
 
     def test_compare_anchor_reproduced(self) -> None:
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         anchor = spec.anchors_for("A")[0]
         strategy = next(
             s for s in part20_strategy_universe() if s.id == anchor.strategy

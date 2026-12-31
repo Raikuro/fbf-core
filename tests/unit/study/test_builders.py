@@ -149,54 +149,27 @@ def test_constant_allocation_policy_assets_present_in_snapshot() -> None:
 
 
 def test_part3_parse_as_study_configuration() -> None:
-    from fbf.core.study.builder import StudyConfiguration, load_yaml
+    from fbf.core.study.builder import StudyConfiguration
+    from tests.support.yaml import load_yaml
 
     data = load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
-    StudyConfiguration.from_yaml(data)
+    StudyConfiguration.from_mapping(data)
 
 
 def test_part3_replication_declares_the_four_experiments() -> None:
     from decimal import Decimal
 
-    from fbf.core.study.builder import StudyConfiguration, StudyExperiment, load_yaml
+    from fbf.core.study.builder import StudyConfiguration, StudyExperiment
+    from tests.support.yaml import load_yaml
 
     data = load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     assert config.experiments == (
         StudyExperiment("A", Decimal("0.04"), Decimal("0.0")),
         StudyExperiment("B", Decimal("0.04"), Decimal("0.5")),
         StudyExperiment("C", Decimal("0.035"), Decimal("0.5")),
         StudyExperiment("D", Decimal("0.0325"), Decimal("0.5")),
     )
-
-
-
-
-class TestLoadYamlError:
-    """Tests for load_yaml() error behaviour when PyYAML is unavailable."""
-
-    def test_load_yaml_missing_pyyaml_error_message(self) -> None:
-        """When PyYAML is not installed, load_yaml() raises RuntimeError with clear guidance."""
-        import sys
-        import unittest.mock
-
-        from fbf.core.study.builder import load_yaml
-
-        # Temporarily remove yaml from sys.modules to simulate missing PyYAML
-        yaml_module = sys.modules.pop("yaml", None)
-        try:
-            with (
-                unittest.mock.patch.dict(sys.modules, {"yaml": None}),
-                pytest.raises(RuntimeError) as exc_info,
-            ):
-                load_yaml(Path("/nonexistent.yaml"))
-        finally:
-            if yaml_module is not None:
-                sys.modules["yaml"] = yaml_module
-
-        message = str(exc_info.value)
-        assert "PyYAML is not installed" in message
-        assert "StudyConfiguration.from_yaml()" in message
 
 
 class TestExplicitConfigurations:
@@ -215,7 +188,7 @@ class TestExplicitConfigurations:
         },
     }
 
-    def test_from_yaml_explicit_configurations_populated(self) -> None:
+    def test_from_mapping_explicit_configurations_populated(self) -> None:
         from fbf.core.study.builder import StudyConfiguration
 
         data = {
@@ -228,7 +201,7 @@ class TestExplicitConfigurations:
                 ],
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         assert config.explicit_configurations is not None
         assert len(config.explicit_configurations) == 2
 
@@ -244,7 +217,7 @@ class TestExplicitConfigurations:
             },
         }
         with pytest.raises(ValueError, match="mutually exclusive"):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
     def test_mutual_exclusivity_rejects_configurations_with_gp_axis(self) -> None:
         from fbf.core.study.builder import StudyConfiguration
@@ -260,7 +233,7 @@ class TestExplicitConfigurations:
             },
         }
         with pytest.raises(ValueError, match="mutually exclusive"):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
     def test_build_configs_explicit_produces_correct_count(self) -> None:
         from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
@@ -275,7 +248,7 @@ class TestExplicitConfigurations:
                 ],
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         configs = _build_unified_parameter_configs(config)
         # 2 configs × 2 horizons × 1 withdrawal = 4
         assert len(configs) == 4
@@ -291,7 +264,7 @@ class TestExplicitConfigurations:
                 "configurations": [{"equity_allocation": "0.7"}],
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         configs = _build_unified_parameter_configs(config)
         horizons = {pc.values["horizon_years"] for pc in configs}
         assert horizons == {5, 10, 20}
@@ -310,7 +283,7 @@ class TestExplicitConfigurations:
                 "configurations": [{"equity_allocation": "0.7"}],
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         configs = _build_unified_parameter_configs(config)
         wrates = {pc.values["withdrawal_rate"] for pc in configs}
         assert wrates == {0.03, 0.04}
@@ -326,7 +299,7 @@ class TestExplicitConfigurations:
             },
             "final_value_target": [0.0, 0.5],
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         configs = _build_unified_parameter_configs(config)
         targets = {pc.values.get("final_value_target") for pc in configs}
         assert targets == {0.0, 0.5}
@@ -349,7 +322,7 @@ class TestExplicitConfigurations:
             },
             "cohorts": {"horizon_years": [10]},
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         configs = _build_unified_parameter_configs(config)
         pc = configs[0]
         assert pc.values["start_equity"] == 0.8
@@ -358,7 +331,7 @@ class TestExplicitConfigurations:
         assert pc.values["mode"] == "active"
         assert pc.values["horizon_years"] == 10
 
-    def test_from_yaml_empty_configurations_raises(self) -> None:
+    def test_from_mapping_empty_configurations_raises(self) -> None:
         from fbf.core.study.builder import StudyConfiguration
 
         data = {
@@ -369,9 +342,9 @@ class TestExplicitConfigurations:
             },
         }
         with pytest.raises(ValueError, match="must be a non-empty list"):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
-    def test_from_yaml_empty_dict_configuration_raises(self) -> None:
+    def test_from_mapping_empty_dict_configuration_raises(self) -> None:
         from fbf.core.study.builder import StudyConfiguration
 
         data = {
@@ -385,7 +358,7 @@ class TestExplicitConfigurations:
             ValueError,
             match=r"allocation_policy\.configurations\[0\].*equity_allocation",
         ):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
     @pytest.mark.parametrize(
         ("entry", "message"),
@@ -433,7 +406,7 @@ class TestExplicitConfigurations:
             ),
         ],
     )
-    def test_from_yaml_rejects_mixed_entry_policy_errors(
+    def test_from_mapping_rejects_mixed_entry_policy_errors(
         self, entry: dict[str, Any], message: str
     ) -> None:
         from fbf.core.study.builder import StudyConfiguration
@@ -446,7 +419,7 @@ class TestExplicitConfigurations:
             },
         }
         with pytest.raises(ValueError, match=message):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
     def test_only_a_declared_entry_type_enters_the_parameters(self) -> None:
         from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
@@ -463,7 +436,7 @@ class TestExplicitConfigurations:
                 ],
             },
         }
-        configs = _build_unified_parameter_configs(StudyConfiguration.from_yaml(data))
+        configs = _build_unified_parameter_configs(StudyConfiguration.from_mapping(data))
         assert [item.values.get("type") for item in configs] == [
             None, "GlidepathAllocationPolicy"
         ]
@@ -479,7 +452,7 @@ class TestExplicitConfigurations:
                 "equity_allocation": [0.6, 0.8],
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         configs = _build_unified_parameter_configs(config)
         # 2 allocations × 2 horizons × 1 withdrawal = 4
         assert len(configs) == 4
@@ -501,7 +474,7 @@ class TestExplicitConfigurations:
                 ],
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         alloc, _withdrawal = _representative_policies(config)
         # Representative policy should use first config (0.3)
         assert isinstance(alloc, ConstantAllocationPolicy)
@@ -525,7 +498,7 @@ class TestExplicitConfigurations:
             },
             "cohorts": {"horizon_years": [10]},
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         alloc, _withdrawal = _representative_policies(config)
         assert isinstance(alloc, GlidepathAllocationPolicy)
         assert alloc.start_equity == Decimal("0.9")
@@ -618,7 +591,7 @@ class TestPart52ParameterAxes:
     def test_scalar_borrow_pct_produces_one_element_axis(self) -> None:
         from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
 
-        config = StudyConfiguration.from_yaml(self._yaml(
+        config = StudyConfiguration.from_mapping(self._yaml(
             debt={"interest_rate": 0.015, "ltv_limit": 0.50, "borrow_pct": 0.4108},
         ))
         configs = _build_unified_parameter_configs(config)
@@ -628,7 +601,7 @@ class TestPart52ParameterAxes:
     def test_list_borrow_pct_produces_multi_element_axis(self) -> None:
         from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
 
-        config = StudyConfiguration.from_yaml(self._yaml(
+        config = StudyConfiguration.from_mapping(self._yaml(
             debt={"interest_rate": 0.015, "ltv_limit": 0.50, "borrow_pct": [0.1, 0.2, 0.4]},
         ))
         configs = _build_unified_parameter_configs(config)
@@ -638,7 +611,7 @@ class TestPart52ParameterAxes:
     def test_scalar_drawdown_threshold_produces_one_element_axis(self) -> None:
         from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
 
-        config = StudyConfiguration.from_yaml(self._yaml(
+        config = StudyConfiguration.from_mapping(self._yaml(
             debt={"interest_rate": 0.015, "ltv_limit": 0.50, "drawdown_threshold": 0.20},
         ))
         configs = _build_unified_parameter_configs(config)
@@ -648,7 +621,7 @@ class TestPart52ParameterAxes:
     def test_list_drawdown_threshold_produces_multi_element_axis(self) -> None:
         from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
 
-        config = StudyConfiguration.from_yaml(self._yaml(
+        config = StudyConfiguration.from_mapping(self._yaml(
             debt={"interest_rate": 0.015, "ltv_limit": 0.50,
                   "drawdown_threshold": [0.15, 0.20, 0.25]},
         ))
@@ -668,7 +641,7 @@ class TestPart52ParameterAxes:
                   "borrow_pct": [0.1, 0.4],
                   "drawdown_threshold": [0.15, 0.20]},
         )
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         configs = _build_unified_parameter_configs(config)
         # 2 WR × 2 borrow_pct × 2 threshold × 1 horizon × 1 alloc = 8
         assert len(configs) == 8
@@ -690,7 +663,7 @@ class TestPart52ParameterAxes:
             },
         )
         data.pop("debt")
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         configs = _build_unified_parameter_configs(config)
         assert all("borrow_pct" not in pc.values for pc in configs)
         assert all("drawdown_threshold" not in pc.values for pc in configs)
@@ -709,7 +682,7 @@ class TestPart52ParameterAxes:
         with pytest.raises(
             ValueError, match=r"FixedRealWithdrawalPolicy.*debt\.borrow_pct"
         ):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
     def test_policy_resolver_uses_axis_values(self) -> None:
         """Resolver reads borrow_pct from ParameterConfiguration, not closure."""
@@ -722,7 +695,7 @@ class TestPart52ParameterAxes:
         data = self._yaml(
             debt={"interest_rate": 0.015, "ltv_limit": 0.50, "borrow_pct": [0.1, 0.4]},
         )
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         resolver = _make_policy_resolver(config)
 
         pc1 = ParameterConfiguration({
@@ -753,7 +726,7 @@ class TestPart52ParameterAxes:
         data = self._yaml(
             debt={"interest_rate": 0.015, "ltv_limit": 0.50, "borrow_pct": [0.1, 0.4]},
         )
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         resolver = _make_policy_resolver(config)
 
         pc1 = ParameterConfiguration({
@@ -781,7 +754,7 @@ class TestPart52ParameterAxes:
         data = self._yaml(
             debt={"interest_rate": 0.015, "ltv_limit": 0.50, "borrow_pct": 0.4108},
         )
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         resolver = _make_policy_resolver(config)
 
         pc = ParameterConfiguration({
@@ -800,7 +773,7 @@ class TestPart52ParameterAxes:
             ValueError,
             match=r"debt\.borrow_pct must be a finite decimal within \[0, 1\]",
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(
                     debt={
                         "interest_rate": 0.015,
@@ -817,7 +790,7 @@ class TestPart52ParameterAxes:
             ValueError,
             match=r"debt\.borrow_pct\[1\] must be a finite decimal within \[0, 1\]",
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(
                     debt={
                         "interest_rate": 0.015,
@@ -831,7 +804,7 @@ class TestPart52ParameterAxes:
     def test_borrow_pct_inclusive_boundaries(self, value: float) -> None:
         from fbf.core.study.builder import StudyConfiguration
 
-        config = StudyConfiguration.from_yaml(
+        config = StudyConfiguration.from_mapping(
             self._yaml(
                 debt={
                     "interest_rate": 0.015,
@@ -903,7 +876,7 @@ class TestLeverageParameterValidation:
                 "non-negative and finite"
             ),
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(
                     withdrawal_policy={
                         "type": "Part52WithdrawalPolicy",
@@ -920,7 +893,7 @@ class TestLeverageParameterValidation:
                 "decimal number"
             ),
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(
                     withdrawal_policy={
                         "type": "Part52WithdrawalPolicy",
@@ -930,7 +903,7 @@ class TestLeverageParameterValidation:
             )
 
     def test_yaml_accepts_withdrawal_rate_above_one(self) -> None:
-        config = StudyConfiguration.from_yaml(
+        config = StudyConfiguration.from_mapping(
             self._yaml(
                 withdrawal_policy={
                     "type": "Part52WithdrawalPolicy",
@@ -945,7 +918,7 @@ class TestLeverageParameterValidation:
             ValueError,
             match=r"debt\.interest_rate must be non-negative and finite",
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(debt={"interest_rate": -0.01})
             )
 
@@ -954,7 +927,7 @@ class TestLeverageParameterValidation:
             ValueError,
             match=r"debt\.interest_rate\[1\] must be non-negative and finite",
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(debt={"interest_rate": [0.015, -0.01]})
             )
 
@@ -963,7 +936,7 @@ class TestLeverageParameterValidation:
             ValueError,
             match=r"debt\.loan_draw_rate must be non-negative and finite",
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(debt={"loan_draw_rate": -0.01})
             )
 
@@ -976,7 +949,7 @@ class TestLeverageParameterValidation:
             ValueError,
             match=rf"debt\.{field} must be a valid decimal number",
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(debt={field: "not-a-decimal"})
             )
 
@@ -985,7 +958,7 @@ class TestLeverageParameterValidation:
             ValueError,
             match=r"debt\.interest_rate\[1\] must be a valid decimal number",
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(debt={"interest_rate": [0.015, "bad"]})
             )
 
@@ -995,10 +968,10 @@ class TestLeverageParameterValidation:
             ValueError,
             match=r"debt\.ltv_limit must be a finite decimal within \[0, 1\]",
         ):
-            StudyConfiguration.from_yaml(self._yaml(debt={"ltv_limit": value}))
+            StudyConfiguration.from_mapping(self._yaml(debt={"ltv_limit": value}))
 
     def test_yaml_accepts_maximum_ltv_limit(self) -> None:
-        config = StudyConfiguration.from_yaml(self._yaml(debt={"ltv_limit": 1.0}))
+        config = StudyConfiguration.from_mapping(self._yaml(debt={"ltv_limit": 1.0}))
         assert config.debt_ltv_limit == Decimal("1.0")
 
     @pytest.mark.parametrize("value", [-0.01, 1.01])
@@ -1012,7 +985,7 @@ class TestLeverageParameterValidation:
                 r"\[0, 1\]"
             ),
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(debt={"drawdown_threshold": value})
             )
 
@@ -1024,7 +997,7 @@ class TestLeverageParameterValidation:
                 r"within \[0, 1\]"
             ),
         ):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(debt={"drawdown_threshold": [0.20, 1.01]})
             )
 
@@ -1033,7 +1006,7 @@ class TestLeverageParameterValidation:
             ValueError,
             match=r"expense_ratio must be non-negative and finite",
         ):
-            StudyConfiguration.from_yaml(self._yaml(expense_ratio=-0.01))
+            StudyConfiguration.from_mapping(self._yaml(expense_ratio=-0.01))
 
     def test_direct_configuration_rejects_negative_interest_rate(self) -> None:
         with pytest.raises(
@@ -1144,7 +1117,7 @@ class TestLeverageParameterValidation:
             ValueError,
             match=r"final_value_target\[0\] must be non-negative and finite",
         ):
-            StudyConfiguration.from_yaml(self._yaml(final_value_target=[value]))
+            StudyConfiguration.from_mapping(self._yaml(final_value_target=[value]))
 
     @pytest.mark.parametrize(
         "value",
@@ -1157,10 +1130,10 @@ class TestLeverageParameterValidation:
             ValueError,
             match=r"final_value_target\[0\] must be non-negative and finite",
         ):
-            StudyConfiguration.from_yaml(self._yaml(final_value_target=[value]))
+            StudyConfiguration.from_mapping(self._yaml(final_value_target=[value]))
 
     def test_yaml_accepts_numeric_and_string_final_value_targets(self) -> None:
-        config = StudyConfiguration.from_yaml(
+        config = StudyConfiguration.from_mapping(
             self._yaml(final_value_target=[0.0, "0.5", "10"])
         )
         assert config.final_value_target_values == (
@@ -1190,7 +1163,7 @@ class TestLeverageParameterValidation:
             ValueError,
             match="experiment final_value_target must be non-negative and finite",
         ):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
 
 _BASE_YAML = {
@@ -1211,10 +1184,10 @@ class TestExplicitAllocationsConfiguration:
     def _data(self, allocation_policy: dict[str, object]) -> dict[str, object]:
         return {**_BASE_YAML, "allocation_policy": allocation_policy}
 
-    def test_from_yaml_populates_allocation_weights(self) -> None:
+    def test_from_mapping_populates_allocation_weights(self) -> None:
         from fbf.core.study.builder import StudyConfiguration
 
-        config = StudyConfiguration.from_yaml(
+        config = StudyConfiguration.from_mapping(
             self._data(
                 {
                     "type": "ConstantAllocationPolicy",
@@ -1237,7 +1210,7 @@ class TestExplicitAllocationsConfiguration:
         from fbf.core.study.builder import StudyConfiguration
 
         with pytest.raises(ValueError, match="mutually exclusive"):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._data(
                     {
                         "type": "ConstantAllocationPolicy",
@@ -1251,7 +1224,7 @@ class TestExplicitAllocationsConfiguration:
         from fbf.core.study.builder import StudyConfiguration
 
         with pytest.raises(ValueError, match="mutually exclusive"):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._data(
                     {
                         "type": "ConstantAllocationPolicy",
@@ -1265,7 +1238,7 @@ class TestExplicitAllocationsConfiguration:
         from fbf.core.study.builder import StudyConfiguration
 
         with pytest.raises(ValueError, match="only supported for ConstantAllocationPolicy"):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._data(
                     {
                         "type": "GlidepathAllocationPolicy",
@@ -1278,7 +1251,7 @@ class TestExplicitAllocationsConfiguration:
         from fbf.core.study.builder import StudyConfiguration
 
         with pytest.raises(ValueError, match="sum to exactly 1"):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._data(
                     {
                         "type": "ConstantAllocationPolicy",
@@ -1293,7 +1266,7 @@ class TestExplicitAllocationsConfiguration:
             _build_unified_parameter_configs,
         )
 
-        config = StudyConfiguration.from_yaml(
+        config = StudyConfiguration.from_mapping(
             self._data(
                 {
                     "type": "ConstantAllocationPolicy",
@@ -1314,7 +1287,7 @@ class TestExplicitAllocationsConfiguration:
             _make_policy_resolver,
         )
 
-        config = StudyConfiguration.from_yaml(
+        config = StudyConfiguration.from_mapping(
             self._data(
                 {
                     "type": "ConstantAllocationPolicy",
@@ -1338,7 +1311,7 @@ class TestExplicitAllocationsConfiguration:
             _representative_policies,
         )
 
-        config = StudyConfiguration.from_yaml(
+        config = StudyConfiguration.from_mapping(
             self._data(
                 {
                     "type": "ConstantAllocationPolicy",
@@ -1492,16 +1465,16 @@ class TestCohortDateConfiguration:
             cohort_end_date=end_date,
         )
 
-    def test_from_yaml_parses_month_dates(self) -> None:
-        config = StudyConfiguration.from_yaml(
+    def test_from_mapping_parses_month_dates(self) -> None:
+        config = StudyConfiguration.from_mapping(
             self._yaml(start_date="2000-03", end_date="2000-08")
         )
 
         assert config.cohort_start_date == date(2000, 3, 1)
         assert config.cohort_end_date == date(2000, 8, 1)
 
-    def test_from_yaml_parses_full_iso_dates_and_date_objects(self) -> None:
-        config = StudyConfiguration.from_yaml(
+    def test_from_mapping_parses_full_iso_dates_and_date_objects(self) -> None:
+        config = StudyConfiguration.from_mapping(
             self._yaml(
                 start_date="2000-03-01",
                 end_date=date(2000, 8, 1),
@@ -1511,30 +1484,30 @@ class TestCohortDateConfiguration:
         assert config.cohort_start_date == date(2000, 3, 1)
         assert config.cohort_end_date == date(2000, 8, 1)
 
-    def test_from_yaml_rejects_datetime_values(self) -> None:
+    def test_from_mapping_rejects_datetime_values(self) -> None:
         with pytest.raises(ValueError, match="without a time component"):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(start_date=datetime(2000, 3, 1, 12, 0))
             )
 
-    def test_from_yaml_omitted_bounds_preserve_defaults(self) -> None:
-        config = StudyConfiguration.from_yaml(self._yaml())
+    def test_from_mapping_omitted_bounds_preserve_defaults(self) -> None:
+        config = StudyConfiguration.from_mapping(self._yaml())
 
         assert config.cohort_start_date is None
         assert config.cohort_end_date is None
 
     @pytest.mark.parametrize("raw", ["2000-3", "2000-03-1", "200003", "not-a-date"])
-    def test_from_yaml_rejects_invalid_date_shape(self, raw: str) -> None:
+    def test_from_mapping_rejects_invalid_date_shape(self, raw: str) -> None:
         with pytest.raises(ValueError, match="must be an ISO date"):
-            StudyConfiguration.from_yaml(self._yaml(start_date=raw))
+            StudyConfiguration.from_mapping(self._yaml(start_date=raw))
 
-    def test_from_yaml_rejects_invalid_calendar_date(self) -> None:
+    def test_from_mapping_rejects_invalid_calendar_date(self) -> None:
         with pytest.raises(ValueError, match="not a valid calendar date"):
-            StudyConfiguration.from_yaml(self._yaml(start_date="2000-13"))
+            StudyConfiguration.from_mapping(self._yaml(start_date="2000-13"))
 
-    def test_from_yaml_rejects_reversed_bounds(self) -> None:
+    def test_from_mapping_rejects_reversed_bounds(self) -> None:
         with pytest.raises(ValueError, match="must not be after"):
-            StudyConfiguration.from_yaml(
+            StudyConfiguration.from_mapping(
                 self._yaml(start_date="2000-08", end_date="2000-03")
             )
 

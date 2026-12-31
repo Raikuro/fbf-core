@@ -15,8 +15,9 @@ from fbf.core.application.cohort_batches import (
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import WithdrawalFrequency
-from fbf.core.study.builder import StudyConfiguration, load_yaml
+from fbf.core.study.builder import StudyConfiguration
 from fbf.core.study.definition import StudyDefinition
+from tests.support.yaml import load_yaml
 
 STUDIES = Path("examples/studies")
 DATA_DIR = "data/inputs/ern"
@@ -31,7 +32,7 @@ class _OraclePath:
 
 
 def _annual_definition() -> StudyDefinition:
-    config = StudyConfiguration.from_yaml(load_yaml(STUDIES / "ern_part2.yaml"))
+    config = StudyConfiguration.from_mapping(load_yaml(STUDIES / "ern_part2.yaml"))
     return StudyDefinition(
         replace(
             config,

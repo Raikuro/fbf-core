@@ -134,7 +134,7 @@ def _run_part2(config: StudyConfiguration) -> Part2Execution:
 
 @pytest.fixture(scope="session")
 def part2_config() -> StudyConfiguration:
-    return StudyConfiguration.from_yaml(
+    return StudyConfiguration.from_mapping(
         yaml.safe_load(PART2_YAML.read_text(encoding="utf-8"))
     )
 

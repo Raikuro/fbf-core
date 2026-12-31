@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fbf.core.study.builder import BuiltStudy, build_omy_study_plan, build_study_plan
-from fbf.core.study.configuration import OmyStudyConfiguration, StudyConfiguration, load_yaml
+from fbf.core.study.configuration import OmyStudyConfiguration, StudyConfiguration
 from fbf.core.study.definition import StudyDefinition, StudyProvenance
 from fbf.core.study.internal.accumulation import (
     AccumulationResult,
@@ -38,6 +38,5 @@ __all__ = [
     "build_omy_study_plan",
     "build_study_plan",
     "count_configurations",
-    "load_yaml",
     "run_accumulation_phase",
 ]

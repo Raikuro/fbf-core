@@ -133,7 +133,6 @@ def _plan_with_target(target: Decimal) -> ResearchPlan:
 
 
 def _execute_fixed_real(target: Decimal) -> SimulationStatistics:
-    pytest.importorskip("numba")
     from fbf.core.execution.plan_executor import execute_plan
     from fbf.core.execution.strategies.numba_executor import (
         NumbaSimulationExecutor,

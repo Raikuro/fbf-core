@@ -168,7 +168,7 @@ def _make_debt_study(*, debt_interest_rate_is_real: bool) -> BuiltStudy:
 
 
 class TestStudyConfigurationDebtParsing:
-    """StudyConfiguration.from_yaml() must parse the optional debt section."""
+    """StudyConfiguration.from_mapping() must parse the optional debt section."""
 
     def test_debt_section_parsed(self) -> None:
         data = {
@@ -189,7 +189,7 @@ class TestStudyConfigurationDebtParsing:
                 "loan_draw_rate": 0.01,
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         assert config.debt_interest_rate == Decimal("0.05")
         assert config.debt_ltv_limit == Decimal("0.75")
         assert config.debt_loan_draw_rate == Decimal("0.01")
@@ -208,7 +208,7 @@ class TestStudyConfigurationDebtParsing:
                 "withdrawal_rate": [0.04],
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         assert config.debt_interest_rate is None
         assert config.debt_ltv_limit is None
         assert config.debt_loan_draw_rate is None
@@ -230,7 +230,7 @@ class TestStudyConfigurationDebtParsing:
                 "interest_rate": 0.06,
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         assert config.debt_interest_rate == Decimal("0.06")
         assert config.debt_ltv_limit is None
         assert config.debt_loan_draw_rate is None
@@ -251,7 +251,7 @@ class TestStudyConfigurationDebtParsing:
             "debt": "invalid",
         }
         with pytest.raises(ValueError, match="debt must be a mapping"):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
     def test_debt_loan_draw_requires_interest_rate(self) -> None:
         """loan_draw_rate without interest_rate must be rejected."""
@@ -272,7 +272,7 @@ class TestStudyConfigurationDebtParsing:
             },
         }
         with pytest.raises(ValueError, match=r"debt.interest_rate is required"):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
     def test_debt_interest_rate_without_ltv_valid(self) -> None:
         """interest_rate without ltv_limit is allowed (LTV check becomes no-op)."""
@@ -292,7 +292,7 @@ class TestStudyConfigurationDebtParsing:
                 "interest_rate": 0.06,
             },
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         assert config.debt_interest_rate == Decimal("0.06")
         assert config.debt_ltv_limit is None
 

@@ -107,7 +107,7 @@ def part20_full_grid(data_dir: Path) -> Part20GridResult:
     """Execute the full Part 20 canonical grid through the public application boundary."""
     t_exec_start = time.perf_counter()
     result = run_study(
-        config=StudyConfiguration.from_yaml(
+        config=StudyConfiguration.from_mapping(
             yaml.safe_load(PART20_YAML.read_text(encoding="utf-8"))
         ),
         data_dir=str(data_dir),
@@ -320,7 +320,7 @@ final_value_target: [0.0]
 
     def run_once() -> dict[CellKey, float]:
         result = run_study(
-            config=StudyConfiguration.from_yaml(yaml.safe_load(minimal_yaml)),
+            config=StudyConfiguration.from_mapping(yaml.safe_load(minimal_yaml)),
             data_dir=str(data_dir),
             initial_wealth=INITIAL_WEALTH,
             options=ExecutionOptions(summary_only=True),

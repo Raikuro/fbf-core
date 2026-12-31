@@ -369,8 +369,7 @@ unsupported configurations fail explicitly.
 hides capability gaps, and silent approximation of unsupported workloads.
 
 **Consequence:** One fail-closed dispatcher selects a Numba executor for the complete
-plan. Unsupported configurations raise `UnsupportedConfigurationError`; missing Numba
-raises a `ModuleNotFoundError` with installation guidance.
+plan. Unsupported configurations raise `UnsupportedConfigurationError`.
 
 ---
 

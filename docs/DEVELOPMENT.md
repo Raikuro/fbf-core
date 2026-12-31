@@ -17,7 +17,7 @@ python tools/fetch_data.py
 ```
 
 To refresh an existing environment from the declared development dependencies,
-including unpinned tools such as Numba:
+including the runtime dependencies NumPy and Numba:
 
 ```bash
 pip install --upgrade --upgrade-strategy eager -e ".[dev]"

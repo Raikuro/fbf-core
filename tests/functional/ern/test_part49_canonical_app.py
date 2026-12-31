@@ -92,7 +92,7 @@ def canonical_execution(
     time.perf_counter()
 
     # Load YAML and parse to StudyConfiguration
-    StudyConfiguration.from_yaml(
+    StudyConfiguration.from_mapping(
         yaml.safe_load(PART49_YAML.read_text(encoding="utf-8"))
     )
 
@@ -109,7 +109,7 @@ def canonical_execution(
     t_exec_start = time.perf_counter()
     with patch.object(Part49NumbaExecutor, "execute", tracked_execute):
         result = run_study(
-            config=StudyConfiguration.from_yaml(
+            config=StudyConfiguration.from_mapping(
                 yaml.safe_load(PART49_YAML.read_text(encoding="utf-8"))
             ),
             data_dir=str(data_dir),

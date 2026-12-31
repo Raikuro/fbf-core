@@ -1,6 +1,6 @@
-"""Study configuration: the one interpretation of the study YAML.
+"""Study configuration: the one interpretation of the study mapping.
 
-The YAML is the sole source of study-definition parameters, with no base, fallback, or override
+The mapping is the sole source of study-definition parameters, with no base, fallback, or override
 layer. ``parameter_grid`` turns the declared values into parameter configurations.
 """
 
@@ -10,7 +10,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, fields
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from pathlib import Path
 from typing import Any
 
 from fbf.core.datasets.ern import FfrFuturePolicy, InflationProjectionPolicy, ProjectionConfig
@@ -33,24 +32,6 @@ from fbf.core.domain.validation import (
     validate_unit_interval_decimal,
     validate_unit_interval_decimal_sequence,
 )
-
-
-def load_yaml(path: Path) -> dict[str, Any]:
-    """Load and parse a YAML file.  Raises FileNotFoundError, yaml.YAMLError, or ValueError."""
-    try:
-        import yaml
-    except ImportError as err:
-        raise RuntimeError(
-            "PyYAML is not installed. YAML loading is an optional capability "
-            "that requires PyYAML. Install it with: pip install fbf-core[dev]. "
-            "Alternatively, pass a dict directly to StudyConfiguration.from_yaml()."
-        ) from err
-    raw = path.read_text(encoding="utf-8")
-    data = yaml.safe_load(raw)
-    if not isinstance(data, dict):
-        msg = f"Expected YAML mapping at root of {path}, got {type(data).__name__}"
-        raise yaml.YAMLError(msg)
-    return data
 
 
 def _ensure_known_keys(
@@ -315,7 +296,7 @@ def _parse_decimal_values(
 def _parse_optional_decimal_array(
     data: dict[str, Any], key: str, *, field: str | None = None
 ) -> tuple[Decimal, ...] | None:
-    """Parse an optional decimal value array from the study YAML root mapping.
+    """Parse an optional decimal value array from the study mapping root.
 
     Returns ``None`` when the key is absent or explicitly set to ``null``.
     Raises ``ValueError`` when the key is present but structurally invalid.
@@ -428,7 +409,7 @@ def _parse_optional_string_array(
 
 
 def _parse_withdrawal_frequency(raw: object) -> WithdrawalFrequency:
-    """Parse a withdrawal frequency from YAML."""
+    """Parse a withdrawal frequency from a mapping."""
     if not isinstance(raw, str):
         raise ValueError("withdrawal_policy.frequency must be a string")
     try:
@@ -591,12 +572,12 @@ def _given_debt_or_ffr_settings(config: StudyConfiguration) -> list[str]:
 
 @dataclass(frozen=True)
 class StudyConfiguration:
-    """The normalized study configuration — the single YAML interpretation layer.
+    """The normalized study configuration — the single mapping interpretation layer.
 
-    Every plan of a study is built from this object. The clients read the YAML with it, and
-    ``fbf-api`` runs it.
+    Every plan of a study is built from this object. The clients parse their study files into a
+    mapping and pass it here; ``fbf-api`` runs it.
 
-    The study YAML is the sole source of study-definition parameters.  Two
+    The study mapping is the sole source of study-definition parameters.  Two
     parameterization modes are supported:
 
     **Mode A — Independent axis arrays (Cartesian product):**
@@ -1083,8 +1064,8 @@ class StudyConfiguration:
             )
 
     @classmethod
-    def from_yaml(cls, data: dict[str, Any]) -> StudyConfiguration:
-        """Parse a validated ``StudyConfiguration`` from raw study YAML.
+    def from_mapping(cls, data: dict[str, Any]) -> StudyConfiguration:
+        """Parse a validated ``StudyConfiguration`` from a raw mapping.
 
         Raises
         ------
@@ -1173,7 +1154,7 @@ class _CohortsSection:
 
 
 def _parse_cohorts_section(data: dict[str, Any]) -> _CohortsSection:
-    """Parse and validate the cohorts part of the study YAML."""
+    """Parse and validate the cohorts part of the study mapping."""
     cohorts = data.get("cohorts")
     if not isinstance(cohorts, dict):
         raise ValueError("cohorts must be a mapping")
@@ -1261,7 +1242,7 @@ def _validate_explicit_allocation_entry(
 
 
 def _parse_allocation_section(data: dict[str, Any]) -> _AllocationSection:
-    """Parse and validate the allocation part of the study YAML."""
+    """Parse and validate the allocation part of the study mapping."""
     allocation_policy = data.get("allocation_policy")
     if not isinstance(allocation_policy, dict):
         raise ValueError("allocation_policy must be a mapping")
@@ -1414,7 +1395,7 @@ class _WithdrawalSection:
 
 
 def _parse_withdrawal_section(data: dict[str, Any]) -> _WithdrawalSection:
-    """Parse and validate the withdrawal part of the study YAML."""
+    """Parse and validate the withdrawal part of the study mapping."""
     withdrawal_policy = data.get("withdrawal_policy")
     if not isinstance(withdrawal_policy, dict):
         raise ValueError("withdrawal_policy must be a mapping")
@@ -1482,7 +1463,7 @@ class _OmySection:
 
 
 def _parse_omy_section(data: dict[str, Any]) -> _OmySection:
-    """Parse and validate the omy part of the study YAML."""
+    """Parse and validate the omy part of the study mapping."""
     omy_data = data.get("omy")
     omy_contribution_amount: Decimal | None = None
     omy_equity_weight: Decimal | None = None
@@ -1631,7 +1612,7 @@ class _DebtSection:
 
 
 def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
-    """Parse and validate the debt part of the study YAML."""
+    """Parse and validate the debt part of the study mapping."""
     debt_data = data.get("debt")
     debt_interest_rate: Decimal | None = None
     debt_interest_rate_values: tuple[Decimal, ...] | None = None

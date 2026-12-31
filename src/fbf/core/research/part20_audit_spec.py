@@ -1,24 +1,19 @@
-"""Part 20 T2.1 audit specification — YAML loader and typed model.
+"""Part 20 T2.1 audit specification — typed model.
 
 The audit matrix (Experiments A–E structural parameters and published
 anchors) is defined once in ``tests/fixtures/ern_part20_e2e_audit.yaml``.
-This module parses that file into frozen dataclasses for the gated E2E
-test and its helpers.  Production code must not depend on this module.
+This module parses a mapping of that file into frozen dataclasses for the
+gated E2E test and its helpers.  Production code must not depend on this module.
 
 Part 19/20 shared abstraction: DEFERRED (T2.1 architecture decision).
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
-from pathlib import Path
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
-
-from fbf.core.study import load_yaml
+from typing import Any
 
 __all__ = [
     "PART20_AUDIT_UNITS",
@@ -415,9 +410,8 @@ def _validate(spec: Part20AuditSpec) -> None:
             )
 
 
-def load_part20_audit_spec(path: Path) -> Part20AuditSpec:
-    """Load and validate the Part 20 T2.1 audit specification from *path*."""
-    raw = load_yaml(path)
+def load_part20_audit_spec(raw: Mapping[str, Any]) -> Part20AuditSpec:
+    """Validate the Part 20 T2.1 audit specification from a mapping."""
     experiments_raw = _req(raw, "experiments", "root")
     anchors_raw = _req(raw, "anchors", "root")
     if not isinstance(experiments_raw, list):

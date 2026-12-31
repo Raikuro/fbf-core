@@ -13,14 +13,15 @@ import pytest
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import execute_study_plan
 from fbf.core.execution.pipeline.simulation import SimulationStatistics
+from fbf.core.research.part3_study import load_packaged_part3_configuration
 from fbf.core.study.builder import (
     BuiltStudy,
     OmyStudyConfiguration,
     StudyConfiguration,
     build_omy_study_plan,
     build_study_plan,
-    load_yaml,
 )
+from tests.support.yaml import load_yaml
 
 DATA_DIR = "data/inputs/ern"
 EXPECTED_UNITS = {
@@ -62,7 +63,7 @@ def test_every_shipped_study_builds_expected_filtered_plan(
     expected_cohorts, expected_configurations, expected_units = EXPECTED_UNITS[
         study_path.name
     ]
-    config = StudyConfiguration.from_yaml(load_yaml(study_path))
+    config = StudyConfiguration.from_mapping(load_yaml(study_path))
     received = []
 
     def keep_edges(cohort: Any) -> bool:
@@ -84,7 +85,7 @@ def test_every_shipped_study_builds_expected_filtered_plan(
 
 
 def test_part19_units_resolve_their_declared_policy_types() -> None:
-    config = StudyConfiguration.from_yaml(
+    config = StudyConfiguration.from_mapping(
         load_yaml(Path("examples/studies/ern_part19.yaml"))
     )
     built = build_study_plan(
@@ -113,7 +114,7 @@ def test_part19_units_resolve_their_declared_policy_types() -> None:
 
 
 def test_part42_generic_builder_matches_explicit_omy_units() -> None:
-    config = StudyConfiguration.from_yaml(
+    config = StudyConfiguration.from_mapping(
         load_yaml(Path("examples/studies/ern_part42.yaml"))
     )
     wealth = Money(Decimal(1000000), Currency.EUR)
@@ -159,7 +160,7 @@ def test_mixed_policy_execution_matches_separate_studies() -> None:
     }
 
     def run(policy_type: str, *entries: dict[str, Any]) -> list[SimulationStatistics]:
-        config = StudyConfiguration.from_yaml(
+        config = StudyConfiguration.from_mapping(
             {
                 "metadata": {"name": "mixed"},
                 "cohorts": {"horizon_years": [30]},
@@ -197,12 +198,10 @@ def test_part3_example_matches_canonical_configuration_and_windows() -> None:
     from fbf.core.research.part3_pipeline import adapt_part3_to_builtin
 
     wealth = Money(Decimal(1000000), Currency.EUR)
-    shipped = StudyConfiguration.from_yaml(
+    shipped = StudyConfiguration.from_mapping(
         load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
     )
-    canonical = StudyConfiguration.from_yaml(
-        load_yaml(Path("src/fbf/core/research/config/part3_canonical.yaml"))
-    )
+    canonical = load_packaged_part3_configuration()
     assert shipped.experiments == canonical.experiments
     assert shipped.withdrawal_policy_values == canonical.withdrawal_policy_values
     assert shipped.final_value_target_values == canonical.final_value_target_values
@@ -253,9 +252,7 @@ def test_default_60_year_cohorts_match_part3_retirement_universe() -> None:
     from fbf.core.research import build_part3_plan_from_configuration
 
     wealth = Money(Decimal(1000000), Currency.EUR)
-    canonical = StudyConfiguration.from_yaml(
-        load_yaml(Path("src/fbf/core/research/config/part3_canonical.yaml"))
-    )
+    canonical = load_packaged_part3_configuration()
     assert canonical.experiments is not None
     experiment = canonical.experiments[0]
     part3_config = replace(

@@ -1245,25 +1245,6 @@ class TestBuyAndHoldRouting:
         assert statistics.success is expected_ok
         _assert_decimal_close(statistics.final_wealth.amount, expected)
 
-    def test_non_zero_fee_buy_and_hold_requires_numba(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        import builtins
-
-        built = self._built_plan(fee=Decimal("0.0005"))
-        original_import = builtins.__import__
-
-        def _block_numba(name: str, *args: Any, **kwargs: Any) -> Any:
-            if name == "numba" or name.startswith("numba."):
-                raise ModuleNotFoundError(f"No module named '{name}'")
-            return original_import(name, *args, **kwargs)
-
-        monkeypatch.setattr(builtins, "__import__", _block_numba)
-        with pytest.raises(
-            ModuleNotFoundError, match="Execution requires the optional Numba"
-        ):
-            execute_study_plan(built, ExecutionOptions())
-
     def test_select_mixes_generic_policy_families(self) -> None:
         built = self._built_plan()
         unit = built.plan.units[0]

@@ -23,9 +23,9 @@ from fbf.core.study.builder import (
     StudyConfiguration,
     _build_unified_parameter_configs,
     _make_policy_resolver,
-    load_yaml,
 )
 from fbf.core.study.definition import StudyDefinition
+from tests.support.yaml import load_yaml
 
 
 def _loan(**overrides: Any) -> dict[str, Any]:
@@ -62,7 +62,7 @@ def _data(*, loans: Any = None, allocation: dict[str, Any] | None = None) -> dic
 
 
 def _config(**kwargs: Any) -> StudyConfiguration:
-    return StudyConfiguration.from_yaml(_data(**kwargs))
+    return StudyConfiguration.from_mapping(_data(**kwargs))
 
 
 def _definition(config: StudyConfiguration) -> StudyDefinition:
@@ -279,7 +279,7 @@ def test_debt_variable_rate_refuses_invalid_values(
     data = _data()
     data["debt"] = debt
     with pytest.raises(ValueError, match=pattern):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_debt_variable_rate_parses_reference_and_inflation_adjustment() -> None:
@@ -292,7 +292,7 @@ def test_debt_variable_rate_parses_reference_and_inflation_adjustment() -> None:
             "inflation_adjustment": "0.02",
         }
     }
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     assert config.uses_federal_funds_rate
     assert config.ffr_spread == Decimal("0.005")
     assert config.ffr_inflation_adjustment == Decimal("0.02")
@@ -302,12 +302,12 @@ def test_debt_variable_rate_accepts_negative_spread() -> None:
     data = _data()
     data["withdrawal_policy"]["type"] = "Part52WithdrawalPolicy"
     data["debt"] = {"variable_rate": {"reference": "federal_funds", "spread": "-0.01"}}
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     assert config.ffr_spread == Decimal("-0.01")
 
 
 def test_absent_loans_and_flags_default_to_existing_behaviour() -> None:
-    config = StudyConfiguration.from_yaml(load_yaml(Path("examples/studies/ern_part52.yaml")))
+    config = StudyConfiguration.from_mapping(load_yaml(Path("examples/studies/ern_part52.yaml")))
     assert config.loans == ()
     assert config.debt_ltv_is_failure is True
 
@@ -510,7 +510,7 @@ def test_loans_cannot_be_combined_with_spending_debt_or_ffr() -> None:
         else:
             data[section] = {field: value}
         with pytest.raises(ValueError, match="loans cannot be combined"):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
 
 def test_loans_cannot_be_combined_with_other_policy_families() -> None:
@@ -520,7 +520,7 @@ def test_loans_cannot_be_combined_with_other_policy_families() -> None:
         "equity_allocation": ["1.5"],
     }
     with pytest.raises(ValueError, match=r"allocation_policy.type"):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
     data = _data(loans=[_loan()])
     data["withdrawal_policy"] = {
@@ -528,12 +528,12 @@ def test_loans_cannot_be_combined_with_other_policy_families() -> None:
         "withdrawal_rate": ["0.04"],
     }
     with pytest.raises(ValueError, match=r"withdrawal_policy.type"):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
     data = _data(loans=[_loan()])
     data["social_security"] = {"monthly_amount": "1000", "start_year": 1}
     with pytest.raises(ValueError, match="social_security"):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_spending_ltv_failure_flag_is_refused_by_social_security_and_omy() -> None:
@@ -541,7 +541,7 @@ def test_spending_ltv_failure_flag_is_refused_by_social_security_and_omy() -> No
     data["social_security"] = {"monthly_amount": "1000", "start_year": 1}
     data["debt"] = {"ltv_is_failure": False}
     with pytest.raises(ValueError, match="social_security cannot be combined"):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
     data = _data()
     data["withdrawal_policy"]["type"] = "Part49WithdrawalPolicy"
@@ -552,7 +552,7 @@ def test_spending_ltv_failure_flag_is_refused_by_social_security_and_omy() -> No
         "original_initial_wealth": "1000000",
     }
     data["debt"] = {"ltv_is_failure": False}
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     from fbf.core.study.builder import _validate_omy_settings
 
     with pytest.raises(ValueError, match=r"debt.ltv_is_failure"):
@@ -703,7 +703,7 @@ def test_the_hash_of_a_study_with_fixed_loans_is_unchanged() -> None:
         _loan(amount="0.3", repayment="instalments", term_years=20),
         _loan(amount="0.2", interest_rate="0.04", ltv_enforcement=True, ltv_limit="0.35"),
     ]
-    assert _definition(StudyConfiguration.from_yaml(data)).definition_hash == (
+    assert _definition(StudyConfiguration.from_mapping(data)).definition_hash == (
         "bf3270193c72673564ac86e397d002b2bdbaad9bb46b3c4153f8b75bd7d9a4cf"
     )
 
@@ -730,7 +730,7 @@ def test_existing_definition_hashes_are_unchanged() -> None:
         ),
     }
     for name, digest in expected.items():
-        config = StudyConfiguration.from_yaml(load_yaml(Path("examples/studies") / name))
+        config = StudyConfiguration.from_mapping(load_yaml(Path("examples/studies") / name))
         definition = StudyDefinition(
             config, Money(Decimal(1000000), Currency.EUR)
         )

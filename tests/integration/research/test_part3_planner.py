@@ -566,7 +566,7 @@ class TestPart3PackagedConfigurations:
         assert config.projection_config.historical_data_cutoff == date(2026, 6, 1)
 
     def test_2016_configuration_uses_independent_cohort_and_cutoff(self) -> None:
-        config = load_packaged_part3_configuration("part3_2016.yaml")
+        config = load_packaged_part3_configuration("part3_2016.json")
         assert config.cohort_start_date == date(1871, 2, 1)
         assert config.cohort_end_date == date(2015, 12, 1)
         assert config.horizon_years == (30, 60)
@@ -591,7 +591,7 @@ class TestPart3PackagedConfigurations:
         }
 
     def test_2016_projection_phase_boundary_matches_article(self) -> None:
-        config = load_packaged_part3_configuration("part3_2016.yaml")
+        config = load_packaged_part3_configuration("part3_2016.json")
         projection = config.projection_config
         assert projection is not None
         prepared = prepare_ern_dataset(

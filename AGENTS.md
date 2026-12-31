@@ -12,7 +12,7 @@ library, and ERN oracle. See [`README.md`](README.md) for project overview and
 |----------|-------|
 | Package name | `fbf-core` |
 | Root namespace | `fbf.core` |
-| Third-party runtime dependencies | **Zero** |
+| Third-party runtime dependencies | NumPy, Numba (see `pyproject.toml`) |
 | Python requirement | ≥ 3.13 |
 
 ---
@@ -20,8 +20,9 @@ library, and ERN oracle. See [`README.md`](README.md) for project overview and
 ## Absolute Rules
 
 1. **Never import from any CLI package.**
-2. **Never add a third-party runtime dependency** to `[project] dependencies`
-   in `pyproject.toml`. Dev dependencies are exempt.
+2. **Never add another third-party runtime dependency** to `[project] dependencies`
+   in `pyproject.toml` without the owner's approval.
+   Dev dependencies are exempt.
 3. **Monetary values use `decimal.Decimal`.** Never use `float` for `Money`
    objects or monetary domain operations. Derived statistical metrics may use
    other numeric representations where explicitly appropriate.

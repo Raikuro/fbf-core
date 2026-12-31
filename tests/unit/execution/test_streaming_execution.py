@@ -75,7 +75,6 @@ class TestStreamingEquivalence:
     def test_slices_reproduce_full_plan(
         self, options: ExecutionOptions, label: str
     ) -> None:
-        pytest.importorskip("numba")
         built = _built(make_plan(cohorts=2, horizons=[12, 24]))
         full = execute_study_plan(built, options)
         units, results, starts = _collect(
@@ -117,7 +116,6 @@ class TestStreamingEquivalence:
         options = ExecutionOptions(
             summary_only=True,
         )
-        pytest.importorskip("numba")
         for chunk in iter_execute_study_plan(
             built, options, max_units_per_slice=2
         ):
@@ -142,7 +140,6 @@ class TestStreamingEquivalence:
             summary_only=True,
             progress_callback=lambda done, total: events.append((done, total)),
         )
-        pytest.importorskip("numba")
         slices = list(
             iter_execute_study_plan(built, options, max_units_per_slice=1)
         )
@@ -157,7 +154,6 @@ class TestMaterializationGuard:
             materialize_timeline=True,
             max_materialized_units=3,
         )
-        pytest.importorskip("numba")
         with pytest.raises(
             UnsupportedConfigurationError, match="iter_execute_study_plan"
         ):
@@ -169,7 +165,6 @@ class TestMaterializationGuard:
             materialize_timeline=True,
             max_materialized_units=None,
         )
-        pytest.importorskip("numba")
         result = execute_study_plan(built, options)
         assert len(result.results) == 4
 
@@ -179,7 +174,6 @@ class TestMaterializationGuard:
             summary_only=True,
             max_materialized_units=1,
         )
-        pytest.importorskip("numba")
         result = execute_study_plan(built, options)
         assert len(result.results) == 4
 
@@ -189,7 +183,6 @@ class TestMaterializationGuard:
             materialize_timeline=True,
             max_materialized_units=1,
         )
-        pytest.importorskip("numba")
         slices = list(
             iter_execute_study_plan(built, options, max_units_per_slice=2)
         )
@@ -214,7 +207,6 @@ class TestStreamingSafety:
             return original(built_arg, opt)
 
         monkeypatch.setattr(execution_api, "_select_numba_executor", counted)
-        pytest.importorskip("numba")
         list(
             iter_execute_study_plan(
                 built,
@@ -256,7 +248,6 @@ class TestStreamingSafety:
 
     def test_previous_slice_can_be_reclaimed(self) -> None:
         built = _built(make_plan(cohorts=2, horizons=[12, 24]))
-        pytest.importorskip("numba")
         iterator = iter_execute_study_plan(
             built,
             ExecutionOptions(

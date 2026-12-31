@@ -16,6 +16,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(_REPO_ROOT), str(_REPO_ROOT / "src")]
 _STUDIES = _REPO_ROOT / "examples" / "studies"
@@ -55,11 +57,13 @@ def _measure_here(config: dict[str, Any], mode: str, units: int) -> dict[str, An
     from fbf.core.domain.model.money import Currency, Money
     from fbf.core.execution import ExecutionOptions, execute_study_plan
     from fbf.core.study.builder import build_cohort_plan
-    from fbf.core.study.configuration import StudyConfiguration, load_yaml
+    from fbf.core.study.configuration import StudyConfiguration
     from fbf.core.study.definition import StudyDefinition
 
     study_path = _study_file(config["study"])
-    study_config = StudyConfiguration.from_yaml(load_yaml(study_path))
+    study_config = StudyConfiguration.from_mapping(
+        yaml.safe_load(study_path.read_text(encoding="utf-8"))
+    )
     overrides = {key: value for key, value in config.items() if key != "study"}
     if overrides:
         study_config = replace(study_config, **overrides)

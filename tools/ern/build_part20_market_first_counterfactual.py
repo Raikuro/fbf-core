@@ -22,6 +22,8 @@ import json
 import sys
 from pathlib import Path
 
+import yaml
+
 _TOOL_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _TOOL_DIR.parents[1]
 if str(_REPO_ROOT) not in sys.path:
@@ -89,7 +91,9 @@ def _run(
 ) -> tuple[CounterfactualArtifact, bytes, bytes]:
     trajectory = load_canonical_dataset(data_dir)
     ctx = Part20ExecutionContext.create(manifest_path, trajectory)
-    spec = load_part20_audit_spec(canonical_fixture_path)
+    spec = load_part20_audit_spec(
+        yaml.safe_load(canonical_fixture_path.read_text(encoding="utf-8"))
+    )
     selectors = load_selectors(selector_fixture_path)
     try:
         dataset_label = str(data_dir.resolve().relative_to(_REPO_ROOT))

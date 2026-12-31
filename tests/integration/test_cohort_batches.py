@@ -36,9 +36,9 @@ from fbf.core.study.builder import (
     StudyConfiguration,
     build_cohort_plan as _build_cohort_plan,
     load_ffr_rates,
-    load_yaml,
 )
 from fbf.core.study.definition import StudyDefinition
+from tests.support.yaml import load_yaml
 
 STUDIES = Path("examples/studies")
 DATA_DIR = "data/inputs/ern"
@@ -100,7 +100,7 @@ VARIABLE_LOANS: dict[str, Any] = {
 
 def _definition(study: str, **changes: Any) -> StudyDefinition:
     """Return a shipped study with all its parameters, but only three cohorts."""
-    config = StudyConfiguration.from_yaml(load_yaml(STUDIES / study))
+    config = StudyConfiguration.from_mapping(load_yaml(STUDIES / study))
     bounds: dict[str, Any] = {
         "cohort_start_date": date(1928, 12, 1),
         "cohort_end_date": date(1929, 2, 1),

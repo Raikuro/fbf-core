@@ -14,7 +14,8 @@ from typing import Any
 import pytest
 
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.study import BuiltStudy, StudyConfiguration, build_study_plan, load_yaml
+from fbf.core.study import BuiltStudy, StudyConfiguration, build_study_plan
+from tests.support.yaml import load_yaml
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _EXAMPLE_PATH = _REPO_ROOT / "examples" / "studies" / "ern_part52.yaml"
@@ -34,7 +35,7 @@ def raw_example() -> dict[str, Any]:
 
 @pytest.fixture(scope="module")
 def study_config(raw_example: dict[str, Any]) -> StudyConfiguration:
-    return StudyConfiguration.from_yaml(raw_example)
+    return StudyConfiguration.from_mapping(raw_example)
 
 
 @pytest.fixture(scope="module")

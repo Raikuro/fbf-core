@@ -27,7 +27,6 @@ from fbf.core.study.configuration import (
     OmyStudyConfiguration,
     StudyConfiguration,
     StudyExperiment,
-    load_yaml,
 )
 from fbf.core.study.interest_rates import (
     _prepare_ffr_rates,
@@ -71,7 +70,6 @@ __all__ = [
     "count_configurations",
     "load_ffr_rates",
     "load_study_inputs",
-    "load_yaml",
     "require_full_horizon",
     "select_study_cohorts",
     "study_provenance",

@@ -71,7 +71,7 @@ from fbf.core.research.part20_strategies import (
     Part20Strategy,
     part20_strategy_universe,
 )
-from fbf.core.study import load_yaml
+from tests.support.yaml import load_yaml
 
 SCHEMA_VERSION = 1
 

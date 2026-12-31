@@ -37,6 +37,7 @@ from fbf.core.research.part20_experiment_e import (
     execute_experiment_e,
 )
 from tests.support.ern.constants import FIXTURE_DATA_DIR
+from tests.support.yaml import load_yaml
 
 # Expected annual returns from Article Table 01
 EXPECTED_BEAR_BULL_EQUITY = (
@@ -1421,7 +1422,7 @@ class TestExperimentEPrimarySourceEvidence:
         keys = [_source_anchor_key(anchor) for anchor in anchors]
         assert len(keys) == len(set(keys)) == 18
 
-        spec = load_part20_audit_spec(_CANONICAL_PART20_ANCHOR_PATH)
+        spec = load_part20_audit_spec(load_yaml(_CANONICAL_PART20_ANCHOR_PATH))
         canonical = {
             (anchor.scenario, anchor.strategy, anchor.metric): anchor
             for anchor in spec.anchors_for("E")

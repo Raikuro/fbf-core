@@ -2,10 +2,9 @@
 
 Deterministic FIRE simulation and safe-withdrawal-rate research engine.
 
-`fbf-core` is a pure Python library with **zero required third-party runtime
-dependencies**. It provides a Decimal domain model, a Numba-backed simulation
-engine (optional `numba` extra), study planning, withdrawal-rate search, and the
-research workflows of the articles.
+`fbf-core` is a Python library. It provides a Decimal domain model, a Numba-backed simulation
+engine, study planning, withdrawal-rate search, and the research workflows of
+the articles.
 
 Its studies reproduce eight articles of the Safe Withdrawal Rate Series by Karsten Jeske
 ("Big ERN"), of [Early Retirement Now](https://earlyretirementnow.com/). The articles are listed in
@@ -18,11 +17,16 @@ Its studies reproduce eight articles of the Safe Withdrawal Rate Series by Karst
 The package is not published. Install it from a checkout:
 
 ```bash
-pip install ".[numba]"
+pip install .
 ```
 
-Requires Python ≥ 3.13. Numba is optional for installation but required to
-execute studies.
+| Needs | For |
+|---|---|
+| Python 3.13 or later | |
+| NumPy and Numba, which `pip` installs | The simulation engine |
+| The [research data](./DATASETS.md) | Running a study. `python tools/fetch_data.py` downloads it |
+
+The versions are in [`pyproject.toml`](./pyproject.toml).
 
 ---
 
@@ -47,7 +51,7 @@ study_data = {
         "withdrawal_rate": [0.04],
     },
 }
-config = fbf.core.StudyConfiguration.from_yaml(study_data)
+config = fbf.core.StudyConfiguration.from_mapping(study_data)
 result = fbf.core.run_study(
     config,
     data_dir="data/inputs/ern",
@@ -55,7 +59,7 @@ result = fbf.core.run_study(
 )
 ```
 
-`StudyConfiguration.from_yaml()` accepts an already-parsed mapping; it does not
+`StudyConfiguration.from_mapping()` accepts an already-parsed mapping; it does not
 parse YAML itself. Complete study configuration files are in
 [`examples/studies/`](./examples/studies/), such as
 [`ern_part2.yaml`](./examples/studies/ern_part2.yaml). Datasets are not in the

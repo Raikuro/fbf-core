@@ -27,7 +27,7 @@ def test_social_security_defaults_and_parsing() -> None:
         "monthly_amount": "3000",
         "start_year": 31,
     }
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     assert config.social_security_monthly_amount == Decimal(3000)
     assert config.social_security_start_year == 31
 
@@ -47,7 +47,7 @@ def test_social_security_refuses_malformed_sections(
     data = _base_yaml()
     data["social_security"] = section
     with pytest.raises(ValueError):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 @pytest.mark.parametrize(
@@ -69,7 +69,7 @@ def test_social_security_refuses_invalid_values(
         "start_year": start_year,
     }
     with pytest.raises(ValueError):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_omy_duration_defaults_to_12() -> None:
@@ -80,7 +80,7 @@ def test_omy_duration_defaults_to_12() -> None:
         "bond_weight": "0.25",
         "original_initial_wealth": "2000000",
     }
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     assert config.omy_duration_months == 12
 
 
@@ -95,14 +95,14 @@ def test_omy_duration_must_be_positive_integer(duration: object) -> None:
         "duration_months": duration,
     }
     with pytest.raises(ValueError):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_omy_duration_without_other_fields_is_refused() -> None:
     data = _base_yaml()
     data["omy"] = {"duration_months": 24}
     with pytest.raises(ValueError):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_social_security_refuses_debt_instead_of_ignoring_the_income() -> None:
@@ -110,11 +110,11 @@ def test_social_security_refuses_debt_instead_of_ignoring_the_income() -> None:
     data["social_security"] = {"monthly_amount": "3000", "start_year": 21}
     data["debt"] = {"interest_rate": "0.01", "loan_draw_rate": "0.02"}
     with pytest.raises(ValueError, match="debt or FFR"):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_direct_construction_validates_the_new_fields() -> None:
-    config = StudyConfiguration.from_yaml(_base_yaml())
+    config = StudyConfiguration.from_mapping(_base_yaml())
     omy = {
         "omy_contribution_amount": Decimal(5000),
         "omy_equity_weight": Decimal("0.75"),

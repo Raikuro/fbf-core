@@ -36,6 +36,7 @@ from tests.support.ern.part20_market_first_counterfactual import (
     resolve_anchor,
 )
 from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.yaml import load_yaml
 
 SELECTORS_PATH = (
     FIXTURE_DATA_DIR / "part20_market_first_counterfactual_anchors.yaml"
@@ -74,7 +75,7 @@ def _failure_probability(metric: str) -> Decimal:
 
 def test_selectors_resolve_to_historical_canonical_anchors() -> None:
     selectors = load_selectors(SELECTORS_PATH)
-    spec = load_part20_audit_spec(CANONICAL_FIXTURE)
+    spec = load_part20_audit_spec(load_yaml(CANONICAL_FIXTURE))
 
     assert len(selectors) == 46
     assert Counter(selector.experiment for selector in selectors) == {
@@ -165,7 +166,7 @@ def test_per_anchor_values_recompute_from_cohort_csv() -> None:
     artifact = _artifact()
     anchors = cast(list[dict[str, Any]], artifact["anchors"])
     grouped = _cohort_rows()
-    spec = load_part20_audit_spec(CANONICAL_FIXTURE)
+    spec = load_part20_audit_spec(load_yaml(CANONICAL_FIXTURE))
     selectors = {selector.id: selector for selector in load_selectors(SELECTORS_PATH)}
     strategies = {strategy.id: strategy for strategy in part20_strategy_universe()}
     ctx = _context()
@@ -245,7 +246,7 @@ def test_one_anchor_per_computation_path_matches_artifact() -> None:
         for anchor in cast(list[dict[str, Any]], artifact["anchors"])
     }
     grouped = _cohort_rows()
-    spec = load_part20_audit_spec(CANONICAL_FIXTURE)
+    spec = load_part20_audit_spec(load_yaml(CANONICAL_FIXTURE))
     selectors = {selector.id: selector for selector in load_selectors(SELECTORS_PATH)}
     ctx = _context()
     cache = GrowthFactorCache(ctx)
