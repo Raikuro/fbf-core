@@ -37,7 +37,7 @@ from fbf.core.study.builder import (
 DATA_DIR = Path("data/inputs/ern")
 EXTRACTION_DIR = DATA_DIR / "extraction"
 FIXTURE_DIR = Path("tests/fixtures/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 MARKET_HISTORY_END = date(2026, 6, 1)
 AUTHOR_FFR_END = date(2021, 12, 1)
 FFR_RUNTIME_END = date(2026, 8, 1)
@@ -110,7 +110,7 @@ def _part52_config(*, ffr_spread: Decimal | None = None) -> StudyConfiguration:
         "cohort_horizon_years": 60,
         "debt_ltv_limit": Decimal("0.50"),
         "debt_ltv_enforcement": False,
-        "debt_borrow_pct": Decimal("0"),
+        "debt_borrow_pct": Decimal(0),
         "debt_drawdown_threshold": None,
         "ffr_spread": ffr_spread,
         "projection_config": ProjectionConfig(
@@ -290,7 +290,7 @@ def test_author_ffr_segment_matches_raw_fedfunds_within_tolerance() -> None:
     segment = tuple(rate_date for rate_date in ffr if M_START <= rate_date <= AUTHOR_FFR_END)
 
     assert len(segment) == 810
-    differences = [abs(ffr[rate_date] - raw[rate_date] / Decimal("100")) for rate_date in segment]
+    differences = [abs(ffr[rate_date] - raw[rate_date] / Decimal(100)) for rate_date in segment]
     assert max(differences) < Decimal("1e-15")
 
 

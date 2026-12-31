@@ -35,7 +35,7 @@ def _find_holding(portfolio: Portfolio, asset: AssetClass) -> Decimal:
     for h in portfolio.holdings:
         if h.asset_class == asset:
             return h.units
-    return Decimal("0")
+    return Decimal(0)
 
 
 def _build_portfolio(holdings: dict[AssetClass, Decimal]) -> Portfolio:
@@ -56,7 +56,7 @@ def run_accumulation_phase(
     equity_asset: AssetClass,
     bond_asset: AssetClass,
     months: int = 12,
-    expense_ratio: Decimal = Decimal("0"),
+    expense_ratio: Decimal = Decimal(0),
 ) -> AccumulationResult:
     """Run accumulation phase for a given number of months.
 
@@ -130,7 +130,7 @@ def run_accumulation_phase(
                 target_weights[equity_asset] * eq_price_next / eq_price_m
                 + target_weights[bond_asset] * bd_price_next / bd_price_m
             )
-            after_fee = (growth - expense_ratio / Decimal("12")) / growth
+            after_fee = (growth - expense_ratio / Decimal(12)) / growth
             eq_units *= after_fee
             bd_units *= after_fee
 

@@ -28,18 +28,18 @@ from fbf.core.research.part20_planner import Part20ExecutionContext
 from fbf.core.research.part20_strategies import Part20Strategy
 
 __all__ = [
-    "PART20_SWR_DOMAIN_MIN",
     "PART20_SWR_DOMAIN_MAX",
+    "PART20_SWR_DOMAIN_MIN",
     "PART20_SWR_PRECISION",
     "BisectionCandidate",
     "BisectionOutcome",
-    "SWRSearchResult",
     "FailureRateCell",
+    "SWRSearchResult",
     "SearchCache",
     "bisect_per_pair",
     "default_max_steps",
-    "run_percentile_search",
     "run_fixed_swr_grid",
+    "run_percentile_search",
 ]
 
 # Finer than half of the last displayed digit (0.005% = 0.00005 as fraction).
@@ -121,7 +121,7 @@ def bisect_per_pair(
     steps = 0
     while active and steps < steps_bound:
         candidates: list[BisectionCandidate] = [
-            (i, (lows[i] + highs[i]) / Decimal("2")) for i in active
+            (i, (lows[i] + highs[i]) / Decimal(2)) for i in active
         ]
         successes = evaluate(candidates)
         if len(successes) != len(candidates):
@@ -170,7 +170,7 @@ class SWRSearchResult:
 
     @property
     def failsafe(self) -> Decimal:
-        return self.percentiles[Decimal("0")]
+        return self.percentiles[Decimal(0)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,7 +186,7 @@ class FailureRateCell:
     @property
     def failure_rate(self) -> Decimal:
         if self.total_cohorts == 0:
-            return Decimal("0")
+            return Decimal(0)
         return Decimal(self.failures) / Decimal(self.total_cohorts)
 
 

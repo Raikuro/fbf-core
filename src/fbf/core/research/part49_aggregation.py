@@ -65,7 +65,7 @@ class CellAggregation:
     def success_rate(self) -> Decimal:
         """Success rate as a Decimal fraction (0.0 to 1.0)."""
         if self.total_cohorts == 0:
-            return Decimal("0")
+            return Decimal(0)
         return Decimal(str(self.successful_cohorts)) / Decimal(
             str(self.total_cohorts)
         )
@@ -110,7 +110,7 @@ def _build_failure_record(
 ) -> FailureRecord:
     """Build a FailureRecord from a failed simulation unit and result."""
     equity = Decimal(str(unit.parameter_config.values.get("equity_allocation", "0")))
-    ir = unit.interest_rate if unit.interest_rate is not None else Decimal("0")
+    ir = unit.interest_rate if unit.interest_rate is not None else Decimal(0)
 
     stats = result.statistics
     last_mr = (
@@ -119,10 +119,10 @@ def _build_failure_record(
         else None
     )
 
-    final_wealth = stats.final_wealth.amount if stats.final_wealth is not None else Decimal("0")
-    final_loan = Decimal("0")
-    final_ltv = Decimal("0")
-    final_nw = Decimal("0")
+    final_wealth = stats.final_wealth.amount if stats.final_wealth is not None else Decimal(0)
+    final_loan = Decimal(0)
+    final_ltv = Decimal(0)
+    final_nw = Decimal(0)
 
     if last_mr is not None and last_mr.debt_snapshot is not None:
         final_loan = last_mr.debt_snapshot.loan_balance
@@ -199,7 +199,7 @@ class Part49Aggregator:
         equity = Decimal(
             str(unit.parameter_config.values.get("equity_allocation", "0"))
         )
-        ir = unit.interest_rate if unit.interest_rate is not None else Decimal("0")
+        ir = unit.interest_rate if unit.interest_rate is not None else Decimal(0)
         key = (equity, ir)
         if key not in self._accumulators:
             self._accumulators[key] = {
@@ -209,8 +209,8 @@ class Part49Aggregator:
                 "wealths": [],
                 "loans": [],
                 "ltvs": [],
-                "withdrawal_rate": Decimal("0"),
-                "loan_draw_rate": Decimal("0"),
+                "withdrawal_rate": Decimal(0),
+                "loan_draw_rate": Decimal(0),
                 "horizon_years": 0,
                 "ltv_enforcement": False,
             }
@@ -242,7 +242,7 @@ class Part49Aggregator:
         # Store parameter metadata (same for all units in a cell)
         wr = unit.parameter_config.values.get("withdrawal_rate", 0)
         acc["withdrawal_rate"] = Decimal(str(wr))
-        acc["loan_draw_rate"] = unit.loan_draw_rate or Decimal("0")
+        acc["loan_draw_rate"] = unit.loan_draw_rate or Decimal(0)
         horizon = unit.horizon_months
         acc["horizon_years"] = (horizon // 12) if horizon is not None else 0
         acc["ltv_enforcement"] = unit.ltv_enforcement

@@ -42,7 +42,7 @@ from fbf.core.study.definition import StudyDefinition
 
 STUDIES = Path("examples/studies")
 DATA_DIR = "data/inputs/ern"
-WEALTH = Money(Decimal("1000000"), Currency.EUR)
+WEALTH = Money(Decimal(1000000), Currency.EUR)
 # A mortgage and a margin loan.
 LOANS: dict[str, Any] = {
     "allocation_policy_values": (Decimal("0.75"), Decimal("1.5")),
@@ -191,7 +191,7 @@ def test_trajectories_of_every_shipped_study_match_the_batch(study: str) -> None
         (
             "ern_part2.yaml",
             {
-                "social_security_monthly_amount": Decimal("1000"),
+                "social_security_monthly_amount": Decimal(1000),
                 "social_security_start_year": 3,
             },
         ),
@@ -213,7 +213,7 @@ def test_batches_match_in_cases_that_no_shipped_study_has(
         (
             "ern_part2.yaml",
             {
-                "social_security_monthly_amount": Decimal("1000"),
+                "social_security_monthly_amount": Decimal(1000),
                 "social_security_start_year": 3,
             },
         ),
@@ -234,7 +234,8 @@ def test_the_loans_of_a_study_reach_its_results() -> None:
 
     for trajectory in run_trajectories(study, range(3), last):
         first, second = trajectory.months[:2]
-        assert first.debt_snapshot is not None and second.debt_snapshot is not None
+        assert first.debt_snapshot is not None
+        assert second.debt_snapshot is not None
         assert first.debt_snapshot.loan_balance == 500_000
         assert first.debt_snapshot.net_worth == 1_000_000
         # Each loan has one month of its own interest, in the money of the start.
@@ -362,7 +363,7 @@ def test_a_batch_builds_only_its_cohorts_and_reads_no_file(
 
 @pytest.mark.parametrize(
     ("study", "configuration_index"),
-    (("ern_part2.yaml", 1), ("ern_part42.yaml", 1)),
+    [("ern_part2.yaml", 1), ("ern_part42.yaml", 1)],
 )
 def test_trajectories_build_only_the_chosen_configuration(
     study: str,
@@ -381,7 +382,7 @@ def test_trajectories_build_only_the_chosen_configuration(
         return execute_study_plan(plan, options)
 
     monkeypatch.setattr(cohort_batches, "execute_study_plan", execute)
-    trajectories = run_trajectories(opened, range(0, 2), configuration_index)
+    trajectories = run_trajectories(opened, range(2), configuration_index)
 
     configuration = opened.param_configs[configuration_index]
     assert [plan.param_configs for plan in executed] == [(configuration,)]

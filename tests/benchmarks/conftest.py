@@ -96,7 +96,7 @@ def make_benchmark_plan(
         description="Benchmark experiment definition",
         dataset=dataset,
         horizon_months=horizon_months,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=tuple(
             CohortSpecification(start_date=date(2000, 1 + i, 1))
             for i in range(min(num_units, 12))
@@ -112,7 +112,7 @@ def make_benchmark_plan(
             withdrawal_policy=BenchmarkWithdrawalPolicy(),
             initial_portfolio=Portfolio(
                 holdings=(
-                    AssetHolding(asset_class=BENCHMARK_ASSET, units=Decimal("1000")),
+                    AssetHolding(asset_class=BENCHMARK_ASSET, units=Decimal(1000)),
                 )
             ),
             dataset=dataset.slice(date(2000, 1 + i, 1), horizon_months),

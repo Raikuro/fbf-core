@@ -43,8 +43,8 @@ def _make_result() -> SimulationResult:
         market_snapshot=snapshot,
         portfolio=Portfolio(
             holdings=(
-                AssetHolding(asset_class=_EQUITY, units=Decimal("10")),
-                AssetHolding(asset_class=_BOND, units=Decimal("20")),
+                AssetHolding(asset_class=_EQUITY, units=Decimal(10)),
+                AssetHolding(asset_class=_BOND, units=Decimal(20)),
             )
         ),
         allocation=None,
@@ -55,7 +55,7 @@ def _make_result() -> SimulationResult:
     return SimulationResult(
         timeline=SimulationTimeline(monthly_results=(monthly,)),
         statistics=SimulationStatistics(
-            final_wealth=Money(Decimal("2000"), Currency.EUR),
+            final_wealth=Money(Decimal(2000), Currency.EUR),
             max_drawdown=0.0,
             success=True,
             failure_month=None,
@@ -80,6 +80,6 @@ def test_simulation_result_pickle_round_trip_preserves_immutable_snapshot() -> N
 
     levels: Any = restored_snapshot.index_levels
     with pytest.raises(TypeError):
-        levels[_EQUITY] = Decimal("1")
+        levels[_EQUITY] = Decimal(1)
 
     assert restored_snapshot.index_levels[_EQUITY] == Decimal("100.00")

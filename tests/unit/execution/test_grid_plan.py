@@ -74,7 +74,7 @@ def _make_dataset(num_months: int) -> Dataset:
 
 
 def _make_varied_dataset(num_months: int) -> Dataset:
-    prices = (Decimal("100"), Decimal("200"), Decimal("250"), Decimal("500"))
+    prices = (Decimal(100), Decimal(200), Decimal(250), Decimal(500))
     snapshots = []
     for month in range(1, num_months + 1):
         asset = _make_asset()
@@ -101,7 +101,7 @@ def _make_experiment_def(
         description="grid test experiment",
         dataset=dataset,
         horizon_months=horizon_months,
-        initial_wealth=Money(Decimal("100000"), Currency.EUR),
+        initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=cohorts,
         allocation_policies=(StubAllocationPolicy(Decimal("0.75")),),
         withdrawal_policies=(StubWithdrawalPolicy(Decimal("0.04")),),

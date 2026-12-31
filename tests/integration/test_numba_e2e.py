@@ -41,7 +41,7 @@ WEALTH_TOLERANCE = Decimal("10.0")
 
 
 def _make_dataset(months: int = 721) -> Dataset:
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     snapshots = []
     d = date(1900, 1, 1)
     for _ in range(months):
@@ -49,11 +49,11 @@ def _make_dataset(months: int = 721) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         pe *= Decimal("1.006")
@@ -89,7 +89,7 @@ def _build_plan(
         description="Numba E2E validation",
         dataset=dataset,
         horizon_months=longest,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=cohort_specs,
         allocation_policies=tuple(
             ConstantAllocationPolicy(Decimal(str(w))) for w in weights
@@ -105,7 +105,7 @@ def _build_plan(
             for r in rates:
                 for h in horizons:
                     portfolio = build_initial_portfolio(
-                        Money(Decimal("1000000"), Currency.EUR), dataset
+                        Money(Decimal(1000000), Currency.EUR), dataset
                     )
                     param_config = ParameterConfiguration({
                         "equity_allocation": w,

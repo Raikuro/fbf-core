@@ -53,8 +53,8 @@ _SOURCE_FILES = (_EQUITY_CSV, _BOND_CSV, _CPI_CSV, _CAPE_CSV, _FFR_CSV)
 # First data point constants (index 1, 1871-02-01)
 # ---------------------------------------------------------------------------
 
-_EQUITY_BASE = Decimal("100")
-_BOND_BASE = Decimal("100")
+_EQUITY_BASE = Decimal(100)
+_BOND_BASE = Decimal(100)
 _CANONICAL_ASSET_IDS = frozenset({"equity", "bond"})
 _FIRST_HISTORICAL_RETURN_DATE = date(1871, 2, 1)
 
@@ -90,14 +90,14 @@ class InflationProjectionPolicy:
     """
 
     mode: InflationMode = "zero"
-    annual_rate: Decimal = Decimal("0")
+    annual_rate: Decimal = Decimal(0)
 
     def __post_init__(self) -> None:
         if self.mode not in ("zero", "constant"):
             raise ValueError("inflation mode must be 'zero' or 'constant'")
-        if self.mode == "zero" and self.annual_rate != Decimal("0"):
+        if self.mode == "zero" and self.annual_rate != Decimal(0):
             raise ValueError("zero inflation mode requires annual_rate == 0")
-        if self.annual_rate <= Decimal("-1"):
+        if self.annual_rate <= Decimal(-1):
             raise ValueError("inflation annual_rate must be greater than -1")
 
 
@@ -148,7 +148,7 @@ class ProjectionConfig:
             ("bond_annual", self.bond_annual),
             ("bond_annual_after", self.bond_annual_after),
         ):
-            if value <= Decimal("-1"):
+            if value <= Decimal(-1):
                 raise ValueError(f"projection.{name} must be greater than -1")
 
 
@@ -547,7 +547,7 @@ def _build_ern_dataset(
 
     snapshots: list[MarketSnapshot] = []
 
-    _ONE = Decimal("1")
+    _ONE = Decimal(1)
 
     def _append(
         date_str: str,
@@ -557,13 +557,13 @@ def _build_ern_dataset(
         is_ath_val: bool,
         is_uw_val: bool,
         *,
-        inflation_value: Decimal = Decimal("0"),
+        inflation_value: Decimal = Decimal(0),
         inflation_cumulative_value: Decimal | None = None,
     ) -> None:
         cpi_value = (
             inflation_cumulative_value
             if inflation_cumulative_value is not None
-            else cpi_map.get(date_str, Decimal("0"))
+            else cpi_map.get(date_str, Decimal(0))
         )
         snapshots.append(
             MarketSnapshot(
@@ -593,7 +593,7 @@ def _build_ern_dataset(
         equity_base_snapshot,
         False,
         True,
-        inflation_cumulative_value=cpi_map.get("1871-01-01", Decimal("0")),
+        inflation_cumulative_value=cpi_map.get("1871-01-01", Decimal(0)),
     )
 
     # First data point (index 1, 1871-02-01)
@@ -640,16 +640,16 @@ def _build_ern_dataset(
     with localcontext() as _projection_context:
         _projection_context.prec = 50
         eq_monthly_forward = (
-            (_ONE + equity_forward_annual) ** (Decimal("1") / Decimal("12")) - _ONE
+            (_ONE + equity_forward_annual) ** (Decimal(1) / Decimal(12)) - _ONE
         )
         eq_monthly_forward_after = (
-            (_ONE + equity_forward_annual_after) ** (Decimal("1") / Decimal("12")) - _ONE
+            (_ONE + equity_forward_annual_after) ** (Decimal(1) / Decimal(12)) - _ONE
         )
         bond_monthly_forward = (
-            (_ONE + bond_forward_annual) ** (Decimal("1") / Decimal("12")) - _ONE
+            (_ONE + bond_forward_annual) ** (Decimal(1) / Decimal(12)) - _ONE
         )
         bond_monthly_forward_after = (
-            (_ONE + bond_forward_annual_after) ** (Decimal("1") / Decimal("12")) - _ONE
+            (_ONE + bond_forward_annual_after) ** (Decimal(1) / Decimal(12)) - _ONE
         )
         effective_inflation_policy = (
             inflation_policy
@@ -659,11 +659,11 @@ def _build_ern_dataset(
         if effective_inflation_policy.mode == "constant":
             monthly_inflation = (
                 (_ONE + effective_inflation_policy.annual_rate)
-                ** (Decimal("1") / Decimal("12"))
+                ** (Decimal(1) / Decimal(12))
                 - _ONE
             )
         else:
-            monthly_inflation = Decimal("0")
+            monthly_inflation = Decimal(0)
 
     projection_start = historical_end.date()
     last_historical_date = add_months(projection_start, -1)
@@ -673,7 +673,7 @@ def _build_ern_dataset(
             "Cannot apply constant inflation projection: no CPI observation at "
             f"historical cutoff {last_historical_date.isoformat()}"
         )
-    projected_cpi_cumulative = last_historical_cpi or Decimal("0")
+    projected_cpi_cumulative = last_historical_cpi or Decimal(0)
 
     months_into_projection = 0
     while current_date <= projection_end:

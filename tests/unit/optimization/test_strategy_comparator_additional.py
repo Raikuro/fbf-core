@@ -40,12 +40,12 @@ def test_group_by_cohort() -> None:
     results = {
         "s1": EvaluationResult(
             label="s1",
-            metrics={"m": Decimal("1")},
+            metrics={"m": Decimal(1)},
             provenance={"cohort": ["c1"], "parameter_config": ["p1"]},
         ),
         "s2": EvaluationResult(
             label="s2",
-            metrics={"m": Decimal("2")},
+            metrics={"m": Decimal(2)},
             provenance={"cohort": ["c2"], "parameter_config": ["p2"]},
         ),
     }
@@ -66,12 +66,12 @@ def test_group_by_parameter_config() -> None:
     results = {
         "s1": EvaluationResult(
             label="s1",
-            metrics={"m": Decimal("1")},
+            metrics={"m": Decimal(1)},
             provenance={"cohort": ["c1"], "parameter_config": ["p1"]},
         ),
         "s2": EvaluationResult(
             label="s2",
-            metrics={"m": Decimal("3")},
+            metrics={"m": Decimal(3)},
             provenance={"cohort": ["c1"], "parameter_config": ["p2"]},
         ),
     }
@@ -90,7 +90,7 @@ def test_group_by_parameter_config() -> None:
 
 def test_missing_provenance_raises() -> None:
     results = {
-        "s1": EvaluationResult(label="s1", metrics={"m": Decimal("1")}, provenance={}),
+        "s1": EvaluationResult(label="s1", metrics={"m": Decimal(1)}, provenance={}),
     }
 
     eval1 = MockEvaluatorSeq(results)
@@ -132,17 +132,17 @@ def test_deterministic_tiebreakers_and_label_tiebreak() -> None:
     # primary equal, tie-breaker differs
     ev1 = EvaluationResult(
         label="a",
-        metrics={"p": Decimal("1"), "t": Decimal("2")},
+        metrics={"p": Decimal(1), "t": Decimal(2)},
         provenance={"cohort": ["c1"], "parameter_config": ["p1"]},
     )
     ev2 = EvaluationResult(
         label="b",
-        metrics={"p": Decimal("1"), "t": Decimal("1")},
+        metrics={"p": Decimal(1), "t": Decimal(1)},
         provenance={"cohort": ["c1"], "parameter_config": ["p1"]},
     )
     ev3 = EvaluationResult(
         label="c",
-        metrics={"p": Decimal("1"), "t": Decimal("1")},
+        metrics={"p": Decimal(1), "t": Decimal(1)},
         provenance={"cohort": ["c1"], "parameter_config": ["p1"]},
     )
 

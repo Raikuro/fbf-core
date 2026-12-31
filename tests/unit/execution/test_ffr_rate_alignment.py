@@ -19,16 +19,14 @@ def _write_ffr_csv(path: Path, rows: list[tuple[str, str]]) -> None:
     """Write a canonical date,value FFR CSV file (YYYY-MM-DD format)."""
     with open(path, "w", encoding="utf-8") as f:
         f.write("date,value\n")
-        for date_str, value in rows:
-            f.write(f"{date_str},{value}\n")
+        f.writelines(f"{date_str},{value}\n" for date_str, value in rows)
 
 
 def _write_ffr_csv_legacy(path: Path, rows: list[tuple[str, str]]) -> None:
     """Write a legacy DD-MM-YYYY,value FFR CSV file."""
     with open(path, "w", encoding="utf-8") as f:
         f.write("DD-MM-YYYY,value\n")
-        for date_str, value in rows:
-            f.write(f"{date_str},{value}\n")
+        f.writelines(f"{date_str},{value}\n" for date_str, value in rows)
 
 
 def test_load_ffr_rates_from_file(tmp_path: Path) -> None:
@@ -137,7 +135,7 @@ def test_build_schedule_date_alignment() -> None:
         (date(1965, 2, 1), Decimal("0.0390")),
         (date(1965, 3, 1), Decimal("0.0380")),
     )
-    spread = Decimal("0")
+    spread = Decimal(0)
 
     # Start at Feb 1965 — should use Feb rate first
     schedule = build_interest_rate_schedule(
@@ -160,7 +158,7 @@ def test_build_schedule_zero_spread() -> None:
 
     schedule = build_interest_rate_schedule(
         ffr_rates=ffr_rates,
-        spread=Decimal("0"),
+        spread=Decimal(0),
         start_date=date(2020, 1, 1),
         horizon_months=2,
     )
@@ -182,7 +180,7 @@ def test_build_schedule_covers_full_horizon() -> None:
 
     schedule = build_interest_rate_schedule(
         ffr_rates=ffr_rates,
-        spread=Decimal("0"),
+        spread=Decimal(0),
         start_date=date(2020, 1, 1),
         horizon_months=6,
     )
@@ -201,7 +199,7 @@ def test_build_schedule_forward_fills_beyond_dataset_end() -> None:
 
     schedule = build_interest_rate_schedule(
         ffr_rates=ffr_rates,
-        spread=Decimal("0"),
+        spread=Decimal(0),
         start_date=date(2020, 1, 1),
         horizon_months=6,  # Only 2 months of data — months 3-6 forward-filled
     )
@@ -250,7 +248,7 @@ def test_build_schedule_lag_months_1_at_dataset_boundary() -> None:
     )
     schedule = build_interest_rate_schedule(
         ffr_rates=ffr_rates,
-        spread=Decimal("0"),
+        spread=Decimal(0),
         start_date=date(1871, 1, 1),
         horizon_months=3,
         lag_months=1,
@@ -279,7 +277,7 @@ def test_build_schedule_lag_months_1_with_lagged_date_available() -> None:
     )
     schedule = build_interest_rate_schedule(
         ffr_rates=ffr_rates,
-        spread=Decimal("0"),
+        spread=Decimal(0),
         start_date=date(1871, 2, 1),
         horizon_months=3,
         lag_months=1,

@@ -58,7 +58,7 @@ def make_param_config(**kwargs: ParameterScalar) -> ParameterConfiguration:
 def make_portfolio() -> Portfolio:
     """Materialised initial portfolio supplied by the planning boundary (test double)."""
     asset = AssetClass(id="acwi", name="ACWI", description="Global equities")
-    return Portfolio(holdings=(AssetHolding(asset_class=asset, units=Decimal("1000")),))
+    return Portfolio(holdings=(AssetHolding(asset_class=asset, units=Decimal(1000)),))
 
 
 def make_minimal_dataset(year: int = 2000, month: int = 1) -> Dataset:
@@ -194,10 +194,10 @@ class TestPlannedSimulationUnitConstruction:
         schedule = ExternalCashFlowSchedule(
             start_period=0,
             end_period=100,
-            monthly_amount=Money(Decimal("1000"), Currency.EUR),
+            monthly_amount=Money(Decimal(1000), Currency.EUR),
         )
 
-        with pytest.raises(ValueError, match="end_period.*horizon_months - 1"):
+        with pytest.raises(ValueError, match=r"end_period.*horizon_months - 1"):
             replace(
                 make_unit(),
                 horizon_months=5,
@@ -469,7 +469,7 @@ def minimal_experiment_def() -> ExperimentDefinition:
         description="A minimal test experiment definition",
         dataset=dataset,
         horizon_months=12,
-        initial_wealth=Money(Decimal("100000"), Currency.EUR),
+        initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=(
             CohortSpecification(start_date=date(2000, 1, 1)),
             CohortSpecification(start_date=date(2001, 1, 1)),
@@ -501,7 +501,7 @@ class TestPlannedSimulationUnitParameterValidation:
         ):
             replace(
                 make_unit(),
-                interest_rate_schedule=(Decimal("0.01"), Decimal("-1")),
+                interest_rate_schedule=(Decimal("0.01"), Decimal(-1)),
             )
 
     @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1.01")])
@@ -547,18 +547,18 @@ class TestPlannedSimulationUnitParameterValidation:
     def test_accepts_zero_boundaries(self) -> None:
         unit = replace(
             make_unit(),
-            interest_rate=Decimal("0"),
-            interest_rate_schedule=(Decimal("0"),),
-            ltv_limit=Decimal("0"),
-            loan_draw_rate=Decimal("0"),
-            expense_ratio=Decimal("0"),
+            interest_rate=Decimal(0),
+            interest_rate_schedule=(Decimal(0),),
+            ltv_limit=Decimal(0),
+            loan_draw_rate=Decimal(0),
+            expense_ratio=Decimal(0),
         )
-        assert unit.interest_rate == Decimal("0")
-        assert unit.interest_rate_schedule == (Decimal("0"),)
-        assert unit.ltv_limit == Decimal("0")
-        assert unit.loan_draw_rate == Decimal("0")
-        assert unit.expense_ratio == Decimal("0")
+        assert unit.interest_rate == Decimal(0)
+        assert unit.interest_rate_schedule == (Decimal(0),)
+        assert unit.ltv_limit == Decimal(0)
+        assert unit.loan_draw_rate == Decimal(0)
+        assert unit.expense_ratio == Decimal(0)
 
     def test_accepts_maximum_ltv_limit(self) -> None:
-        unit = replace(make_unit(), ltv_limit=Decimal("1"))
-        assert unit.ltv_limit == Decimal("1")
+        unit = replace(make_unit(), ltv_limit=Decimal(1))
+        assert unit.ltv_limit == Decimal(1)

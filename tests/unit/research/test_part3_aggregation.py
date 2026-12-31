@@ -122,7 +122,7 @@ class TestRegimeAggregation:
             successful_cohorts=0,
             total_cohorts=0,
         )
-        assert agg.success_rate == Decimal("0")
+        assert agg.success_rate == Decimal(0)
 
     def test_success_rate_all_success(self) -> None:
         agg = RegimeAggregation(
@@ -134,7 +134,7 @@ class TestRegimeAggregation:
             successful_cohorts=50,
             total_cohorts=50,
         )
-        assert agg.success_rate == Decimal("1")
+        assert agg.success_rate == Decimal(1)
 
 
 # ---------------------------------------------------------------------------
@@ -150,7 +150,7 @@ class TestAggregatePart3Results:
         cohorts = [_cohort(f"1980-{m:02d}-01") for m in range(1, 13)]
         params = [_params(30, "1.0", "0.04") for _ in range(12)]
         cape = {
-            date(1980, m, 1): (Decimal("25"), "HIGH") for m in range(1, 13)
+            date(1980, m, 1): (Decimal(25), "HIGH") for m in range(1, 13)
         }
         results = [_result(m % 3 != 0) for m in range(1, 13)]
 
@@ -169,8 +169,8 @@ class TestAggregatePart3Results:
         cohorts = [_cohort("1980-01-01"), _cohort("1990-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(30, "1.0", "0.04")]
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
         }
         results = [_result(True), _result(False)]
 
@@ -192,10 +192,10 @@ class TestAggregatePart3Results:
         ]
         params = [_params(30, "1.0", "0.04")] * 4
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1980-06-01"): (Decimal("25"), "HIGH"),
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
-            _D("1990-06-01"): (Decimal("12"), "BELOW_15"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1980-06-01"): (Decimal(25), "HIGH"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
+            _D("1990-06-01"): (Decimal(12), "BELOW_15"),
         }
         results = [_result(True), _result(True), _result(False), _result(False)]
 
@@ -214,7 +214,7 @@ class TestAggregatePart3Results:
         """Different horizons create different aggregation groups."""
         cohorts = [_cohort("1980-01-01"), _cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(40, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         results = [_result(True), _result(True)]
 
         agg = aggregate_part3_results(
@@ -229,7 +229,7 @@ class TestAggregatePart3Results:
         """Different equity allocations create different groups."""
         cohorts = [_cohort("1980-01-01"), _cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(30, "0.5", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         results = [_result(True), _result(False)]
 
         agg = aggregate_part3_results(
@@ -247,7 +247,7 @@ class TestAggregatePart3Results:
             _params(30, "1.0", "0.04"),
             _params(30, "1.0", "0.04", target="0.5"),
         ]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         results = [_result(True), _result(True)]
 
         agg = aggregate_part3_results(
@@ -262,7 +262,7 @@ class TestAggregatePart3Results:
         """Mismatched input lengths raises ValueError."""
         cohorts = [_cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
 
         with pytest.raises(ValueError, match="matching lengths"):
             aggregate_part3_results(
@@ -307,9 +307,9 @@ class TestAggregatePart3Results:
             _params(40, "0.6", "0.04"),
         ]
         cape = {
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1970-01-01"): (Decimal("18"), "MODERATE"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1970-01-01"): (Decimal(18), "MODERATE"),
         }
         results = [_result(True), _result(True), _result(True)]
 
@@ -328,8 +328,8 @@ class TestAggregatePart3Results:
         cohorts = [_cohort("1980-01-01"), _cohort("1985-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(30, "1.0", "0.04")]
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1985-01-01"): (Decimal("18"), "MODERATE"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1985-01-01"): (Decimal(18), "MODERATE"),
         }
         results = [_result(True), _result(True)]
 
@@ -338,20 +338,20 @@ class TestAggregatePart3Results:
         )
 
         for ra in agg.regime_aggregations:
-            assert ra.success_rate == Decimal("1")
+            assert ra.success_rate == Decimal(1)
 
     def test_all_failure(self) -> None:
         """All simulations fail — success rate = 0 for all cells."""
         cohorts = [_cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         results = [_result(False)]
 
         agg = aggregate_part3_results(
             tuple(cohorts), tuple(params), tuple(results), _make_get_cape(cape)
         )
 
-        assert agg.regime_aggregations[0].success_rate == Decimal("0")
+        assert agg.regime_aggregations[0].success_rate == Decimal(0)
 
 
 # ---------------------------------------------------------------------------
@@ -362,7 +362,7 @@ class TestAggregatePart3Results:
 class TestGetRegimeTable:
     """Unit tests for get_regime_table filtering."""
 
-    @pytest.fixture()
+    @pytest.fixture
     def sample_aggregation(self) -> Part3AggregationResult:
         """Pre-built aggregation with known values."""
         aggregations = (
@@ -534,9 +534,9 @@ class TestCapeUnavailableExclusion:
         ]
         params = [_params(30, "1.0", "0.04")] * 3
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
             _D("1870-01-01"): (None, None),
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
         }
         results = [_result(True), _result(True), _result(False)]
 
@@ -587,10 +587,10 @@ class TestCapeUnavailableExclusion:
         ]
         params = [_params(30, "1.0", "0.04")] * 4
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1985-01-01"): (Decimal("18"), "MODERATE"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1985-01-01"): (Decimal(18), "MODERATE"),
             _D("1870-01-01"): (None, None),
-            _D("1975-01-01"): (Decimal("12"), "BELOW_15"),
+            _D("1975-01-01"): (Decimal(12), "BELOW_15"),
         }
         results = [_result(True)] * 4
 
@@ -650,8 +650,8 @@ class TestMultiParameterCrossProduct:
         cohorts = [_cohort("1980-01-01"), _cohort("1990-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(40, "0.6", "0.03")]
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
         }
         # Replicate for cross-product: 2 cohorts × 2 params = 4 units
         replicated_cohorts = tuple(c for c in cohorts for _ in range(2))
@@ -673,8 +673,8 @@ class TestMultiParameterCrossProduct:
         cohorts = [_cohort("1980-01-01"), _cohort("1990-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(30, "1.0", "0.04")]
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
         }
         # Replicate: 2 cohorts × 2 params = 4 units
         replicated_cohorts = tuple(c for c in cohorts for _ in range(2))
@@ -694,8 +694,8 @@ class TestMultiParameterCrossProduct:
         cohorts = [_cohort("1980-01-01"), _cohort("1990-01-01")]
         params = [_params(30, "1.0", "0.04")]  # single config
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
         }
         results = [_result(True), _result(True)]
 
@@ -721,7 +721,7 @@ class TestHorizonEligibility:
         """Different horizons produce distinct aggregation cells."""
         cohorts = [_cohort("1980-01-01"), _cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(40, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         results = [_result(True), _result(True)]
 
         agg = aggregate_part3_results(
@@ -735,7 +735,7 @@ class TestHorizonEligibility:
         """Success in one horizon doesn't affect another."""
         cohorts = [_cohort("1980-01-01"), _cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(40, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         results = [_result(True), _result(False)]  # 30y succeeds, 40y fails
 
         agg = aggregate_part3_results(

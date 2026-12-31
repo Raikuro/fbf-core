@@ -28,7 +28,7 @@ def test_social_security_defaults_and_parsing() -> None:
         "start_year": 31,
     }
     config = StudyConfiguration.from_yaml(data)
-    assert config.social_security_monthly_amount == Decimal("3000")
+    assert config.social_security_monthly_amount == Decimal(3000)
     assert config.social_security_start_year == 31
 
 
@@ -116,10 +116,10 @@ def test_social_security_refuses_debt_instead_of_ignoring_the_income() -> None:
 def test_direct_construction_validates_the_new_fields() -> None:
     config = StudyConfiguration.from_yaml(_base_yaml())
     omy = {
-        "omy_contribution_amount": Decimal("5000"),
+        "omy_contribution_amount": Decimal(5000),
         "omy_equity_weight": Decimal("0.75"),
         "omy_bond_weight": Decimal("0.25"),
-        "omy_original_initial_wealth": Decimal("2000000"),
+        "omy_original_initial_wealth": Decimal(2000000),
     }
     assert config.omy_duration_months is None
     assert replace(config, **omy).omy_duration_months == 12  # type: ignore[arg-type]

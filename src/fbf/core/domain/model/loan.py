@@ -12,7 +12,7 @@ from fbf.core.domain.validation import (
     validate_unit_interval_decimal,
 )
 
-_ZERO = Decimal("0")
+_ZERO = Decimal(0)
 _MAX_TERM_YEARS = 100
 
 

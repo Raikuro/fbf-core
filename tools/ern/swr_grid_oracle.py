@@ -82,9 +82,9 @@ _FORWARD_PHASE_MONTHS = 120
 # monthly returns. N is the return-series length (snapshot count minus one).
 N = (START_LAST - 1) + max(HORIZONS.values())
 
-_ONE = Decimal("1")
-_ZERO = Decimal("0")
-_TWELVE = Decimal("12")
+_ONE = Decimal(1)
+_ZERO = Decimal(0)
+_TWELVE = Decimal(12)
 
 
 def _monthly_return(annual_return: Decimal) -> Decimal:
@@ -174,8 +174,7 @@ def compute_reference_scr(
 
     # SCR = 1 / (Sum_{t=0..T-1} 1/P[t]) * 12
     sum_inv_P = sum(_ONE / P[t] for t in range(T))
-    scr = _ONE / sum_inv_P * _TWELVE
-    return scr
+    return _ONE / sum_inv_P * _TWELVE
 
 
 def simulate_oracle_trajectory(
@@ -282,7 +281,7 @@ def validate_hand_cases() -> list[tuple[str, bool, str]]:
     Returns list of (case_name, passed, details).
     """
     r_eq, r_bd = load_real_returns(_FIXTURE_DIR)
-    eq, bd = build_extended(r_eq, r_bd)
+    _eq, _bd = build_extended(r_eq, r_bd)
 
     results = []
 
@@ -290,13 +289,13 @@ def validate_hand_cases() -> list[tuple[str, bool, str]]:
     # Equity 0.5%/mo, Bond 0.2%/mo, 50/50, fee=0, 12 months, 4% WR
     eq_flat = [Decimal("0.005")] * 12
     bd_flat = [Decimal("0.002")] * 12
-    _ = compute_reference_scr(eq_flat, bd_flat, Decimal("0.5"), 0, 12, Decimal("0"))
+    _ = compute_reference_scr(eq_flat, bd_flat, Decimal("0.5"), 0, 12, Decimal(0))
     # Portfolio return = 0.5*0.005 + 0.5*0.002 = 0.0035/mo = 4.2%/yr
     # P[0]=1, P[1]=1.0035, ..., P[12]=1.0035^12
     # SCR = 1 / Sum_{t=0..11} 1/P[t] * 12
     success, fv = simulate_oracle_trajectory(
         eq_flat, bd_flat, Decimal("0.5"), 0, 12,
-        Decimal("1000000"), Decimal("0.04"), Decimal("0")
+        Decimal(1000000), Decimal("0.04"), Decimal(0)
     )
     results.append(("flat_returns_success", success, f"final_wealth={fv}"))
 
@@ -305,7 +304,7 @@ def validate_hand_cases() -> list[tuple[str, bool, str]]:
     bd_flat_long = [Decimal("0.002")] * 120
     success, fv = simulate_oracle_trajectory(
         eq_flat_long, bd_flat_long, Decimal("0.5"), 0, 120,
-        Decimal("1000000"), Decimal("0.20"), Decimal("0")
+        Decimal(1000000), Decimal("0.20"), Decimal(0)
     )
     results.append(("flat_returns_depletion", not success, f"final_wealth={fv}"))
 

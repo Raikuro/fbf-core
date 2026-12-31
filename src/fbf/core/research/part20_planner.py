@@ -52,17 +52,17 @@ from fbf.core.study.internal.parameter.configuration import ParameterConfigurati
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 
 __all__ = [
+    "PART20_EXPENSE_RATIO",
+    "PART20_INITIAL_WEALTH",
     "Part20CohortPopulations",
     "Part20ExecutionContext",
     "Part20PlanBundle",
     "Part20RunStats",
     "extract_successes",
     "load_part20_manifest",
-    "PART20_EXPENSE_RATIO",
-    "PART20_INITIAL_WEALTH",
 ]
 
-PART20_INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+PART20_INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 # Expense ratio of the articles (0.05% annual, applied monthly).
 PART20_EXPENSE_RATIO = Decimal("0.0005")
@@ -364,7 +364,8 @@ class Part20ExecutionContext:
             unit_strategies.append(strategy)
             unique_cohorts.setdefault(cohort_date, cohort)
 
-        assert first_alloc is not None and first_withdrawal is not None
+        assert first_alloc is not None
+        assert first_withdrawal is not None
         unique = tuple(unique_cohorts.values())
         experiment_def = ExperimentDefinition(
             name=f"ERN Part 20 T2.1 {step_label}",

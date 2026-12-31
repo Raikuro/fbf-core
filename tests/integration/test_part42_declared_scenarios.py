@@ -18,7 +18,7 @@ from fbf.core.study.definition import StudyDefinition
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 
 DATA_DIR = "data/inputs/ern"
-INITIAL_WEALTH = Money(Decimal("2000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(2000000), Currency.EUR)
 
 
 def _yaml_like(experiment: Part42ExperimentConfig) -> dict[str, object]:

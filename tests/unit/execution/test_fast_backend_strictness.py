@@ -53,13 +53,13 @@ EQUITY = AssetClass(id="equity", name="", description="")
 BOND = AssetClass(id="bond", name="", description="")
 GOLD = AssetClass(id="gold", name="", description="")
 
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 START = date(1965, 11, 1)
 
 
 def _make_dataset(months: int = 13, *, include_gold: bool = False) -> Dataset:
     snapshots = []
-    equity = bond = gold = Decimal("100")
+    equity = bond = gold = Decimal(100)
     current = START
     for _ in range(months):
         levels = {EQUITY: equity, BOND: bond}
@@ -69,11 +69,11 @@ def _make_dataset(months: int = 13, *, include_gold: bool = False) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels=levels,
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         equity *= Decimal("1.005")
@@ -86,14 +86,14 @@ def _make_dataset(months: int = 13, *, include_gold: bool = False) -> Dataset:
 def _two_asset_portfolio() -> Portfolio:
     return Portfolio(
         holdings=(
-            AssetHolding(asset_class=EQUITY, units=Decimal("5000")),
-            AssetHolding(asset_class=BOND, units=Decimal("5000")),
+            AssetHolding(asset_class=EQUITY, units=Decimal(5000)),
+            AssetHolding(asset_class=BOND, units=Decimal(5000)),
         )
     )
 
 
 def _three_asset_portfolio() -> Portfolio:
-    units = (INITIAL_WEALTH.amount / Decimal("3")) / Decimal("100")
+    units = (INITIAL_WEALTH.amount / Decimal(3)) / Decimal(100)
     return Portfolio(
         holdings=(
             AssetHolding(asset_class=EQUITY, units=units),

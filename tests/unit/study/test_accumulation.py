@@ -37,7 +37,7 @@ def _portfolio_value(portfolio: Portfolio, dataset: Dataset, snapshot: int) -> D
             holding.units * prices[holding.asset_class]
             for holding in portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -57,7 +57,7 @@ def _run(
     weights: dict[AssetClass, Decimal],
     dataset: Dataset,
     months: int,
-    expense_ratio: Decimal = Decimal("0"),
+    expense_ratio: Decimal = Decimal(0),
 ) -> AccumulationResult:
     return run_accumulation_phase(
         initial_portfolio=initial_portfolio,
@@ -72,26 +72,26 @@ def _run(
 
 
 def test_market_return_is_applied_once() -> None:
-    dataset = _dataset([(Decimal("100"), Decimal("50")), (Decimal("110"), Decimal("50"))])
+    dataset = _dataset([(Decimal(100), Decimal(50)), (Decimal(110), Decimal(50))])
 
     result = _run(
         initial_portfolio=_portfolio("1", "0"),
         contribution="0",
-        weights={EQUITY: Decimal("1"), BOND: Decimal("0")},
+        weights={EQUITY: Decimal(1), BOND: Decimal(0)},
         dataset=dataset,
         months=1,
     )
 
-    assert _portfolio_value(result.month_by_month[0], dataset, 1) == Decimal("110")
+    assert _portfolio_value(result.month_by_month[0], dataset, 1) == Decimal(110)
 
 
 def test_expense_ratio_reduces_monthly_growth() -> None:
-    dataset = _dataset([(Decimal("100"), Decimal("50")), (Decimal("110"), Decimal("50"))])
+    dataset = _dataset([(Decimal(100), Decimal(50)), (Decimal(110), Decimal(50))])
 
     result = _run(
         initial_portfolio=_portfolio("1", "0"),
         contribution="0",
-        weights={EQUITY: Decimal("1"), BOND: Decimal("0")},
+        weights={EQUITY: Decimal(1), BOND: Decimal(0)},
         dataset=dataset,
         months=1,
         expense_ratio=Decimal("0.012"),
@@ -101,7 +101,7 @@ def test_expense_ratio_reduces_monthly_growth() -> None:
 
 
 def test_contribution_and_rebalanced_market_growth() -> None:
-    dataset = _dataset([(Decimal("100"), Decimal("50")), (Decimal("110"), Decimal("51"))])
+    dataset = _dataset([(Decimal(100), Decimal(50)), (Decimal(110), Decimal(51))])
 
     result = _run(
         initial_portfolio=_portfolio("7.5", "5"),
@@ -111,15 +111,15 @@ def test_contribution_and_rebalanced_market_growth() -> None:
         months=1,
     )
 
-    assert _portfolio_value(result.final_portfolio, dataset, 1) == Decimal("1188")
+    assert _portfolio_value(result.final_portfolio, dataset, 1) == Decimal(1188)
 
 
 def test_rebalance_changes_asset_mix_between_months() -> None:
     dataset = _dataset(
         [
-            (Decimal("100"), Decimal("100")),
-            (Decimal("200"), Decimal("100")),
-            (Decimal("100"), Decimal("100")),
+            (Decimal(100), Decimal(100)),
+            (Decimal(200), Decimal(100)),
+            (Decimal(100), Decimal(100)),
         ]
     )
 
@@ -131,8 +131,8 @@ def test_rebalance_changes_asset_mix_between_months() -> None:
         months=2,
     )
 
-    assert _portfolio_value(result.month_by_month[0], dataset, 1) == Decimal("1500")
-    assert _portfolio_value(result.month_by_month[1], dataset, 2) == Decimal("1125")
+    assert _portfolio_value(result.month_by_month[0], dataset, 1) == Decimal(1500)
+    assert _portfolio_value(result.month_by_month[1], dataset, 2) == Decimal(1125)
 
 
 @pytest.mark.parametrize(("months", "expected"), [(12, "61000"), (24, "121000")])
@@ -141,7 +141,7 @@ def test_flat_prices_add_each_monthly_contribution(
     expected: str,
 ) -> None:
     dataset = _dataset(
-        [(Decimal("1"), Decimal("1")) for _ in range(months + 1)]
+        [(Decimal(1), Decimal(1)) for _ in range(months + 1)]
     )
 
     result = _run(
@@ -158,14 +158,14 @@ def test_flat_prices_add_each_monthly_contribution(
 
 def test_all_equity_value_tracks_market_price_ratio() -> None:
     equity_prices = [
-        Decimal("100") * Decimal("1.01") ** month for month in range(13)
+        Decimal(100) * Decimal("1.01") ** month for month in range(13)
     ]
-    dataset = _dataset([(price, Decimal("50")) for price in equity_prices])
+    dataset = _dataset([(price, Decimal(50)) for price in equity_prices])
 
     result = _run(
         initial_portfolio=_portfolio("10", "0"),
         contribution="0",
-        weights={EQUITY: Decimal("1"), BOND: Decimal("0")},
+        weights={EQUITY: Decimal(1), BOND: Decimal(0)},
         dataset=dataset,
         months=12,
     )
@@ -176,7 +176,7 @@ def test_all_equity_value_tracks_market_price_ratio() -> None:
 
 
 def test_wrong_snapshot_count_raises() -> None:
-    dataset = _dataset([(Decimal("1"), Decimal("1"))] * 2)
+    dataset = _dataset([(Decimal(1), Decimal(1))] * 2)
 
     with pytest.raises(ValueError, match="13 snapshots"):
         _run(

@@ -40,7 +40,7 @@ def test_asset_holding_rejects_invalid_units(value: Decimal) -> None:
 
     with pytest.raises(
         ValueError,
-        match="AssetHolding.units must be non-negative and finite",
+        match=r"AssetHolding.units must be non-negative and finite",
     ):
         AssetHolding(asset_class=asset, units=value)
 

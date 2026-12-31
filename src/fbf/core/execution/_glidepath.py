@@ -20,7 +20,7 @@ def active_glidepath_underwater_flags(dataset: Dataset, months: int) -> list[boo
     """
     snapshots = dataset.snapshots[:months]
     has_cpi = any(snapshot.inflation_cumulative != 0 for snapshot in snapshots)
-    peak = Decimal("0")
+    peak = Decimal(0)
     flags: list[bool] = []
     for snapshot in snapshots:
         level = next(

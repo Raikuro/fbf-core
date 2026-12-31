@@ -216,7 +216,7 @@ def _initial_portfolio_value(context: SimulationContext) -> Decimal:
             holding.units * snapshot.index_levels[holding.asset_class]
             for holding in context.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -246,7 +246,7 @@ def _group_key(context: SimulationContext) -> tuple[object, ...]:
     return (
         context.start_date,
         allocation_identity(allocation, asset_classes),
-        context.expense_ratio or Decimal("0"),
+        context.expense_ratio or Decimal(0),
         withdrawal.withdrawal_rate,
         withdrawal.frequency,
         context.initial_wealth,

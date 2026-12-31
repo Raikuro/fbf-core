@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-_MIN_RETURN = Decimal("-1")
+_MIN_RETURN = Decimal(-1)
 
 
 def _validate_return_value(

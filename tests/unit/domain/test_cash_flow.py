@@ -23,11 +23,11 @@ def test_amount_at_is_inclusive_start_and_exclusive_end() -> None:
         horizon_transitions=10,
     )
 
-    assert schedule.amount_at(2) == Money(Decimal("0"), Currency.EUR)
+    assert schedule.amount_at(2) == Money(Decimal(0), Currency.EUR)
     assert schedule.amount_at(3) == _money()
     assert schedule.amount_at(5) == _money()
-    assert schedule.amount_at(6) == Money(Decimal("0"), Currency.EUR)
-    assert schedule.amount_at(9) == Money(Decimal("0"), Currency.EUR)
+    assert schedule.amount_at(6) == Money(Decimal(0), Currency.EUR)
+    assert schedule.amount_at(9) == Money(Decimal(0), Currency.EUR)
 
 
 def test_schedule_is_immutable() -> None:
@@ -102,5 +102,5 @@ def test_rejects_wrong_types() -> None:
         ExternalCashFlowSchedule(
             start_period=0,
             end_period=1,
-            monthly_amount=Decimal("3000"),  # type: ignore[arg-type]
+            monthly_amount=Decimal(3000),  # type: ignore[arg-type]
         )

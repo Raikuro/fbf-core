@@ -150,8 +150,8 @@ def _compute_monthly_rates(
             raise UnsupportedConfigurationError(
                 "Part 52 real interest rates do not support an interest rate schedule"
             )
-        annual_rate = context.interest_rate or Decimal("0")
-        return tuple(annual_rate / Decimal("12") for _ in range(horizon))
+        annual_rate = context.interest_rate or Decimal(0)
+        return tuple(annual_rate / Decimal(12) for _ in range(horizon))
 
     rates: list[Decimal] = []
     for m in range(horizon):
@@ -160,25 +160,25 @@ def _compute_monthly_rates(
         if schedule is not None and m < len(schedule):
             annual_rate = schedule[m]
         else:
-            annual_rate = context.interest_rate or Decimal("0")
+            annual_rate = context.interest_rate or Decimal(0)
 
         # CPI ratio
         snapshot_curr = context.dataset[m] if m < len(context.dataset) else None
         snapshot_prev = context.dataset[m - 1] if m > 0 and m - 1 < len(context.dataset) else None
 
         if snapshot_curr is None or snapshot_prev is None:
-            rates.append(annual_rate / Decimal("12"))
+            rates.append(annual_rate / Decimal(12))
             continue
 
         cpi_curr = snapshot_curr.inflation_cumulative
         cpi_prev = snapshot_prev.inflation_cumulative
 
         if cpi_curr == 0 or cpi_prev == 0:
-            rates.append(annual_rate / Decimal("12"))
+            rates.append(annual_rate / Decimal(12))
         else:
             cpi_ratio = cpi_prev / cpi_curr
-            nominal_monthly = annual_rate / Decimal("12")
-            real_monthly = (Decimal("1") + nominal_monthly) * cpi_ratio - Decimal("1")
+            nominal_monthly = annual_rate / Decimal(12)
+            real_monthly = (Decimal(1) + nominal_monthly) * cpi_ratio - Decimal(1)
             rates.append(real_monthly)
 
     return tuple(rates)
@@ -204,7 +204,7 @@ def _compute_growth_factors_for_part52(
 
     weights_arr = np.array([float(weights[ac]) for ac in asset_classes], dtype=np.float64)
 
-    fee_annual = float(context.expense_ratio or Decimal("0"))
+    fee_annual = float(context.expense_ratio or Decimal(0))
     fee_monthly = fee_annual / 12.0
 
     # Growth factors: g_m = sum_j w_j * P_{j,m+1} / P_{j,m} - fee_monthly
@@ -297,7 +297,7 @@ def prepare_part52_metrics(
             holding.units * first.index_levels[holding.asset_class]
             for holding in context.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     horizon = context.horizon_months
     growth = _compute_growth_factors_for_part52(context, horizon)
@@ -348,7 +348,7 @@ def prepare_part52_metrics(
 def evaluate_part52_feasibility(
     context: SimulationContext,
     *,
-    min_net_worth_target: Decimal = Decimal("1000"),
+    min_net_worth_target: Decimal = Decimal(1000),
     final_net_worth_target: Decimal | None = None,
     max_loan_to_portfolio_limit: Decimal = Decimal("0.5"),
 ) -> Part52FeasibilityMetrics:
@@ -365,7 +365,7 @@ def evaluate_part52_feasibility(
     withdrawal = cast(Part52WithdrawalPolicy, context.withdrawal_policy)
     horizon = context.horizon_months
     (final_value, success, failure_month, final_loan, _), metrics = simulate(
-        float(initial_value * withdrawal.withdrawal_rate / Decimal("12")),
+        float(initial_value * withdrawal.withdrawal_rate / Decimal(12)),
         float(withdrawal.borrow_pct),
     )
 

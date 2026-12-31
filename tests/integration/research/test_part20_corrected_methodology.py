@@ -92,7 +92,8 @@ class TestCorrectedMethodology:
 
             # Verify CAPE value is >= 20
             cape_val = entry["cape_value"]
-            assert cape_val is not None and float(str(cape_val)) >= 20.0, \
+            assert cape_val is not None, f"Cohort {cohort_date} has no CAPE"
+            assert float(str(cape_val)) >= 20.0, \
                 f"Cohort {cohort_date}: CAPE {cape_val} should be >= 20"
 
     def test_cape_high_count_increased(self) -> None:
@@ -214,7 +215,7 @@ class TestCorrectedMethodology:
             self.ctx, (strat,), self.ctx.populations.high_dates,
             horizon_years=60,
             withdrawal_rates=(Decimal("0.04"),),
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             population="HIGH",
             options=ExecutionOptions(summary_only=True),
         )
@@ -238,7 +239,7 @@ class TestCorrectedMethodology:
             self.ctx, (strat,), self.ctx.populations.high_dates,
             horizon_years=60,
             withdrawal_rates=(Decimal("0.04"),),
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             population="HIGH",
             options=ExecutionOptions(summary_only=True),
         )
@@ -262,7 +263,7 @@ class TestCorrectedMethodology:
             self.ctx, (strat,), self.ctx.populations.high_dates,
             horizon_years=60,
             withdrawal_rates=(Decimal("0.0375"),),
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             population="HIGH",
             options=ExecutionOptions(summary_only=True),
         )
@@ -295,7 +296,7 @@ class TestCorrectedMethodology:
             ResearchPlan,
         )
 
-        PART20_INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+        PART20_INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
         key_cohorts = ["1998-07-01", "1998-12-01", "2000-12-01", "2001-01-01"]
         strat = next(s for s in self.strategies if s.id == "static_100")
@@ -318,7 +319,7 @@ class TestCorrectedMethodology:
                     "withdrawal_rate": float(Decimal("0.04")),
                     "horizon_months": float(effective),
                     "requested_horizon_months": float(60 * 12 + 1),
-                    "final_value_target": float(Decimal("0")),
+                    "final_value_target": float(Decimal(0)),
                     "step": f"regression_{cohort_date}",
                     "unit_index": 0.0,
                 }
@@ -332,7 +333,7 @@ class TestCorrectedMethodology:
                 initial_portfolio=portfolio,
                 dataset=unit_dataset,
                 horizon_months=effective,
-                final_value_target=Decimal("0"),
+                final_value_target=Decimal(0),
                 expense_ratio=PART20_EXPENSE_RATIO,
             )
 
@@ -396,7 +397,7 @@ class TestCorrectedMethodology:
         results = run_percentile_search(
             self.ctx, (strat,), pop_dates,
             horizon_years=60,
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             cape_regime="HIGH",
             options=ExecutionOptions(summary_only=True),
             step_label="regression_exp_a",
@@ -412,7 +413,7 @@ class TestCorrectedMethodology:
         results = run_percentile_search(
             self.ctx, (strat,), pop_dates,
             horizon_years=30,
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             cape_regime="HIGH",
             options=ExecutionOptions(summary_only=True),
             step_label="regression_exp_b",

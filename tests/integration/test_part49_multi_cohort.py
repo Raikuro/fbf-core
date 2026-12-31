@@ -65,16 +65,14 @@ def _make_dataset(
         year = start_year + (m - 1) // 12
         month = ((m - 1) % 12) + 1
 
-        if equity_prices is not None:
-            ep = equity_prices[i]
-        else:
-            # Synthetic: equity drifts upward with some volatility
-            ep = Decimal("100") + Decimal(str(i * 0.5))
+        # Synthetic: equity drifts upward with some volatility
+        drift = Decimal(100) + Decimal(str(i * 0.5))
+        ep = equity_prices[i] if equity_prices is not None else drift
 
         bp = (
             bond_prices[i]
             if bond_prices is not None
-            else Decimal("50") + Decimal(str(i * 0.1))
+            else Decimal(50) + Decimal(str(i * 0.1))
         )
 
         snapshots.append(
@@ -95,7 +93,7 @@ def _make_dataset(
 # Experiment definition
 # ---------------------------------------------------------------------------
 
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 HORIZON_YEARS = 30
 HORIZON_MONTHS = HORIZON_YEARS * 12 + 1  # 361
 

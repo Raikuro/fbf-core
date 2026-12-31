@@ -178,8 +178,7 @@ def build_interest_rate_schedule(
         # Convert nominal FFR to real rate if inflation_adjustment provided
         if inflation_adjustment is not None:
             real_rate = rate - inflation_adjustment
-            if real_rate < Decimal("0"):
-                real_rate = Decimal("0")
+            real_rate = max(real_rate, Decimal(0))
             schedule.append(real_rate + spread)
         else:
             schedule.append(rate + spread)

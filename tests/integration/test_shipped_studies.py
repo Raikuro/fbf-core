@@ -72,7 +72,7 @@ def test_every_shipped_study_builds_expected_filtered_plan(
     built = build_study_plan(
         config,
         DATA_DIR,
-        Money(Decimal("1000000"), Currency.EUR),
+        Money(Decimal(1000000), Currency.EUR),
         cohort_filter=keep_edges,
     )
     assert len(received) == expected_cohorts
@@ -90,7 +90,7 @@ def test_part19_units_resolve_their_declared_policy_types() -> None:
     built = build_study_plan(
         config,
         DATA_DIR,
-        Money(Decimal("1000000"), Currency.EUR),
+        Money(Decimal(1000000), Currency.EUR),
         cohort_filter=lambda cohort: cohort.start_date == date(1929, 9, 1),
     )
     entries = config.explicit_configurations
@@ -116,7 +116,7 @@ def test_part42_generic_builder_matches_explicit_omy_units() -> None:
     config = StudyConfiguration.from_yaml(
         load_yaml(Path("examples/studies/ern_part42.yaml"))
     )
-    wealth = Money(Decimal("1000000"), Currency.EUR)
+    wealth = Money(Decimal(1000000), Currency.EUR)
 
     def keep_edges(cohort: Any) -> bool:
         return cohort.start_date.year in (1871, 2015)
@@ -138,7 +138,7 @@ def test_part42_generic_builder_matches_explicit_omy_units() -> None:
             bond_weight=config.omy_bond_weight,
             original_initial_wealth=original,
             fv_target_fraction=config.final_value_target_values[0],
-            withdrawal_base=Money(Decimal("2000000"), wealth.currency),
+            withdrawal_base=Money(Decimal(2000000), wealth.currency),
         ),
         DATA_DIR,
         cohort_filter=keep_edges,
@@ -150,7 +150,7 @@ def test_part42_generic_builder_matches_explicit_omy_units() -> None:
         assert left.dataset == right.dataset
         assert left.initial_portfolio == right.initial_portfolio
         assert left.final_value_target == right.final_value_target
-        assert left.withdrawal_base == Money(Decimal("2000000"), wealth.currency)
+        assert left.withdrawal_base == Money(Decimal(2000000), wealth.currency)
 
 
 def test_mixed_policy_execution_matches_separate_studies() -> None:
@@ -174,7 +174,7 @@ def test_mixed_policy_execution_matches_separate_studies() -> None:
         built = build_study_plan(
             config,
             DATA_DIR,
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             cohort_filter=lambda cohort: cohort.start_date == date(1950, 1, 1),
         )
         return _statistics(built)
@@ -196,7 +196,7 @@ def test_part3_example_matches_canonical_configuration_and_windows() -> None:
     from fbf.core.research import build_part3_plan_from_configuration
     from fbf.core.research.part3_pipeline import adapt_part3_to_builtin
 
-    wealth = Money(Decimal("1000000"), Currency.EUR)
+    wealth = Money(Decimal(1000000), Currency.EUR)
     shipped = StudyConfiguration.from_yaml(
         load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
     )
@@ -252,7 +252,7 @@ def test_part3_example_matches_canonical_configuration_and_windows() -> None:
 def test_default_60_year_cohorts_match_part3_retirement_universe() -> None:
     from fbf.core.research import build_part3_plan_from_configuration
 
-    wealth = Money(Decimal("1000000"), Currency.EUR)
+    wealth = Money(Decimal(1000000), Currency.EUR)
     canonical = StudyConfiguration.from_yaml(
         load_yaml(Path("src/fbf/core/research/config/part3_canonical.yaml"))
     )

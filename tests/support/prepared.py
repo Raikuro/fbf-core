@@ -26,7 +26,7 @@ def prepared_dataset(dataset: Dataset) -> PreparedErnDataset:
             bond_annual=Decimal("0.025"),
             bond_annual_after=Decimal("0.0225"),
             inflation_mode="zero",
-            inflation_annual_rate=Decimal("0"),
+            inflation_annual_rate=Decimal(0),
             ffr_policy="last_observed_at_cutoff",
             ffr_constant_rate=None,
         ),

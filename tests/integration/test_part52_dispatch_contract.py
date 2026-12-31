@@ -45,7 +45,7 @@ from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 EQUITY = AssetClass(id="equity", name="", description="")
 BOND = AssetClass(id="bond", name="", description="")
 
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 WITHDRAWAL_RATE = Decimal("0.0391")
 BORROW_PCT = Decimal("0.4108")
 DRAWDOWN_THRESHOLD = Decimal("0.20")
@@ -62,12 +62,12 @@ def _make_dataset(months: int) -> Dataset:
         snapshots.append(
             MarketSnapshot(
                 date=current,
-                index_levels={EQUITY: Decimal("100"), BOND: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                index_levels={EQUITY: Decimal(100), BOND: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         current = date(current.year + (current.month // 12), current.month % 12 + 1, 1)
@@ -99,8 +99,8 @@ def _part52_unit(
         ),
         initial_portfolio=Portfolio(
             holdings=(
-                AssetHolding(asset_class=EQUITY, units=Decimal("7500")),
-                AssetHolding(asset_class=BOND, units=Decimal("2500")),
+                AssetHolding(asset_class=EQUITY, units=Decimal(7500)),
+                AssetHolding(asset_class=BOND, units=Decimal(2500)),
             )
         ),
         dataset=dataset,
@@ -120,7 +120,7 @@ def _non_part52_unit(cohort_date: date, dataset: Dataset) -> PlannedSimulationUn
         allocation_policy=ConstantAllocationPolicy(Decimal("0.60")),
         withdrawal_policy=ConstantWithdrawalPolicy(Decimal("0.04")),
         initial_portfolio=Portfolio(
-            holdings=(AssetHolding(asset_class=EQUITY, units=Decimal("10000")),)
+            holdings=(AssetHolding(asset_class=EQUITY, units=Decimal(10000)),)
         ),
         dataset=dataset,
         horizon_months=12,

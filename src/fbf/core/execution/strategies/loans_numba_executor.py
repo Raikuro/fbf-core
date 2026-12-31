@@ -62,7 +62,7 @@ def _loans_group_key(context: SimulationContext) -> tuple[object, ...]:
     return (
         context.start_date,
         allocation_identity(allocation, asset_classes),
-        context.expense_ratio or Decimal("0"),
+        context.expense_ratio or Decimal(0),
         context.initial_portfolio,
         withdrawal.withdrawal_rate,
         withdrawal.frequency,
@@ -77,16 +77,16 @@ def _loan_monthly_rates(
 
     The inflation factor is ``CPI[m-1] / CPI[m]``, or 1 without a price level.
     """
-    references = context.reference_rates or (Decimal("0"),) * horizon
+    references = context.reference_rates or (Decimal(0),) * horizon
     rates: list[tuple[Decimal, Decimal]] = []
     for m in range(horizon):
         if m == 0:
-            factor = Decimal("1")
+            factor = Decimal(1)
         else:
             current = context.dataset[m].inflation_cumulative
             previous = context.dataset[m - 1].inflation_cumulative
             factor = (
-                Decimal("1") if current == 0 or previous == 0 else previous / current
+                Decimal(1) if current == 0 or previous == 0 else previous / current
             )
         rates.append((factor, references[m]))
     return tuple(rates)
@@ -162,7 +162,7 @@ def _simulate(
     )
     flows = np.zeros(months, dtype=np.float64)
     flows[1::interval] = -withdrawal
-    withdrawal_amounts = [Decimal("0")] * months
+    withdrawal_amounts = [Decimal(0)] * months
     withdrawal_amounts[1::interval] = [Decimal(str(withdrawal))] * len(
         range(1, months, interval)
     )

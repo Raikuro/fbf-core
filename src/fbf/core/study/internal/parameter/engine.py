@@ -62,7 +62,7 @@ class ParameterSweepEngine:
 
         float_values = tuple(float_start + index * float_step for index in range(step_count + 1))
         if math.isclose(float_values[-1], float_stop, rel_tol=0.0, abs_tol=1e-12):
-            float_values = float_values[:-1] + (float_stop,)
+            float_values = (*float_values[:-1], float_stop)
         return ParameterAxis(name=name, values=float_values)
 
     @staticmethod

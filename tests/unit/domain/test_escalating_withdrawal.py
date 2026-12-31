@@ -81,8 +81,8 @@ class TestEscalatingWithdrawalPolicyAnnual:
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
 
-        assert decision.nominal_amount == Money(Decimal("35000"), Currency.EUR)
-        assert decision.real_amount == Money(Decimal("35000"), Currency.EUR)
+        assert decision.nominal_amount == Money(Decimal(35000), Currency.EUR)
+        assert decision.real_amount == Money(Decimal(35000), Currency.EUR)
 
     def test_year_2_withdrawal(self) -> None:
         """Year 2 (period_index 12): 3.5% * 1.02 = 3.57% of $1M = $35,700."""
@@ -95,7 +95,7 @@ class TestEscalatingWithdrawalPolicyAnnual:
         decision = result.checkpoints[12].withdrawal_decision
         assert decision is not None
 
-        assert decision.nominal_amount == Money(Decimal("35700"), Currency.EUR)
+        assert decision.nominal_amount == Money(Decimal(35700), Currency.EUR)
 
     def test_year_3_withdrawal(self) -> None:
         """Year 3 (period_index 24): 3.5% * 1.02^2 = 3.6414% of $1M = $36,414."""
@@ -108,7 +108,7 @@ class TestEscalatingWithdrawalPolicyAnnual:
         decision = result.checkpoints[24].withdrawal_decision
         assert decision is not None
 
-        expected = Decimal("1000000") * Decimal("0.035") * (Decimal("1.02") ** 2)
+        expected = Decimal(1000000) * Decimal("0.035") * (Decimal("1.02") ** 2)
         assert decision.nominal_amount == Money(expected, Currency.EUR)
 
     def test_year_10_withdrawal(self) -> None:
@@ -122,7 +122,7 @@ class TestEscalatingWithdrawalPolicyAnnual:
         decision = result.checkpoints[108].withdrawal_decision
         assert decision is not None
 
-        expected = Decimal("1000000") * Decimal("0.035") * (Decimal("1.02") ** 9)
+        expected = Decimal(1000000) * Decimal("0.035") * (Decimal("1.02") ** 9)
         # Published value: $41,828.24
         assert decision.nominal_amount == Money(expected, Currency.EUR)
 
@@ -137,7 +137,7 @@ class TestEscalatingWithdrawalPolicyAnnual:
         for pi in [1, 2, 11, 13, 23, 25]:
             decision = result.checkpoints[pi].withdrawal_decision
             assert decision is not None
-            assert decision.nominal_amount == Money(Decimal("0"), Currency.EUR)
+            assert decision.nominal_amount == Money(Decimal(0), Currency.EUR)
 
     def test_total_10_years_matches_published(self) -> None:
         """Sum of 10 annual withdrawals matches published $383,240 (within rounding)."""
@@ -148,7 +148,7 @@ class TestEscalatingWithdrawalPolicyAnnual:
         )
         result = execute_withdrawal(policy, horizon_months=120)
 
-        total = Decimal("0")
+        total = Decimal(0)
         for year in range(10):
             decision = result.checkpoints[year * 12].withdrawal_decision
             assert decision is not None
@@ -156,7 +156,7 @@ class TestEscalatingWithdrawalPolicyAnnual:
 
         # Published total: $383,240. The exact formula produces ~383,240.23;
         # compare at the article's displayed whole-dollar precision.
-        assert abs(total - Decimal("383240")) < Decimal("1.0")
+        assert abs(total - Decimal(383240)) < Decimal("1.0")
 
 
 class TestEscalatingWithdrawalPolicyMonthly:
@@ -172,7 +172,7 @@ class TestEscalatingWithdrawalPolicyMonthly:
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
 
-        expected = Decimal("35000") / Decimal("12")
+        expected = Decimal(35000) / Decimal(12)
         assert decision.nominal_amount.amount == expected
 
     def test_monthly_escalation_at_annual_boundaries(self) -> None:
@@ -195,7 +195,7 @@ class TestEscalatingWithdrawalPolicyMonthly:
         assert dec11.nominal_amount.amount == dec0.nominal_amount.amount
 
         # Month 12 (year 2): escalated.
-        expected = Decimal("35000") * Decimal("1.02") / Decimal("12")
+        expected = Decimal(35000) * Decimal("1.02") / Decimal(12)
         assert dec12.nominal_amount.amount == expected
 
 
@@ -218,11 +218,11 @@ class TestEscalatingWithdrawalPolicyCurrency:
             frequency=WithdrawalFrequency.ANNUAL,
         )
         result = execute_withdrawal(
-            policy, initial_wealth=Decimal("500000"), horizon_months=1
+            policy, initial_wealth=Decimal(500000), horizon_months=1
         )
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
-        assert decision.nominal_amount == Money(Decimal("20000"), Currency.EUR)
+        assert decision.nominal_amount == Money(Decimal(20000), Currency.EUR)
 
     def test_zero_initial_wealth(self) -> None:
         """Zero initial wealth produces zero withdrawal."""
@@ -230,10 +230,10 @@ class TestEscalatingWithdrawalPolicyCurrency:
             withdrawal_rate=Decimal("0.035"),
             frequency=WithdrawalFrequency.ANNUAL,
         )
-        result = execute_withdrawal(policy, initial_wealth=Decimal("0"), horizon_months=1)
+        result = execute_withdrawal(policy, initial_wealth=Decimal(0), horizon_months=1)
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
-        assert decision.nominal_amount == Money(Decimal("0"), Currency.EUR)
+        assert decision.nominal_amount == Money(Decimal(0), Currency.EUR)
 
 
 class TestEscalatingWithdrawalPolicyEdgeCases:
@@ -243,7 +243,7 @@ class TestEscalatingWithdrawalPolicyEdgeCases:
         """Zero escalation means constant withdrawal."""
         policy = EscalatingWithdrawalPolicy(
             withdrawal_rate=Decimal("0.04"),
-            escalation_rate=Decimal("0"),
+            escalation_rate=Decimal(0),
             frequency=WithdrawalFrequency.ANNUAL,
         )
         result = execute_withdrawal(policy, horizon_months=49)
@@ -251,16 +251,16 @@ class TestEscalatingWithdrawalPolicyEdgeCases:
         for year in range(5):
             decision = result.checkpoints[year * 12].withdrawal_decision
             assert decision is not None
-            assert decision.nominal_amount == Money(Decimal("40000"), Currency.EUR)
+            assert decision.nominal_amount == Money(Decimal(40000), Currency.EUR)
 
     def test_withdrawal_rate_one(self) -> None:
         """100% withdrawal rate (extreme but valid)."""
         policy = EscalatingWithdrawalPolicy(
-            withdrawal_rate=Decimal("1"),
-            escalation_rate=Decimal("0"),
+            withdrawal_rate=Decimal(1),
+            escalation_rate=Decimal(0),
             frequency=WithdrawalFrequency.ANNUAL,
         )
         result = execute_withdrawal(policy, horizon_months=1)
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
-        assert decision.nominal_amount == Money(Decimal("1000000"), Currency.EUR)
+        assert decision.nominal_amount == Money(Decimal(1000000), Currency.EUR)

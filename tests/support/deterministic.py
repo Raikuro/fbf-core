@@ -27,16 +27,16 @@ BOND = AssetClass(id="bond", name="", description="")
 def flat_dataset(
     months: int,
     *,
-    equity_price: Decimal = Decimal("100"),
-    bond_price: Decimal = Decimal("100"),
+    equity_price: Decimal = Decimal(100),
+    bond_price: Decimal = Decimal(100),
 ) -> Dataset:
     start = date(2020, 1, 1)
     snapshots = tuple(
         MarketSnapshot(
             date=start + timedelta(days=30 * month),
             index_levels={EQUITY: equity_price, BOND: bond_price},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("0"),
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(0),
             is_ath=True,
             is_underwater=False,
             running_ath=equity_price,
@@ -49,7 +49,7 @@ def flat_dataset(
 def execute_withdrawal(
     policy: WithdrawalPolicy,
     *,
-    initial_wealth: Decimal = Decimal("1000000"),
+    initial_wealth: Decimal = Decimal(1000000),
     horizon_months: int = 13,
     initial_equity: Decimal = Decimal("0.6"),
     withdrawal_base: Money | None = None,
@@ -62,7 +62,7 @@ def execute_withdrawal(
             initial_allocation=AllocationTarget(
                 weights={
                     EQUITY: initial_equity,
-                    BOND: Decimal("1") - initial_equity,
+                    BOND: Decimal(1) - initial_equity,
                 }
             ),
             dataset=dataset if dataset is not None else flat_dataset(horizon_months),
@@ -72,7 +72,7 @@ def execute_withdrawal(
             withdrawal_policy=policy,
             horizon_months=horizon_months,
             withdrawal_base=withdrawal_base,
-            expense_ratio=Decimal("0"),
+            expense_ratio=Decimal(0),
         )
     )
 
@@ -93,20 +93,20 @@ def execute_allocation(
     return execute_deterministic_trajectory(
         DeterministicTrajectory(
             name="allocation-policy-test",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={
                     EQUITY: initial_equity,
-                    BOND: Decimal("1") - initial_equity,
+                    BOND: Decimal(1) - initial_equity,
                 }
             ),
             dataset=dataset,
             allocation_policy=policy,
             withdrawal_policy=FixedRealWithdrawalPolicy(
-                Decimal("0"), frequency=WithdrawalFrequency.ANNUAL
+                Decimal(0), frequency=WithdrawalFrequency.ANNUAL
             ),
             horizon_months=horizon_months,
-            expense_ratio=Decimal("0"),
+            expense_ratio=Decimal(0),
         )
     )
 

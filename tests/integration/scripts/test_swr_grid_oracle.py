@@ -104,12 +104,12 @@ def test_expense_ratio_is_additive_to_weighted_monthly_return() -> None:
     weight = Decimal("0.5")
     fee = Decimal("0.0005")
 
-    net = weight * eq_returns[0] + (Decimal("1") - weight) * bd_returns[0] - fee / Decimal("12")
-    p1 = Decimal("1") + net
-    expected = Decimal("1") / (Decimal("1") + Decimal("1") / p1) * Decimal("12")
+    net = weight * eq_returns[0] + (Decimal(1) - weight) * bd_returns[0] - fee / Decimal(12)
+    p1 = Decimal(1) + net
+    expected = Decimal(1) / (Decimal(1) + Decimal(1) / p1) * Decimal(12)
 
     actual = wo.compute_reference_scr(eq_returns, bd_returns, weight, 0, 2, fee)
-    zero_fee = wo.compute_reference_scr(eq_returns, bd_returns, weight, 0, 2, Decimal("0"))
+    zero_fee = wo.compute_reference_scr(eq_returns, bd_returns, weight, 0, 2, Decimal(0))
 
     assert actual == expected
     assert actual < zero_fee
@@ -149,7 +149,7 @@ def test_boundary_cell_matches_exact_returns() -> None:
     """0% equity / 30y / 3.25% is 77% with exact canonical returns."""
     r_eq, r_bd = wo.load_real_returns(_FIXTURE_DATA_DIR)
     eq, bd = wo.build_extended(r_eq, r_bd)
-    assert wo.success_rate(eq, bd, Decimal("0"), 360, Decimal("0.0325")) == 77
+    assert wo.success_rate(eq, bd, Decimal(0), 360, Decimal("0.0325")) == 77
 
 
 def test_committed_swr_grid_oracle_uses_exact_fixture() -> None:

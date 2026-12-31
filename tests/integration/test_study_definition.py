@@ -20,7 +20,7 @@ from fbf.core.study.definition import StudyDefinition
 
 STUDY_FILES = tuple(sorted(Path("examples/studies").glob("*.yaml")))
 DATA_DIR = Path("data/inputs/ern")
-WEALTH = Money(Decimal("1000000"), Currency.EUR)
+WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 
 def _same_value(left: Any, right: Any) -> bool:

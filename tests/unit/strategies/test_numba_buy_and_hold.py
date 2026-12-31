@@ -56,7 +56,7 @@ from tests.unit.strategies.test_annual_fixed_real import (
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
 
-_WEALTH = Decimal("1000000")
+_WEALTH = Decimal(1000000)
 
 
 def _bh_dataset(
@@ -65,7 +65,7 @@ def _bh_dataset(
     bd_growth: str = "1.002",
 ) -> Dataset:
     """Market with a constant monthly equity/bond growth ratio."""
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     snaps = []
     d = date(1900, 1, 1)
     for _ in range(n_snapshots):
@@ -73,11 +73,11 @@ def _bh_dataset(
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         pe *= Decimal(eq_growth)
@@ -180,7 +180,7 @@ def _bh_fixed_real_recurrence(
     w0: Decimal,
     withdrawal_rate: Decimal,
     *,
-    fee_annual: Decimal = Decimal("0"),
+    fee_annual: Decimal = Decimal(0),
     withdrawal_interval: int = 1,
 ) -> tuple[Decimal, bool, int | None, Decimal]:
     """Independent Decimal weight recurrence for fixed-real withdrawals.
@@ -190,17 +190,17 @@ def _bh_fixed_real_recurrence(
     """
     value = initial_value
     weight = w0
-    one = Decimal("1")
+    one = Decimal(1)
     withdrawal = (
         initial_value * withdrawal_rate
         if withdrawal_interval == 12
-        else initial_value * withdrawal_rate / Decimal("12")
+        else initial_value * withdrawal_rate / Decimal(12)
     )
-    fee_monthly = fee_annual / Decimal("12")
+    fee_monthly = fee_annual / Decimal(12)
     for m in range(len(eq_returns)):
-        due = withdrawal if m % withdrawal_interval == 0 else Decimal("0")
+        due = withdrawal if m % withdrawal_interval == 0 else Decimal(0)
         if due > value:
-            return Decimal("0"), False, m, weight
+            return Decimal(0), False, m, weight
         value -= due
         ge = eq_returns[m]
         gb = bd_returns[m]
@@ -229,7 +229,7 @@ def _initial_value(context: SimulationContext) -> Decimal:
             holding.units * snapshot.index_levels[holding.asset_class]
             for holding in context.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -248,10 +248,10 @@ def _bh_oracle(context: SimulationContext) -> _OracleResult:
         initial * initial_weight / snapshots[0].index_levels[_EQ]
     )
     bond_units = (
-        initial * (Decimal("1") - initial_weight)
+        initial * (Decimal(1) - initial_weight)
         / snapshots[0].index_levels[_BD]
     )
-    fee_monthly = (context.expense_ratio or Decimal("0")) / Decimal("12")
+    fee_monthly = (context.expense_ratio or Decimal(0)) / Decimal(12)
 
     if isinstance(withdrawal_policy, FixedRealWithdrawalPolicy):
         base = (
@@ -265,19 +265,19 @@ def _bh_oracle(context: SimulationContext) -> _OracleResult:
         fixed_due = (
             base * withdrawal_policy.withdrawal_rate
             if interval == 12
-            else base * withdrawal_policy.withdrawal_rate / Decimal("12")
+            else base * withdrawal_policy.withdrawal_rate / Decimal(12)
         )
         monthly_rate: Decimal | None = None
     elif isinstance(withdrawal_policy, ConstantWithdrawalPolicy):
         assert withdrawal_policy.frequency is WithdrawalFrequency.MONTHLY
         interval = 1
-        fixed_due = Decimal("0")
-        monthly_rate = withdrawal_policy.withdrawal_rate / Decimal("12")
+        fixed_due = Decimal(0)
+        monthly_rate = withdrawal_policy.withdrawal_rate / Decimal(12)
     else:
         raise AssertionError(f"unsupported withdrawal policy: {withdrawal_policy!r}")
 
     values = [initial]
-    withdrawals = [Decimal("0")]
+    withdrawals = [Decimal(0)]
     weights = [initial_weight]
     for m in range(periods):
         equity_value = equity_units * snapshots[m].index_levels[_EQ]
@@ -286,13 +286,13 @@ def _bh_oracle(context: SimulationContext) -> _OracleResult:
         if monthly_rate is not None:
             due = value * monthly_rate
         else:
-            due = fixed_due if m % interval == 0 else Decimal("0")
+            due = fixed_due if m % interval == 0 else Decimal(0)
         if due > value:
             failure_month = m + 1
             return _OracleResult(
                 success=False,
                 failure_month=failure_month,
-                final_value=Decimal("0"),
+                final_value=Decimal(0),
                 months_simulated=failure_month,
                 values=tuple(values),
                 withdrawals=tuple(withdrawals),
@@ -322,7 +322,7 @@ def _bh_oracle(context: SimulationContext) -> _OracleResult:
         weights.append(
             equity_units * snapshots[m + 1].index_levels[_EQ] / total
             if total != 0
-            else Decimal("0")
+            else Decimal(0)
         )
     return _OracleResult(
         success=True,
@@ -342,14 +342,14 @@ def _constant_nominal_oracle(context: SimulationContext) -> _OracleResult:
     assert isinstance(withdrawal, ConstantWithdrawalPolicy)
     equity_weight = allocation.equity_allocation
     assert equity_weight is not None
-    bond_weight = Decimal("1") - equity_weight
-    rate_monthly = withdrawal.withdrawal_rate / Decimal("12")
-    fee_monthly = (context.expense_ratio or Decimal("0")) / Decimal("12")
+    bond_weight = Decimal(1) - equity_weight
+    rate_monthly = withdrawal.withdrawal_rate / Decimal(12)
+    fee_monthly = (context.expense_ratio or Decimal(0)) / Decimal(12)
     snapshots = context.dataset.snapshots
     horizon = context.horizon_months
     value = _initial_value(context)
     values = [value]
-    withdrawals = [Decimal("0")]
+    withdrawals = [Decimal(0)]
     weights = [equity_weight]
     for m in range(horizon - 1):
         due = value * rate_monthly
@@ -358,7 +358,7 @@ def _constant_nominal_oracle(context: SimulationContext) -> _OracleResult:
             return _OracleResult(
                 success=False,
                 failure_month=failure_month,
-                final_value=Decimal("0"),
+                final_value=Decimal(0),
                 months_simulated=failure_month,
                 values=tuple(values),
                 withdrawals=tuple(withdrawals),
@@ -391,7 +391,7 @@ def _constant_nominal_oracle(context: SimulationContext) -> _OracleResult:
 
 
 def _assert_decimal_close(actual: Decimal, expected: Decimal) -> None:
-    tolerance = max(abs(expected), Decimal("1")) * Decimal("1e-9")
+    tolerance = max(abs(expected), Decimal(1)) * Decimal("1e-9")
     assert abs(actual - expected) <= tolerance, (actual, expected)
 
 
@@ -406,7 +406,7 @@ def _monthly_value(monthly: Any) -> Decimal:
             * monthly.market_snapshot.index_levels[holding.asset_class]
             for holding in monthly.portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -810,7 +810,7 @@ class TestBuyAndHoldExecutorDifferential:
         )
         result = _run_results([context])[0]
         expected = _WEALTH * (
-            Decimal("1") - Decimal("0.012") / Decimal("12")
+            Decimal(1) - Decimal("0.012") / Decimal(12)
         ) ** (horizon - 1)
         assert result.statistics.success is True
         assert result.statistics.months_simulated == horizon
@@ -987,7 +987,7 @@ class TestBuyAndHoldEligibility:
         assert _is_buy_and_hold_eligible(constant) is False
 
     def test_initial_portfolio_value_mismatch_is_not_eligible(self) -> None:
-        context = _make_context(_flat_dataset(37), 36, wealth=Decimal("990000"))
+        context = _make_context(_flat_dataset(37), 36, wealth=Decimal(990000))
         assert _is_buy_and_hold_eligible(context) is False
         with pytest.raises(UnsupportedConfigurationError):
             _run_results([context])
@@ -1024,7 +1024,7 @@ class TestBuyAndHoldEligibility:
         three_asset = Portfolio(
             holdings=(
                 *portfolio.holdings,
-                AssetHolding(asset_class=gold, units=Decimal("1")),
+                AssetHolding(asset_class=gold, units=Decimal(1)),
             )
         )
         context = _make_context(base, 36, portfolio=three_asset)

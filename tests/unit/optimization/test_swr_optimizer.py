@@ -158,7 +158,7 @@ def test_swr_optimizer_keeps_best_value_when_lower_bound_also_succeeds() -> None
     assert abs(result.candidate_value - Decimal("0.04")) < Decimal("0.0002")
 
 
-@pytest.mark.parametrize("precision", [Decimal("0"), Decimal("-0.0001")])
+@pytest.mark.parametrize("precision", [Decimal(0), Decimal("-0.0001")])
 def test_swr_optimizer_rejects_non_positive_precision(precision: Decimal) -> None:
     optimizer = SWROptimizer()
     evaluator = MockEvaluator(Decimal("0.04"))
@@ -271,8 +271,8 @@ def test_swr_optimizer_handles_opposite_sign_bounds_near_emax() -> None:
     optimizer = SWROptimizer()
     domain_min = Decimal("-9.9E2")
     domain_max = Decimal("9.9E2")
-    threshold = Decimal("0")
-    precision = Decimal("1")
+    threshold = Decimal(0)
+    precision = Decimal(1)
     evaluator = BoundedEvaluator(threshold, max_calls=100)
 
     with localcontext() as context:
@@ -281,7 +281,7 @@ def test_swr_optimizer_handles_opposite_sign_bounds_near_emax() -> None:
         context.Emin = -2
         context.traps[Overflow] = True
 
-        assert Decimal("1980").is_finite()
+        assert Decimal(1980).is_finite()
         with pytest.raises(Overflow):
             _ = domain_max - domain_min
 
@@ -319,8 +319,8 @@ def test_swr_optimizer_handles_opposite_sign_bounds_near_emax() -> None:
 
 def test_swr_optimizer_handles_non_representable_opposite_sign_bounds() -> None:
     optimizer = SWROptimizer()
-    threshold = Decimal("0")
-    precision = Decimal("1")
+    threshold = Decimal(0)
+    precision = Decimal(1)
     evaluator = BoundedEvaluator(threshold, max_calls=100)
 
     with localcontext() as context:
@@ -331,8 +331,8 @@ def test_swr_optimizer_handles_non_representable_opposite_sign_bounds() -> None:
 
         result = optimizer.optimize(
             evaluator=evaluator,
-            domain_min=Decimal("-99"),
-            domain_max=Decimal("1"),
+            domain_min=Decimal(-99),
+            domain_max=Decimal(1),
             precision=precision,
         )
 
@@ -359,8 +359,8 @@ def test_swr_optimizer_narrows_same_sign_interval_after_opposite_sign_midpoint()
 
         result = optimizer.optimize(
             evaluator=evaluator,
-            domain_min=Decimal("-99"),
-            domain_max=Decimal("1"),
+            domain_min=Decimal(-99),
+            domain_max=Decimal(1),
             precision=precision,
         )
 
@@ -392,14 +392,14 @@ def test_swr_optimizer_rejects_non_finite_precision(precision: Decimal) -> None:
 
 def test_swr_optimizer_handles_opposite_sign_interval_with_nonzero_midpoint() -> None:
     optimizer = SWROptimizer()
-    threshold = Decimal("2")
+    threshold = Decimal(2)
     precision = Decimal("0.1")
     evaluator = BoundedEvaluator(threshold, max_calls=100)
 
     result = optimizer.optimize(
         evaluator=evaluator,
-        domain_min=Decimal("-1"),
-        domain_max=Decimal("3"),
+        domain_min=Decimal(-1),
+        domain_max=Decimal(3),
         precision=precision,
     )
 
@@ -412,8 +412,8 @@ def test_swr_optimizer_handles_opposite_sign_interval_with_nonzero_midpoint() ->
 
 def test_swr_optimizer_handles_non_representable_bounds_with_overflow_trap_disabled() -> None:
     optimizer = SWROptimizer()
-    threshold = Decimal("0")
-    precision = Decimal("1")
+    threshold = Decimal(0)
+    precision = Decimal(1)
     evaluator = BoundedEvaluator(threshold, max_calls=100)
 
     with localcontext() as context:
@@ -425,8 +425,8 @@ def test_swr_optimizer_handles_non_representable_bounds_with_overflow_trap_disab
 
         result = optimizer.optimize(
             evaluator=evaluator,
-            domain_min=Decimal("-99"),
-            domain_max=Decimal("1"),
+            domain_min=Decimal(-99),
+            domain_max=Decimal(1),
             precision=precision,
         )
 
@@ -472,7 +472,7 @@ def test_swr_optimizer_handles_same_sign_subnormal_bounds_near_emin() -> None:
 def test_swr_optimizer_avoids_one_ulp_stepping_for_positive_bounds_beyond_emax() -> None:
     optimizer = SWROptimizer()
     threshold = Decimal("1E100")
-    precision = Decimal("1")
+    precision = Decimal(1)
     evaluator = BoundedEvaluator(threshold, max_calls=10)
 
     with localcontext() as context:
@@ -483,7 +483,7 @@ def test_swr_optimizer_avoids_one_ulp_stepping_for_positive_bounds_beyond_emax()
 
         result = optimizer.optimize(
             evaluator=evaluator,
-            domain_min=Decimal("1"),
+            domain_min=Decimal(1),
             domain_max=threshold,
             precision=precision,
         )
@@ -497,8 +497,8 @@ def test_swr_optimizer_avoids_one_ulp_stepping_for_positive_bounds_beyond_emax()
 
 def test_swr_optimizer_returns_lower_bound_for_positive_bounds_beyond_emax() -> None:
     optimizer = SWROptimizer()
-    domain_min = Decimal("1")
-    precision = Decimal("1")
+    domain_min = Decimal(1)
+    precision = Decimal(1)
     evaluator = BoundedEvaluator(domain_min, max_calls=20)
 
     with localcontext() as context:
@@ -523,7 +523,7 @@ def test_swr_optimizer_returns_lower_bound_for_positive_bounds_beyond_emax() -> 
 
 def test_swr_optimizer_returns_no_success_for_domain_outside_context() -> None:
     optimizer = SWROptimizer()
-    evaluator = BoundedEvaluator(Decimal("98"), max_calls=5)
+    evaluator = BoundedEvaluator(Decimal(98), max_calls=5)
 
     with localcontext() as context:
         context.prec = 2
@@ -533,8 +533,8 @@ def test_swr_optimizer_returns_no_success_for_domain_outside_context() -> None:
 
         result = optimizer.optimize(
             evaluator=evaluator,
-            domain_min=Decimal("99"),
-            domain_max=Decimal("100"),
+            domain_min=Decimal(99),
+            domain_max=Decimal(100),
             precision=Decimal("0.1"),
         )
 
@@ -546,7 +546,7 @@ def test_swr_optimizer_returns_no_success_for_domain_outside_context() -> None:
 
 def test_swr_optimizer_resolves_bounds_when_no_strict_midpoint_is_representable() -> None:
     optimizer = SWROptimizer()
-    evaluator = BoundedEvaluator(Decimal("99"), max_calls=5)
+    evaluator = BoundedEvaluator(Decimal(99), max_calls=5)
 
     with localcontext() as context:
         context.prec = 2
@@ -556,14 +556,14 @@ def test_swr_optimizer_resolves_bounds_when_no_strict_midpoint_is_representable(
 
         result = optimizer.optimize(
             evaluator=evaluator,
-            domain_min=Decimal("99"),
-            domain_max=Decimal("100"),
+            domain_min=Decimal(99),
+            domain_max=Decimal(100),
             precision=Decimal("0.1"),
         )
 
         assert evaluator.calls <= 5
         assert result.candidate_value is not None
-        assert result.candidate_value == Decimal("99")
+        assert result.candidate_value == Decimal(99)
         assert result.provenance == {"id": "mock"}
         assert _snapshot_context(context) == snapshot
 
@@ -596,9 +596,9 @@ def test_swr_optimizer_handles_negative_bounds_outside_emin() -> None:
 
 def test_swr_optimizer_meets_precision_for_maximum_outside_emax() -> None:
     optimizer = SWROptimizer()
-    domain_min = Decimal("-100")
+    domain_min = Decimal(-100)
     domain_max = Decimal("0.001")
-    threshold = Decimal("-99")
+    threshold = Decimal(-99)
     precision = Decimal("0.1")
     evaluator = BoundedEvaluator(threshold, max_calls=20)
 
@@ -629,7 +629,7 @@ def test_swr_optimizer_handles_negative_only_extreme_bounds() -> None:
     domain_min = Decimal("-9.9E2")
     domain_max = Decimal("-1E2")
     threshold = Decimal("-5E2")
-    precision = Decimal("1")
+    precision = Decimal(1)
     evaluator = BoundedEvaluator(threshold, max_calls=100)
 
     with localcontext() as context:
@@ -656,7 +656,7 @@ def test_swr_optimizer_handles_zero_crossing_interval_with_interior_threshold() 
     domain_min = Decimal("-9.9E2")
     domain_max = Decimal("9.9E2")
     threshold = Decimal("1E1")
-    precision = Decimal("1")
+    precision = Decimal(1)
     evaluator = BoundedEvaluator(threshold, max_calls=100)
 
     with localcontext() as context:
@@ -678,12 +678,12 @@ def test_swr_optimizer_handles_zero_crossing_interval_with_interior_threshold() 
         assert result.provenance == {"id": "mock"}
 
 
-@pytest.mark.parametrize("threshold", [Decimal("-1E5000"), Decimal("0")])
+@pytest.mark.parametrize("threshold", [Decimal("-1E5000"), Decimal(0)])
 def test_swr_optimizer_handles_large_finite_bounds(threshold: Decimal) -> None:
     optimizer = SWROptimizer()
     domain_min = Decimal("-1E5000")
     domain_max = Decimal("1E5000")
-    precision = Decimal("1")
+    precision = Decimal(1)
     evaluator = BoundedEvaluator(threshold, max_calls=10)
 
     result = optimizer.optimize(

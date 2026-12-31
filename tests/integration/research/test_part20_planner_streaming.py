@@ -46,7 +46,7 @@ def _mixed_plan() -> ResearchPlan:
             unit,
             allocation_policy=glidepath if index % 2 else unit.allocation_policy,
             initial_portfolio=build_initial_portfolio(
-                Money(Decimal("1000000"), Currency.EUR), unit.dataset
+                Money(Decimal(1000000), Currency.EUR), unit.dataset
             ),
         )
         for index, unit in enumerate(base.units)

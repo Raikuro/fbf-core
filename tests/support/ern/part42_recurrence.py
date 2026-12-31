@@ -88,7 +88,7 @@ def simulate_part42_cohort(
     bond_asset = _asset_by_id(dataset, cohort_index, "bond")
 
     value = initial_wealth
-    monthly_fee = expense_ratio / Decimal("12")
+    monthly_fee = expense_ratio / Decimal(12)
 
     for month in range(omy_months):
         snapshot = dataset.snapshots[cohort_index + month]
@@ -107,7 +107,7 @@ def simulate_part42_cohort(
     handoff_wealth = value
 
     periods = total_horizon_months - omy_months
-    monthly_withdrawal = initial_wealth * withdrawal_rate / Decimal("12")
+    monthly_withdrawal = initial_wealth * withdrawal_rate / Decimal(12)
 
     ss_start_period: int | None = None
     ss_end_period: int | None = None
@@ -137,13 +137,13 @@ def simulate_part42_cohort(
             and ss_start_period is not None
             and ss_end_period is not None
             and ss_start_period <= period < ss_end_period
-            else Decimal("0")
+            else Decimal(0)
         )
         net_cash_flow = monthly_withdrawal - external
         if net_cash_flow > value:
             return Part42RecurrenceResult(
                 handoff_wealth=handoff_wealth,
-                final_wealth=Decimal("0"),
+                final_wealth=Decimal(0),
                 success=False,
                 failure_month=period + 1,
                 ss_start_period=ss_start_period,

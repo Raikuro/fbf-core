@@ -72,7 +72,7 @@ def _equity_weights(
         asset_class: (
             equity_weight
             if asset_class.id == _EQUITY_ID
-            else Decimal("1") - equity_weight
+            else Decimal(1) - equity_weight
         )
         for asset_class in asset_classes
     }
@@ -110,15 +110,14 @@ def _build_portfolio(
 ) -> Portfolio:
     """Build a portfolio whose holdings revalue to exactly *value* at *prices*."""
     holdings: list[AssetHolding] = []
-    allocated = Decimal("0")
+    allocated = Decimal(0)
     for asset_class in asset_classes[:-1]:
-        target = value * weights.get(asset_class, Decimal("0"))
+        target = value * weights.get(asset_class, Decimal(0))
         allocated += target
         holdings.append(AssetHolding(asset_class, target / prices[asset_class]))
     last = asset_classes[-1]
     residual = value - allocated
-    if residual < Decimal("0"):
-        residual = Decimal("0")
+    residual = max(residual, Decimal(0))
     holdings.append(AssetHolding(last, residual / prices[last]))
     return Portfolio(tuple(holdings))
 
@@ -129,20 +128,20 @@ def _build_debt_snapshot(
     loan_balance: Decimal,
     is_repayment: bool,
 ) -> DebtSnapshot | None:
-    interest_rate = context.interest_rate or Decimal("0")
+    interest_rate = context.interest_rate or Decimal(0)
     if (
         not context.loans
-        and loan_balance <= Decimal("0")
-        and interest_rate <= Decimal("0")
+        and loan_balance <= Decimal(0)
+        and interest_rate <= Decimal(0)
     ):
         return None
-    ltv = Decimal("0")
-    if value > Decimal("0") and loan_balance > Decimal("0"):
+    ltv = Decimal(0)
+    if value > Decimal(0) and loan_balance > Decimal(0):
         ltv = loan_balance / value
     net_worth = value - loan_balance
     return DebtSnapshot(
         loan_balance=loan_balance,
-        cash_balance=Decimal("0"),
+        cash_balance=Decimal(0),
         ltv=ltv,
         net_worth=net_worth,
         ltv_enforcement=(
@@ -166,7 +165,7 @@ def build_simulation_timeline(
     withdrawal_reason: str,
     withdrawal_amounts: Sequence[Decimal] | None = None,
     net_cash_flows: Sequence[Money | None] | None = None,
-    loan_draw_amount: Decimal = Decimal("0"),
+    loan_draw_amount: Decimal = Decimal(0),
     loan_draw_amounts: Sequence[Decimal] | None = None,
     is_repayment_default: bool = False,
     actual_equity_weights: NDArray[np.float64] | Sequence[float] | None = None,

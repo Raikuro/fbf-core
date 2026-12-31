@@ -25,7 +25,7 @@ from fbf.core.study.plan import PlannedSimulationUnit
 from tests.support.ern.constants import CANONICAL_DATA_DIR
 from tools.ern import compare_published_tables as comparison
 
-INITIAL_WEALTH = Decimal("2000000")
+INITIAL_WEALTH = Decimal(2000000)
 SCENARIO_IDS = (
     "A",
     "B",

@@ -48,7 +48,8 @@ def test_publication_time_fixture_provenance_and_hashes() -> None:
 
     for snapshot in snapshots:
         raw_sha = snapshot["raw_xls_sha256"]
-        assert isinstance(raw_sha, str) and len(raw_sha) == 64
+        assert isinstance(raw_sha, str)
+        assert len(raw_sha) == 64
         assert snapshot["wayback_url"].startswith("http://web.archive.org/web/")
 
         csv_path = VINTAGE_ROOT / snapshot["csv_path"]

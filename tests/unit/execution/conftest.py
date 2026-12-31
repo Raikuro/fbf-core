@@ -26,7 +26,7 @@ BD = AssetClass(id="bond", name="", description="")
 
 def make_dataset(n_months: int) -> Dataset:
     """Create a deterministic synthetic dataset with equity and bond asset classes."""
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     snapshots = []
     d = date(1900, 1, 1)
     for _ in range(n_months):
@@ -34,11 +34,11 @@ def make_dataset(n_months: int) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: pe, BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         pe *= Decimal("1.006")
@@ -57,13 +57,13 @@ def make_context(
 ) -> SimulationContext:
     """Create a SimulationContext for testing."""
     start = date(start_year, start_month, 1)
-    portfolio = build_initial_portfolio(Money(Decimal("1000000"), Currency.EUR), dataset)
+    portfolio = build_initial_portfolio(Money(Decimal(1000000), Currency.EUR), dataset)
     return SimulationContext(
         experiment_name="test",
         cohort=str(start),
         start_date=start,
         horizon_months=horizon,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         initial_portfolio=portfolio,
         dataset=dataset.slice(start, horizon),
         allocation_policy=ConstantAllocationPolicy(Decimal(str(w))),
@@ -107,7 +107,7 @@ def make_plan(
         description="test",
         dataset=dataset,
         horizon_months=longest_horizon,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=cohort_specs,
         allocation_policies=(ConstantAllocationPolicy(Decimal(str(weights[0]))),),
         withdrawal_policies=(FixedRealWithdrawalPolicy(Decimal(str(rates[0]))),),
@@ -130,7 +130,7 @@ def make_plan(
                         withdrawal_policy=FixedRealWithdrawalPolicy(Decimal(str(r))),
                         horizon_months=h,
                         initial_portfolio=build_initial_portfolio(
-                            Money(Decimal("1000000"), Currency.EUR), dataset
+                            Money(Decimal(1000000), Currency.EUR), dataset
                         ),
                         dataset=dataset.slice(cohort.start_date, h),
                     )

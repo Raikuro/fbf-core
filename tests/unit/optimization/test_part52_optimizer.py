@@ -25,7 +25,7 @@ from fbf.core.optimization.part52_optimizer import optimize_part52_context
 
 EQUITY = AssetClass(id="equity", name="", description="")
 BOND = AssetClass(id="bond", name="", description="")
-WEALTH = Money(Decimal("1000000"), Currency.EUR)
+WEALTH = Money(Decimal(1000000), Currency.EUR)
 # A fall, a recovery to a new high, and a second fall that ends above the start.
 FALL_AND_RECOVERY = (100, 70, 60, 65, 80, 105, 120, 90, 80, 100, 125, 130, 140)
 
@@ -34,9 +34,9 @@ def _context(equity_path: tuple[int, ...], threshold: str = "0.20") -> Simulatio
     snapshots = tuple(
         MarketSnapshot(
             date=date(1965 + month // 12, month % 12 + 1, 1),
-            index_levels={EQUITY: Decimal(level), BOND: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY: Decimal(level), BOND: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=level == max(equity_path[: month + 1]),
             is_underwater=level < max(equity_path[: month + 1]),
             running_ath=Decimal(max(equity_path[: month + 1])),
@@ -51,8 +51,8 @@ def _context(equity_path: tuple[int, ...], threshold: str = "0.20") -> Simulatio
         initial_wealth=WEALTH,
         initial_portfolio=Portfolio(
             holdings=(
-                AssetHolding(asset_class=EQUITY, units=Decimal("7500")),
-                AssetHolding(asset_class=BOND, units=Decimal("2500")),
+                AssetHolding(asset_class=EQUITY, units=Decimal(7500)),
+                AssetHolding(asset_class=BOND, units=Decimal(2500)),
             )
         ),
         dataset=Dataset(snapshots=snapshots, frequency="monthly"),
@@ -97,16 +97,19 @@ def test_conditions_change_the_optimum() -> None:
     context = _context(FALL_AND_RECOVERY)
     base = optimize_part52_context(context)
     higher_target = optimize_part52_context(
-        context, final_net_worth_target=Decimal("500000")
+        context, final_net_worth_target=Decimal(500000)
     )
     lower_loan = optimize_part52_context(
         context, max_loan_to_portfolio_limit=Decimal("0.05")
     )
     higher_floor = optimize_part52_context(
-        context, min_net_worth_target=Decimal("600000")
+        context, min_net_worth_target=Decimal(600000)
     )
 
-    assert base and higher_target and lower_loan and higher_floor
+    assert base
+    assert higher_target
+    assert lower_loan
+    assert higher_floor
     for stricter in (higher_target, lower_loan, higher_floor):
         assert stricter.withdrawal_rate < base.withdrawal_rate
         assert stricter.metrics.feasible
@@ -122,7 +125,7 @@ def test_ltv_enforcement_of_the_context_is_ignored() -> None:
 def test_returns_none_when_the_target_is_out_of_reach() -> None:
     assert (
         optimize_part52_context(
-            _context((100,) * 5), final_net_worth_target=Decimal("1000001")
+            _context((100,) * 5), final_net_worth_target=Decimal(1000001)
         )
         is None
     )
@@ -132,7 +135,7 @@ def test_returns_none_when_the_target_is_out_of_reach() -> None:
     "field",
     ["min_net_worth_target", "final_net_worth_target", "max_loan_to_portfolio_limit"],
 )
-@pytest.mark.parametrize("value", [Decimal("NaN"), Decimal("-1")])
+@pytest.mark.parametrize("value", [Decimal("NaN"), Decimal(-1)])
 def test_rejects_an_invalid_condition(field: str, value: Decimal) -> None:
     conditions = {field: value}
     with pytest.raises(ValueError, match=field):

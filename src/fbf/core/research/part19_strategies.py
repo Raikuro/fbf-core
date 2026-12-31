@@ -14,14 +14,14 @@ from __future__ import annotations
 from fbf.core.research.part20_strategies import Part20Strategy, part20_strategy_universe
 
 __all__ = [
+    "PART19_EXPERIMENT_A_GLIDEPATH_IDS",
+    "PART19_EXPERIMENT_A_STATIC_IDS",
+    "PART19_EXPERIMENT_A_STRATEGY_COUNT",
+    "PART19_EXPERIMENT_B_GLIDEPATH_IDS",
+    "PART19_EXPERIMENT_B_STATIC_IDS",
+    "PART19_EXPERIMENT_B_STRATEGY_COUNT",
     "part19_experiment_a_strategies",
     "part19_experiment_b_strategies",
-    "PART19_EXPERIMENT_A_STATIC_IDS",
-    "PART19_EXPERIMENT_A_GLIDEPATH_IDS",
-    "PART19_EXPERIMENT_A_STRATEGY_COUNT",
-    "PART19_EXPERIMENT_B_STATIC_IDS",
-    "PART19_EXPERIMENT_B_GLIDEPATH_IDS",
-    "PART19_EXPERIMENT_B_STRATEGY_COUNT",
 ]
 
 # The 3 static allocations used in Part 19 Experiment A (from the failure-rate charts)

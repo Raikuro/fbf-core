@@ -11,7 +11,7 @@ def test_on_track_rule_defaults_and_validation() -> None:
     rule = OnTrackRule()
     assert rule == OnTrackRule(Decimal("0.04"), Decimal("0.01"), Decimal("0.25"))
     with pytest.raises(ValueError):
-        OnTrackRule(portfolio_return=Decimal("-1"))
+        OnTrackRule(portfolio_return=Decimal(-1))
     with pytest.raises(ValueError):
         OnTrackRule(final_value_target=Decimal("-0.1"))
     with pytest.raises(TypeError):
@@ -21,7 +21,7 @@ def test_on_track_rule_defaults_and_validation() -> None:
 def test_policy_requires_on_track_to_replace_threshold_and_repay() -> None:
     rule = OnTrackRule()
     policy = Part52WithdrawalPolicy(
-        Decimal("0.04"), Decimal("0.2"), Decimal("0"), on_track=rule
+        Decimal("0.04"), Decimal("0.2"), Decimal(0), on_track=rule
     )
     assert policy.on_track is rule
     with pytest.raises(ValueError):
@@ -30,5 +30,5 @@ def test_policy_requires_on_track_to_replace_threshold_and_repay() -> None:
         )
     with pytest.raises(ValueError):
         Part52WithdrawalPolicy(
-            Decimal("0.04"), Decimal("0.2"), Decimal("0"), on_track=rule, repays=False
+            Decimal("0.04"), Decimal("0.2"), Decimal(0), on_track=rule, repays=False
         )

@@ -18,6 +18,6 @@ class WithdrawalDecision:
     reason: str
     nominal_amount: Money
     real_amount: Money
-    loan_draw_amount: Decimal = Decimal("0")
+    loan_draw_amount: Decimal = Decimal(0)
     is_repayment: bool = False
-    spending_budget: Decimal = Decimal("0")
+    spending_budget: Decimal = Decimal(0)

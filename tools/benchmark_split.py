@@ -128,7 +128,8 @@ def outcome_hash(*values: object) -> bytes:
 
 def _unit_hash(unit: PlannedSimulationUnit, simulation: SimulationResult) -> bytes:
     stats = simulation.statistics
-    assert stats is not None and stats.final_wealth is not None
+    assert stats is not None
+    assert stats.final_wealth is not None
     return outcome_hash(
         unit.cohort.start_date,
         sorted(unit.parameter_config.items()),
@@ -171,10 +172,10 @@ def _case_configuration(case: str) -> StudyConfiguration:
         # A shorter horizon alone would have more cohorts than the whole study.
         return replace(study, cohort_horizon_years=_COHORT_HORIZON_YEARS, **changes)
 
-    zero, quarter = Decimal("0"), Decimal("0.25")
+    zero, quarter = Decimal(0), Decimal("0.25")
     if case == "constant":
         return shipped(
-            "ern_grid.yaml", final_value_target_values=(zero, Decimal("0.5"), Decimal("1"))
+            "ern_grid.yaml", final_value_target_values=(zero, Decimal("0.5"), Decimal(1))
         )
     if case == "glidepath":
         study = shipped(
@@ -260,7 +261,7 @@ def _run_study(case: str, split: str, cohorts: int, data_dir: Path) -> SplitResu
         return build_study_plan(
             batch,
             str(data_dir),
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=prepared.dataset,
             cohort_filter=lambda cohort: cohort.start_date in allowed,
         )
@@ -326,7 +327,7 @@ def _run_search(
     from fbf.core.research.part20_pipeline import run_percentile_search
     from fbf.core.research.part20_planner import Part20ExecutionContext
 
-    zero = Decimal("0")
+    zero = Decimal(0)
     strategies = strategies or default_search_strategies()
     started = perf_counter()
     trajectory = load_canonical_dataset(data_dir)

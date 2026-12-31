@@ -53,7 +53,7 @@ def _path(
         output,
         values,
         loans,
-        Decimal("0"),
+        Decimal(0),
         max_ltv=0.4,
         ltv_after=ltv,
         ltv_is_failure=failure,
@@ -116,7 +116,7 @@ def test_final_target_uses_portfolio_minus_loans() -> None:
     base = SimulationResult(
         timeline=SimulationTimeline(monthly_results=()),
         statistics=SimulationStatistics(
-            final_wealth=Money(Decimal("100"), Currency.EUR),
+            final_wealth=Money(Decimal(100), Currency.EUR),
             max_drawdown=0.0,
             success=True,
             failure_month=None,
@@ -129,7 +129,7 @@ def test_final_target_uses_portfolio_minus_loans() -> None:
         SimulationContext,
         SimpleNamespace(
             final_value_target=Decimal("0.5"),
-            initial_wealth=Money(Decimal("100"), Currency.EUR),
+            initial_wealth=Money(Decimal(100), Currency.EUR),
         ),
     )
     assert apply_fv_check(base, context, final_loan=20.0).statistics.success is True

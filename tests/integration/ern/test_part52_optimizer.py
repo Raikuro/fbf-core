@@ -59,7 +59,7 @@ def test_published_values_with_canonical_data(scenario: dict[str, Any]) -> None:
     """
     optimum = optimize_part52(
         data_dir="data/inputs/ern",
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         first_withdrawal=date.fromisoformat(scenario["first_withdrawal"]),
         drawdown_threshold=_threshold(scenario),
         ffr_spread=Decimal(scenario["spread"]),
@@ -88,9 +88,9 @@ def test_author_values_with_author_data(scenario: dict[str, Any]) -> None:
     optimum = optimize_part52_context(
         author_context(
             date.fromisoformat(scenario["first_withdrawal"]),
-            withdrawal_rate=Decimal("0"),
-            borrow_pct=Decimal("0"),
-            drawdown_threshold=_threshold(scenario) or Decimal("0"),
+            withdrawal_rate=Decimal(0),
+            borrow_pct=Decimal(0),
+            drawdown_threshold=_threshold(scenario) or Decimal(0),
             spread=Decimal(scenario["spread"]),
             repays=scenario["repays"],
             on_track=_on_track(scenario),
@@ -120,19 +120,19 @@ def test_author_on_track_pair_remains_valid_and_matches_trajectory(
         date.fromisoformat(scenario["first_withdrawal"]),
         withdrawal_rate=Decimal(scenario["withdrawal_rate"]),
         borrow_pct=Decimal(scenario["borrow_pct"]),
-        drawdown_threshold=Decimal("0"),
+        drawdown_threshold=Decimal(0),
         spread=Decimal(scenario["spread"]),
         on_track=OnTrackRule(),
     )
     metrics = evaluate_part52_feasibility(
         context,
-        final_net_worth_target=Decimal("249999"),
+        final_net_worth_target=Decimal(249999),
         max_loan_to_portfolio_limit=Decimal("0.500001"),
     )
     assert metrics.feasible
-    assert abs(metrics.final_portfolio_value - Decimal(scenario["final_portfolio"])) < Decimal("1")
-    assert abs(metrics.final_loan_balance - Decimal(scenario["final_loan"])) < Decimal("1")
-    assert abs(metrics.min_net_worth - Decimal(scenario["min_net_worth"])) < Decimal("1")
+    assert abs(metrics.final_portfolio_value - Decimal(scenario["final_portfolio"])) < Decimal(1)
+    assert abs(metrics.final_loan_balance - Decimal(scenario["final_loan"])) < Decimal(1)
+    assert abs(metrics.min_net_worth - Decimal(scenario["min_net_worth"])) < Decimal(1)
     assert abs(
         metrics.max_loan_to_portfolio - Decimal(scenario["max_ltv"])
     ) < Decimal("1e-6")

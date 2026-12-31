@@ -106,7 +106,7 @@ def _mock_execution_result(
         SimulationResult(
             timeline=None,  # type: ignore[arg-type]
             statistics=SimulationStatistics(
-                final_wealth=Money(Decimal("100000"), Currency.EUR),
+                final_wealth=Money(Decimal(100000), Currency.EUR),
                 max_drawdown=0.0,
                 success=True,
                 failure_month=None,
@@ -136,7 +136,7 @@ class TestAdaptPart3ToBuiltin:
     def test_returns_built_study(self) -> None:
         cohorts = [_cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         pr = _minimal_plan_result(cohorts, params, cape)
 
         builtin = adapt_part3_to_builtin(pr)
@@ -146,7 +146,7 @@ class TestAdaptPart3ToBuiltin:
     def test_plan_preserved(self) -> None:
         cohorts = [_cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         pr = _minimal_plan_result(cohorts, params, cape)
 
         builtin = adapt_part3_to_builtin(pr)
@@ -156,7 +156,7 @@ class TestAdaptPart3ToBuiltin:
     def test_experiment_definition_preserved(self) -> None:
         cohorts = [_cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         pr = _minimal_plan_result(cohorts, params, cape)
 
         builtin = adapt_part3_to_builtin(pr)
@@ -167,8 +167,8 @@ class TestAdaptPart3ToBuiltin:
         cohorts = [_cohort("1980-01-01"), _cohort("1990-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(30, "1.0", "0.04")]
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
         }
         pr = _minimal_plan_result(cohorts, params, cape)
 
@@ -180,8 +180,8 @@ class TestAdaptPart3ToBuiltin:
         cohorts = [_cohort("1980-01-01"), _cohort("1985-01-01")]
         params = [_params(30, "1.0", "0.04"), _params(40, "0.6", "0.03")]
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1985-01-01"): (Decimal("18"), "MODERATE"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1985-01-01"): (Decimal(18), "MODERATE"),
         }
         pr = _minimal_plan_result(cohorts, params, cape)
 
@@ -261,7 +261,7 @@ class TestExecutePart3Pipeline:
         """Pipeline calls execute_study_plan with a BuiltStudy."""
         cohorts = [_cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         pr = _minimal_plan_result(cohorts, params, cape)
 
         mock_exec.return_value = _mock_execution_result(1)
@@ -277,7 +277,7 @@ class TestExecutePart3Pipeline:
         """Pipeline aggregates results by CAPE regime."""
         cohorts = [_cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         pr = _minimal_plan_result(cohorts, params, cape)
 
         mock_exec.return_value = _mock_execution_result(1)
@@ -294,7 +294,7 @@ class TestExecutePart3Pipeline:
 
         cohorts = [_cohort("1980-01-01")]
         params = [_params(30, "1.0", "0.04")]
-        cape = {_D("1980-01-01"): (Decimal("25"), "HIGH")}
+        cape = {_D("1980-01-01"): (Decimal(25), "HIGH")}
         pr = _minimal_plan_result(cohorts, params, cape)
         opts = ExecutionOptions()
 
@@ -311,8 +311,8 @@ class TestExecutePart3Pipeline:
         cohorts = [_cohort("1980-01-01"), _cohort("1990-01-01")]
         params = [_params(30, "1.0", "0.04")]  # single param config
         cape = {
-            _D("1980-01-01"): (Decimal("25"), "HIGH"),
-            _D("1990-01-01"): (Decimal("12"), "BELOW_15"),
+            _D("1980-01-01"): (Decimal(25), "HIGH"),
+            _D("1990-01-01"): (Decimal(12), "BELOW_15"),
         }
         pr = _minimal_plan_result(cohorts, params, cape)
 
@@ -321,7 +321,7 @@ class TestExecutePart3Pipeline:
             SimulationResult(
                 timeline=None,  # type: ignore[arg-type]
                 statistics=SimulationStatistics(
-                    final_wealth=Money(Decimal("100000"), Currency.EUR),
+                    final_wealth=Money(Decimal(100000), Currency.EUR),
                     max_drawdown=0.0,
                     success=True,
                     failure_month=None,
@@ -333,7 +333,7 @@ class TestExecutePart3Pipeline:
             SimulationResult(
                 timeline=None,  # type: ignore[arg-type]
                 statistics=SimulationStatistics(
-                    final_wealth=Money(Decimal("0"), Currency.EUR),
+                    final_wealth=Money(Decimal(0), Currency.EUR),
                     max_drawdown=1.0,
                     success=False,
                     failure_month=120,

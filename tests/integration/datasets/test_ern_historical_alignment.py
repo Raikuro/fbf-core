@@ -41,9 +41,9 @@ _FEBRUARY_BOND_RETURN = Decimal("-0.007375011804")
 def _monthly_return(annual_return: Decimal) -> Decimal:
     with localcontext() as ctx:
         ctx.prec = 50
-        return (Decimal("1") + annual_return) ** (
-            Decimal("1") / Decimal("12")
-        ) - Decimal("1")
+        return (Decimal(1) + annual_return) ** (
+            Decimal(1) / Decimal(12)
+        ) - Decimal(1)
 
 
 def _asset_level(snapshot: MarketSnapshot, asset_id: str) -> Decimal:
@@ -65,7 +65,7 @@ def _interval_return(
 ) -> Decimal:
     start = _asset_level(_snapshot(dataset, start_date), asset_id)
     end = _asset_level(_snapshot(dataset, end_date), asset_id)
-    return end / start - Decimal("1")
+    return end / start - Decimal(1)
 
 
 def _assert_close(
@@ -84,11 +84,11 @@ def test_base_snapshot_is_raw_february_implied_level(dataset: Dataset) -> None:
     base = dataset.snapshots[0]
     _assert_close(
         _asset_level(base, "equity"),
-        Decimal("100") / (Decimal("1") + _FEBRUARY_EQUITY_RETURN),
+        Decimal(100) / (Decimal(1) + _FEBRUARY_EQUITY_RETURN),
     )
     _assert_close(
         _asset_level(base, "bond"),
-        Decimal("100") / (Decimal("1") + _FEBRUARY_BOND_RETURN),
+        Decimal(100) / (Decimal(1) + _FEBRUARY_BOND_RETURN),
     )
 
     _assert_close(
@@ -162,7 +162,7 @@ def test_may_june_july_2026_transition(dataset: Dataset) -> None:
     )
 
 
-@pytest.mark.parametrize("weight", [Decimal("0"), Decimal("0.5"), Decimal("1")])
+@pytest.mark.parametrize("weight", [Decimal(0), Decimal("0.5"), Decimal(1)])
 def test_first_cohort_scr_matches_grid_oracle(
     dataset: Dataset, weight: Decimal
 ) -> None:
@@ -170,13 +170,13 @@ def test_first_cohort_scr_matches_grid_oracle(
     loader_eq = [
         _asset_level(dataset.snapshots[m + 1], "equity")
         / _asset_level(dataset.snapshots[m], "equity")
-        - Decimal("1")
+        - Decimal(1)
         for m in range(_HORIZON_MONTHS)
     ]
     loader_bd = [
         _asset_level(dataset.snapshots[m + 1], "bond")
         / _asset_level(dataset.snapshots[m], "bond")
-        - Decimal("1")
+        - Decimal(1)
         for m in range(_HORIZON_MONTHS)
     ]
 

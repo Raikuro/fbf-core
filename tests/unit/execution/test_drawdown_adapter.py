@@ -75,7 +75,7 @@ def test_non_finite_later_observation_is_unavailable() -> None:
 def test_end_timed_withdrawal_is_removed_from_drawdown() -> None:
     result = compute_optional_drawdown(
         [100.0, 90.0],
-        withdrawals_as_contribution_flows([Decimal("10"), Decimal("10")]),
+        withdrawals_as_contribution_flows([Decimal(10), Decimal(10)]),
         flow_timing=FlowTiming.END,
     )
 
@@ -86,7 +86,7 @@ def test_end_timed_withdrawal_is_removed_from_drawdown() -> None:
 def test_beginning_timed_withdrawal_is_removed_from_drawdown() -> None:
     result = compute_optional_drawdown(
         [100.0, 90.0],
-        withdrawals_as_contribution_flows([Decimal("0"), Decimal("10")]),
+        withdrawals_as_contribution_flows([Decimal(0), Decimal(10)]),
         flow_timing=FlowTiming.BEGINNING,
     )
 
@@ -118,7 +118,7 @@ def test_numpy_observations_are_supported() -> None:
 
 def test_withdrawals_convert_to_negative_contributions() -> None:
     flows = withdrawals_as_contribution_flows(
-        [Decimal("0"), Decimal("10.5")]
+        [Decimal(0), Decimal("10.5")]
     )
 
     assert float(flows[0]) == 0.0

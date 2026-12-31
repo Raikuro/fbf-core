@@ -25,8 +25,8 @@ from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecu
 EQUITY_ASSET = AssetClass(id="equity", name="", description="")
 BOND_ASSET = AssetClass(id="bond", name="", description="")
 
-INITIAL_WEALTH = Decimal("1000000")
-BUDGET = INITIAL_WEALTH * Decimal("0.0391") / Decimal("12")
+INITIAL_WEALTH = Decimal(1000000)
+BUDGET = INITIAL_WEALTH * Decimal("0.0391") / Decimal(12)
 WITHDRAWAL_RATE = Decimal("0.0391")
 BORROW_PCT = Decimal("0.4108")
 DRAWDOWN_THRESHOLD = Decimal("0.20")
@@ -53,57 +53,57 @@ def _create_dataset() -> Dataset:
     snapshots = [
         MarketSnapshot(
             date=date(1965, 11, 1),
-            index_levels={EQUITY_ASSET: Decimal("100"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         MarketSnapshot(
             date=date(1965, 12, 1),
-            index_levels={EQUITY_ASSET: Decimal("75"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(75), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=False,
             is_underwater=True,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         MarketSnapshot(
             date=date(1966, 1, 1),
-            index_levels={EQUITY_ASSET: Decimal("70"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(70), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=False,
             is_underwater=True,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         MarketSnapshot(
             date=date(1966, 2, 1),
-            index_levels={EQUITY_ASSET: Decimal("110"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(110), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("110"),
+            running_ath=Decimal(110),
         ),
         MarketSnapshot(
             date=date(1966, 3, 1),
-            index_levels={EQUITY_ASSET: Decimal("115"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(115), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("115"),
+            running_ath=Decimal(115),
         ),
         MarketSnapshot(
             date=date(1966, 4, 1),
-            index_levels={EQUITY_ASSET: Decimal("120"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(120), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("120"),
+            running_ath=Decimal(120),
         ),
     ]
     return Dataset(
@@ -117,8 +117,8 @@ def test_ffr_schedule_used_in_interest_accrual() -> None:
     dataset = _create_dataset()
     initial_portfolio = Portfolio(
         holdings=(
-            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-            AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+            AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
         )
     )
 
@@ -163,10 +163,10 @@ def test_ffr_schedule_used_in_interest_accrual() -> None:
     expected_draw = BUDGET * BORROW_PCT
     loan_after_m2 = months[2].debt_snapshot.loan_balance
     expected_loan_m2 = expected_draw * (
-        Decimal("1") + ffr_schedule[2] / Decimal("12")
+        Decimal(1) + ffr_schedule[2] / Decimal(12)
     )
     _assert_decimal_close(loan_after_m2, expected_loan_m2)
-    assert loan_after_m2 > Decimal("0"), "Should have borrowed in period 1"
+    assert loan_after_m2 > Decimal(0), "Should have borrowed in period 1"
     assert months[2].withdrawal_decision is not None
     _assert_decimal_close(
         months[2].withdrawal_decision.loan_draw_amount, expected_draw
@@ -176,7 +176,7 @@ def test_ffr_schedule_used_in_interest_accrual() -> None:
     # by period 3 interest at FFR[3] on the combined balance.
     assert months[3].debt_snapshot is not None
     expected_loan_m3 = (loan_after_m2 + expected_draw) * (
-        Decimal("1") + ffr_schedule[3] / Decimal("12")
+        Decimal(1) + ffr_schedule[3] / Decimal(12)
     )
     _assert_decimal_close(months[3].debt_snapshot.loan_balance, expected_loan_m3)
     assert months[3].withdrawal_decision is not None
@@ -190,8 +190,8 @@ def test_ffr_schedule_zero_spread_matches_fixed_rate() -> None:
     dataset = _create_dataset()
     initial_portfolio = Portfolio(
         holdings=(
-            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-            AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+            AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
         )
     )
 
@@ -243,8 +243,8 @@ def test_no_schedule_falls_back_to_fixed_rate() -> None:
     dataset = _create_dataset()
     initial_portfolio = Portfolio(
         holdings=(
-            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-            AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+            AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
         )
     )
 
@@ -274,7 +274,7 @@ def test_no_schedule_falls_back_to_fixed_rate() -> None:
 
     # Execute Month 0: Normal
     assert months[0].debt_snapshot is not None
-    assert months[0].debt_snapshot.loan_balance == Decimal("0")
+    assert months[0].debt_snapshot.loan_balance == Decimal(0)
 
     # Row 2 carries period 1's BORROW decision; its state includes period 2's
     # interest on that draw.
@@ -283,15 +283,15 @@ def test_no_schedule_falls_back_to_fixed_rate() -> None:
     loan_after_m2 = months[2].debt_snapshot.loan_balance
     _assert_decimal_close(
         loan_after_m2,
-        expected_draw * (Decimal("1") + fixed_rate / Decimal("12")),
+        expected_draw * (Decimal(1) + fixed_rate / Decimal(12)),
     )
-    assert loan_after_m2 > Decimal("0")
+    assert loan_after_m2 > Decimal(0)
 
     # Row 3 carries period 2's BORROW decision; its state includes the new
     # draw plus another month of interest on the combined balance.
     assert months[3].debt_snapshot is not None
     expected_loan = (loan_after_m2 + expected_draw) * (
-        Decimal("1") + fixed_rate / Decimal("12")
+        Decimal(1) + fixed_rate / Decimal(12)
     )
     _assert_decimal_close(months[3].debt_snapshot.loan_balance, expected_loan)
 
@@ -301,46 +301,46 @@ def test_negative_spread_reduces_debt_without_new_borrowing() -> None:
     snapshots = [
         MarketSnapshot(
             date=date(1965, 11, 1),
-            index_levels={EQUITY_ASSET: Decimal("100"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         MarketSnapshot(
             date=date(1965, 12, 1),
-            index_levels={EQUITY_ASSET: Decimal("75"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(75), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=False,
             is_underwater=True,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         MarketSnapshot(
             date=date(1966, 1, 1),
-            index_levels={EQUITY_ASSET: Decimal("85"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(85), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=False,
             is_underwater=True,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         MarketSnapshot(
             date=date(1966, 2, 1),
-            index_levels={EQUITY_ASSET: Decimal("90"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(90), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=False,
             is_underwater=True,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
     ]
     dataset = Dataset(snapshots=tuple(snapshots), frequency="monthly")
     initial_portfolio = Portfolio(
         holdings=(
-            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-            AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+            AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
         )
     )
     # Month 1: 25% drawdown triggers borrow. Month 2: 15% drawdown, underwater but
@@ -371,5 +371,5 @@ def test_negative_spread_reduces_debt_without_new_borrowing() -> None:
     assert months[3].debt_snapshot is not None
     loan_m2 = months[2].debt_snapshot.loan_balance
     loan_m3 = months[3].debt_snapshot.loan_balance
-    assert loan_m2 > Decimal("0")
+    assert loan_m2 > Decimal(0)
     _assert_decimal_close(loan_m3, loan_m2 * (1 - Decimal("0.01") / 12))

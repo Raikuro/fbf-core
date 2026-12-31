@@ -37,7 +37,7 @@ class TestBorrowPctValidation:
                 drawdown_threshold=Decimal("0.20"),
             )
 
-    @pytest.mark.parametrize("value", [Decimal("0"), Decimal("1")])
+    @pytest.mark.parametrize("value", [Decimal(0), Decimal(1)])
     def test_accepts_inclusive_boundaries(self, value: Decimal) -> None:
         policy = Part52WithdrawalPolicy(
             withdrawal_rate=Decimal("0.04"),

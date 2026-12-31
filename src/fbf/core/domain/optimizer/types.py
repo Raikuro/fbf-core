@@ -12,13 +12,11 @@ from typing import Literal, Protocol
 class InvalidInputError(ValueError):
     """Raised when input validation fails."""
 
-    pass
 
 
 class EvaluationError(Exception):
     """Raised when evaluation execution fails."""
 
-    pass
 
 
 class MetricDirection(Enum):

@@ -79,8 +79,8 @@ class TestForwardConstants:
     ) -> None:
         """Monthly conversion matches the known values."""
         monthly = (
-            (Decimal("1") + Decimal(annual_rate)) ** (Decimal("1") / Decimal("12"))
-            - Decimal("1")
+            (Decimal(1) + Decimal(annual_rate)) ** (Decimal(1) / Decimal(12))
+            - Decimal(1)
         )
         assert monthly.quantize(Decimal("0.000000000001")) == expected_monthly
 
@@ -122,7 +122,7 @@ class TestFirstForwardMonth:
         raise AssertionError(f"No snapshot for {year}-{month:02d}")
 
     def _eq_level(self, snapshot: MarketSnapshot) -> float:
-        return float(snapshot.index_levels[list(snapshot.index_levels.keys())[0]])
+        return float(snapshot.index_levels[next(iter(snapshot.index_levels.keys()))])
 
     def test_july_2026_uses_forward_rate(self, dataset: Dataset) -> None:
         """Jul 2026 equity must use forward rate, not Jun 2026's historical return."""
@@ -220,7 +220,7 @@ class TestEquityPhaseBoundary:
         raise AssertionError(f"No snapshot for {year}-{month:02d}")
 
     def _eq_level(self, snapshot: MarketSnapshot) -> float:
-        return float(snapshot.index_levels[list(snapshot.index_levels.keys())[0]])
+        return float(snapshot.index_levels[next(iter(snapshot.index_levels.keys()))])
 
     def test_equity_first_phase_jun_2036(self, dataset: Dataset) -> None:
         """Jun 2036 is the last first-phase month: 4.0% annual monthly growth."""
@@ -270,7 +270,7 @@ class TestEquityForwardConsistency:
         raise AssertionError(f"No snapshot for {year}-{month:02d}")
 
     def _eq_level(self, snapshot: MarketSnapshot) -> float:
-        return float(snapshot.index_levels[list(snapshot.index_levels.keys())[0]])
+        return float(snapshot.index_levels[next(iter(snapshot.index_levels.keys()))])
 
     def test_equity_rate_at_start_of_projection(self, dataset: Dataset) -> None:
         """First two forward months: equity ratio matches (1.04)^(1/12)."""

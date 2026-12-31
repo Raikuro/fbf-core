@@ -70,7 +70,7 @@ def _build_part20_experiment_a_map(
         strategies=strategies,
         cohort_dates=high_dates,
         horizon_years=60,
-        final_value_target=Decimal("0"),
+        final_value_target=Decimal(0),
         cape_regime="HIGH",
         options=options,
         step_label="part20_expA_crossval",
@@ -147,7 +147,7 @@ class TestPart19ExperimentB:
         assert len(strategies_seen) == 45
         assert cape_conditions_seen == {"ALL", "HIGH"}
         assert horizons_seen == {60}
-        assert fv_targets_seen == {Decimal("0")}
+        assert fv_targets_seen == {Decimal(0)}
 
     def test_cohort_counts(self, experiment_b_cells: tuple[Part19ExperimentBCell, ...]) -> None:
         """ALL CAPE condition uses 1,739 cohorts; lagged HIGH uses 416."""
@@ -201,7 +201,7 @@ class TestPart19ExperimentB:
                 assert p in percentiles, f"{cell.strategy_id}: missing percentile {p}"
 
             # Check property accessors
-            assert cell.failsafe == cell.percentiles[Decimal("0")]
+            assert cell.failsafe == cell.percentiles[Decimal(0)]
             assert cell.p01 == cell.percentiles[Decimal("0.01")]
             assert cell.p03 == cell.percentiles[Decimal("0.03")]
             assert cell.p05 == cell.percentiles[Decimal("0.05")]
@@ -215,7 +215,7 @@ class TestPart19ExperimentB:
         for cell in experiment_b_cells:
             p = cell.percentiles
             vals = [
-                p[Decimal("0")],
+                p[Decimal(0)],
                 p[Decimal("0.01")],
                 p[Decimal("0.03")],
                 p[Decimal("0.05")],
@@ -232,7 +232,7 @@ class TestPart19ExperimentB:
     ) -> None:
         """failsafe property equals the p00 percentile."""
         for cell in experiment_b_cells:
-            assert cell.failsafe == cell.percentiles[Decimal("0")]
+            assert cell.failsafe == cell.percentiles[Decimal(0)]
 
     def test_percentiles_valid_range(
         self, experiment_b_cells: tuple[Part19ExperimentBCell, ...]
@@ -241,7 +241,7 @@ class TestPart19ExperimentB:
         for cell in experiment_b_cells:
             for p in PART19_EXPERIMENT_B_PERCENTILES:
                 val = cell.percentiles[p]
-                assert Decimal("0") <= val <= Decimal("1"), (
+                assert Decimal(0) <= val <= Decimal(1), (
                     f"{cell.strategy_id}: percentile {p} = {val} not in [0,1]"
                 )
 

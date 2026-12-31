@@ -57,25 +57,25 @@ def _study(
     if omy:
         config = replace(
             config,
-            omy_contribution_amount=Decimal("1000"),
+            omy_contribution_amount=Decimal(1000),
             omy_equity_weight=Decimal("0.6"),
             omy_bond_weight=Decimal("0.4"),
-            omy_original_initial_wealth=Decimal("10000"),
+            omy_original_initial_wealth=Decimal(10000),
             omy_duration_months=12,
         )
     definition = StudyDefinition(
         config=config,
-        initial_wealth=Money(Decimal("1000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000), Currency.EUR),
     )
     asset = AssetClass(id="equity", name="Equity", description="")
     snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
-        index_levels={asset: Decimal("1")},
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        index_levels={asset: Decimal(1)},
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=False,
         is_underwater=False,
-        running_ath=Decimal("1"),
+        running_ath=Decimal(1),
     )
     inputs = StudyInputs(
         dataset=Dataset(snapshots=(snapshot,), frequency="monthly"),
@@ -103,7 +103,7 @@ def _study(
 
 @pytest.mark.parametrize(
     ("study", "mode", "expected"),
-    (
+    [
         (_study(), OutputMode.SUMMARY, 230_689_682),
         (_study(), OutputMode.MONTHLY, 230_722_715),
         (
@@ -168,7 +168,7 @@ def _study(
             OutputMode.MONTHLY,
             230_727_464,
         ),
-    ),
+    ],
 )
 def test_exact_peak_bytes_for_small_studies(
     study: OpenStudy, mode: OutputMode, expected: int
@@ -363,7 +363,7 @@ def test_plan_workers_rejects_a_limit_below_one_cohort() -> None:
 
 
 def test_estimate_does_not_build_a_plan(monkeypatch: pytest.MonkeyPatch) -> None:
-    import fbf.core.application.cohort_batches as cohort_batches
+    from fbf.core.application import cohort_batches
 
     def fail(*args: Any, **kwargs: Any) -> None:
         raise AssertionError("estimate_memory must not build a plan")

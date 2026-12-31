@@ -27,8 +27,8 @@ def _snapshot(
     return MarketSnapshot(
         date=d,
         index_levels={EQUITY: equity_price, BOND: bond_price},
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=True,
         is_underwater=False,
         running_ath=equity_price,
@@ -41,8 +41,8 @@ def _snapshot(
 
 KNOWN_PORTFOLIO = Portfolio(
     holdings=(
-        AssetHolding(asset_class=EQUITY, units=Decimal("100")),
-        AssetHolding(asset_class=BOND, units=Decimal("200")),
+        AssetHolding(asset_class=EQUITY, units=Decimal(100)),
+        AssetHolding(asset_class=BOND, units=Decimal(200)),
     )
 )
 
@@ -50,4 +50,4 @@ KNOWN_PORTFOLIO = Portfolio(
 TARGET_WEIGHTS = {EQUITY: Decimal("0.75"), BOND: Decimal("0.25")}
 
 # Standard contribution amount (constant real, matching S3.1 semantic contract)
-CONTRIBUTION = Money(Decimal("5000"), Currency.EUR)
+CONTRIBUTION = Money(Decimal(5000), Currency.EUR)

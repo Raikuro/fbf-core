@@ -33,7 +33,7 @@ from fbf.core.study.builder import build_initial_portfolio
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
 
-_INITIAL_WEALTH = Decimal("1000000")
+_INITIAL_WEALTH = Decimal(1000000)
 
 # (horizon, rate): flat zero-return dataset, 50/50 allocation, zero fee.
 #  - 60 / 0.04  : SCR (12/59) well above rate -> sustainable, no failure.
@@ -54,12 +54,12 @@ def _flat_dataset(n_months: int) -> Dataset:
         snapshots.append(
             MarketSnapshot(
                 date=d,
-                index_levels={_EQ: Decimal("100"), _BD: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                index_levels={_EQ: Decimal(100), _BD: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         d = date(d.year + (d.month // 12), d.month % 12 + 1, 1)
@@ -79,7 +79,7 @@ def _context(horizon: int, rate: Decimal) -> SimulationContext:
         dataset=dataset,
         allocation_policy=ConstantAllocationPolicy(Decimal("0.5")),
         withdrawal_policy=FixedRealWithdrawalPolicy(rate),
-        expense_ratio=Decimal("0"),
+        expense_ratio=Decimal(0),
     )
 
 
@@ -98,7 +98,7 @@ def _expected_depletion_month(rate: Decimal, horizon: int) -> int | None:
     pre-retirement snapshot) or ``None`` when the trajectory survives.
     """
     periods = horizon - 1
-    monthly = _INITIAL_WEALTH * rate / Decimal("12")
+    monthly = _INITIAL_WEALTH * rate / Decimal(12)
     value = _INITIAL_WEALTH
     for m in range(periods):
         if value < monthly:
@@ -107,7 +107,7 @@ def _expected_depletion_month(rate: Decimal, horizon: int) -> int | None:
     return None
 
 
-@pytest.mark.parametrize("horizon,rate", _SCENARIOS)
+@pytest.mark.parametrize(("horizon", "rate"), _SCENARIOS)
 def test_fixed_real_outcome_matches_independent_recurrence(
     horizon: int, rate: Decimal
 ) -> None:

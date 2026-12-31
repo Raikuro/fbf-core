@@ -193,7 +193,7 @@ def _parse_dataset_configuration(
     inflation_rate = _rate(
         raw_inflation,
         "annual_rate",
-        Decimal("0"),
+        Decimal(0),
         field="dataset.projection.inflation.annual_rate",
     )
     inflation = InflationProjectionPolicy(
@@ -776,8 +776,8 @@ class StudyConfiguration:
     @property
     def weight_total(self) -> Decimal:
         """Sum to which allocation weights must add: own money plus loans."""
-        return Decimal("1") + sum(
-            (loan.amount for loan in self.loans), Decimal("0")
+        return Decimal(1) + sum(
+            (loan.amount for loan in self.loans), Decimal(0)
         )
 
     @property
@@ -856,13 +856,13 @@ class StudyConfiguration:
                     field=f"allocation_policy.allocations[{asset_id!r}]",
                 )
             weight_sum = sum(
-                (weight for _, weight in self.allocation_weights), Decimal("0")
+                (weight for _, weight in self.allocation_weights), Decimal(0)
             )
             if weight_sum != total:
                 if not self.loans:
                     hint = (
                         ". To invest borrowed money, declare it under loans"
-                        if weight_sum > Decimal("1")
+                        if weight_sum > Decimal(1)
                         else ""
                     )
                     raise ValueError("allocations weights must sum to exactly 1" + hint)
@@ -890,8 +890,8 @@ class StudyConfiguration:
                 )
 
     def _validate_weight(self, weight: Decimal, total: Decimal, *, field: str) -> None:
-        if not weight.is_finite() or weight < Decimal("0") or weight > total:
-            if not self.loans and weight > Decimal("1"):
+        if not weight.is_finite() or weight < Decimal(0) or weight > total:
+            if not self.loans and weight > Decimal(1):
                 raise ValueError(
                     f"{field} must be within [0, 1]. "
                     "To invest borrowed money, declare it under loans"

@@ -48,7 +48,7 @@ from fbf.core.study import StudyConfiguration, build_study_plan
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path("data/inputs/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 # Canonical ERN Part 49 grid: 2 equity × 3 interest = 6 cells
 CANONICAL_EQUITY = (Decimal("0.75"), Decimal("1.0"))

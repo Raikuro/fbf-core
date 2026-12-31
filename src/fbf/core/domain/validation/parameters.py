@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from decimal import Decimal
 
-_ZERO = Decimal("0")
-_ONE = Decimal("1")
-_MINUS_ONE = Decimal("-1")
+_ZERO = Decimal(0)
+_ONE = Decimal(1)
+_MINUS_ONE = Decimal(-1)
 
 
 def _require_decimal(value: Decimal, *, field: str) -> None:

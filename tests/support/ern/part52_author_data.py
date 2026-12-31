@@ -19,7 +19,7 @@ from fbf.core.domain.policies.part52_withdrawal import OnTrackRule, Part52Withdr
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "ern"
-INITIAL_WEALTH = Decimal("1000000")
+INITIAL_WEALTH = Decimal(1000000)
 _EQUITY = AssetClass(id="equity", name="", description="")
 _BOND = AssetClass(id="bond", name="", description="")
 
@@ -69,7 +69,7 @@ def author_context(
             MarketSnapshot(
                 date=date.fromisoformat(row["date"]),
                 index_levels={asset: values[month] for asset, values in levels.items()},
-                inflation=cpi[month] / cpi[month - 1] - 1 if month else Decimal("0"),
+                inflation=cpi[month] / cpi[month - 1] - 1 if month else Decimal(0),
                 inflation_cumulative=cpi[month],
                 is_ath=equity[month] == high,
                 is_underwater=equity[month] < high,
@@ -98,7 +98,7 @@ def author_context(
         withdrawal_policy=Part52WithdrawalPolicy(
             withdrawal_rate,
             borrow_pct,
-            drawdown_threshold or Decimal("0"),
+            drawdown_threshold or Decimal(0),
             repays=repays,
             on_track=on_track,
         ),

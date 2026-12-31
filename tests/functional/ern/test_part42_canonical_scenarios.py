@@ -59,12 +59,12 @@ from tests.support.ern.part42_recurrence import (
     simulate_part42_cohort,
 )
 
-INITIAL_WEALTH = Decimal("2000000")
+INITIAL_WEALTH = Decimal(2000000)
 EQUITY_WEIGHT = Decimal("0.75")
 BOND_WEIGHT = Decimal("0.25")
 WITHDRAWAL_RATE = Decimal("0.04")
-CONTRIBUTION = Decimal("5000")
-SS_AMOUNT = Decimal("3000")
+CONTRIBUTION = Decimal(5000)
+SS_AMOUNT = Decimal(3000)
 SS_START_YEAR = 31
 SS_PAYMENTS = 240
 EXPECTED_TOTAL_UNITS = 19314
@@ -139,25 +139,25 @@ class CanonicalInventory:
 
 
 EXPECTATIONS: tuple[ScenarioExpectation, ...] = (
-    ScenarioExpectation("A", 2099, 361, 1, 0, Decimal("0"), Decimal("0.25"), False),
-    ScenarioExpectation("B", 2099, 361, 13, 12, Decimal("0"), Decimal("0.25"), False),
+    ScenarioExpectation("A", 2099, 361, 1, 0, Decimal(0), Decimal("0.25"), False),
+    ScenarioExpectation("B", 2099, 361, 13, 12, Decimal(0), Decimal("0.25"), False),
     ScenarioExpectation("C", 2099, 361, 13, 12, CONTRIBUTION, Decimal("0.25"), False),
-    ScenarioExpectation("D", 1859, 601, 1, 0, Decimal("0"), Decimal("0"), False),
-    ScenarioExpectation("E_delay", 1859, 601, 13, 12, Decimal("0"), Decimal("0"), False),
+    ScenarioExpectation("D", 1859, 601, 1, 0, Decimal(0), Decimal(0), False),
+    ScenarioExpectation("E_delay", 1859, 601, 13, 12, Decimal(0), Decimal(0), False),
     ScenarioExpectation(
-        "E_contrib", 1859, 601, 13, 12, CONTRIBUTION, Decimal("0"), False
+        "E_contrib", 1859, 601, 13, 12, CONTRIBUTION, Decimal(0), False
     ),
     ScenarioExpectation(
-        "F_baseline", 1860, 601, 1, 0, Decimal("0"), Decimal("0"), True, 360, 600
+        "F_baseline", 1860, 601, 1, 0, Decimal(0), Decimal(0), True, 360, 600
     ),
     ScenarioExpectation(
-        "F_delay", 1860, 601, 13, 12, Decimal("0"), Decimal("0"), True, 348, 588
+        "F_delay", 1860, 601, 13, 12, Decimal(0), Decimal(0), True, 348, 588
     ),
     ScenarioExpectation(
-        "F_contrib", 1860, 601, 13, 12, CONTRIBUTION, Decimal("0"), True, 348, 588
+        "F_contrib", 1860, 601, 13, 12, CONTRIBUTION, Decimal(0), True, 348, 588
     ),
     ScenarioExpectation(
-        "G_2yr", 1860, 601, 25, 24, CONTRIBUTION, Decimal("0"), True, 336, 576
+        "G_2yr", 1860, 601, 25, 24, CONTRIBUTION, Decimal(0), True, 336, 576
     ),
 )
 
@@ -170,7 +170,7 @@ def _value(portfolio: Portfolio, snapshot: MarketSnapshot) -> Decimal:
             holding.units * snapshot.index_levels[holding.asset_class]
             for holding in portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 

@@ -152,7 +152,7 @@ def _simulate(
     withdrawal = cast(Part49WithdrawalPolicy, context.withdrawal_policy)
     v0 = initial_value(context)
     portfolio_withdrawal = v0 * float(withdrawal.withdrawal_rate) / 12.0
-    loan_draw = v0 * float(context.loan_draw_rate or Decimal("0")) / 12.0
+    loan_draw = v0 * float(context.loan_draw_rate or Decimal(0)) / 12.0
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
     ltv_after = np.empty(horizon, dtype=np.float64)
@@ -174,7 +174,7 @@ def _simulate(
         values,
         loan_balances,
         weights,
-        fee_monthly=float(context.expense_ratio or Decimal("0")) / 12.0,
+        fee_monthly=float(context.expense_ratio or Decimal(0)) / 12.0,
         out_ltv=ltv_after,
         ltv_is_failure=context.ltv_is_failure,
     )

@@ -28,7 +28,7 @@ _BD = AssetClass(id="bond", name="", description="")
 
 
 def _make_dataset(n_months: int) -> Dataset:
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     snapshots = []
     d = date(1900, 1, 1)
     for _ in range(n_months):
@@ -36,11 +36,11 @@ def _make_dataset(n_months: int) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         pe *= Decimal("1.006")
@@ -56,13 +56,13 @@ def _make_context(
     r: float = 0.04,
 ) -> SimulationContext:
     start = dataset[0].date
-    portfolio = build_initial_portfolio(Money(Decimal("1000000"), Currency.EUR), dataset)
+    portfolio = build_initial_portfolio(Money(Decimal(1000000), Currency.EUR), dataset)
     return SimulationContext(
         experiment_name="bench",
         cohort=str(start),
         start_date=start,
         horizon_months=horizon,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         initial_portfolio=portfolio,
         dataset=dataset.slice(start, horizon),
         allocation_policy=ConstantAllocationPolicy(Decimal(str(w))),
@@ -122,14 +122,14 @@ def run_cost_breakdown() -> None:
     for cohort_start_month in range(6):
         d = date(1900, 1 + cohort_start_month, 1)
         for h in horizons_group:
-            portfolio = build_initial_portfolio(Money(Decimal("1000000"), Currency.EUR), ds)
+            portfolio = build_initial_portfolio(Money(Decimal(1000000), Currency.EUR), ds)
             ctxs_batch.append(
                 SimulationContext(
                     experiment_name="bench",
                     cohort=str(d),
                     start_date=d,
                     horizon_months=h,
-                    initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                    initial_wealth=Money(Decimal(1000000), Currency.EUR),
                     initial_portfolio=portfolio,
                     dataset=ds.slice(d, h),
                     allocation_policy=ConstantAllocationPolicy(Decimal("0.5")),
@@ -224,14 +224,14 @@ def run_cost_breakdown() -> None:
             month_offset = (i % 12) + 1
             year_offset = i // 12
             d = date(1900 + year_offset, month_offset, 1)
-            portfolio = build_initial_portfolio(Money(Decimal("1000000"), Currency.EUR), ds)
+            portfolio = build_initial_portfolio(Money(Decimal(1000000), Currency.EUR), ds)
             ctxs.append(
                 SimulationContext(
                     experiment_name="bench",
                     cohort=str(d),
                     start_date=d,
                     horizon_months=720,
-                    initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                    initial_wealth=Money(Decimal(1000000), Currency.EUR),
                     initial_portfolio=portfolio,
                     dataset=ds.slice(d, 720),
                     allocation_policy=ConstantAllocationPolicy(Decimal("0.5")),

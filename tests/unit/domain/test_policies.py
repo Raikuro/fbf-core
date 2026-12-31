@@ -71,18 +71,18 @@ class TestConstantWithdrawalPolicy:
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
 
-        expected = Decimal("1000000") * Decimal("0.04") / Decimal("12")
+        expected = Decimal(1000000) * Decimal("0.04") / Decimal(12)
         assert abs(decision.nominal_amount.amount - expected) <= Decimal("1e-9")
         assert decision.real_amount.amount == decision.nominal_amount.amount
 
     def test_zero_rate(self) -> None:
-        policy = ConstantWithdrawalPolicy(withdrawal_rate=Decimal("0"))
+        policy = ConstantWithdrawalPolicy(withdrawal_rate=Decimal(0))
         result = execute_withdrawal(policy, horizon_months=1)
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
 
-        assert decision.nominal_amount.amount == Decimal("0")
-        assert decision.real_amount.amount == Decimal("0")
+        assert decision.nominal_amount.amount == Decimal(0)
+        assert decision.real_amount.amount == Decimal(0)
 
     def test_nominal_rate_uses_decimal_amount_type(self) -> None:
         rate = Decimal("0.0715")
@@ -91,17 +91,17 @@ class TestConstantWithdrawalPolicy:
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
 
-        expected = Decimal("1000000") * rate / Decimal("12")
+        expected = Decimal(1000000) * rate / Decimal(12)
         assert abs(decision.nominal_amount.amount - expected) <= Decimal("1e-9")
         assert isinstance(decision.nominal_amount.amount, Decimal)
 
     def test_works_with_real_context(self) -> None:
         policy = ConstantWithdrawalPolicy(withdrawal_rate=Decimal("0.04"))
-        result = execute_withdrawal(policy, initial_wealth=Decimal("500000"), horizon_months=1)
+        result = execute_withdrawal(policy, initial_wealth=Decimal(500000), horizon_months=1)
         decision = result.checkpoints[0].withdrawal_decision
         assert decision is not None
 
-        assert decision.nominal_amount.amount > Decimal("0")
+        assert decision.nominal_amount.amount > Decimal(0)
         assert decision.reason == "ConstantWithdrawalPolicy"
 
 

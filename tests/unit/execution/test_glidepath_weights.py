@@ -29,12 +29,12 @@ def _dataset(prices: list[str], cpi: list[str]) -> Dataset:
         snapshots=[
             MarketSnapshot(
                 date=date(2000 + i // 12, i % 12 + 1, 1),
-                index_levels={_EQUITY: Decimal(price), _BOND: Decimal("50")},
-                inflation=Decimal("0"),
+                index_levels={_EQUITY: Decimal(price), _BOND: Decimal(50)},
+                inflation=Decimal(0),
                 inflation_cumulative=Decimal(level),
                 is_ath=False,
                 is_underwater=True,
-                running_ath=Decimal("1000"),
+                running_ath=Decimal(1000),
             )
             for i, (price, level) in enumerate(zip(prices, cpi, strict=True))
         ],
@@ -145,13 +145,13 @@ def test_deterministic_target_weights_match_nominal_active_sequence() -> None:
     )
     trajectory = DeterministicTrajectory(
         name="nominal-active",
-        initial_wealth=Money(Decimal("100"), Currency.EUR),
+        initial_wealth=Money(Decimal(100), Currency.EUR),
         initial_allocation=AllocationTarget(
             {_EQUITY: Decimal("0.5"), _BOND: Decimal("0.5")}
         ),
         dataset=dataset,
         allocation_policy=policy,
-        withdrawal_policy=FixedRealWithdrawalPolicy(Decimal("0")),
+        withdrawal_policy=FixedRealWithdrawalPolicy(Decimal(0)),
         horizon_months=3,
     )
     assert _target_equity_weights(trajectory) == (

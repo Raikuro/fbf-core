@@ -27,7 +27,7 @@ from tests.fixtures.accumulation import _snapshot
 
 DATA_DIR = "data/inputs/ern"
 STUDIES = Path("examples/studies")
-WEALTH = Money(Decimal("1000000"), Currency.EUR)
+WEALTH = Money(Decimal(1000000), Currency.EUR)
 FREQUENCY_STUDIES = (
     "ern_part2.yaml",
     "ern_part20.yaml",
@@ -140,8 +140,8 @@ def test_part42_representative_policy_uses_declared_frequency() -> None:
         snapshots=[
             _snapshot(
                 date(2000, 1, 1) + timedelta(days=30 * month),
-                Decimal("100"),
-                Decimal("100"),
+                Decimal(100),
+                Decimal(100),
             )
             for month in range(13)
         ],
@@ -163,7 +163,7 @@ def test_part42_representative_policy_uses_declared_frequency() -> None:
         name="Part 42 frequency test",
         horizon_years=1,
         omy=True,
-        omy_contribution=Money(Decimal("5000"), Currency.EUR),
+        omy_contribution=Money(Decimal(5000), Currency.EUR),
         omy_duration_months=1,
         fixed_swr=Decimal("0.04"),
     )

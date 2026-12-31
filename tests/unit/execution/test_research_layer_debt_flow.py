@@ -40,14 +40,14 @@ BOND = AssetClass(id="bond", name="", description="")
 def _make_dataset(n_months: int = 13) -> Dataset:
     """Create a minimal dataset with constant prices."""
     snapshots = []
-    pe, pb = Decimal("100"), Decimal("50")
+    pe, pb = Decimal(100), Decimal(50)
     d = date(2020, 1, 1)
     for _i in range(n_months + 1):
         snapshots.append(MarketSnapshot(
             date=d,
             index_levels={EQUITY: pe, BOND: pb},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("0"),
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(0),
             is_ath=True,
             is_underwater=False,
             running_ath=pe,
@@ -64,7 +64,7 @@ def _make_experiment_def() -> ExperimentDefinition:
         description="K.7 research layer test",
         dataset=dataset,
         horizon_months=13,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=(CohortSpecification(start_date=dataset[0].date),),
         allocation_policies=(ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),),
         withdrawal_policies=(Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),),
@@ -73,8 +73,8 @@ def _make_experiment_def() -> ExperimentDefinition:
 
 def _make_portfolio() -> Portfolio:
     return Portfolio(holdings=(
-        AssetHolding(asset_class=EQUITY, units=Decimal("5000")),
-        AssetHolding(asset_class=BOND, units=Decimal("10000")),
+        AssetHolding(asset_class=EQUITY, units=Decimal(5000)),
+        AssetHolding(asset_class=BOND, units=Decimal(10000)),
     ))
 
 
@@ -88,9 +88,9 @@ def _make_inflation_dataset(
 ) -> Dataset:
     """Create a flat-price dataset with compounding CPI."""
     snapshots = []
-    equity_price = Decimal("100")
-    bond_price = Decimal("50")
-    cpi = Decimal("1")
+    equity_price = Decimal(100)
+    bond_price = Decimal(50)
+    cpi = Decimal(1)
     current = date(2020, 1, 1)
     for _ in range(n_months + 1):
         snapshots.append(
@@ -104,7 +104,7 @@ def _make_inflation_dataset(
                 running_ath=equity_price,
             )
         )
-        cpi *= Decimal("1") + monthly_inflation
+        cpi *= Decimal(1) + monthly_inflation
         current = date(
             current.year + (current.month // 12),
             current.month % 12 + 1,
@@ -129,13 +129,13 @@ def _make_debt_study(*, debt_interest_rate_is_real: bool) -> BuiltStudy:
         description="Part 49 real/nominal debt rate propagation",
         dataset=dataset,
         horizon_months=3,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=cohorts,
         allocation_policies=(
             ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
         ),
         withdrawal_policies=(
-            Part49WithdrawalPolicy(withdrawal_rate=Decimal("0")),
+            Part49WithdrawalPolicy(withdrawal_rate=Decimal(0)),
         ),
     )
     plan = materialize_research_plan(
@@ -146,7 +146,7 @@ def _make_debt_study(*, debt_interest_rate_is_real: bool) -> BuiltStudy:
         horizon_resolver=lambda pc: 3,
         policy_resolver=lambda pc: (
             ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
-            Part49WithdrawalPolicy(withdrawal_rate=Decimal("0")),
+            Part49WithdrawalPolicy(withdrawal_rate=Decimal(0)),
         ),
         interest_rate=Decimal("0.12"),
         ltv_limit=Decimal("0.75"),
@@ -271,7 +271,7 @@ class TestStudyConfigurationDebtParsing:
                 "loan_draw_rate": 0.01,
             },
         }
-        with pytest.raises(ValueError, match="debt.interest_rate is required"):
+        with pytest.raises(ValueError, match=r"debt.interest_rate is required"):
             StudyConfiguration.from_yaml(data)
 
     def test_debt_interest_rate_without_ltv_valid(self) -> None:
@@ -613,7 +613,7 @@ class TestPart49ResearchLayerEndToEnd:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal("0"),
+            interest_rate=Decimal(0),
         )
 
         executor = ResearchExecutor(

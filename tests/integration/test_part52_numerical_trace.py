@@ -40,7 +40,7 @@ from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
 
 # Test parameters
-INITIAL_WEALTH = Decimal("1000000")
+INITIAL_WEALTH = Decimal(1000000)
 WITHDRAWAL_RATE = Decimal("0.0391")
 BORROW_PCT = Decimal("0.4108")
 DRAWDOWN_THRESHOLD = Decimal("0.20")
@@ -48,7 +48,7 @@ INTEREST_RATE = Decimal("0.015")
 LTV_LIMIT = Decimal("0.50")
 
 # Derived values
-BUDGET = INITIAL_WEALTH * WITHDRAWAL_RATE / Decimal("12")
+BUDGET = INITIAL_WEALTH * WITHDRAWAL_RATE / Decimal(12)
 
 # Asset classes (shared across all snapshots) - matching codebase convention
 EQUITY_ASSET = AssetClass(id="equity", name="", description="")
@@ -78,52 +78,52 @@ def test_complete_numerical_trace() -> None:
         # Month 0: Normal market (ATH)
         MarketSnapshot(
             date=date(1965, 11, 1),
-            index_levels={EQUITY_ASSET: Decimal("100"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         # Month 1: Market drops 25% (below threshold)
         MarketSnapshot(
             date=date(1965, 12, 1),
-            index_levels={EQUITY_ASSET: Decimal("75"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(75), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=False,
             is_underwater=True,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         # Month 2: Market stays low
         MarketSnapshot(
             date=date(1966, 1, 1),
-            index_levels={EQUITY_ASSET: Decimal("70"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(70), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=False,
             is_underwater=True,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         # Month 3: Market recovers to new ATH
         MarketSnapshot(
             date=date(1966, 2, 1),
-            index_levels={EQUITY_ASSET: Decimal("110"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(110), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("110"),
+            running_ath=Decimal(110),
         ),
         # Month 4: Normal market (no debt)
         MarketSnapshot(
             date=date(1966, 3, 1),
-            index_levels={EQUITY_ASSET: Decimal("115"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(115), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("115"),
+            running_ath=Decimal(115),
         ),
     ]
 
@@ -135,13 +135,13 @@ def test_complete_numerical_trace() -> None:
     # Create initial portfolio (75/25 split)
     initial_portfolio = Portfolio(
         holdings=(
-            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-            AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+            AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
         )
     )
 
     # Verify initial portfolio value
-    initial_value = Decimal("0")
+    initial_value = Decimal(0)
     for holding in initial_portfolio.holdings:
         price = snapshots[0].index_levels[holding.asset_class]
         initial_value += holding.units * price
@@ -177,12 +177,12 @@ def test_complete_numerical_trace() -> None:
 
     # Row 0 is the initial state; it has no prior-period decision.
     assert result_month0.withdrawal_decision is not None
-    assert result_month0.withdrawal_decision.nominal_amount.amount == Decimal("0")
-    assert result_month0.withdrawal_decision.loan_draw_amount == Decimal("0")
+    assert result_month0.withdrawal_decision.nominal_amount.amount == Decimal(0)
+    assert result_month0.withdrawal_decision.loan_draw_amount == Decimal(0)
     assert result_month0.withdrawal_decision.is_repayment is False
     assert result_month0.debt_snapshot is not None
-    assert result_month0.debt_snapshot.loan_balance == Decimal("0")
-    assert result_month0.debt_snapshot.cash_balance == Decimal("0")
+    assert result_month0.debt_snapshot.loan_balance == Decimal(0)
+    assert result_month0.debt_snapshot.cash_balance == Decimal(0)
 
     # Row 1 carries period 0's normal withdrawal and beginning-period-1 state.
     result_month1 = months[1]
@@ -190,10 +190,10 @@ def test_complete_numerical_trace() -> None:
     _assert_decimal_close(
         result_month1.withdrawal_decision.nominal_amount.amount, BUDGET
     )
-    assert result_month1.withdrawal_decision.loan_draw_amount == Decimal("0")
+    assert result_month1.withdrawal_decision.loan_draw_amount == Decimal(0)
     assert result_month1.withdrawal_decision.is_repayment is False
     assert result_month1.debt_snapshot is not None
-    assert result_month1.debt_snapshot.loan_balance == Decimal("0")
+    assert result_month1.debt_snapshot.loan_balance == Decimal(0)
 
     # Row 2 carries period 1's BORROW decision. The beginning-period-2 loan
     # already includes period 2's interest on the period-1 draw.
@@ -208,13 +208,13 @@ def test_complete_numerical_trace() -> None:
     )
     assert result_month2.withdrawal_decision.is_repayment is False
     expected_loan_balance_m2 = expected_loan_draw * (
-        Decimal("1") + INTEREST_RATE / Decimal("12")
+        Decimal(1) + INTEREST_RATE / Decimal(12)
     )
     assert result_month2.debt_snapshot is not None
     _assert_decimal_close(
         result_month2.debt_snapshot.loan_balance, expected_loan_balance_m2
     )
-    assert result_month2.debt_snapshot.cash_balance == Decimal("0")
+    assert result_month2.debt_snapshot.cash_balance == Decimal(0)
 
     # Row 3 carries period 2's BORROW decision. Its state includes the new
     # draw plus period 3's interest on the combined balance.
@@ -230,7 +230,7 @@ def test_complete_numerical_trace() -> None:
     assert result_month3.withdrawal_decision.is_repayment is False
     expected_loan_balance_m3 = (
         expected_loan_balance_m2 + expected_loan_draw_m2
-    ) * (Decimal("1") + INTEREST_RATE / Decimal("12"))
+    ) * (Decimal(1) + INTEREST_RATE / Decimal(12))
     assert result_month3.debt_snapshot is not None
     _assert_decimal_close(
         result_month3.debt_snapshot.loan_balance, expected_loan_balance_m3
@@ -243,10 +243,10 @@ def test_complete_numerical_trace() -> None:
     _assert_decimal_close(
         result_month4.withdrawal_decision.nominal_amount.amount, BUDGET
     )
-    assert result_month4.withdrawal_decision.loan_draw_amount == Decimal("0")
+    assert result_month4.withdrawal_decision.loan_draw_amount == Decimal(0)
     assert result_month4.withdrawal_decision.is_repayment is True
     assert result_month4.debt_snapshot is not None
-    assert result_month4.debt_snapshot.loan_balance == Decimal("0")
+    assert result_month4.debt_snapshot.loan_balance == Decimal(0)
 
 def test_fixed_rate_compatibility() -> None:
     """Verify that interest_rate_schedule=None produces identical behavior."""
@@ -254,21 +254,21 @@ def test_fixed_rate_compatibility() -> None:
     snapshots = [
         MarketSnapshot(
             date=date(1965, 11, 1),
-            index_levels={EQUITY_ASSET: Decimal("100"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
         MarketSnapshot(
             date=date(1965, 12, 1),
-            index_levels={EQUITY_ASSET: Decimal("100"), BOND_ASSET: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("100"),
+            running_ath=Decimal(100),
         ),
     ]
 
@@ -279,8 +279,8 @@ def test_fixed_rate_compatibility() -> None:
 
     initial_portfolio = Portfolio(
         holdings=(
-            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-            AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+            AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+            AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
         )
     )
 
@@ -313,10 +313,10 @@ def test_fixed_rate_compatibility() -> None:
     # Verify that interest_rate_schedule=None works correctly
     month0 = months[0]
     assert month0.debt_snapshot is not None
-    assert month0.debt_snapshot.loan_balance == Decimal("0")  # No debt in normal mode
+    assert month0.debt_snapshot.loan_balance == Decimal(0)  # No debt in normal mode
     assert month0.withdrawal_decision is not None
     _assert_decimal_close(
-        month0.withdrawal_decision.nominal_amount.amount, Decimal("0")
+        month0.withdrawal_decision.nominal_amount.amount, Decimal(0)
     )
 
     month1 = months[1]

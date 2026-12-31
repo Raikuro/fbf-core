@@ -27,7 +27,6 @@ from fbf.core.execution.pipeline.simulation_context import SimulationContext
 
 class InsufficientDataError(ValueError):
     """Raised when dataset doesn't have enough snapshots for the SCR."""
-    pass
 
 
 def compute_reference_growth_factors(
@@ -57,28 +56,28 @@ def compute_reference_growth_factors(
             f"Dataset has {len(snapshots)} snapshots, need {horizon + 1} for the reference SCR"
         )
 
-    fee_annual = context.expense_ratio or Decimal("0")
-    fee_monthly = fee_annual / Decimal("12")
+    fee_annual = context.expense_ratio or Decimal(0)
+    fee_monthly = fee_annual / Decimal(12)
 
     # Compute monthly portfolio returns WITH FEE EMBEDDED
     monthly_returns = []
     for m in range(horizon):
-        r = Decimal("0")
+        r = Decimal(0)
         for asset_class, weight in weights.items():
             idx_m = snapshots[m].index_levels[asset_class]
             idx_m1 = snapshots[m + 1].index_levels[asset_class]
-            r += weight * (idx_m1 / idx_m - Decimal("1"))
+            r += weight * (idx_m1 / idx_m - Decimal(1))
         # Embed fee in monthly return
         r -= Decimal(str(fee_monthly))
         monthly_returns.append(r)
 
     # Build cumulative growth factors P (with fee embedded)
-    P = {0: Decimal("1")}
+    P = {0: Decimal(1)}
     for m in range(1, horizon + 1):
-        P[m] = P[m - 1] * (Decimal("1") + monthly_returns[m - 1])
+        P[m] = P[m - 1] * (Decimal(1) + monthly_returns[m - 1])
 
     # Initial portfolio value at start date
-    initial_value = Decimal("0")
+    initial_value = Decimal(0)
     for holding in context.initial_portfolio.holdings:
         initial_value += holding.units * snapshots[0].index_levels[holding.asset_class]
 
@@ -90,8 +89,8 @@ def compute_reference_scr(
     start: int,
     T: int,
     fee_annual: Decimal,
-    ct_r: Decimal = Decimal("0"),
-    ct_s: Decimal = Decimal("1"),
+    ct_r: Decimal = Decimal(0),
+    ct_s: Decimal = Decimal(1),
 ) -> Decimal:
     """Compute SCR using the closed formula (fee embedded in P).
 
@@ -116,10 +115,9 @@ def compute_reference_scr(
     # For basic ERN: SCR = 1 / (Sum_{t=0..T-1} 1/P[t]) * 12
     # P[t] already includes fee
     sum_inv_P = sum(
-        Decimal("1") / P[start + t] for t in range(T)
+        Decimal(1) / P[start + t] for t in range(T)
     )
-    scr = Decimal("1") / sum_inv_P * Decimal("12")
-    return scr
+    return Decimal(1) / sum_inv_P * Decimal(12)
 
 
 def reference_scr_success(

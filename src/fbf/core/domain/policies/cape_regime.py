@@ -68,14 +68,13 @@ def classify_cape_regime(cape: Decimal) -> CapeRegime:
     if cape < 0:
         raise ValueError(f"CAPE cannot be negative: {cape}")
 
-    if cape < Decimal("15"):
+    if cape < Decimal(15):
         return CapeRegime.BELOW_15
-    elif cape < Decimal("20"):
+    if cape < Decimal(20):
         return CapeRegime.MODERATE
-    elif cape < Decimal("30"):
+    if cape < Decimal(30):
         return CapeRegime.HIGH
-    else:
-        return CapeRegime.EXTREME
+    return CapeRegime.EXTREME
 
 
 # ---------------------------------------------------------------------------
@@ -117,6 +116,6 @@ def classify_cape_binary(cape: Decimal) -> CapeBinary:
     if cape < 0:
         raise ValueError(f"CAPE cannot be negative: {cape}")
 
-    if cape > Decimal("20"):
+    if cape > Decimal(20):
         return CapeBinary.HIGH
     return CapeBinary.LOW

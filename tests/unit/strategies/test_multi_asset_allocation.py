@@ -44,7 +44,7 @@ _GD = AssetClass(id="gold", name="", description="")
 _ASSETS = (_EQ, _BD, _GD)
 
 _WEIGHTS = {"equity": Decimal("0.5"), "bond": Decimal("0.3"), "gold": Decimal("0.2")}
-_INITIAL_WEALTH = Decimal("1000000")
+_INITIAL_WEALTH = Decimal(1000000)
 _RATE = Decimal("0.04")
 
 _NUMBA = NumbaSimulationExecutor()
@@ -52,17 +52,17 @@ _NUMBA = NumbaSimulationExecutor()
 
 def _make_dataset(n_months: int) -> Dataset:
     snapshots = []
-    pe = pb = pg = Decimal("100")
+    pe = pb = pg = Decimal(100)
     for m in range(n_months):
         snapshots.append(
             MarketSnapshot(
                 date=date(1900 + m // 12, m % 12 + 1, 1),
                 index_levels={_EQ: pe, _BD: pb, _GD: pg},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         pe *= Decimal("1.007")
@@ -121,32 +121,32 @@ def _oracle(
             * snapshots[0].index_levels[ac]
             for ac in _ASSETS
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     n_returns = horizon - 1
     returns = []
     for m in range(n_returns):
-        monthly = Decimal("0")
+        monthly = Decimal(0)
         for asset_class, weight in weights.items():
             monthly += weight * (
                 snapshots[m + 1].index_levels[asset_class]
                 / snapshots[m].index_levels[asset_class]
-                - Decimal("1")
+                - Decimal(1)
             )
-        returns.append(monthly - fee / Decimal("12"))
+        returns.append(monthly - fee / Decimal(12))
 
-    cumulative = [Decimal("1")]
+    cumulative = [Decimal(1)]
     for monthly in returns:
-        cumulative.append(cumulative[-1] * (Decimal("1") + monthly))
-    scr = Decimal("12") / sum(Decimal("1") / cumulative[t] for t in range(n_returns))
+        cumulative.append(cumulative[-1] * (Decimal(1) + monthly))
+    scr = Decimal(12) / sum(Decimal(1) / cumulative[t] for t in range(n_returns))
 
     value: Decimal = initial_value
-    withdrawal = initial_value * rate / Decimal("12")
+    withdrawal = initial_value * rate / Decimal(12)
     for monthly in returns:
         if value < withdrawal:
-            value = Decimal("0")
+            value = Decimal(0)
             break
-        value = (value - withdrawal) * (Decimal("1") + monthly)
+        value = (value - withdrawal) * (Decimal(1) + monthly)
     return scr, scr >= rate, value
 
 
@@ -162,7 +162,7 @@ def _weights_ordered() -> dict[AssetClass, Decimal]:
     return {_EQ: _WEIGHTS["equity"], _BD: _WEIGHTS["bond"], _GD: _WEIGHTS["gold"]}
 
 
-@pytest.mark.parametrize("fee", [Decimal("0"), Decimal("0.0005")])
+@pytest.mark.parametrize("fee", [Decimal(0), Decimal("0.0005")])
 def test_numba_matches_independent_oracle(fee: Decimal) -> None:
     dataset = _make_dataset(241)
     context = _make_context(dataset, 120, _WEIGHTS, fee=fee)

@@ -28,8 +28,8 @@ from fbf.core.study.internal.parameter.configuration import ParameterConfigurati
 from fbf.core.study.internal.social_security import build_social_security_schedule
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 
-PART42_INITIAL_WEALTH = Money(Decimal("2000000"), Currency.EUR)
-PART42_SS_AMOUNT = Money(Decimal("3000"), Currency.EUR)
+PART42_INITIAL_WEALTH = Money(Decimal(2000000), Currency.EUR)
+PART42_SS_AMOUNT = Money(Decimal(3000), Currency.EUR)
 PART42_SS_START_YEAR = 31
 
 
@@ -209,7 +209,7 @@ def build_part42_study_plan(
                 contribution=(
                     Money(omy_config.omy_contribution.amount, Currency.EUR)
                     if omy_config.omy
-                    else Money(Decimal("0"), Currency.EUR)
+                    else Money(Decimal(0), Currency.EUR)
                 ),
                 target_weights=target_weights,
                 dataset=acc_dataset,
@@ -219,7 +219,7 @@ def build_part42_study_plan(
                 expense_ratio=(
                     base_config.expense_ratio
                     if base_config.expense_ratio is not None
-                    else Decimal("0")
+                    else Decimal(0)
                 ),
             )
             accumulation_cache[start] = result.final_portfolio

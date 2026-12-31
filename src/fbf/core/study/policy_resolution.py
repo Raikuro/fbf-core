@@ -87,11 +87,11 @@ def build_withdrawal_policy(
     if policy_enum is WithdrawalPolicyType.PART52:
         return build_part52_withdrawal_policy(
             withdrawal_rate=scalar,
-            borrow_pct=borrow_pct or Decimal("0"),
+            borrow_pct=borrow_pct or Decimal(0),
             drawdown_threshold=(
                 drawdown_threshold
                 if drawdown_threshold is not None
-                else Decimal("0")
+                else Decimal(0)
             ),
             frequency=frequency,
             repays=repays,
@@ -153,7 +153,7 @@ def _portfolio_shares(
         asset_id: (weight / total).quantize(_SHARE_STEP, rounding=ROUND_DOWN)
         for asset_id, weight in weights[:-1]
     }
-    shares[weights[-1][0]] = 1 - sum(shares.values(), Decimal("0"))
+    shares[weights[-1][0]] = 1 - sum(shares.values(), Decimal(0))
     return shares
 
 
@@ -217,7 +217,7 @@ def _resolve_allocation_policy(
         weight = Decimal(str(raw_weight))
         if config.loans:
             # A long weight equal to the maximum can come from the parameter grid rounded up.
-            weight = min(weight / config.weight_total, Decimal("1"))
+            weight = min(weight / config.weight_total, Decimal(1))
         cache_key = (policy_type, weight)
         if cache is not None and cache_key in cache:
             return cache[cache_key]
@@ -264,8 +264,8 @@ def _make_policy_resolver(
         )
         cache_key = (
             rate,
-            borrow_pct or Decimal("0"),
-            drawdown_threshold or Decimal("0"),
+            borrow_pct or Decimal(0),
+            drawdown_threshold or Decimal(0),
             config.debt_repays,
             config.debt_on_track,
         )

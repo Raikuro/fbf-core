@@ -36,20 +36,20 @@ def _make_dataset() -> Dataset:
     snapshot = MarketSnapshot(
         date=date(2020, 1, 1),
         index_levels={
-            _loader_asset("equity"): Decimal("1"),
-            _loader_asset("bond"): Decimal("1"),
+            _loader_asset("equity"): Decimal(1),
+            _loader_asset("bond"): Decimal(1),
         },
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=True,
         is_underwater=False,
-        running_ath=Decimal("100"),
+        running_ath=Decimal(100),
     )
     return Dataset(snapshots=(snapshot,), frequency="monthly")
 
 
 def test_build_initial_portfolio_uses_equity_and_bond_holdings() -> None:
-    initial_wealth = Money(Decimal("1000000"), Money.ZERO.currency)
+    initial_wealth = Money(Decimal(1000000), Money.ZERO.currency)
     portfolio = build_initial_portfolio(initial_wealth, _make_dataset())
 
     holdings = {h.asset_class.id: h for h in portfolio.holdings}
@@ -62,7 +62,7 @@ def test_build_initial_portfolio_uses_equity_and_bond_holdings() -> None:
 
 def test_build_initial_portfolio_assets_equal_snapshot_keys() -> None:
     """Holding assets must be dict-key equal to the loader's snapshot keys."""
-    initial_wealth = Money(Decimal("500000"), Money.ZERO.currency)
+    initial_wealth = Money(Decimal(500000), Money.ZERO.currency)
     portfolio = build_initial_portfolio(initial_wealth, _make_dataset())
 
     snapshot_keys = {_loader_asset("equity"), _loader_asset("bond")}
@@ -71,7 +71,7 @@ def test_build_initial_portfolio_assets_equal_snapshot_keys() -> None:
 
 
 def test_build_initial_portfolio_does_not_use_synthetic_initial_asset() -> None:
-    initial_wealth = Money(Decimal("1000000"), Money.ZERO.currency)
+    initial_wealth = Money(Decimal(1000000), Money.ZERO.currency)
     portfolio = build_initial_portfolio(initial_wealth, _make_dataset())
 
     assert "initial" not in {h.asset_class.id for h in portfolio.holdings}
@@ -84,11 +84,11 @@ def _make_priced_dataset(equity_price: Decimal, bond_price: Decimal) -> Dataset:
             _loader_asset("equity"): equity_price,
             _loader_asset("bond"): bond_price,
         },
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=True,
         is_underwater=False,
-        running_ath=Decimal("100"),
+        running_ath=Decimal(100),
     )
     return Dataset(snapshots=(snapshot,), frequency="monthly")
 
@@ -120,7 +120,7 @@ def test_build_initial_portfolio_value_equals_initial_wealth_exactly(
     snapshot = dataset[0]
     value = sum(
         (h.units * snapshot.index_levels[h.asset_class] for h in portfolio.holdings),
-        Decimal("0"),
+        Decimal(0),
     )
     assert value == initial_wealth.amount
 
@@ -556,19 +556,19 @@ class TestInitialWealthReconciliation:
         snapshot = MarketSnapshot(
             date=date(2020, 1, 1),
             index_levels={equity: price_eq, bond: price_bd},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("0"),
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(0),
             is_ath=True,
             is_underwater=False,
             running_ath=price_eq,
         )
         dataset = Dataset(snapshots=(snapshot,), frequency="monthly")
 
-        initial_wealth = Money(Decimal("1000000"), Money.ZERO.currency)
+        initial_wealth = Money(Decimal(1000000), Money.ZERO.currency)
         portfolio = build_initial_portfolio(initial_wealth, dataset)
 
         # Price the portfolio at the initial snapshot
-        total = Decimal("0")
+        total = Decimal(0)
         for h in portfolio.holdings:
             price = snapshot.index_levels[h.asset_class]
             total += h.units * price
@@ -1054,7 +1054,7 @@ class TestLeverageParameterValidation:
     def test_direct_configuration_requires_interest_rate_with_loan_draw(
         self,
     ) -> None:
-        with pytest.raises(ValueError, match="debt.interest_rate is required"):
+        with pytest.raises(ValueError, match=r"debt.interest_rate is required"):
             StudyConfiguration(
                 name="invalid-loan-draw",
                 description="",
@@ -1075,7 +1075,7 @@ class TestLeverageParameterValidation:
             StudyExperiment(
                 id="invalid",
                 withdrawal_rate=Decimal("-0.01"),
-                final_value_target=Decimal("0"),
+                final_value_target=Decimal(0),
             )
 
     @pytest.mark.parametrize(
@@ -1165,7 +1165,7 @@ class TestLeverageParameterValidation:
         assert config.final_value_target_values == (
             Decimal("0.0"),
             Decimal("0.5"),
-            Decimal("10"),
+            Decimal(10),
         )
 
     @pytest.mark.parametrize(
@@ -1362,14 +1362,14 @@ def _make_monthly_dataset(num_months: int = 120) -> Dataset:
             MarketSnapshot(
                 date=date(year, month, 1),
                 index_levels={
-                    _loader_asset("equity"): Decimal("100"),
-                    _loader_asset("bond"): Decimal("100"),
+                    _loader_asset("equity"): Decimal(100),
+                    _loader_asset("bond"): Decimal(100),
                 },
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         month += 1
@@ -1402,7 +1402,7 @@ class TestCohortFilter:
         built = build_study_plan(
             _make_filter_config(),
             "data/inputs/ern",
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=dataset,
             cohort_filter=lambda cohort: cohort.start_date.year == 2000,
         )
@@ -1422,7 +1422,7 @@ class TestCohortFilter:
         built = build_study_plan(
             _make_filter_config(),
             "data/inputs/ern",
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=dataset,
         )
 
@@ -1438,7 +1438,7 @@ class TestCohortFilter:
             build_study_plan(
                 _make_filter_config(),
                 "data/inputs/ern",
-                Money(Decimal("1000000"), Currency.EUR),
+                Money(Decimal(1000000), Currency.EUR),
                 dataset=_make_monthly_dataset(),
                 cohort_filter=lambda _: False,
             )
@@ -1450,7 +1450,7 @@ class TestCohortFilter:
         result = run_study(
             _make_filter_config(),
             "data/inputs/ern",
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=_make_monthly_dataset(),
             cohort_filter=lambda cohort: cohort.start_date.year == 2000,
         )
@@ -1544,7 +1544,7 @@ class TestCohortDateConfiguration:
         built = build_study_plan(
             self._config(start_date=date(2000, 2, 1), end_date=date(2000, 6, 1)),
             "data/inputs/ern",
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=_make_monthly_dataset(),
         )
 
@@ -1567,7 +1567,7 @@ class TestCohortDateConfiguration:
         built = build_study_plan(
             self._config(),
             "data/inputs/ern",
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=dataset,
         )
 
@@ -1581,7 +1581,7 @@ class TestCohortDateConfiguration:
         built = build_study_plan(
             self._config(start_date=date(2000, 6, 1)),
             "data/inputs/ern",
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=_make_monthly_dataset(),
         )
 
@@ -1595,7 +1595,7 @@ class TestCohortDateConfiguration:
         built = build_study_plan(
             self._config(end_date=date(2000, 6, 1)),
             "data/inputs/ern",
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=_make_monthly_dataset(),
         )
 
@@ -1610,7 +1610,7 @@ class TestCohortDateConfiguration:
         built = build_study_plan(
             self._config(end_date=date(2009, 12, 1)),
             "data/inputs/ern",
-            Money(Decimal("1000000"), Currency.EUR),
+            Money(Decimal(1000000), Currency.EUR),
             dataset=_make_monthly_dataset(),
         )
 
@@ -1628,7 +1628,7 @@ class TestCohortDateConfiguration:
                     end_date=date(2005, 6, 1),
                 ),
                 "data/inputs/ern",
-                Money(Decimal("1000000"), Currency.EUR),
+                Money(Decimal(1000000), Currency.EUR),
                 dataset=_make_monthly_dataset(),
             )
 
@@ -1655,6 +1655,6 @@ class TestInjectedDatasetCutoff:
             build_study_plan(
                 config,
                 "data/inputs/ern",
-                Money(Decimal("1000000"), Currency.EUR),
+                Money(Decimal(1000000), Currency.EUR),
                 dataset=_make_monthly_dataset(),
             )

@@ -48,11 +48,11 @@ class CanonicalResult(TypedDict):
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path("data/inputs/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 # Canonical ERN Part 49 grid: 2 equity × 3 interest = 6 cells
 CANONICAL_EQUITY = (Decimal("0.75"), Decimal("1.0"))
-CANONICAL_IR = (Decimal("0"), Decimal("0.015"), Decimal("0.03"))
+CANONICAL_IR = (Decimal(0), Decimal("0.015"), Decimal("0.03"))
 CANONICAL_SWR = (Decimal("0.03"),)  # Fixed: 3% portfolio + 1% loan = 4%
 CANONICAL_CELLS = len(CANONICAL_EQUITY) * len(CANONICAL_IR)  # 6
 CANONICAL_COHORTS = 1739

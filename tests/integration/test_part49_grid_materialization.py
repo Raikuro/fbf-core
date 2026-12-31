@@ -31,7 +31,7 @@ from fbf.core.study import BuiltStudy, StudyConfiguration, build_study_plan
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "inputs" / "ern"
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 EXPECTED_EQUITY_ALLOCATIONS = (Decimal("0.75"), Decimal("1.0"))
 EXPECTED_WITHDRAWAL_RATES = tuple(
@@ -232,7 +232,7 @@ class TestPortfolioIsolation:
             dataset = u.dataset
             portfolio = u.initial_portfolio
             # Compute portfolio value at first snapshot
-            total = Decimal("0")
+            total = Decimal(0)
             for holding in portfolio.holdings:
                 price = dataset.snapshots[0].index_levels.get(holding.asset_class)
                 if price is not None:

@@ -34,7 +34,7 @@ def test_default_production_cohort_universe_remains_1739() -> None:
     built = build_study_plan(
         _config(),
         "data/inputs/ern",
-        Money(Decimal("1000000"), Currency.EUR),
+        Money(Decimal(1000000), Currency.EUR),
     )
 
     assert len(built.cohorts) == 1739
@@ -47,7 +47,7 @@ def test_explicit_range_selects_1925_through_1990_cohorts() -> None:
     built = build_study_plan(
         _config(start_date=date(1925, 1, 1), end_date=date(1990, 12, 1)),
         "data/inputs/ern",
-        Money(Decimal("1000000"), Currency.EUR),
+        Money(Decimal(1000000), Currency.EUR),
     )
 
     assert len(built.cohorts) == 792
@@ -61,12 +61,12 @@ def _synthetic_dataset(count: int) -> Dataset:
     snapshots = tuple(
         MarketSnapshot(
             date=date(2000 + (index // 12), index % 12 + 1, 1),
-            index_levels={equity: Decimal("1")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("0"),
+            index_levels={equity: Decimal(1)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(0),
             is_ath=True,
             is_underwater=False,
-            running_ath=Decimal("1"),
+            running_ath=Decimal(1),
         )
         for index in range(count)
     )

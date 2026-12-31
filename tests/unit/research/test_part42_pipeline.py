@@ -44,7 +44,7 @@ SOCIAL_SECURITY_EXPERIMENT_IDS = ("F_baseline", "F_delay", "F_contrib", "G_2yr")
 def _flat_dataset(num_snapshots: int) -> Dataset:
     base = date(2020, 1, 1)
     snapshots = [
-        _snapshot(base + timedelta(days=30 * month), Decimal("1"), Decimal("1"))
+        _snapshot(base + timedelta(days=30 * month), Decimal(1), Decimal(1))
         for month in range(num_snapshots)
     ]
     return Dataset(snapshots=snapshots, frequency="monthly")
@@ -60,7 +60,7 @@ def _context(
         initial_wealth=(
             initial_wealth
             if initial_wealth is not None
-            else Money(Decimal("2000000"), Currency.EUR)
+            else Money(Decimal(2000000), Currency.EUR)
         ),
     )
 
@@ -119,8 +119,8 @@ def test_accumulation_cache_distinguishes_contribution() -> None:
 
 def test_accumulation_cache_distinguishes_initial_wealth() -> None:
     dataset = _flat_dataset(40)
-    low_wealth = _context(dataset, Money(Decimal("1000000"), Currency.EUR))
-    high_wealth = _context(dataset, Money(Decimal("2000000"), Currency.EUR))
+    low_wealth = _context(dataset, Money(Decimal(1000000), Currency.EUR))
+    high_wealth = _context(dataset, Money(Decimal(2000000), Currency.EUR))
     experiment = _experiment()
 
     low_result = low_wealth.accumulation_portfolio("2020-01-01", experiment)
@@ -144,7 +144,7 @@ def test_omy_evaluate_uses_context_dataset_and_wealth(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     trajectory = _flat_dataset(50)
-    wealth = Money(Decimal("1234567"), Currency.EUR)
+    wealth = Money(Decimal(1234567), Currency.EUR)
     ctx = _context(trajectory, wealth)
     experiment = _experiment()
     captured: list[BuiltStudy] = []
@@ -258,4 +258,4 @@ def test_social_security_scenarios_have_valid_schedule(
     assert schedule.start_period == 360 - omy_months
     assert schedule.end_period == 600 - omy_months
     assert schedule.end_period - schedule.start_period == 240
-    assert schedule.monthly_amount == Money(Decimal("3000"), Currency.EUR)
+    assert schedule.monthly_amount == Money(Decimal(3000), Currency.EUR)

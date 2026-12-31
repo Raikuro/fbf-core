@@ -22,15 +22,15 @@ from fbf.core.study import StudyConfiguration, build_study_plan
 
 DATA_DIR = "data/inputs/ern"
 FIXTURE = Path("tests/fixtures/ern/part52_author_scenarios.json")
-INITIAL = Money(Decimal("1000000"), Currency.EUR)
+INITIAL = Money(Decimal(1000000), Currency.EUR)
 EXPECTED_UNITS = 1739
-MIN_NET_WORTH = Decimal("1000")
-FINAL_NET_WORTH = Decimal("250000")
+MIN_NET_WORTH = Decimal(1000)
+FINAL_NET_WORTH = Decimal(250000)
 MAX_LTV = Decimal("0.5")
 # Largest differences in dollars (portfolio and loan, net worth) and in loan to portfolio. The
 # author's index of 1965 to 1968 is not ours, which moves the month of some repayments.
 TOLERANCES = {
-    "1965": (Decimal("3400"), Decimal("750"), Decimal("0.005")),
+    "1965": (Decimal(3400), Decimal(750), Decimal("0.005")),
     "1929": (Decimal("0.1"), Decimal("0.1"), Decimal("0.000001")),
 }
 # Cohorts that survive with the optimum of one of them. The article only looks at that one.
@@ -107,7 +107,7 @@ def _run(row: dict[str, Any]) -> ScenarioSummary:
         built, options=ExecutionOptions(summary_only=True)
     )
     results = executed.experiment_result.simulation_results
-    summary = ScenarioSummary(
+    return ScenarioSummary(
         scenario_id=row["id"],
         successful_units=sum(result.statistics.success for result in results),
         total_units=len(results),
@@ -116,7 +116,6 @@ def _run(row: dict[str, Any]) -> ScenarioSummary:
         min_net_worth=metrics.min_net_worth,
         max_loan_to_portfolio=metrics.max_loan_to_portfolio,
     )
-    return summary
 
 
 def _no_loan(cohort: str, withdrawal_rate: str) -> dict[str, Any]:

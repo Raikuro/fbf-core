@@ -195,7 +195,7 @@ def test_synthetic_base_snapshot_cpi_exception_is_accepted(tmp_path: Path) -> No
 
     base = prepared.dataset.snapshots[0]
     assert base.date == date(1871, 1, 31)
-    assert base.inflation_cumulative == Decimal("0")
+    assert base.inflation_cumulative == Decimal(0)
 
 
 def test_incorrect_running_ath_is_rejected(
@@ -207,7 +207,7 @@ def test_incorrect_running_ath_is_rejected(
         lambda dataset: _replace_snapshot(
             dataset,
             2,
-            running_ath=dataset.snapshots[2].running_ath + Decimal("1"),
+            running_ath=dataset.snapshots[2].running_ath + Decimal(1),
         ),
     )
 
@@ -245,7 +245,7 @@ def test_ath_tie_is_accepted(tmp_path: Path) -> None:
     equity = (
         ("1871-02-01", Decimal("0.01")),
         ("1871-03-01", Decimal("0.02")),
-        ("1871-04-01", Decimal("0")),
+        ("1871-04-01", Decimal(0)),
     )
     prepared = _prepare(_make_data_dir(tmp_path, equity=equity))
     snapshots = {snapshot.date: snapshot for snapshot in prepared.dataset}
@@ -297,7 +297,7 @@ def test_unexpected_canonical_asset_class_is_rejected(
                     snapshot,
                     index_levels={
                         **dict(snapshot.index_levels),
-                        cash: Decimal("1"),
+                        cash: Decimal(1),
                     },
                 )
                 for snapshot in dataset
@@ -327,7 +327,7 @@ def test_projection_end_metadata_disagreement_is_rejected(
 def test_non_month_start_projection_end_is_rejected(tmp_path: Path) -> None:
     data_dir = _make_data_dir(tmp_path)
 
-    with pytest.raises(ValueError, match="projection.end_date must be the first day"):
+    with pytest.raises(ValueError, match=r"projection.end_date must be the first day"):
         prepare_ern_dataset(
             data_dir,
             config=ProjectionConfig(end_date=date(1871, 6, 15)),
@@ -343,8 +343,8 @@ def test_non_month_start_required_through_is_rejected(tmp_path: Path) -> None:
 
 def test_canonical_checks_do_not_apply_to_prescribed_or_custom_datasets() -> None:
     sequence = ReturnSequence(
-        equity_returns=tuple(Decimal("0") for _ in range(120)),
-        bond_returns=tuple(Decimal("0") for _ in range(120)),
+        equity_returns=tuple(Decimal(0) for _ in range(120)),
+        bond_returns=tuple(Decimal(0) for _ in range(120)),
         start_date=date(1929, 9, 1),
     )
     prescribed = build_prescribed_dataset(sequence)
@@ -353,12 +353,12 @@ def test_canonical_checks_do_not_apply_to_prescribed_or_custom_datasets() -> Non
     custom_asset = AssetClass(id="custom", name="", description="")
     custom_snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
-        index_levels={custom_asset: Decimal("100")},
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        index_levels={custom_asset: Decimal(100)},
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=True,
         is_underwater=True,
-        running_ath=Decimal("999"),
+        running_ath=Decimal(999),
     )
     custom = Dataset(snapshots=(custom_snapshot,), frequency="monthly")
     assert custom[0].is_ath is True
@@ -463,7 +463,7 @@ def test_historical_inflation_is_zero_and_cumulative_is_cpi_level(
 
     for snapshot_date, cpi_value in cpi_by_date.items():
         snapshot = snapshots[snapshot_date]
-        assert snapshot.inflation == Decimal("0")
+        assert snapshot.inflation == Decimal(0)
         assert snapshot.inflation_cumulative == cpi_value
 
 
@@ -474,8 +474,8 @@ def test_zero_inflation_projection_keeps_cumulative_cpi_flat(tmp_path: Path) -> 
     may = snapshots[date(1871, 5, 1)]
     june = snapshots[date(1871, 6, 1)]
 
-    assert may.inflation == Decimal("0")
-    assert june.inflation == Decimal("0")
+    assert may.inflation == Decimal(0)
+    assert june.inflation == Decimal(0)
     assert may.inflation_cumulative == Decimal("100.3")
     assert june.inflation_cumulative == Decimal("100.3")
 
@@ -496,10 +496,10 @@ def test_constant_inflation_projection_compounds_from_last_historical_cpi(
     with localcontext() as ctx:
         ctx.prec = 50
         monthly = (
-            Decimal("1.06") ** (Decimal("1") / Decimal("12")) - Decimal("1")
+            Decimal("1.06") ** (Decimal(1) / Decimal(12)) - Decimal(1)
         )
-    first_cumulative = Decimal("100.3") * (Decimal("1") + monthly)
-    second_cumulative = first_cumulative * (Decimal("1") + monthly)
+    first_cumulative = Decimal("100.3") * (Decimal(1) + monthly)
+    second_cumulative = first_cumulative * (Decimal(1) + monthly)
 
     snapshots = {snapshot.date: snapshot for snapshot in prepared.dataset}
     may = snapshots[date(1871, 5, 1)]

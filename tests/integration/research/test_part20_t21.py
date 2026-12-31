@@ -70,7 +70,7 @@ def _entry(
         market_available=True,
         cape_available=cape_available,
         cape_value=cape,
-        cape_regime="HIGH" if cape is not None and cape > Decimal("20") else "BELOW_15",
+        cape_regime="HIGH" if cape is not None and cape > Decimal(20) else "BELOW_15",
         start_month_index=0,
         max_horizon_months=720,
     )
@@ -102,7 +102,7 @@ def _e_anchor(
         horizon_years=horizon_years,
         final_value_target=None,
         cape_regime="N/A",
-        published=Decimal("733314"),
+        published=Decimal(733314),
         unit=unit,
         scenario=scenario,
     )
@@ -125,7 +125,7 @@ class TestStrategyUniverse:
         equities = sorted(
             s.equity_allocation for s in statics if s.equity_allocation is not None
         )
-        expected = [Decimal(i) / Decimal("100") for i in range(0, 105, 5)]
+        expected = [Decimal(i) / Decimal(100) for i in range(0, 105, 5)]
         assert equities == expected
 
     def test_kitces_0111_present(self) -> None:
@@ -182,7 +182,7 @@ class TestAuditSpec:
         exp_d = spec.experiment("D")
         assert isinstance(exp_d, PercentileSearchSpec)
         assert exp_d.reuse_from == "A"
-        assert exp_d.fv_targets == (Decimal("0"), Decimal("0.5"), Decimal("1"))
+        assert exp_d.fv_targets == (Decimal(0), Decimal("0.5"), Decimal(1))
 
     def test_e_cases_and_gaps(self) -> None:
         spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
@@ -240,7 +240,7 @@ class TestAuditSpec:
             for a in anchors
         )
         assert all(
-            a.published == Decimal("383240")
+            a.published == Decimal(383240)
             for a in anchors
             if a.metric == "total_withdrawals"
         )
@@ -278,7 +278,7 @@ class TestAuditSpec:
                 strategy="static_075",
                 metric="failsafe",
                 horizon_years=60,
-                final_value_target=Decimal("0"),
+                final_value_target=Decimal(0),
                 cape_regime="HIGH",
                 published=Decimal("3.25"),
                 unit="basis_points",
@@ -312,9 +312,9 @@ class TestCohortPopulations:
         """Binary populations classify CAPE at t-1, not the cohort month."""
         manifest = _manifest(
             (
-                _entry("1871-01-01", Decimal("25")),
-                _entry("1871-02-01", Decimal("19")),
-                _entry("1871-03-01", Decimal("25")),
+                _entry("1871-01-01", Decimal(25)),
+                _entry("1871-02-01", Decimal(19)),
+                _entry("1871-03-01", Decimal(25)),
             )
         )
         pops = build_cohort_populations(manifest)
@@ -325,8 +325,8 @@ class TestCohortPopulations:
     def test_missing_prior_cape_excludes_cohort(self) -> None:
         manifest = _manifest(
             (
-                _entry("1871-01-01", Decimal("25")),
-                _entry("1871-03-01", Decimal("25")),
+                _entry("1871-01-01", Decimal(25)),
+                _entry("1871-03-01", Decimal(25)),
             )
         )
         pops = build_cohort_populations(manifest)
@@ -384,7 +384,7 @@ class TestCohortPopulations:
                 (strategy, "2015-12-01", Decimal("0.035")),
             ],
             horizon_months=721,
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             step_label="test",
         )
 
@@ -414,7 +414,7 @@ class TestTimelineAlignmentExecution:
         bundle = ctx.build_units(
             rows=[(strategy, "1871-02-01", Decimal("0.035"))],
             horizon_months=13,
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             step_label="alignment",
         )
         unit = bundle.plan.units[0]
@@ -443,7 +443,7 @@ class TestTimelineAlignmentExecution:
         assert equity_weight is not None
         snaps = unit.dataset.snapshots
         value = ctx.initial_wealth.amount
-        withdrawal = value * Decimal("0.035") / Decimal("12")
+        withdrawal = value * Decimal("0.035") / Decimal(12)
         for month in range(horizon - 1):
             eq_return = (
                 snaps[month + 1].index_levels[equity]
@@ -459,7 +459,7 @@ class TestTimelineAlignmentExecution:
                 1
                 + equity_weight * eq_return
                 + (1 - equity_weight) * bd_return
-                - fee / Decimal("12")
+                - fee / Decimal(12)
             )
             value = (value - withdrawal) * growth
 
@@ -469,12 +469,12 @@ class TestTimelineAlignmentExecution:
 class TestPercentiles:
     def test_failsafe_is_min(self) -> None:
         swrs = [Decimal("0.03"), Decimal("0.04"), Decimal("0.02")]
-        p = percentile_swrs(swrs, (Decimal("0"),))
-        assert p[Decimal("0")] == Decimal("0.02")
+        p = percentile_swrs(swrs, (Decimal(0),))
+        assert p[Decimal(0)] == Decimal("0.02")
 
     def test_order_statistic_definition(self) -> None:
         # n=100, p=0.05 → index floor(5) = 5 (0-based) = 6th smallest
-        swrs = [Decimal(i) / Decimal("100") for i in range(1, 101)]
+        swrs = [Decimal(i) / Decimal(100) for i in range(1, 101)]
         ordered = sorted(swrs)
         got = swr_at_failure_probability(ordered, Decimal("0.05"))
         assert got == ordered[5]
@@ -486,11 +486,11 @@ class TestPercentiles:
 
     def test_empty_raises(self) -> None:
         with pytest.raises(ValueError, match="non-empty"):
-            swr_at_failure_probability([], Decimal("0"))
+            swr_at_failure_probability([], Decimal(0))
 
     def test_invalid_p_raises(self) -> None:
         with pytest.raises(ValueError, match="in \\[0, 1\\]"):
-            swr_at_failure_probability([Decimal("1")], Decimal("1.5"))
+            swr_at_failure_probability([Decimal(1)], Decimal("1.5"))
 
     def test_displayed_percent_rounding(self) -> None:
         assert to_displayed_percent(Decimal("0.0325")) == Decimal("3.25")
@@ -502,7 +502,7 @@ class TestPercentiles:
         assert to_displayed_failure_percent(Decimal("0.0335")) == Decimal("3.4")
 
     def test_probabilities_include_failsafe_and_p05(self) -> None:
-        assert Decimal("0") in PART20_FAILURE_PROBABILITIES
+        assert Decimal(0) in PART20_FAILURE_PROBABILITIES
         assert Decimal("0.05") in PART20_FAILURE_PROBABILITIES
 
 
@@ -559,7 +559,8 @@ class TestBisectionPerPair:
 
         outcome = bisect_per_pair(len(thresholds), evaluate=evaluate_checked)
         # Straddling regression: pair thresholds differ; both must converge.
-        assert outcome.bests[0] is not None and outcome.bests[1] is not None
+        assert outcome.bests[0] is not None
+        assert outcome.bests[1] is not None
         assert outcome.bests[0] > outcome.bests[1]
 
     def test_straddling_midpoint_regression(self) -> None:
@@ -744,8 +745,8 @@ class TestClassification:
 
     def test_usd_exact_reproduced(self) -> None:
         c = classify_displayed_value(
-            Decimal("733314"),
-            Decimal("733314"),
+            Decimal(733314),
+            Decimal(733314),
             unit="usd",
             strategy_kind="glidepath",
             strategy_is_active=False,

@@ -60,8 +60,8 @@ def load_canonical_dataset(
 
 def build_prescribed_dataset(
     seq: ReturnSequence,
-    initial_equity_level: Decimal = Decimal("100"),
-    initial_bond_level: Decimal = Decimal("100"),
+    initial_equity_level: Decimal = Decimal(100),
+    initial_bond_level: Decimal = Decimal(100),
 ) -> Dataset:
     """Build a Dataset from prescribed monthly returns.
 
@@ -85,9 +85,9 @@ def build_prescribed_dataset(
 
 
 __all__ = [
+    "PreparedErnDataset",
+    "ProjectionConfig",
+    "build_prescribed_dataset",
     "load_canonical_dataset",
     "prepare_ern_dataset",
-    "build_prescribed_dataset",
-    "ProjectionConfig",
-    "PreparedErnDataset",
 ]

@@ -33,7 +33,7 @@ from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecu
 # Test parameters (matching A3 config)
 # ---------------------------------------------------------------------------
 
-INITIAL_WEALTH = Decimal("1000000")
+INITIAL_WEALTH = Decimal(1000000)
 WITHDRAWAL_RATE = Decimal("0.0391")
 BORROW_PCT = Decimal("0.4108")
 DRAWDOWN_THRESHOLD = Decimal("0.20")
@@ -58,28 +58,28 @@ class TestCompoundDrawdownComputation:
     ) -> Decimal:
         """Compute compound drawdown: min(0, (1 + prev_cDD) * (curr/prev) - 1)."""
         if equity_prev <= 0:
-            return Decimal("0")
+            return Decimal(0)
         ratio = equity_curr / equity_prev
-        raw = (Decimal("1") + prev_cdd) * ratio - Decimal("1")
-        return min(Decimal("0"), raw)
+        raw = (Decimal(1) + prev_cdd) * ratio - Decimal(1)
+        return min(Decimal(0), raw)
 
     def test_initial_drawdown(self) -> None:
         """Period 0: compound DD = 0 (no prior history)."""
-        assert self._compound_dd(Decimal("0"), Decimal("100"), Decimal("100")) == Decimal("0")
+        assert self._compound_dd(Decimal(0), Decimal(100), Decimal(100)) == Decimal(0)
 
     def test_drop_from_ath(self) -> None:
         """25% drop from ATH: cDD = min(0, 1*0.75 - 1) = -0.25."""
-        result = self._compound_dd(Decimal("0"), Decimal("75"), Decimal("100"))
+        result = self._compound_dd(Decimal(0), Decimal(75), Decimal(100))
         assert result == Decimal("-0.25")
 
     def test_deeper_drop_compounds(self) -> None:
         """Further drop compounds: cDD = min(0, 0.75*0.9 - 1) = -0.325."""
-        result = self._compound_dd(Decimal("-0.25"), Decimal("90"), Decimal("100"))
+        result = self._compound_dd(Decimal("-0.25"), Decimal(90), Decimal(100))
         assert result == Decimal("-0.325")
 
     def test_recovery_partial(self) -> None:
         """Partial recovery: cDD = min(0, 0.675*1.1 - 1) ≈ -0.2575."""
-        result = self._compound_dd(Decimal("-0.325"), Decimal("110"), Decimal("100"))
+        result = self._compound_dd(Decimal("-0.325"), Decimal(110), Decimal(100))
         # (1 + (-0.325)) * (110/100) - 1 = 0.675 * 1.1 - 1 = -0.2575
         assert result == Decimal("-0.2575")
 
@@ -94,7 +94,7 @@ class TestCompoundDrawdownComputation:
         # Equity at 133.33 with prev_cDD=-0.25, prev_equity=100:
         # cDD = min(0, 0.75 * (133.33/100) - 1) = min(0, 1.0 - 1) = 0
         result = self._compound_dd(
-            Decimal("-0.25"), Decimal("133.333333333333"), Decimal("100")
+            Decimal("-0.25"), Decimal("133.333333333333"), Decimal(100)
         )
         # Allow small floating-point tolerance
         assert abs(result) < Decimal("0.001")
@@ -102,8 +102,8 @@ class TestCompoundDrawdownComputation:
     def test_always_non_positive(self) -> None:
         """Compound DD is always <= 0."""
         for eq in [50, 60, 70, 80, 90, 100, 110, 120]:
-            result = self._compound_dd(Decimal("-0.3"), Decimal(str(eq)), Decimal("100"))
-            assert result <= Decimal("0"), f"eq={eq}: cDD={result} > 0"
+            result = self._compound_dd(Decimal("-0.3"), Decimal(str(eq)), Decimal(100))
+            assert result <= Decimal(0), f"eq={eq}: cDD={result} > 0"
 
     def test_matches_ern_month_51(self) -> None:
         """Verify compound DD at month 51 matches the author's value (-0.2008).
@@ -117,16 +117,15 @@ class TestCompoundDrawdownComputation:
         # This is a spot-check of the author's value
         # The exact value depends on the full path history
         # We verify the formula is correct by checking known anchor points
-        pass
 
     def test_borrow_trigger_at_threshold(self) -> None:
         """cDD = -0.20 exactly triggers borrow (cDD <= -threshold)."""
-        assert self._compound_dd(Decimal("0"), Decimal("80"), Decimal("100")) == Decimal("-0.20")
+        assert self._compound_dd(Decimal(0), Decimal(80), Decimal(100)) == Decimal("-0.20")
         # -0.20 <= -0.20 is True
 
     def test_no_borrow_above_threshold(self) -> None:
         """cDD = -0.15 does NOT trigger borrow (cDD > -threshold)."""
-        assert self._compound_dd(Decimal("0"), Decimal("85"), Decimal("100")) > -DRAWDOWN_THRESHOLD
+        assert self._compound_dd(Decimal(0), Decimal(85), Decimal(100)) > -DRAWDOWN_THRESHOLD
 
 
 # ---------------------------------------------------------------------------
@@ -144,61 +143,61 @@ class TestCompoundDrawdownPipeline:
             # Month 0: ATH (100)
             MarketSnapshot(
                 date=date(1965, 11, 1),
-                index_levels={EQUITY_ASSET: Decimal("100"), BOND_ASSET: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
-                is_ath=True, is_underwater=False, running_ath=Decimal("100"),
+                index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
+                is_ath=True, is_underwater=False, running_ath=Decimal(100),
             ),
             # Month 1: 25% drop → compound DD = -0.25 (below -0.20, BORROW)
             MarketSnapshot(
                 date=date(1965, 12, 1),
-                index_levels={EQUITY_ASSET: Decimal("75"), BOND_ASSET: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
-                is_ath=False, is_underwater=True, running_ath=Decimal("100"),
+                index_levels={EQUITY_ASSET: Decimal(75), BOND_ASSET: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
+                is_ath=False, is_underwater=True, running_ath=Decimal(100),
             ),
             # Month 2: stays at 75 → compound DD = min(0, 0.75*1.0 - 1) = -0.25 (BORROW)
             MarketSnapshot(
                 date=date(1966, 1, 1),
-                index_levels={EQUITY_ASSET: Decimal("75"), BOND_ASSET: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
-                is_ath=False, is_underwater=True, running_ath=Decimal("100"),
+                index_levels={EQUITY_ASSET: Decimal(75), BOND_ASSET: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
+                is_ath=False, is_underwater=True, running_ath=Decimal(100),
             ),
             # Month 3: recovers to 95 → compound DD = min(0, 0.75*(95/75) - 1) = -0.0625
             # cDD > -0.20, so NORMAL (no borrow)
             MarketSnapshot(
                 date=date(1966, 2, 1),
-                index_levels={EQUITY_ASSET: Decimal("95"), BOND_ASSET: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
-                is_ath=False, is_underwater=True, running_ath=Decimal("100"),
+                index_levels={EQUITY_ASSET: Decimal(95), BOND_ASSET: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
+                is_ath=False, is_underwater=True, running_ath=Decimal(100),
             ),
             # Month 4: new ATH 110 → compound DD = min(0, 0.9375*(110/95) - 1) ≈ 0.0855 > 0
             # cDD = 0, is_ath=True → REPAY
             MarketSnapshot(
                 date=date(1966, 3, 1),
-                index_levels={EQUITY_ASSET: Decimal("110"), BOND_ASSET: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
-                is_ath=True, is_underwater=False, running_ath=Decimal("110"),
+                index_levels={EQUITY_ASSET: Decimal(110), BOND_ASSET: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
+                is_ath=True, is_underwater=False, running_ath=Decimal(110),
             ),
             # Month 5: drops to 80 → compound DD = min(0, 1.0*(80/110) - 1) ≈ -0.2727
             # BORROW again
             MarketSnapshot(
                 date=date(1966, 4, 1),
-                index_levels={EQUITY_ASSET: Decimal("80"), BOND_ASSET: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
-                is_ath=False, is_underwater=True, running_ath=Decimal("110"),
+                index_levels={EQUITY_ASSET: Decimal(80), BOND_ASSET: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
+                is_ath=False, is_underwater=True, running_ath=Decimal(110),
             ),
             # Month 6: terminal valuation row (no draw/withdrawal/repayment)
             MarketSnapshot(
                 date=date(1966, 5, 1),
-                index_levels={EQUITY_ASSET: Decimal("80"), BOND_ASSET: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
-                is_ath=False, is_underwater=True, running_ath=Decimal("110"),
+                index_levels={EQUITY_ASSET: Decimal(80), BOND_ASSET: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
+                is_ath=False, is_underwater=True, running_ath=Decimal(110),
             ),
         ]
         return Dataset(
@@ -210,8 +209,8 @@ class TestCompoundDrawdownPipeline:
     def initial_portfolio(self) -> Portfolio:
         return Portfolio(
             holdings=(
-                AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-                AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+                AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+                AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
             )
         )
 
@@ -262,7 +261,7 @@ class TestCompoundDrawdownPipeline:
         """Month 1: equity 75, prev 100 → cDD = -0.25 → BORROW."""
         result = self._run_simulation(dataset, initial_portfolio, decision_month=1)
         assert result.withdrawal_decision is not None
-        assert result.withdrawal_decision.loan_draw_amount > Decimal("0")
+        assert result.withdrawal_decision.loan_draw_amount > Decimal(0)
         assert result.withdrawal_decision.is_repayment is False
 
     def test_compound_dd_stays_borrow_at_month2(
@@ -271,7 +270,7 @@ class TestCompoundDrawdownPipeline:
         """Month 2: equity 75, prev 75 → cDD = min(0, 0.75*1.0 - 1) = -0.25 → BORROW."""
         result = self._run_simulation(dataset, initial_portfolio, decision_month=2)
         assert result.withdrawal_decision is not None
-        assert result.withdrawal_decision.loan_draw_amount > Decimal("0")
+        assert result.withdrawal_decision.loan_draw_amount > Decimal(0)
         assert result.withdrawal_decision.is_repayment is False
 
     def test_compound_dd_recovery_stops_borrowing(
@@ -280,7 +279,7 @@ class TestCompoundDrawdownPipeline:
         """Month 3: equity 95, prev 75 → cDD = min(0, 0.75*(95/75) - 1) = -0.0625 → NORMAL."""
         result = self._run_simulation(dataset, initial_portfolio, decision_month=3)
         assert result.withdrawal_decision is not None
-        assert result.withdrawal_decision.loan_draw_amount == Decimal("0")
+        assert result.withdrawal_decision.loan_draw_amount == Decimal(0)
         assert result.withdrawal_decision.is_repayment is False
 
     def test_compound_dd_repay_at_ath(
@@ -290,7 +289,7 @@ class TestCompoundDrawdownPipeline:
         result = self._run_simulation(dataset, initial_portfolio, decision_month=4)
         assert result.withdrawal_decision is not None
         assert result.withdrawal_decision.is_repayment is True
-        assert result.withdrawal_decision.loan_draw_amount == Decimal("0")
+        assert result.withdrawal_decision.loan_draw_amount == Decimal(0)
 
     def test_compound_dd_reborrow_after_repay(
         self, dataset: Dataset, initial_portfolio: Portfolio
@@ -298,5 +297,5 @@ class TestCompoundDrawdownPipeline:
         """Month 5: equity 80, prev 110 → cDD = min(0, 1.0*(80/110) - 1) = -0.2727 → BORROW."""
         result = self._run_simulation(dataset, initial_portfolio, decision_month=5)
         assert result.withdrawal_decision is not None
-        assert result.withdrawal_decision.loan_draw_amount > Decimal("0")
+        assert result.withdrawal_decision.loan_draw_amount > Decimal(0)
         assert result.withdrawal_decision.is_repayment is False

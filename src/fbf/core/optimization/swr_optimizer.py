@@ -152,7 +152,7 @@ class SWROptimizer:
             raise ValueError(
                 f"Invalid domain: domain_min ({domain_min}) > domain_max ({domain_max})"
             )
-        if not precision.is_finite() or precision <= Decimal("0"):
+        if not precision.is_finite() or precision <= Decimal(0):
             raise ValueError(
                 f"Invalid precision: precision ({precision}) must be positive and finite"
             )

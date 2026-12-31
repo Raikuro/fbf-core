@@ -25,7 +25,7 @@ def _small_omy_dataset(num_snapshots: int) -> Dataset:
 
     base = date(2020, 1, 1)
     dates = [base + timedelta(days=30 * m) for m in range(num_snapshots)]
-    snapshots = [_snapshot(d, Decimal("1"), Decimal("1")) for d in dates]
+    snapshots = [_snapshot(d, Decimal(1), Decimal(1)) for d in dates]
     return Dataset(
         snapshots=snapshots,
         frequency="monthly",
@@ -45,7 +45,7 @@ class TestOmySmallGridExecution:
             build_omy_study_plan,
         )
 
-        original_wealth = Money(Decimal("2000000"), Currency.EUR)
+        original_wealth = Money(Decimal(2000000), Currency.EUR)
         config = OmyStudyConfiguration(
             base_config=StudyConfiguration(
                 name="test-omy-e2e",
@@ -57,7 +57,7 @@ class TestOmySmallGridExecution:
                 withdrawal_policy_values=(Decimal("0.04"),),
                 horizon_years=(2,),
             ),
-            contribution_amount=Money(Decimal("5000"), Currency.EUR),
+            contribution_amount=Money(Decimal(5000), Currency.EUR),
             equity_weight=Decimal("0.75"),
             bond_weight=Decimal("0.25"),
             original_initial_wealth=original_wealth,
@@ -131,7 +131,7 @@ class TestPortfolioHandoff:
 
         base = date(2020, 1, 1)
         dates = [base + timedelta(days=30 * m) for m in range(13)]
-        snapshots = [_snapshot(d, Decimal("1"), Decimal("1")) for d in dates]
+        snapshots = [_snapshot(d, Decimal(1), Decimal(1)) for d in dates]
         dataset = Dataset(
             snapshots=snapshots,
             frequency="monthly",

@@ -106,15 +106,15 @@ class TestBearBullReturnSequence:
     ) -> None:
         """Each block has eleven zeros followed by the annual return."""
         seq = build_ern_table01_return_sequence()
-        zeros = (Decimal("0"),) * 11
+        zeros = (Decimal(0),) * 11
 
         for year, (expected_equity, expected_bond) in enumerate(
             zip(equity_returns, bond_returns, strict=True)
         ):
             start = year * 12
             stop = start + 12
-            assert seq.equity_returns[start:stop] == zeros + (expected_equity,)
-            assert seq.bond_returns[start:stop] == zeros + (expected_bond,)
+            assert seq.equity_returns[start:stop] == (*zeros, expected_equity)
+            assert seq.bond_returns[start:stop] == (*zeros, expected_bond)
 
 
 class TestBullBearReturnSequence:
@@ -123,15 +123,15 @@ class TestBullBearReturnSequence:
     def test_bull_bear_reverses_annual_source_before_expansion(self) -> None:
         """Bull→Bear blocks follow the reversed annual source order."""
         bull_bear = _build_bull_bear_return_sequence()
-        zeros = (Decimal("0"),) * 11
+        zeros = (Decimal(0),) * 11
 
         for year in range(10):
             start = year * 12
             stop = start + 12
             expected_equity = EXPECTED_BEAR_BULL_EQUITY[9 - year]
             expected_bond = EXPECTED_BEAR_BULL_BONDS[9 - year]
-            assert bull_bear.equity_returns[start:stop] == zeros + (expected_equity,)
-            assert bull_bear.bond_returns[start:stop] == zeros + (expected_bond,)
+            assert bull_bear.equity_returns[start:stop] == (*zeros, expected_equity)
+            assert bull_bear.bond_returns[start:stop] == (*zeros, expected_bond)
 
     def test_bull_bear_name(self) -> None:
         """Bull→Bear sequence has _reversed suffix."""
@@ -180,14 +180,14 @@ class TestExperimentETrajectories:
         """All trajectories use EUR 1M initial wealth."""
         trajectories = build_experiment_e_trajectories()
         for t in trajectories:
-            assert t.initial_wealth.amount == Decimal("1000000")
+            assert t.initial_wealth.amount == Decimal(1000000)
             assert t.initial_wealth.currency == Currency.EUR
 
     def test_all_trajectories_have_zero_expense_ratio(self) -> None:
         """All trajectories use zero fees for published-table reproduction."""
         trajectories = build_experiment_e_trajectories()
         for t in trajectories:
-            assert t.expense_ratio == Decimal("0")
+            assert t.expense_ratio == Decimal(0)
 
     def test_all_trajectories_have_annual_rebalance_cadence(self) -> None:
         """All trajectories use annual rebalance cadence."""
@@ -282,7 +282,7 @@ class TestExperimentEExecution:
     def test_execution_completes_for_all_cases(self) -> None:
         """Execution completes (reaches period 119) for all cases."""
         result = execute_experiment_e()
-        for case, _traj in result.cases.items():
+        for case in result.cases:
             det_result = result.get_result(case)
             assert det_result.success is True
             # Should have 120 monthly results
@@ -293,7 +293,7 @@ class TestExperimentEExecution:
     def test_year_2_checkpoint_at_period_23(self) -> None:
         """Year 2 checkpoint exists at period 23."""
         result = execute_experiment_e()
-        for case, _traj in result.cases.items():
+        for case in result.cases:
             det_result = result.get_result(case)
             checkpoint_23 = det_result.checkpoints[23]
             assert checkpoint_23.period_index == 23
@@ -301,7 +301,7 @@ class TestExperimentEExecution:
     def test_year_10_checkpoint_at_period_119(self) -> None:
         """Year 10 checkpoint exists at period 119."""
         result = execute_experiment_e()
-        for case, _traj in result.cases.items():
+        for case in result.cases:
             det_result = result.get_result(case)
             checkpoint_119 = det_result.checkpoints[119]
             assert checkpoint_119.period_index == 119
@@ -309,7 +309,7 @@ class TestExperimentEExecution:
     def test_checkpoints_have_portfolio_and_allocation(self) -> None:
         """Checkpoints contain portfolio value and allocation target."""
         result = execute_experiment_e()
-        for case, _traj in result.cases.items():
+        for case in result.cases:
             det_result = result.get_result(case)
             for pi in [23, 119]:
                 cp = det_result.checkpoints[pi]
@@ -453,7 +453,7 @@ class TestWithdrawalSchedule:
         # Year 1 withdrawal at period 0
         cp0 = det_result.checkpoints[0]
         assert cp0.withdrawal_decision is not None
-        assert cp0.withdrawal_decision.nominal_amount.amount == Decimal("35000")
+        assert cp0.withdrawal_decision.nominal_amount.amount == Decimal(35000)
 
     def test_year_2_withdrawal_35700(self) -> None:
         """Year 2 withdrawal is $35,700 (3.5% * 1.02)."""
@@ -462,7 +462,7 @@ class TestWithdrawalSchedule:
         det_result = result.get_result(case)
         cp12 = det_result.checkpoints[12]
         assert cp12.withdrawal_decision is not None
-        assert cp12.withdrawal_decision.nominal_amount.amount == Decimal("35700")
+        assert cp12.withdrawal_decision.nominal_amount.amount == Decimal(35700)
 
     def test_annual_frequency_zero_at_non_boundaries(self) -> None:
         """Withdrawal is zero at non-annual-boundary periods."""
@@ -472,7 +472,7 @@ class TestWithdrawalSchedule:
         for pi in [1, 11, 13, 23]:
             cp = det_result.checkpoints[pi]
             assert cp.withdrawal_decision is not None
-            assert cp.withdrawal_decision.nominal_amount.amount == Decimal("0")
+            assert cp.withdrawal_decision.nominal_amount.amount == Decimal(0)
 
     def test_withdrawal_events_are_annual_and_exclude_terminal_period(self) -> None:
         """Withdrawals occur at months 0 through 108, never at month 119."""
@@ -499,7 +499,7 @@ class TestWithdrawalSchedule:
                     for monthly in det_result.timeline
                     if monthly.withdrawal_decision is not None
                 ),
-                Decimal("0"),
+                Decimal(0),
             )
             assert total == Decimal("383240.23499082497792")
 
@@ -525,7 +525,7 @@ def _portfolio_value(monthly_result: MonthlyResult) -> Decimal:
             holding.units * monthly_result.market_snapshot.index_levels[holding.asset_class]
             for holding in monthly_result.portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -566,12 +566,12 @@ _ANNUAL_REALIZATION_EXPERIMENT_E = (
 )
 
 _PUBLISHED_PORTFOLIO_ANCHORS = (
-    (ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090"), 23, Decimal("733314")),
-    (ExperimentECase(sequence="bear_bull", strategy="static_080"), 23, Decimal("691746")),
-    (ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090"), 119, Decimal("1074558")),
-    (ExperimentECase(sequence="bear_bull", strategy="static_080"), 119, Decimal("995378")),
-    (ExperimentECase(sequence="bull_bear", strategy="glidepath_070_090"), 119, Decimal("1089990")),
-    (ExperimentECase(sequence="bull_bear", strategy="static_080"), 119, Decimal("1162099")),
+    (ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090"), 23, Decimal(733314)),
+    (ExperimentECase(sequence="bear_bull", strategy="static_080"), 23, Decimal(691746)),
+    (ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090"), 119, Decimal(1074558)),
+    (ExperimentECase(sequence="bear_bull", strategy="static_080"), 119, Decimal(995378)),
+    (ExperimentECase(sequence="bull_bear", strategy="glidepath_070_090"), 119, Decimal(1089990)),
+    (ExperimentECase(sequence="bull_bear", strategy="static_080"), 119, Decimal(1162099)),
 )
 
 _WITHDRAWAL_SOURCE_CASES = (
@@ -584,23 +584,23 @@ _WITHDRAWAL_SOURCE_CASES = (
 _WITHDRAWAL_SOURCE_INITIAL = (
     (
         ExperimentECase(sequence="bear_bull", strategy="static_080"),
-        Decimal("28000"),
-        Decimal("7000"),
+        Decimal(28000),
+        Decimal(7000),
     ),
     (
         ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090"),
-        Decimal("24500"),
-        Decimal("10500"),
+        Decimal(24500),
+        Decimal(10500),
     ),
     (
         ExperimentECase(sequence="bull_bear", strategy="static_080"),
-        Decimal("28000"),
-        Decimal("7000"),
+        Decimal(28000),
+        Decimal(7000),
     ),
     (
         ExperimentECase(sequence="bull_bear", strategy="glidepath_070_090"),
-        Decimal("24500"),
-        Decimal("10500"),
+        Decimal(24500),
+        Decimal(10500),
     ),
 )
 
@@ -673,13 +673,13 @@ _PUBLISHED_WITHDRAWAL_SOURCE_ANCHORS = (
 
 # Independent annual recurrence inputs.  These are transcribed from the
 # published article, not derived from the production Experiment E adapter.
-_INDEPENDENT_INITIAL_WEALTH = Decimal("1000000")
-_INDEPENDENT_INITIAL_WITHDRAWAL = Decimal("35000")
+_INDEPENDENT_INITIAL_WEALTH = Decimal(1000000)
+_INDEPENDENT_INITIAL_WITHDRAWAL = Decimal(35000)
 _INDEPENDENT_WITHDRAWAL_ESCALATION = Decimal("1.02")
 _INDEPENDENT_STATIC_EQUITY = Decimal("0.80")
 _INDEPENDENT_GLIDEPATH_START = Decimal("0.70")
 _INDEPENDENT_GLIDEPATH_SLOPE = Decimal("0.02")
-_INDEPENDENT_DOLLAR_QUANTUM = Decimal("1")
+_INDEPENDENT_DOLLAR_QUANTUM = Decimal(1)
 _INDEPENDENT_PERCENT_QUANTUM = Decimal("0.1")
 _INDEPENDENT_RECONCILIATION_TOLERANCE = Decimal("1e-8")
 
@@ -716,7 +716,7 @@ class _IndependentAnnualRecurrenceResult:
             "stock_first": self.gross_stock_first_stock_funded,
             "bond_first": self.gross_bond_first_stock_funded,
         }[ordering]
-        return funded / self.total_withdrawals * Decimal("100")
+        return funded / self.total_withdrawals * Decimal(100)
 
 
 def _independent_annual_recurrence(
@@ -754,18 +754,18 @@ def _independent_annual_recurrence(
         raise ValueError(f"unknown strategy {strategy!r}")
 
     stock = _INDEPENDENT_INITIAL_WEALTH * initial_equity
-    bond = _INDEPENDENT_INITIAL_WEALTH * (Decimal("1") - initial_equity)
-    total_withdrawals = Decimal("0")
-    stock_funded = Decimal("0")
-    bond_funded = Decimal("0")
-    gross_prorata_stock_funded = Decimal("0")
-    gross_stock_first_stock_funded = Decimal("0")
-    gross_bond_first_stock_funded = Decimal("0")
-    actual_weights_sum = Decimal("0")
-    total_pre_stock = Decimal("0")
-    total_pre = Decimal("0")
+    bond = _INDEPENDENT_INITIAL_WEALTH * (Decimal(1) - initial_equity)
+    total_withdrawals = Decimal(0)
+    stock_funded = Decimal(0)
+    bond_funded = Decimal(0)
+    gross_prorata_stock_funded = Decimal(0)
+    gross_stock_first_stock_funded = Decimal(0)
+    gross_bond_first_stock_funded = Decimal(0)
+    actual_weights_sum = Decimal(0)
+    total_pre_stock = Decimal(0)
+    total_pre = Decimal(0)
     target_equities: list[Decimal] = []
-    year2_portfolio = Decimal("0")
+    year2_portfolio = Decimal(0)
 
     for year in range(10):
         if strategy == "static_080":
@@ -782,7 +782,7 @@ def _independent_annual_recurrence(
         pre_total = pre_stock + pre_bond
         post_total = pre_total - withdrawal
         post_stock = post_total * target_equity
-        post_bond = post_total * (Decimal("1") - target_equity)
+        post_bond = post_total * (Decimal(1) - target_equity)
 
         stock_funded += pre_stock - post_stock
         bond_funded += pre_bond - post_bond
@@ -795,15 +795,15 @@ def _independent_annual_recurrence(
         gross_stock_first_stock_funded += min(pre_stock, withdrawal)
         gross_bond_first_stock_funded += withdrawal - min(pre_bond, withdrawal)
 
-        stock = post_stock * (Decimal("1") + equity_returns[year])
-        bond = post_bond * (Decimal("1") + bond_returns[year])
+        stock = post_stock * (Decimal(1) + equity_returns[year])
+        bond = post_bond * (Decimal(1) + bond_returns[year])
 
         if year == 1:
             year2_portfolio = stock + bond
 
     year10_portfolio = stock + bond
-    stock_share_percent = stock_funded / total_withdrawals * Decimal("100")
-    bond_share_percent = bond_funded / total_withdrawals * Decimal("100")
+    stock_share_percent = stock_funded / total_withdrawals * Decimal(100)
+    bond_share_percent = bond_funded / total_withdrawals * Decimal(100)
 
     return _IndependentAnnualRecurrenceResult(
         year2_portfolio=year2_portfolio,
@@ -815,7 +815,7 @@ def _independent_annual_recurrence(
         bond_share_percent=bond_share_percent,
         initial_target_equity=target_equities[0],
         final_target_equity=target_equities[-1],
-        average_target_equity=sum(target_equities, Decimal("0")) / Decimal(len(target_equities)),
+        average_target_equity=sum(target_equities, Decimal(0)) / Decimal(len(target_equities)),
         average_actual_equity=actual_weights_sum / Decimal(len(target_equities)),
         dollar_weighted_actual_equity=total_pre_stock / total_pre,
         gross_prorata_stock_funded=gross_prorata_stock_funded,
@@ -882,7 +882,7 @@ class TestIndependentAnnualRecurrence:
             _INDEPENDENT_DOLLAR_QUANTUM,
             rounding=ROUND_HALF_EVEN,
         )
-        assert observed == Decimal("383240")
+        assert observed == Decimal(383240)
         assert result.total_withdrawals == Decimal("383240.23499082497792")
 
     @pytest.mark.parametrize(
@@ -930,7 +930,7 @@ class TestIndependentAnnualRecurrence:
             rounding=ROUND_HALF_EVEN,
         ) == Decimal("-15.1")
         assert abs(
-            result.stock_share_percent + result.bond_share_percent - Decimal("100")
+            result.stock_share_percent + result.bond_share_percent - Decimal(100)
         ) <= Decimal("1e-9")
 
     @pytest.mark.parametrize("case", _WITHDRAWAL_SOURCE_CASES)
@@ -1024,10 +1024,10 @@ class TestAnnualRealizationExperimentE:
         checkpoint = result.checkpoints[108]
         assert checkpoint.withdrawal_decision is not None
         assert checkpoint.withdrawal_decision.nominal_amount.amount == (
-            Decimal("35000") * (Decimal("1.02") ** 9)
+            Decimal(35000) * (Decimal("1.02") ** 9)
         )
         assert result.checkpoints[119].withdrawal_decision is not None
-        assert result.checkpoints[119].withdrawal_decision.nominal_amount.amount == Decimal("0")
+        assert result.checkpoints[119].withdrawal_decision.nominal_amount.amount == Decimal(0)
 
 
 class TestWithdrawalSourceReconstruction:
@@ -1109,7 +1109,7 @@ class TestWithdrawalSourceReconstruction:
                 for monthly in result.timeline
                 if monthly.withdrawal_decision is not None
             ),
-            Decimal("0"),
+            Decimal(0),
         )
 
         assert totals.total_withdrawals == timeline_total
@@ -1131,7 +1131,7 @@ class TestWithdrawalSourceReconstruction:
         assert totals.stock_share_percent > 100
         assert totals.bond_share_percent < 0
         assert totals.bond_share_percent == (
-            totals.bond_funded / totals.total_withdrawals * Decimal("100")
+            totals.bond_funded / totals.total_withdrawals * Decimal(100)
         )
         assert abs(totals.stock_share_percent + totals.bond_share_percent - 100) <= Decimal("1e-9")
 
@@ -1477,11 +1477,11 @@ class TestExperimentEPrimarySourceEvidence:
             stock = Decimal(cast(str, case["withdrawal_source_stock_amount"]))
             bond = Decimal(cast(str, case["withdrawal_source_bond_amount"]))
             total = Decimal(cast(str, case["total_withdrawals_amount"]))
-            assert total == Decimal("383240")
+            assert total == Decimal(383240)
             assert stock + bond == total
 
-            stock_percent = _quantize_share(stock / total * Decimal("100"))
-            bond_percent = _quantize_share(bond / total * Decimal("100"))
+            stock_percent = _quantize_share(stock / total * Decimal(100))
+            bond_percent = _quantize_share(bond / total * Decimal(100))
             assert stock_percent == Decimal(cast(str, case["published_stock_percent"]))
             assert bond_percent == Decimal(cast(str, case["published_bond_percent"]))
             assert stock_percent + bond_percent == Decimal("100.0")
@@ -1508,7 +1508,7 @@ class TestExperimentEPrimarySourceEvidence:
 
         post_total = pre_total - withdrawal
         post_stocks = post_total * target_equity
-        post_bonds = post_total * (Decimal("1") - target_equity)
+        post_bonds = post_total * (Decimal(1) - target_equity)
         dollar_quantum = _INDEPENDENT_DOLLAR_QUANTUM
 
         assert post_total == Decimal(row["published_post_withdrawal_total"])
@@ -1551,7 +1551,7 @@ class TestExperimentEInterpretationCandidates:
             )
             displayed = raw.quantize(quantum, rounding=ROUND_HALF_EVEN)
             assert displayed == published
-            assert abs(raw - published) <= quantum / Decimal("2")
+            assert abs(raw - published) <= quantum / Decimal(2)
 
     def test_allocation_weight_candidates_fail_all_eight_share_anchors(
         self,
@@ -1578,9 +1578,9 @@ class TestExperimentEInterpretationCandidates:
                 result.dollar_weighted_actual_equity,
             )
             for equity_weight in weight_candidates:
-                candidate = equity_weight * Decimal("100")
+                candidate = equity_weight * Decimal(100)
                 if not is_stock:
-                    candidate = Decimal("100") - candidate
+                    candidate = Decimal(100) - candidate
                 assert _quantize_share(candidate) != published
                 assert abs(candidate - published) > Decimal("0.05")
 
@@ -1592,8 +1592,8 @@ class TestExperimentEInterpretationCandidates:
             if anchor["scenario"] == "bull_bear"
             and anchor["strategy"] == "static_080"
         }
-        assert published["withdrawal_source_stock"] > Decimal("100")
-        assert published["withdrawal_source_bond"] < Decimal("0")
+        assert published["withdrawal_source_stock"] > Decimal(100)
+        assert published["withdrawal_source_bond"] < Decimal(0)
 
     def test_gross_withdrawal_orderings_fail_all_eight_share_anchors(
         self,
@@ -1614,7 +1614,7 @@ class TestExperimentEInterpretationCandidates:
             for ordering in ("pro_rata", "stock_first", "bond_first"):
                 stock_percent = result.gross_stock_share_percent(ordering)
                 candidate = (
-                    stock_percent if is_stock else Decimal("100") - stock_percent
+                    stock_percent if is_stock else Decimal(100) - stock_percent
                 )
                 assert _quantize_share(candidate) != published
                 assert abs(candidate - published) > Decimal("0.05")
@@ -1628,7 +1628,7 @@ class TestExperimentEInterpretationCandidates:
         target_equity = Decimal(row["target_equity"])
         expected_post_stocks = (pre_total - withdrawal) * target_equity
         expected_post_bonds = (pre_total - withdrawal) * (
-            Decimal("1") - target_equity
+            Decimal(1) - target_equity
         )
         expected_net_stocks = pre_stocks - expected_post_stocks
         expected_net_bonds = pre_bonds - expected_post_bonds
@@ -1648,15 +1648,15 @@ class TestExperimentEInterpretationCandidates:
             ),
             "rebalance_then_pro_rata": (
                 pre_total * target_equity - withdrawal * target_equity,
-                pre_total * (Decimal("1") - target_equity)
-                - withdrawal * (Decimal("1") - target_equity),
+                pre_total * (Decimal(1) - target_equity)
+                - withdrawal * (Decimal(1) - target_equity),
             ),
         }
         for ordering, (pre_balance_stocks, pre_balance_bonds) in orderings.items():
             remaining_total = pre_balance_stocks + pre_balance_bonds
             assert remaining_total == pre_total - withdrawal, ordering
             post_stocks = remaining_total * target_equity
-            post_bonds = remaining_total * (Decimal("1") - target_equity)
+            post_bonds = remaining_total * (Decimal(1) - target_equity)
             assert post_stocks == expected_post_stocks, ordering
             assert post_bonds == expected_post_bonds, ordering
             assert pre_stocks - post_stocks == expected_net_stocks, ordering

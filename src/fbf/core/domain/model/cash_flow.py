@@ -87,7 +87,7 @@ class ExternalCashFlowSchedule:
         """
         if self.start_period <= period < self.end_period:
             return self.monthly_amount
-        return Money(Decimal("0"), self.monthly_amount.currency)
+        return Money(Decimal(0), self.monthly_amount.currency)
 
 
 __all__ = ["ExternalCashFlowSchedule"]

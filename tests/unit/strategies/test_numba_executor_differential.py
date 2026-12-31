@@ -56,13 +56,13 @@ WEALTH_TOLERANCE = Decimal("0.01")
 
 def _legacy_identity(w: Decimal) -> tuple[tuple[str, Decimal], ...]:
     """Canonical allocation identity for a legacy two-asset (equity, bond) split."""
-    return (("bond", Decimal("1") - w), ("equity", w))
+    return (("bond", Decimal(1) - w), ("equity", w))
 
 
 # --- Legacy helpers for cache tests (use horizon snapshots, not horizon+1) ---
 
 def _make_dataset(n_months: int) -> Dataset:
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     snapshots = []
     d = date(1900, 1, 1)
     for _ in range(n_months):
@@ -70,11 +70,11 @@ def _make_dataset(n_months: int) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         pe *= Decimal("1.006")
@@ -89,7 +89,7 @@ def _make_dataset_with_returns(
     bd_return: Decimal,
 ) -> Dataset:
     """Dataset with configurable constant monthly equity/bond returns."""
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     snapshots = []
     d = date(1900, 1, 1)
     for _ in range(n_months):
@@ -97,15 +97,15 @@ def _make_dataset_with_returns(
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
-        pe *= Decimal("1") + eq_return
-        pb *= Decimal("1") + bd_return
+        pe *= Decimal(1) + eq_return
+        pb *= Decimal(1) + bd_return
         d = date(d.year + 1, 1, 1) if d.month == 12 else date(d.year, d.month + 1, 1)
     return Dataset(snapshots=snapshots, frequency="monthly")
 
@@ -117,13 +117,13 @@ def _make_context(
     r: float = 0.04,
 ) -> SimulationContext:
     start = dataset[0].date
-    portfolio = build_initial_portfolio(Money(Decimal("1000000"), Currency.EUR), dataset)
+    portfolio = build_initial_portfolio(Money(Decimal(1000000), Currency.EUR), dataset)
     return SimulationContext(
         experiment_name="test",
         cohort=str(start),
         start_date=start,
         horizon_months=horizon,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         initial_portfolio=portfolio,
         dataset=dataset.slice(start, horizon),
         allocation_policy=ConstantAllocationPolicy(Decimal(str(w))),
@@ -146,13 +146,13 @@ def _make_context_on_dataset(
     object per context.
     """
     start = dataset[0].date
-    portfolio = build_initial_portfolio(Money(Decimal("1000000"), Currency.EUR), dataset)
+    portfolio = build_initial_portfolio(Money(Decimal(1000000), Currency.EUR), dataset)
     return SimulationContext(
         experiment_name="test",
         cohort=str(start),
         start_date=start,
         horizon_months=horizon,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         initial_portfolio=portfolio,
         dataset=dataset,
         allocation_policy=ConstantAllocationPolicy(Decimal(str(w))),
@@ -335,19 +335,19 @@ def _constant_nominal_recurrence(
             holding.units * dataset[0].index_levels[holding.asset_class]
             for holding in context.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     equity_weight = allocation.equity_allocation
     assert equity_weight is not None
-    bond_weight = Decimal("1") - equity_weight
-    fee_monthly = (context.expense_ratio or Decimal("0")) / Decimal("12")
+    bond_weight = Decimal(1) - equity_weight
+    fee_monthly = (context.expense_ratio or Decimal(0)) / Decimal(12)
     rate = withdrawal_policy.withdrawal_rate
 
     value = initial_value
     for period in range(context.horizon_months - 1):
-        withdrawal = value * rate / Decimal("12")
+        withdrawal = value * rate / Decimal(12)
         if withdrawal > value:
-            return Decimal("0"), False, period + 1
+            return Decimal(0), False, period + 1
         value -= withdrawal
         equity_growth = (
             dataset[period + 1].index_levels[_EQ]
@@ -430,10 +430,10 @@ class TestFixedRealConventionBoundaries:
         numba = _run_numba([ctx])
         _assert_matches_oracle(oracle, numba[0], "min_horizon")
 
-        v0 = Decimal("1000000")
+        v0 = Decimal(1000000)
         port_ret = Decimal("0.5") * Decimal("0.006") + Decimal("0.5") * Decimal("0.002")
-        c = v0 * Decimal("0.05") / Decimal("12")
-        expected = (v0 - c) * (Decimal("1") + port_ret)
+        c = v0 * Decimal("0.05") / Decimal(12)
+        expected = (v0 - c) * (Decimal(1) + port_ret)
         assert abs(oracle.final_wealth - expected) < WEALTH_TOLERANCE
 
     def test_terminal_period_growth_is_applied(self) -> None:
@@ -444,9 +444,9 @@ class TestFixedRealConventionBoundaries:
         numba = _run_numba([ctx])
         _assert_matches_oracle(oracle, numba[0], "terminal_period")
 
-        v0 = Decimal("1000000")
-        g = Decimal("1") + Decimal("0.5") * Decimal("0.01")
-        c = v0 * Decimal("0.04") / Decimal("12")
+        v0 = Decimal(1000000)
+        g = Decimal(1) + Decimal("0.5") * Decimal("0.01")
+        c = v0 * Decimal("0.04") / Decimal(12)
         expected = v0 * g**2 - c * (g + g**2)
         assert abs(oracle.final_wealth - expected) < WEALTH_TOLERANCE
 
@@ -462,7 +462,7 @@ class TestFixedRealConventionBoundaries:
 
         assert oracle.scr == Decimal("0.12")
         assert oracle.success is True
-        assert oracle.final_wealth == Decimal("0")
+        assert oracle.final_wealth == Decimal(0)
 
     def test_exact_depletion_then_shortfall(self) -> None:
         # Same zero-return setup, but the horizon outlives the funds: the
@@ -474,7 +474,7 @@ class TestFixedRealConventionBoundaries:
 
         assert oracle.scr == Decimal("0.08")  # 12 / 150 periods
         assert oracle.success is False
-        assert oracle.final_wealth == Decimal("0")
+        assert oracle.final_wealth == Decimal(0)
         # Zero returns, monthly withdrawal 10,000: the portfolio is exhausted on
         # the 100th withdrawal (period 100, 0-based) -> month 101.
         assert oracle.failure_month == 101
@@ -487,7 +487,7 @@ class TestFixedRealConventionBoundaries:
         _assert_matches_oracle(oracle, numba[0], "withdrawal_exceeds_wealth")
 
         assert oracle.success is False
-        assert oracle.final_wealth == Decimal("0")
+        assert oracle.final_wealth == Decimal(0)
         # Zero returns, monthly withdrawal 25,000: the portfolio is exhausted on
         # the 40th withdrawal (period 40, 0-based) -> month 41.
         assert oracle.failure_month == 41
@@ -531,7 +531,7 @@ class TestGrowthFactorCache:
         executor.execute(defn2)
 
         assert len(executor.gf_cache) == 1
-        assert (d1, _legacy_identity(Decimal("0.5")), Decimal("0"), id(sliced)) in executor.gf_cache
+        assert (d1, _legacy_identity(Decimal("0.5")), Decimal(0), id(sliced)) in executor.gf_cache
 
     def test_different_start_date_separate_entries(self) -> None:
         executor = NumbaSimulationExecutor()
@@ -546,25 +546,25 @@ class TestGrowthFactorCache:
         snapshots2 = [
             MarketSnapshot(
                 date=date(2000, 1, 1),
-                index_levels={_EQ: Decimal("100"), _BD: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                index_levels={_EQ: Decimal(100), _BD: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             ),
             *[
                 MarketSnapshot(
                     date=date(2000 + (m + 1) // 12, (m + 1) % 12 + 1, 1),
                     index_levels={
-                        _EQ: Decimal("100") * Decimal("1.006") ** (m + 1),
-                        _BD: Decimal("100") * Decimal("1.002") ** (m + 1),
+                        _EQ: Decimal(100) * Decimal("1.006") ** (m + 1),
+                        _BD: Decimal(100) * Decimal("1.002") ** (m + 1),
                     },
-                    inflation=Decimal("0"),
-                    inflation_cumulative=Decimal("0"),
+                    inflation=Decimal(0),
+                    inflation_cumulative=Decimal(0),
                     is_ath=True,
                     is_underwater=False,
-                    running_ath=Decimal("100"),
+                    running_ath=Decimal(100),
                 )
                 for m in range(120)
             ],
@@ -577,8 +577,8 @@ class TestGrowthFactorCache:
         executor.execute(defn2)
 
         assert len(executor.gf_cache) == 2
-        key1 = (date(1900, 1, 1), _legacy_identity(Decimal("0.5")), Decimal("0"), id(ctx1.dataset))
-        key2 = (date(2000, 1, 1), _legacy_identity(Decimal("0.5")), Decimal("0"), id(ctx2.dataset))
+        key1 = (date(1900, 1, 1), _legacy_identity(Decimal("0.5")), Decimal(0), id(ctx1.dataset))
+        key2 = (date(2000, 1, 1), _legacy_identity(Decimal("0.5")), Decimal(0), id(ctx2.dataset))
         assert key1 in executor.gf_cache
         assert key2 in executor.gf_cache
 
@@ -599,8 +599,8 @@ class TestGrowthFactorCache:
         executor.execute(defn_b)
 
         assert len(executor.gf_cache) == 2
-        key_a = (ds[0].date, _legacy_identity(Decimal("0.3")), Decimal("0"), id(sliced))
-        key_b = (ds[0].date, _legacy_identity(Decimal("0.7")), Decimal("0"), id(sliced))
+        key_a = (ds[0].date, _legacy_identity(Decimal("0.3")), Decimal(0), id(sliced))
+        key_b = (ds[0].date, _legacy_identity(Decimal("0.7")), Decimal(0), id(sliced))
         assert key_a in executor.gf_cache
         assert key_b in executor.gf_cache
 
@@ -621,7 +621,7 @@ class TestGrowthFactorCache:
         executor.execute(defn_b)
 
         assert len(executor.gf_cache) == 1
-        key = (ds[0].date, _legacy_identity(Decimal("0.5")), Decimal("0"), id(sliced))
+        key = (ds[0].date, _legacy_identity(Decimal("0.5")), Decimal(0), id(sliced))
         assert key in executor.gf_cache
 
     @pytest.mark.parametrize(
@@ -683,7 +683,7 @@ class TestGrowthFactorCache:
         )
         executor.execute(defn)
 
-        key = (ds[0].date, _legacy_identity(Decimal("0.5")), Decimal("0"), id(ctx.dataset))
+        key = (ds[0].date, _legacy_identity(Decimal("0.5")), Decimal(0), id(ctx.dataset))
         arr1 = executor.gf_cache[key].copy()
         executor.execute(defn)
         arr2 = executor.gf_cache[key]
@@ -943,8 +943,8 @@ class TestIndexSeriesCache:
         first_vals = dict(series1.items())
         executor.execute(defn)
         series2 = executor._market.index_series[key]
-        for ac in first_vals:
-            assert first_vals[ac] == series2[ac]
+        for ac, value in first_vals.items():
+            assert value == series2[ac]
 
     def test_executor_instances_isolated(self) -> None:
         exec_a = NumbaSimulationExecutor()
@@ -992,7 +992,7 @@ class TestDatasetIdentityIsolation:
 
     @staticmethod
     def _contexts() -> tuple[SimulationContext, SimulationContext]:
-        flat = _make_dataset_with_returns(121, Decimal("0"), Decimal("0"))
+        flat = _make_dataset_with_returns(121, Decimal(0), Decimal(0))
         grow = _make_dataset_with_returns(121, Decimal("0.006"), Decimal("0.002"))
         return (
             _make_context(flat, horizon=120, w=0.5, r=0.04),

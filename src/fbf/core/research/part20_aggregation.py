@@ -32,20 +32,20 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
 
 __all__ = [
-    "swr_at_failure_probability",
-    "percentile_swrs",
-    "to_displayed_percent",
-    "to_displayed_failure_percent",
+    "PART20_FAILURE_PROBABILITIES",
+    "AnchorComparison",
     "DiscrepancyClassification",
     "classify_displayed_value",
+    "percentile_swrs",
+    "swr_at_failure_probability",
+    "to_displayed_failure_percent",
+    "to_displayed_percent",
     "unit_quantum",
-    "AnchorComparison",
-    "PART20_FAILURE_PROBABILITIES",
 ]
 
 # Failsafe (0%), then 1%, 3%, 5%, 10%, 25% (Part 19 shares 10/25).
 PART20_FAILURE_PROBABILITIES: tuple[Decimal, ...] = (
-    Decimal("0"),
+    Decimal(0),
     Decimal("0.01"),
     Decimal("0.03"),
     Decimal("0.05"),
@@ -55,7 +55,7 @@ PART20_FAILURE_PROBABILITIES: tuple[Decimal, ...] = (
 
 _PERCENT_QUANTUM = Decimal("0.01")
 _ONE_DECIMAL_QUANTUM = Decimal("0.1")
-_USD_QUANTUM = Decimal("1")
+_USD_QUANTUM = Decimal(1)
 
 _UNIT_QUANTUMS: dict[str, Decimal] = {
     "percent": _PERCENT_QUANTUM,
@@ -93,11 +93,10 @@ def swr_at_failure_probability(
         )
     n = len(sorted_swrs)
     exact = failure_probability * Decimal(n)
-    index = int(exact // Decimal("1"))
+    index = int(exact // Decimal(1))
     if index >= n:
         index = n - 1
-    if index < 0:
-        index = 0
+    index = max(index, 0)
     return sorted_swrs[index]
 
 
@@ -116,12 +115,12 @@ def percentile_swrs(
 
 def to_displayed_percent(swr: Decimal) -> Decimal:
     """Round a SWR fraction to article displayed precision (2-decimal percent)."""
-    return (swr * Decimal("100")).quantize(_PERCENT_QUANTUM, rounding=ROUND_HALF_EVEN)
+    return (swr * Decimal(100)).quantize(_PERCENT_QUANTUM, rounding=ROUND_HALF_EVEN)
 
 
 def to_displayed_failure_percent(rate: Decimal) -> Decimal:
     """Round a failure rate fraction to 1-decimal percent (Table 04)."""
-    return (rate * Decimal("100")).quantize(_ONE_DECIMAL_QUANTUM, rounding=ROUND_HALF_EVEN)
+    return (rate * Decimal(100)).quantize(_ONE_DECIMAL_QUANTUM, rounding=ROUND_HALF_EVEN)
 
 
 @dataclass(frozen=True, slots=True)

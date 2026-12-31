@@ -96,14 +96,14 @@ def test_trigger_and_repayment_match_every_month() -> None:
 
 
 def test_fixed_real_interest_rate_bypasses_cpi_adjustment() -> None:
-    monthly = Decimal("1.015") ** (Decimal(1) / Decimal(12)) - Decimal("1")
-    annual = Decimal("12") * monthly
+    monthly = Decimal("1.015") ** (Decimal(1) / Decimal(12)) - Decimal(1)
+    annual = Decimal(12) * monthly
     context = author_context(
         date(1965, 10, 1),
         withdrawal_rate=Decimal("0.04"),
         borrow_pct=Decimal("0.25"),
-        drawdown_threshold=Decimal("0"),
-        spread=Decimal("0"),
+        drawdown_threshold=Decimal(0),
+        spread=Decimal(0),
         interest_rate=annual,
         debt_interest_rate_is_real=True,
     )
@@ -118,7 +118,7 @@ def test_on_track_horizons_do_not_share_a_trajectory() -> None:
         date(1965, 10, 1),
         withdrawal_rate=Decimal("0.04"),
         borrow_pct=Decimal("0.25"),
-        drawdown_threshold=Decimal("0"),
+        drawdown_threshold=Decimal(0),
         spread=Decimal("0.005"),
         on_track=OnTrackRule(),
     )
@@ -166,10 +166,10 @@ def test_borrowing_every_month_matches_every_month(
             first_withdrawal,
             withdrawal_rate=Decimal("0.04"),
             borrow_pct=Decimal("0.25"),
-            drawdown_threshold=Decimal("0"),
-            spread=Decimal("0") if spread == "real" else Decimal(spread),
+            drawdown_threshold=Decimal(0),
+            spread=Decimal(0) if spread == "real" else Decimal(spread),
             interest_rate=(
-                Decimal("12") * (Decimal("1.015") ** (Decimal(1) / Decimal(12)) - 1)
+                Decimal(12) * (Decimal("1.015") ** (Decimal(1) / Decimal(12)) - 1)
                 if spread == "real"
                 else None
             ),

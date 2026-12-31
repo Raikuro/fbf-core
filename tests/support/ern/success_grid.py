@@ -50,7 +50,7 @@ def open_success_study(name: str) -> OpenStudy:
         config = replace(config, projection_config=grid_config.projection_config)
     definition = StudyDefinition(
         config=config,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
     )
     return open_study(definition, str(CANONICAL_DATA_DIR))
 

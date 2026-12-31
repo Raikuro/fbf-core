@@ -222,11 +222,11 @@ def _decode(value: Any, declared_type: Any, path: str) -> Any:
         actual = set(value)
         unknown = actual - expected
         if unknown:
-            key = sorted(unknown)[0]
+            key = min(unknown)
             raise ValueError(f"{path}.{key}: unknown key")
         missing = expected - actual
         if missing:
-            key = sorted(missing)[0]
+            key = min(missing)
             raise ValueError(f"{path}.{key}: missing key")
         hints = get_type_hints(declared_type)
         decoded = {
@@ -375,10 +375,10 @@ class StudyDefinition:
         allowed = {"format_version"} | field_names
         unknown = set(payload) - allowed
         if unknown:
-            raise ValueError(f"$.{sorted(unknown)[0]}: unknown key")
+            raise ValueError(f"$.{min(unknown)}: unknown key")
         missing = allowed - set(payload)
         if missing:
-            raise ValueError(f"$.{sorted(missing)[0]}: missing key")
+            raise ValueError(f"$.{min(missing)}: missing key")
         version = payload["format_version"]
         if isinstance(version, bool) or not isinstance(version, int):
             raise ValueError("$.format_version: expected int")

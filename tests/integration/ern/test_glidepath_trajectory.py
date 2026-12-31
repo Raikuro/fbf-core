@@ -46,11 +46,11 @@ def _snap(
             _EQUITY: Decimal(equity_price),
             _BOND: Decimal("50.00"),
         },
-        inflation=Decimal("0"),
+        inflation=Decimal(0),
         inflation_cumulative=Decimal(cpi),
         is_ath=not is_underwater,
         is_underwater=is_underwater,
-        running_ath=Decimal(equity_price) if not is_underwater else Decimal("100"),
+        running_ath=Decimal(equity_price) if not is_underwater else Decimal(100),
     )
 
 
@@ -82,7 +82,7 @@ def _build_plan(
         slope=_SLOPE,
         mode=mode,
     )
-    withdrawal = FixedRealWithdrawalPolicy(withdrawal_rate=Decimal("0"))
+    withdrawal = FixedRealWithdrawalPolicy(withdrawal_rate=Decimal(0))
 
     horizon_months = len(underwater_flags)
     experiment = ExperimentDefinition(
@@ -90,7 +90,7 @@ def _build_plan(
         description=f"Controlled trajectory test for {mode} glidepath",
         dataset=dataset,
         horizon_months=horizon_months,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=(CohortSpecification(start_date=base),),
         allocation_policies=(policy,),
         withdrawal_policies=(withdrawal,),
@@ -101,9 +101,9 @@ def _build_plan(
     portfolio = Portfolio(holdings=(
         AssetHolding(
             asset_class=_EQUITY,
-            units=Decimal("600000") / Decimal(prices[0]),
+            units=Decimal(600000) / Decimal(prices[0]),
         ),
-        AssetHolding(asset_class=_BOND, units=Decimal("8000")),
+        AssetHolding(asset_class=_BOND, units=Decimal(8000)),
     ))
 
     sliced = dataset.slice(base, horizon_months)
@@ -137,7 +137,7 @@ def _compute_expected_equity_weights(
         if nominal < peak:
             advancement += 1
         raw = start_equity + slope * advancement
-        weights.append(min(raw, Decimal("1")))
+        weights.append(min(raw, Decimal(1)))
     return weights
 
 
@@ -165,7 +165,7 @@ def test_active_glidepath_controlled_trajectory() -> None:
 
     # Month 0 is the pre-retirement base row.  The weight applied to the
     # return from month j-1 to month j is shown at month j.
-    expected_timeline = [expected_weights[0]] + expected_weights[: len(uw) - 1]
+    expected_timeline = [expected_weights[0], *expected_weights[:len(uw) - 1]]
     for i, monthly in enumerate(timeline.monthly_results):
         if monthly.allocation_target is not None:
             actual = monthly.allocation_target.weights.get(_EQUITY)
@@ -197,7 +197,7 @@ def test_passive_glidepath_controlled_trajectory() -> None:
             # Month 0 is the base row; month i >= 1 applies the (i - 1)-th
             # step of the passive glidepath.
             expected = min(
-                Decimal("0.6") + _SLOPE * max(i - 1, 0), Decimal("1")
+                Decimal("0.6") + _SLOPE * max(i - 1, 0), Decimal(1)
             )
             assert actual == expected, (
                 f"Period {i}: expected={expected}, got={actual}"

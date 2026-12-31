@@ -113,7 +113,7 @@ def _experiment_e_portfolio_value(monthly: MonthlyResult) -> Decimal:
             * monthly.market_snapshot.index_levels[holding.asset_class]
             for holding in monthly.portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -177,7 +177,7 @@ class T21AuditState:
             fv = (
                 anchor.final_value_target
                 if anchor.final_value_target is not None
-                else Decimal("0")
+                else Decimal(0)
             )
             result = table.get((anchor.strategy, anchor.cape_regime, fv))
             if result is None:
@@ -521,13 +521,13 @@ def _determinism_spot_check(
         (probe,),
         ctx.populations.high_dates,
         horizon_years=exp_a.horizon_years,
-        final_value_target=Decimal("0"),
+        final_value_target=Decimal(0),
         cape_regime="HIGH",
         options=_options(),
         step_label="det_static_075",
         cache=None,
     )
-    cached = state.search_results["A"][("static_075", "HIGH", Decimal("0"))]
+    cached = state.search_results["A"][("static_075", "HIGH", Decimal(0))]
     assert fresh["static_075"].per_cohort_swrs == cached.per_cohort_swrs
     state.determinism_ok = True
     state.exp_runtime_s.setdefault("det", 0.0)
@@ -674,7 +674,7 @@ def _expected_execution_counts(state: T21AuditState) -> tuple[int, int]:
     c_units = c_exec * c_cells_per_horizon
 
     # D: FV=0/HIGH reused from A (cache hit → 0 executions); others fresh.
-    d_fresh_fvs = [fv for fv in exp_d.fv_targets if fv != Decimal("0")]
+    d_fresh_fvs = [fv for fv in exp_d.fv_targets if fv != Decimal(0)]
     d_exec = steps * len(d_fresh_fvs)
     d_units = steps * high_n * strategies_n * len(d_fresh_fvs)
 
@@ -1002,15 +1002,15 @@ class TestPart20T21BaselineAudit:
     def test_d_reused_fv0_from_a(self, audit_state: T21AuditState) -> None:
         strategies_n = len(audit_state.strategies)
         assert audit_state.ctx.stats.reused_search_cells == strategies_n
-        a = audit_state.search_results["A"][("static_075", "HIGH", Decimal("0"))]
-        d = audit_state.search_results["D"][("static_075", "HIGH", Decimal("0"))]
+        a = audit_state.search_results["A"][("static_075", "HIGH", Decimal(0))]
+        d = audit_state.search_results["D"][("static_075", "HIGH", Decimal(0))]
         assert a is d
 
     def test_percentiles_present(self, audit_state: T21AuditState) -> None:
-        sample = audit_state.search_results["A"][("static_075", "HIGH", Decimal("0"))]
+        sample = audit_state.search_results["A"][("static_075", "HIGH", Decimal(0))]
         counts = audit_state.spec.structural_counts
         assert sample.cohort_count == counts.cape_high
-        assert sample.failsafe > Decimal("0")
+        assert sample.failsafe > Decimal(0)
         assert Decimal("0.05") in sample.percentiles
 
     def test_determinism_spot_check(self, audit_state: T21AuditState) -> None:
@@ -1232,7 +1232,7 @@ class TestPart20ExperimentEObservationIntegration:
         observations = experiment_e_only_state.experiment_e_observations
         stock = observations[("bull_bear", "static_080", "withdrawal_source_stock")]
         bond = observations[("bull_bear", "static_080", "withdrawal_source_bond")]
-        assert stock.raw_observed > Decimal("100")
+        assert stock.raw_observed > Decimal(100)
         assert stock.displayed_observed == Decimal("115.1")
         assert bond.raw_observed < 0
         assert bond.displayed_observed == Decimal("-15.1")
@@ -1279,25 +1279,25 @@ class TestPart20AuditSelection:
 
     @pytest.mark.parametrize(
         "keyword",
-        (
+        [
             "experiment_e",
             "test_experiment_e_all_reproduced",
             "test_experiment_e_scope_limitations_recorded",
             "test_experiment_e_observations_available",
-        ),
+        ],
     )
     def test_experiment_e_selection_only_needs_e(self, keyword: str) -> None:
         assert _needed_for_keyword(keyword) == {"E"}
 
     @pytest.mark.parametrize(
         "keyword",
-        (
+        [
             "",
             "test_full_matrix",
             "test_full_matrix_experiment_e_all_reproduced",
             "test_full_matrix_experiment_e_scope_limitations_recorded",
             "test_structural_invariants",
-        ),
+        ],
     )
     def test_full_matrix_selection_needs_all(self, keyword: str) -> None:
         assert _needed_for_keyword(keyword) == {"A", "B", "C", "D", "E"}

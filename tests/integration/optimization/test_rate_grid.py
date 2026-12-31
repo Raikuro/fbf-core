@@ -20,7 +20,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.optimization import EvaluationOutcome, SWROptimizer
 
 _DATA_DIR = "data/inputs/ern"
-_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 
 def _find(successes: list[int], target: str = "0.95", rates: Any = (0.03, 0.04, 0.05)) -> Any:
@@ -129,6 +129,7 @@ def test_a_grid_gives_the_rate_of_the_optimizer(target: Decimal) -> None:
             return EvaluationOutcome(Decimal(survived) / len(results) >= target, {})
 
     searched = SWROptimizer().optimize(Evaluator(), Decimal(0), Decimal("0.1"), step)
-    assert found.withdrawal_rate is not None and searched.candidate_value is not None
+    assert found.withdrawal_rate is not None
+    assert searched.candidate_value is not None
     assert 0 < found.withdrawal_rate < Decimal("0.1")
     assert abs(found.withdrawal_rate - searched.candidate_value) <= step

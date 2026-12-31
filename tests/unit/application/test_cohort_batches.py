@@ -38,17 +38,17 @@ def _study(cohort_count: int, config_count: int) -> OpenStudy:
     )
     definition = StudyDefinition(
         config=config,
-        initial_wealth=Money(Decimal("1000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000), Currency.EUR),
     )
     asset = AssetClass(id="equity", name="Equity", description="")
     snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
-        index_levels={asset: Decimal("1")},
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        index_levels={asset: Decimal(1)},
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=False,
         is_underwater=False,
-        running_ath=Decimal("1"),
+        running_ath=Decimal(1),
     )
     inputs = StudyInputs(
         dataset=Dataset(snapshots=(snapshot,), frequency="monthly"),
@@ -86,12 +86,12 @@ def _batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
 
 @pytest.mark.parametrize(
     ("cohort_count", "config_count", "max_units", "expected"),
-    (
-        (8, 2, 4, (range(0, 2), range(2, 4), range(4, 6), range(6, 8))),
-        (8, 2, 5, (range(0, 3), range(3, 6), range(6, 8))),
-        (2, 4, 100, (range(0, 2),)),
-        (3, 5, 2, (range(0, 1), range(1, 2), range(2, 3))),
-    ),
+    [
+        (8, 2, 4, (range(2), range(2, 4), range(4, 6), range(6, 8))),
+        (8, 2, 5, (range(3), range(3, 6), range(6, 8))),
+        (2, 4, 100, (range(2),)),
+        (3, 5, 2, (range(1), range(1, 2), range(2, 3))),
+    ],
 )
 def test_split_cohorts_uses_whole_cohorts_and_covers_each_once(
     cohort_count: int,
@@ -109,7 +109,7 @@ def test_split_cohorts_uses_whole_cohorts_and_covers_each_once(
     )
 
 
-@pytest.mark.parametrize("max_units", (0, -1))
+@pytest.mark.parametrize("max_units", [0, -1])
 def test_split_cohorts_rejects_non_positive_max_units(max_units: int) -> None:
     with pytest.raises(ValueError, match="max_units must be positive"):
         split_cohorts(_study(2, 1), max_units=max_units)
@@ -117,12 +117,12 @@ def test_split_cohorts_rejects_non_positive_max_units(max_units: int) -> None:
 
 @pytest.mark.parametrize(
     ("cohorts", "message"),
-    (
-        (range(0, 0), "must not be empty"),
+    [
+        (range(0), "must not be empty"),
         (range(0, 3, 2), "step 1"),
         (range(-1, 1), "outside"),
-        (range(0, 4), "outside"),
-    ),
+        (range(4), "outside"),
+    ],
 )
 def test_run_cohort_batch_rejects_invalid_ranges(
     cohorts: range,
@@ -134,12 +134,12 @@ def test_run_cohort_batch_rejects_invalid_ranges(
 
 @pytest.mark.parametrize(
     ("cohorts", "message"),
-    (
-        (range(0, 0), "must not be empty"),
+    [
+        (range(0), "must not be empty"),
         (range(0, 3, 2), "step 1"),
         (range(-1, 1), "outside"),
-        (range(0, 4), "outside"),
-    ),
+        (range(4), "outside"),
+    ],
 )
 def test_run_trajectories_rejects_invalid_ranges(
     cohorts: range,
@@ -149,7 +149,7 @@ def test_run_trajectories_rejects_invalid_ranges(
         run_trajectories(_study(3, 2), cohorts, 0)
 
 
-@pytest.mark.parametrize("configuration_index", (-1, 2, 100))
+@pytest.mark.parametrize("configuration_index", [-1, 2, 100])
 def test_run_trajectories_rejects_invalid_configuration_indexes(
     configuration_index: int,
 ) -> None:
@@ -157,16 +157,16 @@ def test_run_trajectories_rejects_invalid_configuration_indexes(
         ValueError,
         match=f"configuration_index {configuration_index}.*outside",
     ):
-        run_trajectories(_study(2, 2), range(0, 2), configuration_index)
+        run_trajectories(_study(2, 2), range(2), configuration_index)
 
 
 @pytest.mark.parametrize(
     ("ranges", "positions"),
-    (
+    [
         ((range(2, 5),), "0, 1"),
-        ((range(0, 1), range(2, 5)), "1"),
-        ((range(0, 3),), "3, 4"),
-    ),
+        ((range(1), range(2, 5)), "1"),
+        ((range(3),), "3, 4"),
+    ],
 )
 def test_combine_cohort_batches_reports_missing_positions(
     ranges: tuple[range, ...],
@@ -183,10 +183,10 @@ def test_combine_cohort_batches_reports_missing_positions(
 
 @pytest.mark.parametrize(
     ("ranges", "positions"),
-    (
-        ((range(0, 3), range(2, 5)), "2"),
-        ((range(0, 2), range(0, 2), range(2, 5)), "0, 1"),
-    ),
+    [
+        ((range(3), range(2, 5)), "2"),
+        ((range(2), range(2), range(2, 5)), "0, 1"),
+    ],
 )
 def test_combine_cohort_batches_reports_overlapping_positions(
     ranges: tuple[range, ...],
@@ -213,13 +213,13 @@ def test_combine_cohort_batches_rejects_foreign_provenance() -> None:
     with pytest.raises(ValueError, match="provenance"):
         combine_cohort_batches(
             study,
-            (replace(_batch(study, range(0, 2)), provenance=foreign),),
+            (replace(_batch(study, range(2)), provenance=foreign),),
         )
 
 
 def test_combine_cohort_batches_orders_the_outcomes() -> None:
     study = _study(5, 2)
-    batches = [_batch(study, item) for item in (range(3, 5), range(0, 1), range(1, 3))]
+    batches = [_batch(study, item) for item in (range(3, 5), range(1), range(1, 3))]
 
     assert combine_cohort_batches(study, iter(batches)) == _batch(study, range(5))
 
@@ -235,11 +235,11 @@ def test_combine_cohort_batches_rejects_outcomes_missing_or_out_of_order() -> No
 
 @pytest.mark.parametrize(
     ("ranges", "message"),
-    (
+    [
         ((range(4),), "outside"),
         ((range(0, 3, 2), range(1, 2)), "step 1"),
         ((range(3), range(3, 3)), "must not be empty"),
-    ),
+    ],
 )
 def test_combine_cohort_batches_rejects_invalid_ranges(
     ranges: tuple[range, ...], message: str

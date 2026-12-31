@@ -66,7 +66,7 @@ def _config(**kwargs: Any) -> StudyConfiguration:
 
 
 def _definition(config: StudyConfiguration) -> StudyDefinition:
-    return StudyDefinition(config, Money(Decimal("1000000"), Currency.EUR))
+    return StudyDefinition(config, Money(Decimal(1000000), Currency.EUR))
 
 
 def test_yaml_parses_all_loan_fields() -> None:
@@ -133,7 +133,7 @@ def test_yaml_parses_variable_loan_fields() -> None:
     )
     assert config.loans[0].review_months == 24
     assert config.loans[1].variable_rate == VariableRate(
-        reference=ReferenceRate.FEDERAL_FUNDS, spread=Decimal("0")
+        reference=ReferenceRate.FEDERAL_FUNDS, spread=Decimal(0)
     )
     assert config.loans[1].review_months is None
     assert config.loans[2].variable_rate == VariableRate(
@@ -422,7 +422,7 @@ def test_loan_weights_are_normalised_to_portfolio_shares() -> None:
     param = _build_unified_parameter_configs(scalar)[0]
     allocation, _ = _make_policy_resolver(scalar)(param)
     assert isinstance(allocation, ConstantAllocationPolicy)
-    assert allocation.equity_allocation == Decimal("1")
+    assert allocation.equity_allocation == Decimal(1)
 
 
 def _allocation(config: StudyConfiguration) -> ConstantAllocationPolicy:
@@ -437,7 +437,7 @@ def test_every_split_of_the_weights_gives_shares_that_add_up_to_1(amount: str) -
     total = 1 + Decimal(amount)
     for step in range(int(total * 100) + 1):
         bond = Decimal(step) / 100
-        for gold in (Decimal("0"), (total - bond) / 2):
+        for gold in (Decimal(0), (total - bond) / 2):
             allocation = _allocation(
                 _config(
                     loans=[_loan(amount=amount)],
@@ -517,7 +517,7 @@ def test_loans_cannot_be_combined_with_other_policy_families() -> None:
         "type": "BuyAndHoldAllocationPolicy",
         "equity_allocation": ["1.5"],
     }
-    with pytest.raises(ValueError, match="allocation_policy.type"):
+    with pytest.raises(ValueError, match=r"allocation_policy.type"):
         StudyConfiguration.from_yaml(data)
 
     data = _data(loans=[_loan()])
@@ -525,7 +525,7 @@ def test_loans_cannot_be_combined_with_other_policy_families() -> None:
         "type": "ConstantWithdrawalPolicy",
         "withdrawal_rate": ["0.04"],
     }
-    with pytest.raises(ValueError, match="withdrawal_policy.type"):
+    with pytest.raises(ValueError, match=r"withdrawal_policy.type"):
         StudyConfiguration.from_yaml(data)
 
     data = _data(loans=[_loan()])
@@ -552,7 +552,7 @@ def test_spending_ltv_failure_flag_is_refused_by_social_security_and_omy() -> No
     config = StudyConfiguration.from_yaml(data)
     from fbf.core.study.builder import _validate_omy_settings
 
-    with pytest.raises(ValueError, match="debt.ltv_is_failure"):
+    with pytest.raises(ValueError, match=r"debt.ltv_is_failure"):
         _validate_omy_settings(config)
 
 
@@ -723,6 +723,6 @@ def test_existing_definition_hashes_are_unchanged() -> None:
     for name, digest in expected.items():
         config = StudyConfiguration.from_yaml(load_yaml(Path("examples/studies") / name))
         definition = StudyDefinition(
-            config, Money(Decimal("1000000"), Currency.EUR)
+            config, Money(Decimal(1000000), Currency.EUR)
         )
         assert definition.definition_hash == digest, name

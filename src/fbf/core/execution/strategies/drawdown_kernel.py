@@ -61,14 +61,12 @@ def drawdown_kernel(
             return 0.0, STATUS_INDEX_NOT_FINITE
         out_index[period] = index_value
 
-        if index_value > peak:
-            peak = index_value
+        peak = max(peak, index_value)
         drawdown = 1.0 - index_value / peak
         if not (drawdown > 0.0):
             drawdown = 0.0
         out_drawdowns[period] = drawdown
-        if drawdown > max_drawdown:
-            max_drawdown = drawdown
+        max_drawdown = max(max_drawdown, drawdown)
 
     return max_drawdown, STATUS_OK
 

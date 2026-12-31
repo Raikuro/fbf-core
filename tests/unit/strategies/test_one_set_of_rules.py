@@ -44,9 +44,9 @@ from fbf.core.study.builder import build_initial_portfolio
 
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
-_WEALTH = Money(Decimal("1000000"), Currency.EUR)
-_ONE = Decimal("1")
-_NO_LOAN: dict[str, Any] = {"interest_rate": Decimal("0"), "ltv_limit": _ONE}
+_WEALTH = Money(Decimal(1000000), Currency.EUR)
+_ONE = Decimal(1)
+_NO_LOAN: dict[str, Any] = {"interest_rate": Decimal(0), "ltv_limit": _ONE}
 
 
 @dataclass(frozen=True)
@@ -60,7 +60,7 @@ class _Policy:
 
 _CONSTANT = ConstantAllocationPolicy(_ONE)
 _HOLD = BuyAndHoldAllocationPolicy(_ONE)
-_GLIDEPATH = GlidepathAllocationPolicy(_ONE, _ONE, Decimal("0"), "passive")
+_GLIDEPATH = GlidepathAllocationPolicy(_ONE, _ONE, Decimal(0), "passive")
 _SAME_AMOUNT = {
     "constant": _Policy(_CONSTANT, FixedRealWithdrawalPolicy),
     "glidepath": _Policy(_GLIDEPATH, FixedRealWithdrawalPolicy),
@@ -69,19 +69,19 @@ _SAME_AMOUNT = {
         _CONSTANT,
         Part49WithdrawalPolicy,
         Part49NumbaExecutor,
-        context={"loan_draw_rate": Decimal("0"), **_NO_LOAN},
+        context={"loan_draw_rate": Decimal(0), **_NO_LOAN},
     ),
     "part49-buy-and-hold": _Policy(
         _HOLD,
         Part49WithdrawalPolicy,
         Part49BuyAndHoldNumbaExecutor,
-        context={"loan_draw_rate": Decimal("0"), **_NO_LOAN},
+        context={"loan_draw_rate": Decimal(0), **_NO_LOAN},
     ),
     "part52": _Policy(
         _CONSTANT,
         Part52WithdrawalPolicy,
         Part52NumbaExecutor,
-        parameters={"borrow_pct": Decimal("0"), "drawdown_threshold": Decimal("0.2")},
+        parameters={"borrow_pct": Decimal(0), "drawdown_threshold": Decimal("0.2")},
         context=_NO_LOAN,
     ),
 }
@@ -101,12 +101,12 @@ class _Case:
 _CASES = {
     "moving-market": _Case(Decimal("0.12"), 25, Decimal("0.012"), True, True, None),
     # 50,000 a month: the last of 20 payments leaves 0.
-    "ends-with-0": _Case(Decimal("0.6"), 21, Decimal("0"), False, True, None),
-    "0-and-one-more-month": _Case(Decimal("0.6"), 22, Decimal("0"), False, False, 21),
+    "ends-with-0": _Case(Decimal("0.6"), 21, Decimal(0), False, True, None),
+    "0-and-one-more-month": _Case(Decimal("0.6"), 22, Decimal(0), False, False, 21),
     # 55,000 a month: 18 payments, and 10,000 are left for the next one.
-    "falls-short": _Case(Decimal("0.66"), 37, Decimal("0"), False, False, 19),
-    "falls-short-at-the-end": _Case(Decimal("0.66"), 20, Decimal("0"), False, False, 19),
-    "first-month": _Case(Decimal("13"), 5, Decimal("0"), False, False, 1),
+    "falls-short": _Case(Decimal("0.66"), 37, Decimal(0), False, False, 19),
+    "falls-short-at-the-end": _Case(Decimal("0.66"), 20, Decimal(0), False, False, 19),
+    "first-month": _Case(Decimal(13), 5, Decimal(0), False, False, 1),
 }
 
 
@@ -117,15 +117,15 @@ def _growth(month: int, moving: bool) -> Decimal:
 
 
 def _run(policy: _Policy, case: _Case) -> SimulationResult:
-    price = Decimal("100")
+    price = Decimal(100)
     snapshots = []
     for month in range(case.rows):
         snapshots.append(
             MarketSnapshot(
                 date=date(1990 + month // 12, month % 12 + 1, 1),
-                index_levels={_EQ: price, _BD: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                index_levels={_EQ: price, _BD: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=price,

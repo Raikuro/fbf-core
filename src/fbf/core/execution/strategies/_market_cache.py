@@ -40,7 +40,7 @@ def gf_cache_key(context: SimulationContext) -> GFKey:
     return (
         context.start_date,
         allocation_identity(allocation, asset_classes),
-        context.expense_ratio or Decimal("0"),
+        context.expense_ratio or Decimal(0),
         _dataset_token(context),
     )
 
@@ -91,7 +91,7 @@ class MarketCache:
         asset_classes, prices = self.price_matrix(context)
         weights = _weights_by_class(context)
         weights_f = np.array([float(weights[asset]) for asset in asset_classes], dtype=np.float64)
-        fee = float(context.expense_ratio or Decimal("0"))
+        fee = float(context.expense_ratio or Decimal(0))
         self.static_growth[key] = _compute_growth_factors_numpy(weights_f, prices, months, fee)
         return False
 

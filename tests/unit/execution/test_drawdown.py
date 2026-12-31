@@ -290,9 +290,9 @@ def test_exact_recovery_to_previous_peak_resets_drawdown() -> None:
 def test_timeline_cash_flow_conversion_inverts_the_sign() -> None:
     converted = flows_from_timeline_net_cash_flows(
         (
-            Money(Decimal("0"), Currency.EUR),
-            Money(Decimal("10"), Currency.EUR),
-            Money(Decimal("-5"), Currency.EUR),
+            Money(Decimal(0), Currency.EUR),
+            Money(Decimal(10), Currency.EUR),
+            Money(Decimal(-5), Currency.EUR),
             None,
         )
     )
@@ -468,7 +468,7 @@ def _production_outcome(
     return _outcome(run)
 
 
-@pytest.mark.parametrize("flow_timing", (FlowTiming.BEGINNING, FlowTiming.END))
+@pytest.mark.parametrize("flow_timing", [FlowTiming.BEGINNING, FlowTiming.END])
 def test_matches_python_reference_bit_for_bit(flow_timing: FlowTiming) -> None:
     rng = random.Random(20261229)
     cases: list[

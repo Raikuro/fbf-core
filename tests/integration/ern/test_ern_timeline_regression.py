@@ -66,7 +66,7 @@ def grid_plan() -> BuiltStudy:
     2015-12.
     """
     config = _make_study_config(0.5, 0.04, (30, 40, 50, 60))
-    return build_study_plan(config, str(DATA_DIR), Money(Decimal("1000000"), Currency.EUR))
+    return build_study_plan(config, str(DATA_DIR), Money(Decimal(1000000), Currency.EUR))
 
 
 def _units_by_horizon(plan: ResearchPlan) -> dict[int, list[PlannedSimulationUnit]]:
@@ -87,7 +87,7 @@ def _oracle_cell_ok(weight: float, rate: float, horizon_years: int) -> list[bool
     T = HORIZON_MONTHS[horizon_years] - 1
     w_eq = Decimal(str(weight))
     rate_dec = Decimal(str(rate))
-    fee_monthly = Decimal("0.0005") / Decimal("12")
+    fee_monthly = Decimal("0.0005") / Decimal(12)
 
     dataset = load_canonical_dataset(DATA_DIR)
     eq_class = AssetClass(id="equity", name="", description="")
@@ -108,14 +108,14 @@ def _oracle_cell_ok(weight: float, rate: float, horizon_years: int) -> list[bool
                 - 1
             )
             wb_returns.append(
-                w_eq * eq_ret + (Decimal("1") - w_eq) * bd_ret - fee_monthly
+                w_eq * eq_ret + (Decimal(1) - w_eq) * bd_ret - fee_monthly
             )
 
-        P_wb = [Decimal("1")]
+        P_wb = [Decimal(1)]
         for monthly_return in wb_returns:
-            P_wb.append(P_wb[-1] * (Decimal("1") + monthly_return))
-        sum_inv = sum(Decimal("1") / P_wb[t] for t in range(T))
-        scr_wb = Decimal("1") / sum_inv * Decimal("12")
+            P_wb.append(P_wb[-1] * (Decimal(1) + monthly_return))
+        sum_inv = sum(Decimal(1) / P_wb[t] for t in range(T))
+        scr_wb = Decimal(1) / sum_inv * Decimal(12)
         result.append(scr_wb >= rate_dec)
 
     return result

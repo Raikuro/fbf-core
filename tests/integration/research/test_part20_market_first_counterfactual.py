@@ -68,8 +68,8 @@ def _context() -> Part20ExecutionContext:
 
 def _failure_probability(metric: str) -> Decimal:
     if metric == "failsafe":
-        return Decimal("0")
-    return Decimal(metric[1:]) / Decimal("100")
+        return Decimal(0)
+    return Decimal(metric[1:]) / Decimal(100)
 
 
 def test_selectors_resolve_to_historical_canonical_anchors() -> None:

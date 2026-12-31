@@ -20,7 +20,7 @@ from fbf.core.study.definition import StudyDefinition
 
 STUDIES = Path("examples/studies")
 DATA_DIR = "data/inputs/ern"
-WEALTH = Money(Decimal("1000000"), Currency.EUR)
+WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 
 @dataclass(frozen=True)
@@ -53,13 +53,13 @@ def _oracle_path(
 ) -> _OraclePath:
     snapshots = dataset.snapshots[start_index : start_index + horizon_months]
     first_prices = snapshots[0].index_levels
-    share = Decimal("1") / Decimal(str(len(first_prices)))
+    share = Decimal(1) / Decimal(str(len(first_prices)))
     initial_value = sum(
         (
             (WEALTH.amount * share) / price * price
             for price in first_prices.values()
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     equity = next(
         asset_class for asset_class in first_prices if asset_class.id == "equity"
@@ -67,17 +67,17 @@ def _oracle_path(
     bond = next(
         asset_class for asset_class in first_prices if asset_class.id != "equity"
     )
-    bond_weight = Decimal("1") - equity_weight
-    fee_monthly = expense_ratio / Decimal("12")
+    bond_weight = Decimal(1) - equity_weight
+    fee_monthly = expense_ratio / Decimal(12)
     due = initial_value * withdrawal_rate
     value = initial_value
     periods = horizon_months - 1
     for period in range(periods):
-        amount = due if period % 12 == 0 else Decimal("0")
+        amount = due if period % 12 == 0 else Decimal(0)
         if value < amount:
             failure_month = period + 1
             return _OraclePath(
-                final_value=Decimal("0"),
+                final_value=Decimal(0),
                 failure_month=failure_month,
                 months_simulated=failure_month,
             )
@@ -99,7 +99,7 @@ def _oracle_path(
 
 
 def _assert_decimal_close(actual: Decimal, expected: Decimal) -> None:
-    tolerance = max(abs(expected), Decimal("1")) * Decimal("1e-8")
+    tolerance = max(abs(expected), Decimal(1)) * Decimal("1e-8")
     assert abs(actual - expected) <= tolerance, (actual, expected)
 
 
@@ -122,7 +122,7 @@ def test_annual_ern_part2_matches_independent_calculation() -> None:
         snapshot.date: index
         for index, snapshot in enumerate(dataset.snapshots)
     }
-    expense_ratio = definition.config.expense_ratio or Decimal("0")
+    expense_ratio = definition.config.expense_ratio or Decimal(0)
     path_cache: dict[
         tuple[int, int, Decimal, Decimal], _OraclePath
     ] = {}

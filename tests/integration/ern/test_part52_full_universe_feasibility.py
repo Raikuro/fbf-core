@@ -43,13 +43,13 @@ from fbf.core.study import BuiltStudy, StudyConfiguration, build_study_plan
 pytestmark = pytest.mark.research_validation
 
 DATA_DIR = Path("data/inputs/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 EXPECTED_UNITS = 1739
 SIMULATION_HORIZON_MONTHS = 30 * 12
 MARKET_HISTORY_END = date(2026, 6, 1)
 AUTHOR_FFR_END = date(2021, 12, 1)
-MIN_NET_WORTH_TARGET = Decimal("1000")
-FINAL_NET_WORTH_TARGET = Decimal("250000")
+MIN_NET_WORTH_TARGET = Decimal(1000)
+FINAL_NET_WORTH_TARGET = Decimal(250000)
 FINAL_NET_WORTH_TARGET_TOLERANCE = Decimal("0.01")
 MAX_LOAN_TO_PORTFOLIO_LIMIT = Decimal("0.50")
 

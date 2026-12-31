@@ -39,8 +39,8 @@ _FEE = Decimal("0.0005")
 def _make_dataset(horizon: int, *, pattern: str = "volatile") -> Dataset:
     snapshots: list[MarketSnapshot] = []
     current_date = date(1929, 9, 1)
-    equity = Decimal("100")
-    bond = Decimal("100")
+    equity = Decimal(100)
+    bond = Decimal(100)
     running_ath = equity
 
     for month in range(horizon):
@@ -65,8 +65,8 @@ def _make_dataset(horizon: int, *, pattern: str = "volatile") -> Dataset:
             MarketSnapshot(
                 date=current_date,
                 index_levels={_EQUITY: equity, _BOND: bond},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=equity >= running_ath,
                 is_underwater=equity < running_ath,
                 running_ath=running_ath,
@@ -98,7 +98,7 @@ def _trajectory(
     ),
     *,
     initial_equity: Decimal,
-    initial_wealth: Decimal = Decimal("1000000"),
+    initial_wealth: Decimal = Decimal(1000000),
     horizon: int | None = None,
     fee: Decimal = _FEE,
     schedule: ExecutionSchedule | None = None,
@@ -108,7 +108,7 @@ def _trajectory(
         name="test",
         initial_wealth=Money(initial_wealth, Currency.EUR),
         initial_allocation=AllocationTarget(
-            weights={_EQUITY: initial_equity, _BOND: Decimal("1") - initial_equity}
+            weights={_EQUITY: initial_equity, _BOND: Decimal(1) - initial_equity}
         ),
         dataset=dataset,
         allocation_policy=allocation_policy,
@@ -166,23 +166,23 @@ def _withdrawal_inputs(
     if isinstance(policy, FixedRealWithdrawalPolicy):
         amount = base * policy.withdrawal_rate
         if not annual:
-            amount /= Decimal("12")
+            amount /= Decimal(12)
         for month in range(trajectory.horizon_months):
-            amounts.append(amount if not annual or month % 12 == 0 else Decimal("0"))
+            amounts.append(amount if not annual or month % 12 == 0 else Decimal(0))
     else:
         assert isinstance(policy, EscalatingWithdrawalPolicy)
         for month in range(trajectory.horizon_months):
             escalated = (
                 base
                 * policy.withdrawal_rate
-                * (Decimal("1") + policy.escalation_rate) ** (month // 12)
+                * (Decimal(1) + policy.escalation_rate) ** (month // 12)
             )
             if annual:
                 amounts.append(
-                    escalated if month % 12 == 0 else Decimal("0")
+                    escalated if month % 12 == 0 else Decimal(0)
                 )
             else:
-                amounts.append(escalated / Decimal("12"))
+                amounts.append(escalated / Decimal(12))
     return tuple(amounts), None, annual
 
 
@@ -245,7 +245,7 @@ def _checkpoint_value(checkpoint: MonthlyResult) -> Decimal:
             * checkpoint.market_snapshot.index_levels[holding.asset_class]
             for holding in checkpoint.portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -281,7 +281,7 @@ def _assert_matches_reference(
                 * checkpoint.market_snapshot.index_levels[holding.asset_class]
                 for holding in checkpoint.portfolio.holdings
             ),
-            Decimal("0"),
+            Decimal(0),
         )
         _assert_close(value, expected, value_tolerance)
         _assert_close(
@@ -389,25 +389,25 @@ class TestFeeConvention:
         dataset = _make_dataset(3, pattern="jump")
         trajectory = _trajectory(
             dataset,
-            ConstantAllocationPolicy(equity_allocation=Decimal("1")),
+            ConstantAllocationPolicy(equity_allocation=Decimal(1)),
             ConstantWithdrawalPolicy(
-                withdrawal_rate=Decimal("0"),
+                withdrawal_rate=Decimal(0),
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
-            initial_equity=Decimal("1"),
+            initial_equity=Decimal(1),
             schedule=_annual_schedule(),
         )
 
         result = execute_deterministic_trajectory(trajectory)
-        fee_monthly = _FEE / Decimal("12")
+        fee_monthly = _FEE / Decimal(12)
         expected_p1 = (
-            Decimal("1000000")
+            Decimal(1000000)
             * (Decimal("1.10") - fee_monthly)
         )
         wrong_multiplicative = (
-            Decimal("1000000")
+            Decimal(1000000)
             * Decimal("1.10")
-            * (Decimal("1") - fee_monthly)
+            * (Decimal(1) - fee_monthly)
         )
 
         checkpoint = result.checkpoints[1]
@@ -417,10 +417,10 @@ class TestFeeConvention:
                 * checkpoint.market_snapshot.index_levels[holding.asset_class]
                 for holding in checkpoint.portfolio.holdings
             ),
-            Decimal("0"),
+            Decimal(0),
         )
         _assert_close(actual_p1, expected_p1, Decimal("0.000001"))
-        assert abs(actual_p1 - wrong_multiplicative) > Decimal("4")
+        assert abs(actual_p1 - wrong_multiplicative) > Decimal(4)
 
     def test_no_fee_at_initial_withdrawal(self) -> None:
         dataset = _make_dataset(1, pattern="flat")
@@ -444,11 +444,11 @@ class TestFeeConvention:
                 * checkpoint.market_snapshot.index_levels[holding.asset_class]
                 for holding in checkpoint.portfolio.holdings
             ),
-            Decimal("0"),
+            Decimal(0),
         )
-        assert value == Decimal("965000")
+        assert value == Decimal(965000)
         assert checkpoint.withdrawal_decision is not None
-        assert checkpoint.withdrawal_decision.nominal_amount.amount == Decimal("35000")
+        assert checkpoint.withdrawal_decision.nominal_amount.amount == Decimal(35000)
 
 
 class TestRebalanceCadence:
@@ -458,11 +458,11 @@ class TestRebalanceCadence:
             dataset,
             ConstantAllocationPolicy(equity_allocation=Decimal("0.80")),
             FixedRealWithdrawalPolicy(
-                withdrawal_rate=Decimal("0"),
+                withdrawal_rate=Decimal(0),
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
             initial_equity=Decimal("0.80"),
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 
@@ -486,11 +486,11 @@ class TestRebalanceCadence:
             dataset,
             ConstantAllocationPolicy(equity_allocation=Decimal("0.80")),
             FixedRealWithdrawalPolicy(
-                withdrawal_rate=Decimal("0"),
+                withdrawal_rate=Decimal(0),
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
             initial_equity=Decimal("0.80"),
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=None,
         )
 
@@ -514,9 +514,9 @@ class TestNonRebalanceWithdrawalAccounting:
                 frequency=WithdrawalFrequency.MONTHLY,
             ),
             initial_equity=Decimal("0.60"),
-            initial_wealth=Decimal("100000"),
+            initial_wealth=Decimal(100000),
             horizon=13,
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 
@@ -525,11 +525,11 @@ class TestNonRebalanceWithdrawalAccounting:
         assert result.success is True
         _assert_close(
             result.final_wealth.amount,
-            Decimal("87000"),
+            Decimal(87000),
             Decimal("0.000001"),
         )
-        assert _withdrawal_amount(result.checkpoints[0]) == Decimal("1000")
-        assert _withdrawal_amount(result.checkpoints[1]) == Decimal("1000")
+        assert _withdrawal_amount(result.checkpoints[0]) == Decimal(1000)
+        assert _withdrawal_amount(result.checkpoints[1]) == Decimal(1000)
 
     def test_flat_annual_rebalance_monthly_constant_withdrawal(self) -> None:
         dataset = _make_dataset(13, pattern="flat")
@@ -542,16 +542,16 @@ class TestNonRebalanceWithdrawalAccounting:
                 frequency=WithdrawalFrequency.MONTHLY,
             ),
             initial_equity=Decimal("0.60"),
-            initial_wealth=Decimal("100000"),
+            initial_wealth=Decimal(100000),
             horizon=13,
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 
         result = execute_deterministic_trajectory(trajectory)
 
-        expected = Decimal("100000") * (
-            Decimal("1") - rate / Decimal("12")
+        expected = Decimal(100000) * (
+            Decimal(1) - rate / Decimal(12)
         ) ** 13
         assert result.success is True
         _assert_close(result.final_wealth.amount, expected, Decimal("0.000001"))
@@ -569,23 +569,23 @@ class TestNonRebalanceWithdrawalAccounting:
                 frequency=WithdrawalFrequency.MONTHLY,
             ),
             initial_equity=Decimal("0.60"),
-            initial_wealth=Decimal("100000"),
+            initial_wealth=Decimal(100000),
             horizon=13,
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 
         result = execute_deterministic_trajectory(trajectory)
 
-        expected_final = Decimal("100000") - sum(
+        expected_final = Decimal(100000) - sum(
             (
-                Decimal("100000")
+                Decimal(100000)
                 * rate
-                * (Decimal("1") + escalation) ** (month // 12)
-                / Decimal("12")
+                * (Decimal(1) + escalation) ** (month // 12)
+                / Decimal(12)
                 for month in range(13)
             ),
-            Decimal("0"),
+            Decimal(0),
         )
         assert result.success is True
         _assert_close(
@@ -607,7 +607,7 @@ class TestNonRebalanceWithdrawalAccounting:
             ),
             initial_equity=Decimal("0.60"),
             horizon=3,
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 
@@ -623,7 +623,7 @@ class TestNonRebalanceWithdrawalAccounting:
         withdrawal = _withdrawal_amount(month_1)
         remaining_value = gross_value - withdrawal
 
-        assert withdrawal > Decimal("0")
+        assert withdrawal > Decimal(0)
         assert remaining_value < gross_value
         _assert_close(_checkpoint_value(month_1), remaining_value, Decimal("0.000001"))
         _assert_close(
@@ -652,23 +652,23 @@ class TestNonRebalanceWithdrawalAccounting:
             dataset,
             ConstantAllocationPolicy(equity_allocation=Decimal("0.60")),
             FixedRealWithdrawalPolicy(
-                withdrawal_rate=Decimal("0"),
+                withdrawal_rate=Decimal(0),
                 frequency=WithdrawalFrequency.MONTHLY,
             ),
             initial_equity=Decimal("0.60"),
-            initial_wealth=Decimal("0"),
+            initial_wealth=Decimal(0),
             horizon=2,
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 
         result = execute_deterministic_trajectory(trajectory)
 
         assert result.success is True
-        assert result.final_wealth.amount == Decimal("0")
+        assert result.final_wealth.amount == Decimal(0)
         for checkpoint in result.timeline:
             assert all(
-                holding.units == Decimal("0")
+                holding.units == Decimal(0)
                 for holding in checkpoint.portfolio.holdings
             )
 
@@ -676,7 +676,7 @@ class TestNonRebalanceWithdrawalAccounting:
         dataset = _make_dataset(3, pattern="flat")
         trajectory = DeterministicTrajectory(
             name="exact-non-rebalance-depletion",
-            initial_wealth=Money(Decimal("2000"), Currency.EUR),
+            initial_wealth=Money(Decimal(2000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.60"), _BOND: Decimal("0.40")}
             ),
@@ -685,11 +685,11 @@ class TestNonRebalanceWithdrawalAccounting:
                 equity_allocation=Decimal("0.60")
             ),
             withdrawal_policy=FixedRealWithdrawalPolicy(
-                withdrawal_rate=Decimal("6"),
+                withdrawal_rate=Decimal(6),
                 frequency=WithdrawalFrequency.MONTHLY,
             ),
             horizon_months=3,
-            expense_ratio=Decimal("0"),
+            expense_ratio=Decimal(0),
             schedule=_annual_schedule(),
         )
 
@@ -697,10 +697,10 @@ class TestNonRebalanceWithdrawalAccounting:
 
         assert result.success is False
         assert result.failure_period == 2
-        assert result.final_wealth.amount == Decimal("0")
+        assert result.final_wealth.amount == Decimal(0)
         assert len(result.timeline) == 2
         assert all(
-            holding.units == Decimal("0")
+            holding.units == Decimal(0)
             for holding in result.checkpoints[1].portfolio.holdings
         )
 
@@ -710,13 +710,13 @@ class TestNonRebalanceWithdrawalAccounting:
             dataset,
             ConstantAllocationPolicy(equity_allocation=Decimal("0.60")),
             FixedRealWithdrawalPolicy(
-                withdrawal_rate=Decimal("7"),
+                withdrawal_rate=Decimal(7),
                 frequency=WithdrawalFrequency.MONTHLY,
             ),
             initial_equity=Decimal("0.60"),
-            initial_wealth=Decimal("2000"),
+            initial_wealth=Decimal(2000),
             horizon=3,
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 
@@ -725,11 +725,11 @@ class TestNonRebalanceWithdrawalAccounting:
         assert result.success is False
         assert result.failure_period == 1
         assert result.failure_state == "depleted"
-        assert result.final_wealth.amount == Decimal("0")
+        assert result.final_wealth.amount == Decimal(0)
         assert len(result.timeline) == 1
         assert 1 not in result.checkpoints
         assert all(
-            holding.units >= Decimal("0")
+            holding.units >= Decimal(0)
             for checkpoint in result.timeline
             for holding in checkpoint.portfolio.holdings
         )
@@ -744,9 +744,9 @@ class TestNonRebalanceWithdrawalAccounting:
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
             initial_equity=Decimal("0.60"),
-            initial_wealth=Decimal("100000"),
+            initial_wealth=Decimal(100000),
             horizon=13,
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 
@@ -754,11 +754,11 @@ class TestNonRebalanceWithdrawalAccounting:
 
         _assert_close(
             result.final_wealth.amount,
-            Decimal("76000"),
+            Decimal(76000),
             Decimal("0.000001"),
         )
         for month in range(13):
-            expected = Decimal("12000") if month % 12 == 0 else Decimal("0")
+            expected = Decimal(12000) if month % 12 == 0 else Decimal(0)
             assert _withdrawal_amount(result.checkpoints[month]) == expected
 
     def test_monthly_rebalance_with_monthly_withdrawal_is_unchanged(self) -> None:
@@ -771,9 +771,9 @@ class TestNonRebalanceWithdrawalAccounting:
                 frequency=WithdrawalFrequency.MONTHLY,
             ),
             initial_equity=Decimal("0.60"),
-            initial_wealth=Decimal("100000"),
+            initial_wealth=Decimal(100000),
             horizon=13,
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=None,
         )
 
@@ -781,7 +781,7 @@ class TestNonRebalanceWithdrawalAccounting:
 
         _assert_close(
             result.final_wealth.amount,
-            Decimal("87000"),
+            Decimal(87000),
             Decimal("0.000001"),
         )
 
@@ -803,18 +803,18 @@ class TestWithdrawalAndFailureSemantics:
 
         result = execute_deterministic_trajectory(trajectory)
         for month in (1, 11, 13, 23):
-            assert _withdrawal_amount(result.checkpoints[month]) == Decimal("0")
-        assert _withdrawal_amount(result.checkpoints[0]) == Decimal("35000")
-        assert _withdrawal_amount(result.checkpoints[12]) == Decimal("35700")
-        expected_year_10 = Decimal("35000") * (Decimal("1.02") ** 9)
+            assert _withdrawal_amount(result.checkpoints[month]) == Decimal(0)
+        assert _withdrawal_amount(result.checkpoints[0]) == Decimal(35000)
+        assert _withdrawal_amount(result.checkpoints[12]) == Decimal(35700)
+        expected_year_10 = Decimal(35000) * (Decimal("1.02") ** 9)
         assert _withdrawal_amount(result.checkpoints[108]) == expected_year_10
-        assert _withdrawal_amount(result.checkpoints[119]) == Decimal("0")
+        assert _withdrawal_amount(result.checkpoints[119]) == Decimal(0)
 
     def test_depletion_stops_at_failure_month(self) -> None:
         dataset = _make_dataset(24, pattern="flat")
         trajectory = DeterministicTrajectory(
             name="depletion",
-            initial_wealth=Money(Decimal("1000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.60"), _BOND: Decimal("0.40")}
             ),
@@ -827,7 +827,7 @@ class TestWithdrawalAndFailureSemantics:
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
             horizon_months=24,
-            expense_ratio=Decimal("0"),
+            expense_ratio=Decimal(0),
             schedule=_annual_schedule(),
         )
 
@@ -835,7 +835,7 @@ class TestWithdrawalAndFailureSemantics:
         assert result.success is False
         assert result.failure_period == 12
         assert result.failure_state == "depleted"
-        assert result.final_wealth.amount == Decimal("0")
+        assert result.final_wealth.amount == Decimal(0)
         assert len(result.timeline) == 12
         assert 12 not in result.checkpoints
 
@@ -843,7 +843,7 @@ class TestWithdrawalAndFailureSemantics:
         dataset = _make_dataset(1, pattern="flat")
         trajectory = DeterministicTrajectory(
             name="exact-boundary",
-            initial_wealth=Money(Decimal("1000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.60"), _BOND: Decimal("0.40")}
             ),
@@ -852,17 +852,17 @@ class TestWithdrawalAndFailureSemantics:
                 equity_allocation=Decimal("0.60")
             ),
             withdrawal_policy=FixedRealWithdrawalPolicy(
-                withdrawal_rate=Decimal("1"),
+                withdrawal_rate=Decimal(1),
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
             horizon_months=1,
-            expense_ratio=Decimal("0"),
+            expense_ratio=Decimal(0),
             schedule=_annual_schedule(),
         )
 
         result = execute_deterministic_trajectory(trajectory)
         assert result.success is True
-        assert result.final_wealth.amount == Decimal("0")
+        assert result.final_wealth.amount == Decimal(0)
         assert len(result.timeline) == 1
         assert _actual_equity_weight(result.checkpoints[0]) == Decimal("0.60")
 
@@ -870,12 +870,12 @@ class TestWithdrawalAndFailureSemantics:
         dataset = _make_dataset(12)
         trajectory = _trajectory(
             dataset,
-            ConstantAllocationPolicy(equity_allocation=Decimal("1")),
+            ConstantAllocationPolicy(equity_allocation=Decimal(1)),
             FixedRealWithdrawalPolicy(
                 withdrawal_rate=Decimal("0.035"),
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
-            initial_equity=Decimal("1"),
+            initial_equity=Decimal(1),
             schedule=_annual_schedule(),
         )
 
@@ -883,8 +883,8 @@ class TestWithdrawalAndFailureSemantics:
         assert result.success is True
         for checkpoint in result.timeline:
             assert checkpoint.allocation is not None
-            assert checkpoint.allocation.weights[_BOND] == Decimal("0")
-            assert checkpoint.allocation.weights[_EQUITY] == Decimal("1")
+            assert checkpoint.allocation.weights[_BOND] == Decimal(0)
+            assert checkpoint.allocation.weights[_EQUITY] == Decimal(1)
 
 
 class TestUnsupportedPolicy:
@@ -898,7 +898,7 @@ class TestUnsupportedPolicy:
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
             initial_equity=Decimal("0.60"),
-            fee=Decimal("0"),
+            fee=Decimal(0),
             schedule=_annual_schedule(),
         )
 

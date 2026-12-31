@@ -100,7 +100,7 @@ def _expand_annual_returns_year_end(
 
     monthly: list[Decimal] = []
     for annual_return in annual_returns:
-        monthly.extend([Decimal("0")] * 11)
+        monthly.extend([Decimal(0)] * 11)
         monthly.append(annual_return)
     return tuple(monthly)
 
@@ -158,11 +158,11 @@ def _build_bull_bear_return_sequence() -> ReturnSequence:
 # Experiment E Configuration Constants
 # ---------------------------------------------------------------------------
 
-_EXPERIMENT_E_INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+_EXPERIMENT_E_INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 _EXPERIMENT_E_HORIZON_MONTHS = 120
 # Zero fee is the Experiment E table-reproduction convention.  It does not
 # change the general Part 20 expense ratio or A-D methodology.
-_EXPERIMENT_E_EXPENSE_RATIO = Decimal("0")
+_EXPERIMENT_E_EXPENSE_RATIO = Decimal(0)
 
 # Initial allocations
 _STATIC_80_INITIAL_ALLOCATION = AllocationTarget(
@@ -356,7 +356,7 @@ def execute_experiment_e() -> ExperimentEResult:
 # ---------------------------------------------------------------------------
 
 _SOURCE_RECONCILIATION_TOLERANCE = Decimal("1e-8")
-_MONTHS_PER_YEAR = Decimal("12")
+_MONTHS_PER_YEAR = Decimal(12)
 
 
 @dataclass(frozen=True, slots=True)
@@ -414,16 +414,16 @@ def _pre_withdrawal_asset_values(
     gross = {asset: previous_units[asset] * prices[asset] for asset in (equity, bond)}
     gross_total = gross[equity] + gross[bond]
     if gross_total <= 0:
-        return {equity: Decimal("0"), bond: Decimal("0")}
+        return {equity: Decimal(0), bond: Decimal(0)}
 
     previous_value = sum(
         (previous_units[asset] * previous_prices[asset] for asset in (equity, bond)),
-        Decimal("0"),
+        Decimal(0),
     )
     fee = previous_value * trajectory.expense_ratio / _MONTHS_PER_YEAR
     available = gross_total - fee
     if available < 0:
-        available = Decimal("0")
+        available = Decimal(0)
     scale = available / gross_total
     return {asset: gross[asset] * scale for asset in (equity, bond)}
 
@@ -463,9 +463,9 @@ def _withdrawal_source_totals(
     actual post-withdrawal holdings, then reconciled to the trajectory's total
     withdrawals.  They are never clipped or normalized to 100%.
     """
-    stock_funded = Decimal("0")
-    bond_funded = Decimal("0")
-    total_withdrawals = Decimal("0")
+    stock_funded = Decimal(0)
+    bond_funded = Decimal(0)
+    total_withdrawals = Decimal(0)
 
     for monthly in result.timeline:
         decision = monthly.withdrawal_decision
@@ -492,8 +492,8 @@ def _withdrawal_source_totals(
         stock_funded=stock_funded,
         bond_funded=bond_funded,
         total_withdrawals=total_withdrawals,
-        stock_share_percent=stock_funded / total_withdrawals * Decimal("100"),
-        bond_share_percent=bond_funded / total_withdrawals * Decimal("100"),
+        stock_share_percent=stock_funded / total_withdrawals * Decimal(100),
+        bond_share_percent=bond_funded / total_withdrawals * Decimal(100),
     )
 
 

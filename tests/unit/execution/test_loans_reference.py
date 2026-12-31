@@ -51,9 +51,9 @@ from fbf.core.study.builder import build_initial_portfolio
 
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
-_OWN = Decimal("1000000")
-_ONE = Decimal("1")
-_ZERO = Decimal("0")
+_OWN = Decimal(1000000)
+_ONE = Decimal(1)
+_ZERO = Decimal(0)
 
 
 def _loan(amount: str, rate: str | None, **settings: Any) -> InvestmentLoan:
@@ -265,14 +265,14 @@ _CASES = {
         equity=_ONE,
         rows=40,
     ),
-    "below-the-target": _Case((_loan("0.5", "0.03"),), False, target=Decimal("5")),
+    "below-the-target": _Case((_loan("0.5", "0.03"),), False, target=Decimal(5)),
     "target-reached": _Case((_loan("0.5", "0.03"),), True, target=Decimal("0.5")),
     # 1,500,000 of portfolio pay exactly 3 withdrawals of 500,000.
     "exactly-0-left-with-debt": _Case(
         (_loan("0.5", "0"),),
         False,
         "depleted",
-        rate=Decimal("6"),
+        rate=Decimal(6),
         market="flat",
         inflation=_ZERO,
         fee=_ZERO,
@@ -295,8 +295,8 @@ def _growth(month: int, market: str) -> tuple[Decimal, Decimal]:
 
 
 def _dataset(case: _Case) -> Dataset:
-    equity = bond = Decimal("100")
-    cpi = Decimal("50")
+    equity = bond = Decimal(100)
+    cpi = Decimal(50)
     snapshots = []
     for month in range(case.rows):
         snapshots.append(

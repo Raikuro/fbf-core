@@ -42,7 +42,7 @@ def _failures[Key](
     built = build_study_plan(
         StudyConfiguration.from_yaml(load_yaml(STUDIES / study)),
         str(CANONICAL_DATA_DIR),
-        Money(Decimal("1000000"), Currency.EUR),
+        Money(Decimal(1000000), Currency.EUR),
         cohort_filter=lambda cohort: included(cohort.start_date),
     )
     execution = execute_study_plan(built, ExecutionOptions(summary_only=True))

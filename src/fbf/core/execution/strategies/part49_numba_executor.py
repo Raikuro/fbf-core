@@ -130,8 +130,8 @@ def _compute_part49_monthly_rates(
             if schedule is not None and m < len(schedule):
                 annual_rate = schedule[m]
             else:
-                annual_rate = context.interest_rate or Decimal("0")
-            rates.append(annual_rate / Decimal("12"))
+                annual_rate = context.interest_rate or Decimal(0)
+            rates.append(annual_rate / Decimal(12))
         return tuple(rates)
     return _compute_monthly_rates(context, horizon)
 
@@ -164,7 +164,7 @@ def _simulate(
     withdrawal = cast(Part49WithdrawalPolicy, context.withdrawal_policy)
     v0 = initial_value(context)
     portfolio_withdrawal = v0 * float(withdrawal.withdrawal_rate) / 12.0
-    loan_draw = v0 * float(context.loan_draw_rate or Decimal("0")) / 12.0
+    loan_draw = v0 * float(context.loan_draw_rate or Decimal(0)) / 12.0
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
     ltv_after = np.empty(horizon, dtype=np.float64)

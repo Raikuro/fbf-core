@@ -34,7 +34,7 @@ def _small_dataset(num_snapshots: int) -> Dataset:
     base = date(2020, 1, 1)
     small_dates = [base + timedelta(days=30 * m) for m in range(num_snapshots)]
     small_snapshots = [
-        _snapshot(d, Decimal("1"), Decimal("1")) for d in small_dates
+        _snapshot(d, Decimal(1), Decimal(1)) for d in small_dates
     ]
     return Dataset(
         snapshots=small_snapshots,
@@ -61,10 +61,10 @@ def _make_omy_config(
     )
     return OmyStudyConfiguration(
         base_config=base,
-        contribution_amount=Money(Decimal("5000"), Currency.EUR),
+        contribution_amount=Money(Decimal(5000), Currency.EUR),
         equity_weight=Decimal("0.75"),
         bond_weight=Decimal("0.25"),
-        original_initial_wealth=Money(Decimal("2000000"), Currency.EUR),
+        original_initial_wealth=Money(Decimal(2000000), Currency.EUR),
         fv_target_fraction=Decimal("0.25"),
         withdrawal_base=withdrawal_base,
     )
@@ -168,13 +168,13 @@ class TestOmyPlanUnitStructure:
         plan = result.plan
         for unit in plan.units:
             total = sum(h.units for h in unit.initial_portfolio.holdings)
-            assert total > Decimal("0")
+            assert total > Decimal(0)
 
     def test_unit_withdrawal_base_is_propagated(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         """Explicit withdrawal bases must reach every planned unit."""
-        base = Money(Decimal("2000000"), Currency.EUR)
+        base = Money(Decimal(2000000), Currency.EUR)
         config = _make_omy_config(horizon_years=2, withdrawal_base=base)
         small = _small_dataset(37)
         _patch_load_canonical(small, monkeypatch)
@@ -263,7 +263,7 @@ def test_omy_passes_expense_ratio_and_charges_accumulation() -> None:
             * no_fee_unit.dataset[0].index_levels[holding.asset_class]
             for holding in no_fee_unit.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     fee_value = sum(
         (
@@ -271,7 +271,7 @@ def test_omy_passes_expense_ratio_and_charges_accumulation() -> None:
             * fee_unit.dataset[0].index_levels[holding.asset_class]
             for holding in fee_unit.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     assert fee_value < no_fee_value
 
@@ -280,10 +280,10 @@ def test_generic_omy_routes_dataset_and_filter(tmp_path: Path) -> None:
     config = _make_omy_config(horizon_years=2)
     base_config = replace(
         config.base_config,
-        omy_contribution_amount=Decimal("5000"),
+        omy_contribution_amount=Decimal(5000),
         omy_equity_weight=Decimal("0.75"),
         omy_bond_weight=Decimal("0.25"),
-        omy_original_initial_wealth=Decimal("2000000"),
+        omy_original_initial_wealth=Decimal(2000000),
     )
     dataset = _small_dataset(49)
     seen: list[date] = []
@@ -296,13 +296,13 @@ def test_generic_omy_routes_dataset_and_filter(tmp_path: Path) -> None:
     built = build_study_plan(
         base_config,
         str(tmp_path),
-        Money(Decimal("1000000"), Currency.EUR),
+        Money(Decimal(1000000), Currency.EUR),
         dataset=dataset,
         cohort_filter=keep_first,
     )
     assert len(built.plan.units) == 1
     assert built.plan.units[0].withdrawal_base == Money(
-        Decimal("2000000"), Currency.EUR
+        Decimal(2000000), Currency.EUR
     )
     assert seen[0] == built.plan.units[0].cohort.start_date
 

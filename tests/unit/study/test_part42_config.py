@@ -57,10 +57,10 @@ class TestPart42YamlParsing:
     def test_omy_parameters_parsed(self) -> None:
         data = self._load_part42()
         config = StudyConfiguration.from_yaml(data)
-        assert config.omy_contribution_amount == Decimal("5000")
+        assert config.omy_contribution_amount == Decimal(5000)
         assert config.omy_equity_weight == Decimal("0.75")
         assert config.omy_bond_weight == Decimal("0.25")
-        assert config.omy_original_initial_wealth == Decimal("2000000")
+        assert config.omy_original_initial_wealth == Decimal(2000000)
 
     def test_final_value_target(self) -> None:
         data = self._load_part42()

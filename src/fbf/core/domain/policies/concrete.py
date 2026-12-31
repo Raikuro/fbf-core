@@ -89,8 +89,8 @@ def _validate_explicit_allocations(
             raise TypeError(f"allocations[{asset_id!r}] must be a Decimal")
         validate_unit_interval_decimal(weight, field=f"allocations[{asset_id!r}]")
         items.append((asset_id, weight))
-    total = sum((weight for _, weight in items), Decimal("0"))
-    if total != Decimal("1"):
+    total = sum((weight for _, weight in items), Decimal(0))
+    if total != Decimal(1):
         raise ValueError("allocations weights must sum to exactly 1")
     items.sort(key=lambda item: item[0])
     return tuple(items)
@@ -116,7 +116,7 @@ def resolve_target_weights(
     if equity_weight is None:
         raise ValueError("legacy ConstantAllocationPolicy has no equity_allocation")
     return tuple(
-        equity_weight if asset_class.id == _EQUITY_ID else Decimal("1") - equity_weight
+        equity_weight if asset_class.id == _EQUITY_ID else Decimal(1) - equity_weight
         for asset_class in classes
     )
 

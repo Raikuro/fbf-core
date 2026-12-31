@@ -23,7 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-_ONE = Decimal("1")
+_ONE = Decimal(1)
 
 
 @dataclass(frozen=True)

@@ -29,7 +29,7 @@ BD = AssetClass(id="bond", name="", description="")
 WEALTH_TOLERANCE = Decimal("0.01")
 
 
-def _make_flat_dataset(n_months: int, price: Decimal = Decimal("100")) -> Dataset:
+def _make_flat_dataset(n_months: int, price: Decimal = Decimal(100)) -> Dataset:
     snapshots = []
     from datetime import date
 
@@ -39,8 +39,8 @@ def _make_flat_dataset(n_months: int, price: Decimal = Decimal("100")) -> Datase
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: price, BD: price},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=price,
@@ -54,7 +54,7 @@ def _make_constant_return_dataset(
     n_months: int,
     eq_return: Decimal,
     bd_return: Decimal,
-    start_price: Decimal = Decimal("100"),
+    start_price: Decimal = Decimal(100),
 ) -> Dataset:
     from datetime import date
 
@@ -67,8 +67,8 @@ def _make_constant_return_dataset(
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: pe, BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=pe,
@@ -88,15 +88,15 @@ def _make_random_dataset(
 
     rng = random.Random(seed)
     snapshots = []
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     d = date(1900, 1, 1)
     for _ in range(n_months + 1):
         snapshots.append(
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: pe, BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=pe,
@@ -134,13 +134,13 @@ def _independent_recurrence(
             h.units * dataset[0].index_levels[h.asset_class]
             for h in portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
-    withdrawal = value * withdrawal_rate / Decimal("12")
+    withdrawal = value * withdrawal_rate / Decimal(12)
 
     for m in range(horizon - 1):
         if value < withdrawal:
-            return _IndependentResult(False, m + 1, Decimal("0"))
+            return _IndependentResult(False, m + 1, Decimal(0))
         value -= withdrawal
         equity_growth = (
             dataset[m + 1].index_levels[EQ] / dataset[m].index_levels[EQ]
@@ -150,7 +150,7 @@ def _independent_recurrence(
         )
         value *= (
             equity_weight * equity_growth
-            + (Decimal("1") - equity_weight) * bond_growth
+            + (Decimal(1) - equity_weight) * bond_growth
         )
 
     return _IndependentResult(True, None, value)
@@ -179,7 +179,7 @@ def _run_differential(
 
     target_weights: dict[object, Decimal] = {
         EQ: equity_weight,
-        BD: Decimal("1") - equity_weight,
+        BD: Decimal(1) - equity_weight,
     }
     price_series: dict[object, tuple[Decimal, ...]] = {
         EQ: tuple(dataset[i].index_levels[EQ] for i in range(horizon + 1)),
@@ -241,16 +241,16 @@ def _assert_matches(
 
 class TestFlatMarket:
     def test_flat_100(self) -> None:
-        ds = _make_flat_dataset(720, Decimal("100"))
+        ds = _make_flat_dataset(720, Decimal(100))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 720
+            Decimal("0.6"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 720
         )
         _assert_matches(ref, ok, fm, fv, "flat_100")
 
     def test_flat_1(self) -> None:
-        ds = _make_flat_dataset(120, Decimal("1"))
+        ds = _make_flat_dataset(120, Decimal(1))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.5"), Decimal("0.04"), Money(Decimal("100000"), Currency.EUR), ds, 120
+            Decimal("0.5"), Decimal("0.04"), Money(Decimal(100000), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "flat_1")
 
@@ -259,21 +259,21 @@ class TestConstantReturns:
     def test_positive_returns(self) -> None:
         ds = _make_constant_return_dataset(360, Decimal("0.006"), Decimal("0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 360
+            Decimal("0.6"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 360
         )
         _assert_matches(ref, ok, fm, fv, "positive_returns")
 
     def test_negative_returns(self) -> None:
         ds = _make_constant_return_dataset(240, Decimal("-0.005"), Decimal("-0.001"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.5"), Decimal("0.06"), Money(Decimal("500000"), Currency.EUR), ds, 240
+            Decimal("0.5"), Decimal("0.06"), Money(Decimal(500000), Currency.EUR), ds, 240
         )
         _assert_matches(ref, ok, fm, fv, "negative_returns")
 
     def test_mixed_returns(self) -> None:
         ds = _make_constant_return_dataset(180, Decimal("0.008"), Decimal("-0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.7"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 180
+            Decimal("0.7"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 180
         )
         _assert_matches(ref, ok, fm, fv, "mixed_returns")
 
@@ -282,14 +282,14 @@ class TestSingleAsset:
     def test_equity_only(self) -> None:
         ds = _make_constant_return_dataset(120, Decimal("0.006"), Decimal("0.006"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("1.0"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 120
+            Decimal("1.0"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "equity_only")
 
     def test_bond_only(self) -> None:
         ds = _make_constant_return_dataset(120, Decimal("0.002"), Decimal("0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.0"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 120
+            Decimal("0.0"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "bond_only")
 
@@ -303,7 +303,7 @@ class TestZeroWithdrawal:
     def test_zero_withdrawal(self) -> None:
         ds = _make_constant_return_dataset(120, Decimal("0.006"), Decimal("0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.0"), Money(Decimal("1000000"), Currency.EUR), ds, 120
+            Decimal("0.6"), Decimal("0.0"), Money(Decimal(1000000), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "zero_withdrawal")
 
@@ -312,7 +312,7 @@ class TestHighWithdrawal:
     def test_high_withdrawal_no_depletion(self) -> None:
         ds = _make_constant_return_dataset(120, Decimal("0.006"), Decimal("0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.08"), Money(Decimal("2000000"), Currency.EUR), ds, 120
+            Decimal("0.6"), Decimal("0.08"), Money(Decimal(2000000), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "high_withdrawal_no_depletion")
 
@@ -321,7 +321,7 @@ class TestExtremeWithdrawal:
     def test_extreme_withdrawal_depletes(self) -> None:
         ds = _make_constant_return_dataset(60, Decimal("0.006"), Decimal("0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.50"), Money(Decimal("100000"), Currency.EUR), ds, 60
+            Decimal("0.6"), Decimal("0.50"), Money(Decimal(100000), Currency.EUR), ds, 60
         )
         _assert_matches(ref, ok, fm, fv, "extreme_withdrawal_depletes")
 
@@ -330,14 +330,14 @@ class TestImmediateDepletion:
     def test_immediate_depletion(self) -> None:
         ds = _make_flat_dataset(12)
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("2.00"), Money(Decimal("100000"), Currency.EUR), ds, 12
+            Decimal("0.6"), Decimal("2.00"), Money(Decimal(100000), Currency.EUR), ds, 12
         )
         _assert_matches(ref, ok, fm, fv, "immediate_depletion")
 
     def test_depletion_month_1(self) -> None:
         ds = _make_flat_dataset(12)
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.5"), Decimal("0.15"), Money(Decimal("10000"), Currency.EUR), ds, 12
+            Decimal("0.5"), Decimal("0.15"), Money(Decimal(10000), Currency.EUR), ds, 12
         )
         _assert_matches(ref, ok, fm, fv, "depletion_month_1")
 
@@ -346,7 +346,7 @@ class TestDepletionAfterSeveralMonths:
     def test_depletion_mid_horizon(self) -> None:
         ds = _make_constant_return_dataset(120, Decimal("0.003"), Decimal("0.001"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.10"), Money(Decimal("100000"), Currency.EUR), ds, 120
+            Decimal("0.6"), Decimal("0.10"), Money(Decimal(100000), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "depletion_mid_horizon")
 
@@ -360,14 +360,14 @@ class TestOneMonthHorizon:
     def test_one_month_success(self) -> None:
         ds = _make_flat_dataset(1)
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 1
+            Decimal("0.6"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 1
         )
         _assert_matches(ref, ok, fm, fv, "one_month_success")
 
     def test_one_month_horizon_has_no_withdrawal(self) -> None:
         ds = _make_flat_dataset(1)
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("2.00"), Money(Decimal("100000"), Currency.EUR), ds, 1
+            Decimal("0.6"), Decimal("2.00"), Money(Decimal(100000), Currency.EUR), ds, 1
         )
         _assert_matches(ref, ok, fm, fv, "one_month_no_withdrawal")
         assert ok is True
@@ -379,14 +379,14 @@ class TestExactBoundary:
     def test_portfolio_just_above_withdrawal(self) -> None:
         ds = _make_flat_dataset(12)
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.5"), Decimal("11.9"), Money(Decimal("10000"), Currency.EUR), ds, 12
+            Decimal("0.5"), Decimal("11.9"), Money(Decimal(10000), Currency.EUR), ds, 12
         )
         _assert_matches(ref, ok, fm, fv, "portfolio_just_above_withdrawal")
 
     def test_portfolio_just_below_withdrawal(self) -> None:
         ds = _make_flat_dataset(12)
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.5"), Decimal("12.1"), Money(Decimal("10000"), Currency.EUR), ds, 12
+            Decimal("0.5"), Decimal("12.1"), Money(Decimal(10000), Currency.EUR), ds, 12
         )
         _assert_matches(ref, ok, fm, fv, "portfolio_just_below_withdrawal")
 
@@ -395,14 +395,14 @@ class TestMultiMonth:
     def test_3_month(self) -> None:
         ds = _make_constant_return_dataset(3, Decimal("0.01"), Decimal("0.005"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 3
+            Decimal("0.6"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 3
         )
         _assert_matches(ref, ok, fm, fv, "3_month")
 
     def test_12_month(self) -> None:
         ds = _make_constant_return_dataset(12, Decimal("0.006"), Decimal("0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 12
+            Decimal("0.6"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 12
         )
         _assert_matches(ref, ok, fm, fv, "12_month")
 
@@ -411,7 +411,7 @@ class TestLongHorizon:
     def test_720_month(self) -> None:
         ds = _make_random_dataset(720, seed=42)
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.04"), Money(Decimal("1000000"), Currency.EUR), ds, 720
+            Decimal("0.6"), Decimal("0.04"), Money(Decimal(1000000), Currency.EUR), ds, 720
         )
         _assert_matches(ref, ok, fm, fv, "720_month")
 
@@ -425,14 +425,14 @@ class TestDifferentInitialWealth:
     def test_low_wealth(self) -> None:
         ds = _make_constant_return_dataset(120, Decimal("0.006"), Decimal("0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.04"), Money(Decimal("10000"), Currency.EUR), ds, 120
+            Decimal("0.6"), Decimal("0.04"), Money(Decimal(10000), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "low_wealth")
 
     def test_high_wealth(self) -> None:
         ds = _make_constant_return_dataset(120, Decimal("0.006"), Decimal("0.002"))
         ref, ok, fm, fv = _run_differential(
-            Decimal("0.6"), Decimal("0.04"), Money(Decimal("10000000"), Currency.EUR), ds, 120
+            Decimal("0.6"), Decimal("0.04"), Money(Decimal(10000000), Currency.EUR), ds, 120
         )
         _assert_matches(ref, ok, fm, fv, "high_wealth")
 

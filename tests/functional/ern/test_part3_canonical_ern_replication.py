@@ -64,7 +64,7 @@ from fbf.core.research.part3_study import (
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path("data/inputs/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 # Tolerance for anchor comparison: 1 percentage point.
 ANCHOR_TOLERANCE = Decimal("0.01")
@@ -174,7 +174,7 @@ def _compute_overall_by_cell(
             pc = plan_result.param_configs[param_idx]
             wr = Decimal(str(pc.values.get("withdrawal_rate", "0")))
             raw_fv = pc.values.get("final_value_target")
-            fv = Decimal(str(raw_fv)) if raw_fv is not None else Decimal("0")
+            fv = Decimal(str(raw_fv)) if raw_fv is not None else Decimal(0)
             horizon = int(pc.values.get("horizon_years", 0))
             equity = Decimal(str(pc.values.get("equity_allocation", "0")))
 
@@ -189,7 +189,7 @@ def _compute_overall_by_cell(
 
 def _rate(successes: int, total: int) -> Decimal:
     if total == 0:
-        return Decimal("0")
+        return Decimal(0)
     return Decimal(str(successes)) / Decimal(str(total))
 
 

@@ -48,7 +48,7 @@ from fbf.core.study import StudyConfiguration
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path("data/inputs/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 COHORTS_PER_CELL = 1739
 

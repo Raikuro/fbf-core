@@ -227,7 +227,7 @@ def test_mixed_direction_primary_and_tie_breaker() -> None:
             EvaluationResult(
                 label="low_drawdown",
                 metrics={
-                    "success_rate": Decimal("1"),
+                    "success_rate": Decimal(1),
                     "max_drawdown": Decimal("0.10"),
                 },
                 provenance={},
@@ -237,7 +237,7 @@ def test_mixed_direction_primary_and_tie_breaker() -> None:
             EvaluationResult(
                 label="high_drawdown",
                 metrics={
-                    "success_rate": Decimal("1"),
+                    "success_rate": Decimal(1),
                     "max_drawdown": Decimal("0.30"),
                 },
                 provenance={},
@@ -272,7 +272,7 @@ def test_measured_zero_and_negative_values_are_valid() -> None:
         "zero": [
             EvaluationResult(
                 label="zero",
-                metrics={"value": Decimal("0")},
+                metrics={"value": Decimal(0)},
                 provenance={},
             )
         ],
@@ -348,7 +348,7 @@ def test_duplicate_metric_definitions_raise() -> None:
                 "s": [
                     EvaluationResult(
                         label="s",
-                        metrics={"m": Decimal("1")},
+                        metrics={"m": Decimal(1)},
                         provenance={},
                     )
                 ]
@@ -368,7 +368,7 @@ def test_undeclared_ranking_metric_raises() -> None:
                 "s": [
                     EvaluationResult(
                         label="s",
-                        metrics={"declared": Decimal("1")},
+                        metrics={"declared": Decimal(1)},
                         provenance={},
                     )
                 ]
@@ -388,7 +388,7 @@ def test_duplicate_ranking_metrics_raise() -> None:
                 "s": [
                     EvaluationResult(
                         label="s",
-                        metrics={"m": Decimal("1")},
+                        metrics={"m": Decimal(1)},
                         provenance={},
                     )
                 ]
@@ -415,7 +415,7 @@ def test_unavailable_metrics_are_excluded_from_average() -> None:
             EvaluationResult(
                 label="strategy1",
                 metrics={
-                    "success_rate": Decimal("1"),
+                    "success_rate": Decimal(1),
                     "max_drawdown": Decimal("0.10"),
                 },
                 provenance={"parameter_config": ["p1"]},
@@ -423,7 +423,7 @@ def test_unavailable_metrics_are_excluded_from_average() -> None:
             EvaluationResult(
                 label="strategy1",
                 metrics={
-                    "success_rate": Decimal("1"),
+                    "success_rate": Decimal(1),
                     "max_drawdown": None,
                 },
                 provenance={"parameter_config": ["p1"]},
@@ -431,7 +431,7 @@ def test_unavailable_metrics_are_excluded_from_average() -> None:
             EvaluationResult(
                 label="strategy1",
                 metrics={
-                    "success_rate": Decimal("1"),
+                    "success_rate": Decimal(1),
                     "max_drawdown": Decimal("0.30"),
                 },
                 provenance={"parameter_config": ["p1"]},
@@ -452,7 +452,7 @@ def test_unavailable_metrics_are_excluded_from_average() -> None:
     report = comparator.compare(results)
 
     metrics = report.aggregated_metrics["global"]["strategy1"]
-    assert metrics["success_rate"] == Decimal("1")
+    assert metrics["success_rate"] == Decimal(1)
     assert metrics["max_drawdown"] == Decimal("0.20")
 
 
@@ -461,7 +461,7 @@ def test_all_unavailable_metrics_remain_none() -> None:
         "strategy1": (
             EvaluationResult(
                 label="strategy1",
-                metrics={"success_rate": Decimal("1"), "max_drawdown": None},
+                metrics={"success_rate": Decimal(1), "max_drawdown": None},
                 provenance={"parameter_config": ["p1"]},
             ),
         )
@@ -487,21 +487,21 @@ def test_unavailable_tie_breaker_sorts_after_measured_values() -> None:
         "unavailable": (
             EvaluationResult(
                 label="unavailable",
-                metrics={"success_rate": Decimal("1"), "max_drawdown": None},
+                metrics={"success_rate": Decimal(1), "max_drawdown": None},
                 provenance={"parameter_config": ["p1"]},
             ),
         ),
         "drawdown_zero": (
             EvaluationResult(
                 label="drawdown_zero",
-                metrics={"success_rate": Decimal("1"), "max_drawdown": Decimal("0")},
+                metrics={"success_rate": Decimal(1), "max_drawdown": Decimal(0)},
                 provenance={"parameter_config": ["p2"]},
             ),
         ),
         "drawdown_measured": (
             EvaluationResult(
                 label="drawdown_measured",
-                metrics={"success_rate": Decimal("1"), "max_drawdown": Decimal("0.20")},
+                metrics={"success_rate": Decimal(1), "max_drawdown": Decimal("0.20")},
                 provenance={"parameter_config": ["p3"]},
             ),
         ),
@@ -529,10 +529,10 @@ def test_unavailable_tie_breaker_sorts_after_measured_values() -> None:
 @pytest.mark.parametrize(
     ("direction", "aggregation", "expected"),
     [
-        (MetricDirection.MAXIMIZE, MetricAggregation.MEAN, Decimal("4")),
-        (MetricDirection.MINIMIZE, MetricAggregation.MEAN, Decimal("4")),
-        (MetricDirection.MINIMIZE, MetricAggregation.WORST, Decimal("9")),
-        (MetricDirection.MAXIMIZE, MetricAggregation.WORST, Decimal("1")),
+        (MetricDirection.MAXIMIZE, MetricAggregation.MEAN, Decimal(4)),
+        (MetricDirection.MINIMIZE, MetricAggregation.MEAN, Decimal(4)),
+        (MetricDirection.MINIMIZE, MetricAggregation.WORST, Decimal(9)),
+        (MetricDirection.MAXIMIZE, MetricAggregation.WORST, Decimal(1)),
     ],
 )
 def test_metric_aggregation_in_both_directions(
@@ -549,11 +549,11 @@ def test_metric_aggregation_in_both_directions(
                 provenance={},
             )
             for value in (
-                Decimal("4"),
+                Decimal(4),
                 None,
-                Decimal("1"),
-                Decimal("9"),
-                Decimal("2"),
+                Decimal(1),
+                Decimal(9),
+                Decimal(2),
             )
         ]
     }
@@ -596,22 +596,22 @@ def test_worst_aggregation_is_computed_per_cohort() -> None:
         label: [
             EvaluationResult(
                 label=label,
-                metrics={"m": Decimal("4")},
+                metrics={"m": Decimal(4)},
                 provenance={"cohort": ["c1"]},
             ),
             EvaluationResult(
                 label=label,
-                metrics={"m": Decimal("1")},
+                metrics={"m": Decimal(1)},
                 provenance={"cohort": ["c1"]},
             ),
             EvaluationResult(
                 label=label,
-                metrics={"m": Decimal("3")},
+                metrics={"m": Decimal(3)},
                 provenance={"cohort": ["c2"]},
             ),
             EvaluationResult(
                 label=label,
-                metrics={"m": Decimal("8")},
+                metrics={"m": Decimal(8)},
                 provenance={"cohort": ["c2"]},
             ),
         ]
@@ -623,8 +623,8 @@ def test_worst_aggregation_is_computed_per_cohort() -> None:
 
     report = comparator.compare(results, group_by="cohort")
 
-    assert report.aggregated_metrics["c1"][label]["m"] == Decimal("4")
-    assert report.aggregated_metrics["c2"][label]["m"] == Decimal("8")
+    assert report.aggregated_metrics["c1"][label]["m"] == Decimal(4)
+    assert report.aggregated_metrics["c2"][label]["m"] == Decimal(8)
 
 
 def test_metric_aggregation_defaults_to_mean() -> None:
@@ -644,7 +644,7 @@ def test_invalid_metric_aggregation_raises() -> None:
 
 def test_two_metrics_with_same_values_and_different_aggregation_differ() -> None:
     label = "strategy"
-    values = (Decimal("4"), Decimal("1"), Decimal("9"), Decimal("2"))
+    values = (Decimal(4), Decimal(1), Decimal(9), Decimal(2))
     results = {
         label: [
             EvaluationResult(
@@ -666,6 +666,6 @@ def test_two_metrics_with_same_values_and_different_aggregation_differ() -> None
     report = comparator.compare(results)
 
     metrics = report.aggregated_metrics["global"][label]
-    assert metrics["mean_metric"] == Decimal("4")
-    assert metrics["worst_metric"] == Decimal("9")
+    assert metrics["mean_metric"] == Decimal(4)
+    assert metrics["worst_metric"] == Decimal(9)
     assert metrics["mean_metric"] != metrics["worst_metric"]

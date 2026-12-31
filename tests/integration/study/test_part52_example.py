@@ -19,7 +19,7 @@ from fbf.core.study import BuiltStudy, StudyConfiguration, build_study_plan, loa
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _EXAMPLE_PATH = _REPO_ROOT / "examples" / "studies" / "ern_part52.yaml"
 _DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
-_INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+_INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 _EXPECTED_PARAM_COMBINATIONS = 6
 _EXPECTED_COHORTS = 1739

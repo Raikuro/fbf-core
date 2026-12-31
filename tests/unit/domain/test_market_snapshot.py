@@ -21,12 +21,12 @@ _BOOLEAN_FIELDS = ("is_ath", "is_underwater")
 def _snapshot(*, cape: Any = None) -> MarketSnapshot:
     return MarketSnapshot(
         date=date(2000, 1, 1),
-        index_levels={_ASSET: Decimal("100")},
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        index_levels={_ASSET: Decimal(100)},
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=True,
         is_underwater=False,
-        running_ath=Decimal("100"),
+        running_ath=Decimal(100),
         cape=cape,
     )
 
@@ -34,12 +34,12 @@ def _snapshot(*, cape: Any = None) -> MarketSnapshot:
 def _snapshot_with(**overrides: Any) -> MarketSnapshot:
     fields: dict[str, Any] = {
         "date": date(2000, 1, 1),
-        "index_levels": {_ASSET: Decimal("100")},
-        "inflation": Decimal("0"),
-        "inflation_cumulative": Decimal("0"),
+        "index_levels": {_ASSET: Decimal(100)},
+        "inflation": Decimal(0),
+        "inflation_cumulative": Decimal(0),
         "is_ath": True,
         "is_underwater": False,
-        "running_ath": Decimal("100"),
+        "running_ath": Decimal(100),
         "cape": None,
     }
     fields.update(overrides)
@@ -154,7 +154,7 @@ def test_non_asset_class_key_is_rejected(invalid_key: Any) -> None:
         TypeError,
         match="MarketSnapshot index_levels keys must be AssetClass",
     ):
-        _snapshot_with(index_levels={invalid_key: Decimal("100")})
+        _snapshot_with(index_levels={invalid_key: Decimal(100)})
 
 
 def test_none_index_level_is_rejected() -> None:
@@ -207,7 +207,7 @@ def test_negative_index_level_is_rejected() -> None:
 @pytest.mark.parametrize("field", _AUXILIARY_DECIMAL_FIELDS)
 @pytest.mark.parametrize(
     "value",
-    [Decimal("0"), Decimal("12.3450"), Decimal("-3.5")],
+    [Decimal(0), Decimal("12.3450"), Decimal("-3.5")],
     ids=["zero", "positive", "negative"],
 )
 def test_finite_decimal_auxiliary_field_is_preserved_exactly(
@@ -293,12 +293,12 @@ def test_boolean_flag_rejects_non_boolean(field: str, value: Any) -> None:
 
 
 def test_index_levels_are_defensively_copied_from_original_mapping() -> None:
-    source = {_ASSET: Decimal("100")}
+    source = {_ASSET: Decimal(100)}
     snapshot = _snapshot_with(index_levels=source)
 
-    source[_ASSET] = Decimal("999")
+    source[_ASSET] = Decimal(999)
 
-    assert snapshot.index_levels[_ASSET] == Decimal("100")
+    assert snapshot.index_levels[_ASSET] == Decimal(100)
 
 
 def test_index_levels_cannot_be_mutated_through_exposed_mapping() -> None:
@@ -306,52 +306,52 @@ def test_index_levels_cannot_be_mutated_through_exposed_mapping() -> None:
     levels: Any = snapshot.index_levels
 
     with pytest.raises(TypeError):
-        levels[_ASSET] = Decimal("1")
+        levels[_ASSET] = Decimal(1)
     with pytest.raises(AttributeError):
-        levels.update({_ASSET: Decimal("1")})
+        levels.update({_ASSET: Decimal(1)})
     with pytest.raises(TypeError):
         del levels[_ASSET]
 
-    assert snapshot.index_levels[_ASSET] == Decimal("100")
+    assert snapshot.index_levels[_ASSET] == Decimal(100)
 
 
 def test_index_levels_support_mapping_interface() -> None:
     bond = AssetClass(id="bond", name="Bond", description="")
-    source = {_ASSET: Decimal("100"), bond: Decimal("50")}
+    source = {_ASSET: Decimal(100), bond: Decimal(50)}
     snapshot = _snapshot_with(index_levels=source)
 
     levels = snapshot.index_levels
 
-    assert levels[_ASSET] == Decimal("100")
+    assert levels[_ASSET] == Decimal(100)
     assert _ASSET in levels
     assert set(levels) == {_ASSET, bond}
-    assert levels.get(bond) == Decimal("50")
+    assert levels.get(bond) == Decimal(50)
     assert levels.get(AssetClass(id="missing", name="", description="")) is None
     assert set(levels.items()) == {
-        (_ASSET, Decimal("100")),
-        (bond, Decimal("50")),
+        (_ASSET, Decimal(100)),
+        (bond, Decimal(50)),
     }
     assert dict(levels) == source
 
 
 def test_equivalent_snapshots_compare_equal() -> None:
-    first = _snapshot_with(index_levels={_ASSET: Decimal("100")})
-    second = _snapshot_with(index_levels={_ASSET: Decimal("100")})
+    first = _snapshot_with(index_levels={_ASSET: Decimal(100)})
+    second = _snapshot_with(index_levels={_ASSET: Decimal(100)})
 
     assert first == second
 
 
 def test_getstate_does_not_expose_original_mapping() -> None:
-    snapshot = _snapshot_with(index_levels={_ASSET: Decimal("100")})
+    snapshot = _snapshot_with(index_levels={_ASSET: Decimal(100)})
 
     state = snapshot.__getstate__()
-    state["index_levels"][_ASSET] = Decimal("999")
+    state["index_levels"][_ASSET] = Decimal(999)
 
-    assert snapshot.index_levels[_ASSET] == Decimal("100")
+    assert snapshot.index_levels[_ASSET] == Decimal(100)
 
 
 def test_pickle_round_trip_preserves_equality_and_immutability() -> None:
-    original = _snapshot_with(index_levels={_ASSET: Decimal("100")})
+    original = _snapshot_with(index_levels={_ASSET: Decimal(100)})
 
     restored = pickle.loads(pickle.dumps(original))
 
@@ -359,11 +359,11 @@ def test_pickle_round_trip_preserves_equality_and_immutability() -> None:
     assert isinstance(restored.index_levels, MappingProxyType)
     levels: Any = restored.index_levels
     with pytest.raises(TypeError):
-        levels[_ASSET] = Decimal("1")
+        levels[_ASSET] = Decimal(1)
 
 
 def test_deepcopy_preserves_equality_and_immutability() -> None:
-    original = _snapshot_with(index_levels={_ASSET: Decimal("100")})
+    original = _snapshot_with(index_levels={_ASSET: Decimal(100)})
 
     restored = copy.deepcopy(original)
 
@@ -371,13 +371,13 @@ def test_deepcopy_preserves_equality_and_immutability() -> None:
     assert isinstance(restored.index_levels, MappingProxyType)
     levels: Any = restored.index_levels
     with pytest.raises(TypeError):
-        levels[_ASSET] = Decimal("1")
+        levels[_ASSET] = Decimal(1)
 
 
 def test_setstate_revalidates_reconstructed_state() -> None:
     snapshot = _snapshot()
     invalid_state = snapshot.__getstate__()
-    invalid_state["index_levels"] = {_ASSET: Decimal("-1")}
+    invalid_state["index_levels"] = {_ASSET: Decimal(-1)}
 
     restored = object.__new__(MarketSnapshot)
     with pytest.raises(

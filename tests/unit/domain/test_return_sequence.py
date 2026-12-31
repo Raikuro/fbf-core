@@ -31,17 +31,17 @@ class TestReturnSequence:
 
     def test_exactly_minus_one_returns_accepted(self) -> None:
         seq = ReturnSequence(
-            equity_returns=tuple(Decimal("-1") for _ in range(120)),
-            bond_returns=tuple(Decimal("-1") for _ in range(120)),
+            equity_returns=tuple(Decimal(-1) for _ in range(120)),
+            bond_returns=tuple(Decimal(-1) for _ in range(120)),
             start_date=date(1929, 9, 1),
         )
 
-        assert seq.equity_returns == tuple(Decimal("-1") for _ in range(120))
-        assert seq.bond_returns == tuple(Decimal("-1") for _ in range(120))
+        assert seq.equity_returns == tuple(Decimal(-1) for _ in range(120))
+        assert seq.bond_returns == tuple(Decimal(-1) for _ in range(120))
 
     def test_large_finite_positive_returns_accepted(self) -> None:
-        eq_returns = [Decimal("0")] * 120
-        bond_returns = [Decimal("0")] * 120
+        eq_returns = [Decimal(0)] * 120
+        bond_returns = [Decimal(0)] * 120
         eq_returns[17] = Decimal("1e100")
         bond_returns[42] = Decimal("1e100")
 
@@ -61,8 +61,8 @@ class TestReturnSequence:
         field: str,
         index: int,
     ) -> None:
-        eq_returns = [Decimal("0")] * 120
-        bond_returns = [Decimal("0")] * 120
+        eq_returns = [Decimal(0)] * 120
+        bond_returns = [Decimal(0)] * 120
         target = eq_returns if field == "equity_returns" else bond_returns
         target[index] = Decimal("-1.0001")
 
@@ -97,8 +97,8 @@ class TestReturnSequence:
         index: int,
         value: Decimal,
     ) -> None:
-        eq_returns = [Decimal("0")] * 120
-        bond_returns = [Decimal("0")] * 120
+        eq_returns = [Decimal(0)] * 120
+        bond_returns = [Decimal(0)] * 120
         target = eq_returns if field == "equity_returns" else bond_returns
         target[index] = value
 
@@ -125,8 +125,8 @@ class TestReturnSequence:
         index: int,
         value: Any,
     ) -> None:
-        eq_returns: list[Any] = [Decimal("0")] * 120
-        bond_returns: list[Any] = [Decimal("0")] * 120
+        eq_returns: list[Any] = [Decimal(0)] * 120
+        bond_returns: list[Any] = [Decimal(0)] * 120
         target = eq_returns if field == "equity_returns" else bond_returns
         target[index] = value
 
@@ -221,10 +221,10 @@ class TestReturnSequenceReverse:
         assert reversed_seq.name == "reversed"
 
     def test_reverse_preserves_valid_boundary_returns(self) -> None:
-        eq_returns = [Decimal("0")] * 120
-        bond_returns = [Decimal("0")] * 120
-        eq_returns[0] = Decimal("-1")
-        bond_returns[119] = Decimal("-1")
+        eq_returns = [Decimal(0)] * 120
+        bond_returns = [Decimal(0)] * 120
+        eq_returns[0] = Decimal(-1)
+        bond_returns[119] = Decimal(-1)
         seq = ReturnSequence(
             equity_returns=tuple(eq_returns),
             bond_returns=tuple(bond_returns),
@@ -233,5 +233,5 @@ class TestReturnSequenceReverse:
 
         reversed_seq = seq.reverse()
 
-        assert reversed_seq.equity_returns[119] == Decimal("-1")
-        assert reversed_seq.bond_returns[0] == Decimal("-1")
+        assert reversed_seq.equity_returns[119] == Decimal(-1)
+        assert reversed_seq.bond_returns[0] == Decimal(-1)

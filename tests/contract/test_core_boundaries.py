@@ -63,7 +63,7 @@ def test_core_has_zero_cli_imports() -> None:
     """Asserts that fbf-core production code NEVER imports from CLI."""
     for p in _iter_py_files(_SRC_DIR):
         for mod in _import_targets(p):
-            assert not mod.startswith("cli") and not mod.startswith("fbf.cli"), (
+            assert not mod.startswith(("cli", "fbf.cli")), (
                 f"Forbidden CLI import in {p}: {mod}"
             )
 
@@ -79,7 +79,7 @@ def test_core_tests_have_no_cli_or_legacy_imports() -> None:
     """
     for p in _iter_py_files(_TESTS_DIR):
         for mod in _import_targets(p):
-            assert not mod.startswith("cli") and not mod.startswith("fbf.cli"), (
+            assert not mod.startswith(("cli", "fbf.cli")), (
                 f"Forbidden CLI import in test file {p}: {mod}"
             )
             assert mod.split(".")[0] not in _LEGACY_TOP_LEVEL, (
@@ -326,7 +326,7 @@ def test_legacy_mode_removed_from_public_api() -> None:
 
 def test_execution_backend_selectors_removed() -> None:
     """Execution backend and strategy selectors are no longer public."""
-    import fbf.core.execution as execution
+    from fbf.core import execution
 
     for name in ("ExecutionBackend", "ExecutionStrategy"):
         assert name not in execution.__all__
@@ -335,7 +335,7 @@ def test_execution_backend_selectors_removed() -> None:
 
 def test_legacy_reference_exports_removed_from_public_facade() -> None:
     """Legacy reference helpers are no longer part of the public execution API."""
-    import fbf.core.execution as execution
+    from fbf.core import execution
 
     for name in (
         "execute_reference",

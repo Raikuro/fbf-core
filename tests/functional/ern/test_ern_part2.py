@@ -40,7 +40,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
 PART2_YAML = _REPO_ROOT / "examples" / "studies" / "ern_part2.yaml"
 
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 COHORTS_PER_CELL = 1739
 
 WEIGHTS = (
@@ -73,12 +73,12 @@ FV_TARGETS = (
 type CellKey = tuple[Decimal, Decimal, int, Decimal]
 
 ANCHORS = (
-    (Decimal("1.0"), Decimal("0.035"), 60, Decimal("0.0"), Decimal("98")),
-    (Decimal("1.0"), Decimal("0.035"), 60, Decimal("1.0"), Decimal("96")),
-    (Decimal("1.0"), Decimal("0.04"), 30, Decimal("0.0"), Decimal("97")),
-    (Decimal("1.0"), Decimal("0.04"), 30, Decimal("1.0"), Decimal("80")),
+    (Decimal("1.0"), Decimal("0.035"), 60, Decimal("0.0"), Decimal(98)),
+    (Decimal("1.0"), Decimal("0.035"), 60, Decimal("1.0"), Decimal(96)),
+    (Decimal("1.0"), Decimal("0.04"), 30, Decimal("0.0"), Decimal(97)),
+    (Decimal("1.0"), Decimal("0.04"), 30, Decimal("1.0"), Decimal(80)),
 )
-ANCHOR_TOLERANCE_PP = Decimal("1")
+ANCHOR_TOLERANCE_PP = Decimal(1)
 
 
 @dataclass(frozen=True)
@@ -174,8 +174,8 @@ def test_part2_fv0_matches_part1_grid_oracle(
 
         success_count = part2_execution.cell_success_count.get(key, 0)
         actual_pct = (
-            Decimal(success_count) / Decimal(COHORTS_PER_CELL) * Decimal("100")
-        ).quantize(Decimal("1"), rounding=ROUND_HALF_EVEN)
+            Decimal(success_count) / Decimal(COHORTS_PER_CELL) * Decimal(100)
+        ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
         expected_pct = part1_grid_oracle[(float(weight), horizon)][float(rate)]
         if actual_pct != Decimal(expected_pct):
             mismatches.append((key, actual_pct, expected_pct))
@@ -245,7 +245,7 @@ def test_part2_anchors_current_canonical_data(
         actual = (
             Decimal(successes.get(key, 0))
             / Decimal(COHORTS_PER_CELL)
-            * Decimal("100")
+            * Decimal(100)
         )
         deviation = abs(actual - published)
         assert deviation <= ANCHOR_TOLERANCE_PP, (

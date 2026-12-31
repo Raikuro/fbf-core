@@ -38,7 +38,7 @@ AggResult = tuple[Part49AggregationResult, dict[str, Any]]
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path("data/inputs/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 CANONICAL_EQUITY = (Decimal("0.75"), Decimal("1.0"))
 CANONICAL_IR = (Decimal("0.0"), Decimal("0.015"), Decimal("0.03"))
@@ -208,7 +208,7 @@ class TestSuccessRates:
         """Success rates must be between 0 and 1."""
         agg, _ = canonical_aggregation
         for cell in agg.cell_aggregations:
-            assert Decimal("0") <= cell.success_rate <= Decimal("1")
+            assert Decimal(0) <= cell.success_rate <= Decimal(1)
 
     def test_rate_matches_counts(self, canonical_aggregation: AggResult) -> None:
         """Success rate must equal successful / total."""
@@ -224,7 +224,7 @@ class TestSuccessRates:
         for cell in agg.cell_aggregations:
             cells_by_ir.setdefault(cell.interest_rate, {})[cell.equity_allocation] = cell
 
-        for _ir, eq_map in cells_by_ir.items():
+        for eq_map in cells_by_ir.values():
             if Decimal("0.75") in eq_map and Decimal("1.0") in eq_map:
                 assert eq_map[Decimal("1.0")].success_rate >= eq_map[Decimal("0.75")].success_rate
 
@@ -245,8 +245,8 @@ class TestFailureDetails:
             for fr in cell.failure_records:
                 assert fr.cohort_start_date  # non-empty
                 assert fr.failure_month >= 0
-                assert fr.final_wealth >= Decimal("0")
-                assert fr.final_loan_balance >= Decimal("0")
+                assert fr.final_wealth >= Decimal(0)
+                assert fr.final_loan_balance >= Decimal(0)
                 assert fr.months_simulated > 0
 
     def test_failure_records_are_immutable(self, canonical_aggregation: AggResult) -> None:
@@ -271,7 +271,7 @@ class TestTerminalStatistics:
         agg, _ = canonical_aggregation
         for cell in agg.cell_aggregations:
             for w in cell.terminal_wealths:
-                assert w >= Decimal("0")
+                assert w >= Decimal(0)
 
     def test_loan_balances_populated(self, canonical_aggregation: AggResult) -> None:
         """Terminal loan balances must be populated for leveraged cells."""

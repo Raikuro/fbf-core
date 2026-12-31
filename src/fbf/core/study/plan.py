@@ -406,7 +406,7 @@ def materialize_research_plan(
                 ):
                     reference_rates = build_interest_rate_schedule(
                         ffr_rates=ffr_rates,
-                        spread=Decimal("0"),
+                        spread=Decimal(0),
                         start_date=cohort.start_date,
                         horizon_months=horizon_months,
                         lag_months=1,

@@ -42,7 +42,7 @@ class RegimeAggregation:
     def success_rate(self) -> Decimal:
         """Success rate as a Decimal fraction (0.0 to 1.0)."""
         if self.total_cohorts == 0:
-            return Decimal("0")
+            return Decimal(0)
         return Decimal(str(self.successful_cohorts)) / Decimal(
             str(self.total_cohorts)
         )
@@ -183,7 +183,7 @@ def aggregate_part3_results(
         item: tuple[tuple[int, Decimal, Decimal, Decimal | None, CapeRegime], tuple[int, int]],
     ) -> tuple[int, Decimal, Decimal, Decimal, int]:
         k = item[0]
-        target_sort = k[3] if k[3] is not None else Decimal("-1")
+        target_sort = k[3] if k[3] is not None else Decimal(-1)
         return (k[0], k[1], k[2], target_sort, k[4].value)
 
     aggregations = []

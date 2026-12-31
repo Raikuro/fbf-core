@@ -51,23 +51,23 @@ BD = AssetClass(id="bond", name="", description="")
 
 
 def _dataset(returns: list[Decimal]) -> Dataset:
-    eq_price = Decimal("100")
-    bd_price = Decimal("100")
+    eq_price = Decimal(100)
+    bd_price = Decimal(100)
     current = date(1900, 1, 1)
     snapshots = [
         MarketSnapshot(
             date=current,
             index_levels={EQ: eq_price, BD: bd_price},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("0"),
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(0),
             is_ath=True,
             is_underwater=False,
             running_ath=eq_price,
         )
     ]
     for change in returns:
-        eq_price *= Decimal("1") + change
-        bd_price *= Decimal("1") + change
+        eq_price *= Decimal(1) + change
+        bd_price *= Decimal(1) + change
         current = date(
             current.year + (current.month // 12),
             current.month % 12 + 1,
@@ -77,8 +77,8 @@ def _dataset(returns: list[Decimal]) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQ: eq_price, BD: bd_price},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=eq_price,
@@ -99,7 +99,7 @@ def _context(
     ltv_limit: Decimal | None = None,
     ltv_enforcement: bool = True,
 ) -> SimulationContext:
-    wealth = Money(Decimal("1000000"), Currency.EUR)
+    wealth = Money(Decimal(1000000), Currency.EUR)
     from fbf.core.study.builder import build_initial_portfolio
 
     return SimulationContext(
@@ -163,7 +163,7 @@ def test_fixed_real_family_neutralizes_withdrawals(
 ) -> None:
     horizon = 24
     context = _context(
-        _dataset([Decimal("0")] * horizon),
+        _dataset([Decimal(0)] * horizon),
         horizon,
         allocation_policy=allocation_policy,
         withdrawal_policy=FixedRealWithdrawalPolicy(Decimal("0.04")),
@@ -175,7 +175,7 @@ def test_fixed_real_family_neutralizes_withdrawals(
 def test_constant_nominal_family_neutralizes_withdrawals() -> None:
     horizon = 24
     context = _context(
-        _dataset([Decimal("0")] * horizon),
+        _dataset([Decimal(0)] * horizon),
         horizon,
         allocation_policy=ConstantAllocationPolicy(Decimal("0.6")),
         withdrawal_policy=ConstantWithdrawalPolicy(Decimal("0.04")),
@@ -209,13 +209,13 @@ def test_fixed_real_drawdown_tracks_flow_adjusted_loss() -> None:
     )
 
     result = _run(context, materialize=True)
-    index = Decimal("1")
-    peak = Decimal("1")
+    index = Decimal(1)
+    peak = Decimal(1)
     expected: list[float] = [0.0]
     for change in returns[: horizon - 1]:
-        index *= Decimal("1") + change
+        index *= Decimal(1) + change
         peak = max(peak, index)
-        expected.append(float(max(Decimal("0"), Decimal("1") - index / peak)))
+        expected.append(float(max(Decimal(0), Decimal(1) - index / peak)))
 
     actual = result.timeline.monthly_results
     assert actual[0].drawdown is None
@@ -249,13 +249,13 @@ def test_constant_nominal_drawdown_tracks_flow_adjusted_loss() -> None:
     )
 
     result = _run(context, materialize=True)
-    index = Decimal("1")
-    peak = Decimal("1")
+    index = Decimal(1)
+    peak = Decimal(1)
     expected: list[float] = [0.0]
     for change in returns[: horizon - 1]:
-        index *= Decimal("1") + change
+        index *= Decimal(1) + change
         peak = max(peak, index)
-        expected.append(float(max(Decimal("0"), Decimal("1") - index / peak)))
+        expected.append(float(max(Decimal(0), Decimal(1) - index / peak)))
 
     actual = result.timeline.monthly_results
     assert actual[0].drawdown is None
@@ -266,10 +266,10 @@ def test_constant_nominal_drawdown_tracks_flow_adjusted_loss() -> None:
 
 def test_deterministic_drawdowns_are_flow_adjusted() -> None:
     horizon = 24
-    dataset = _dataset([Decimal("0")] * horizon)
+    dataset = _dataset([Decimal(0)] * horizon)
     trajectory = DeterministicTrajectory(
         name="deterministic",
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         initial_allocation=AllocationTarget(
             weights={EQ: Decimal("0.6"), BD: Decimal("0.4")}
         ),
@@ -312,19 +312,19 @@ def test_fixed_real_external_cash_flows_are_neutralized() -> None:
         external_cash_flow_schedule=ExternalCashFlowSchedule(
             start_period=2,
             end_period=7,
-            monthly_amount=Money(Decimal("5000"), Currency.EUR),
+            monthly_amount=Money(Decimal(5000), Currency.EUR),
             horizon_transitions=horizon - 1,
         ),
     )
 
     result = _run(context, materialize=True)
-    index = Decimal("1")
-    peak = Decimal("1")
+    index = Decimal(1)
+    peak = Decimal(1)
     expected: list[float] = [0.0]
     for change in returns[: horizon - 1]:
-        index *= Decimal("1") + change
+        index *= Decimal(1) + change
         peak = max(peak, index)
-        expected.append(float(max(Decimal("0"), Decimal("1") - index / peak)))
+        expected.append(float(max(Decimal(0), Decimal(1) - index / peak)))
 
     actual = result.timeline.monthly_results
     assert actual[0].drawdown is None
@@ -391,7 +391,7 @@ def test_part49_drawdowns_use_net_worth_and_total_spending() -> None:
         allocation_policy=ConstantAllocationPolicy(Decimal("0.6")),
         withdrawal_policy=Part49WithdrawalPolicy(Decimal("0.04")),
         loan_draw_rate=Decimal("0.02"),
-        interest_rate=Decimal("0"),
+        interest_rate=Decimal(0),
         ltv_enforcement=False,
     )
 
@@ -401,13 +401,13 @@ def test_part49_drawdowns_use_net_worth_and_total_spending() -> None:
     materialized = _run_executor(timeline_executor, context)
     net_worth = _observed_net_worth(materialized)
     total_spending = (
-        Decimal("1000000") * Decimal("0.04") / Decimal("12")
-        + Decimal("1000000") * Decimal("0.02") / Decimal("12")
+        Decimal(1000000) * Decimal("0.04") / Decimal(12)
+        + Decimal(1000000) * Decimal("0.02") / Decimal(12)
     )
     expected = compute_optional_drawdown(
         net_worth,
         withdrawals_as_contribution_flows(
-            [Decimal("0")] + [total_spending] * (len(net_worth) - 1)
+            [Decimal(0)] + [total_spending] * (len(net_worth) - 1)
         ),
         flow_timing=FlowTiming.BEGINNING,
     )
@@ -458,7 +458,7 @@ def test_part49_buy_and_hold_drawdowns_use_net_worth() -> None:
         allocation_policy=BuyAndHoldAllocationPolicy(Decimal("0.6")),
         withdrawal_policy=Part49WithdrawalPolicy(Decimal("0.04")),
         loan_draw_rate=Decimal("0.02"),
-        interest_rate=Decimal("0"),
+        interest_rate=Decimal(0),
         ltv_enforcement=False,
     )
 
@@ -467,13 +467,13 @@ def test_part49_buy_and_hold_drawdowns_use_net_worth() -> None:
     )
     net_worth = _observed_net_worth(materialized)
     total_spending = (
-        Decimal("1000000") * Decimal("0.04") / Decimal("12")
-        + Decimal("1000000") * Decimal("0.02") / Decimal("12")
+        Decimal(1000000) * Decimal("0.04") / Decimal(12)
+        + Decimal(1000000) * Decimal("0.02") / Decimal(12)
     )
     expected = compute_optional_drawdown(
         net_worth,
         withdrawals_as_contribution_flows(
-            [Decimal("0")] + [total_spending] * (len(net_worth) - 1)
+            [Decimal(0)] + [total_spending] * (len(net_worth) - 1)
         ),
         flow_timing=FlowTiming.BEGINNING,
     )
@@ -527,9 +527,9 @@ def test_part52_drawdowns_use_net_worth_and_consumption() -> None:
         withdrawal_policy=Part52WithdrawalPolicy(
             Decimal("0.04"),
             Decimal("0.5"),
-            Decimal("0"),
+            Decimal(0),
         ),
-        interest_rate=Decimal("0"),
+        interest_rate=Decimal(0),
         ltv_enforcement=False,
     )
 
@@ -538,8 +538,8 @@ def test_part52_drawdowns_use_net_worth_and_consumption() -> None:
         Part52NumbaExecutor(materialize_timeline=True), context
     )
     net_worth = _observed_net_worth(materialized)
-    withdrawal = Decimal("1000000") * Decimal("0.04") / Decimal("12")
-    withdrawal_amounts = [Decimal("0")] + [withdrawal] * (len(net_worth) - 1)
+    withdrawal = Decimal(1000000) * Decimal("0.04") / Decimal(12)
+    withdrawal_amounts = [Decimal(0)] + [withdrawal] * (len(net_worth) - 1)
     expected = compute_optional_drawdown(
         net_worth,
         withdrawals_as_contribution_flows(withdrawal_amounts),

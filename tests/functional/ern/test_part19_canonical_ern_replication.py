@@ -137,7 +137,7 @@ class TestPart19ExperimentA:
             cohort_dates=high_dates,
             horizon_years=60,
             withdrawal_rates=(PART19_EXPERIMENT_A_SWR,),
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             population="HIGH",
             options=options,
         )
@@ -180,7 +180,7 @@ class TestPart19ExperimentA:
             swrs_seen.add(cell.withdrawal_rate)
 
         assert len(strategies_seen) == 27
-        assert fv_targets_seen == {Decimal("0"), Decimal("0.5"), Decimal("1")}
+        assert fv_targets_seen == {Decimal(0), Decimal("0.5"), Decimal(1)}
         assert cape_conditions_seen == {"ALL", "HIGH"}
         assert horizons_seen == {60}
         assert swrs_seen == {Decimal("0.035")}
@@ -224,7 +224,7 @@ class TestPart19ExperimentA:
         """All failure rates are valid probabilities in [0, 1]."""
         for cell in experiment_a_cells:
             rate = cell.failure_rate
-            assert Decimal("0") <= rate <= Decimal("1"), (
+            assert Decimal(0) <= rate <= Decimal(1), (
                 f"{cell.strategy_id}: failure_rate={rate} not in [0,1]"
             )
 
@@ -245,8 +245,8 @@ class TestPart19ExperimentA:
         rates = [cell.failure_rate for cell in experiment_a_cells]
         min_rate = min(rates)
         max_rate = max(rates)
-        assert min_rate < Decimal("1"), "All cells have failure_rate=1 (all fail)"
-        assert max_rate > Decimal("0"), "All cells have failure_rate=0 (all pass)"
+        assert min_rate < Decimal(1), "All cells have failure_rate=1 (all fail)"
+        assert max_rate > Decimal(0), "All cells have failure_rate=0 (all pass)"
 
     def test_determinism_spot_check(self, ctx: Part20ExecutionContext) -> None:
         """Single-cell determinism: re-run one cell and verify identical results."""
@@ -265,7 +265,7 @@ class TestPart19ExperimentA:
             cohort_dates=all_dates,
             horizon_years=PART19_EXPERIMENT_A_HORIZON_YEARS,
             withdrawal_rates=(PART19_EXPERIMENT_A_SWR,),
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             population="ALL",
             options=options,
         )
@@ -275,7 +275,7 @@ class TestPart19ExperimentA:
             cohort_dates=all_dates,
             horizon_years=PART19_EXPERIMENT_A_HORIZON_YEARS,
             withdrawal_rates=(PART19_EXPERIMENT_A_SWR,),
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
             population="ALL",
             options=options,
         )
@@ -325,7 +325,7 @@ class TestPart19ExperimentA:
         overlap_cells = {
             cell.strategy_id: cell
             for cell in experiment_a_cells
-            if cell.final_value_target == Decimal("0") and cell.cape_condition == "HIGH"
+            if cell.final_value_target == Decimal(0) and cell.cape_condition == "HIGH"
         }
 
         assert len(overlap_cells) == 27, f"Expected 27 overlap cells, got {len(overlap_cells)}"
@@ -368,7 +368,7 @@ class TestPart19ExperimentA:
         # Filter to CAPE HIGH, FV=0
         cape_high_fv0 = [
             c for c in experiment_a_cells
-            if c.cape_condition == "HIGH" and c.final_value_target == Decimal("0")
+            if c.cape_condition == "HIGH" and c.final_value_target == Decimal(0)
         ]
 
         # Get failure rates for 60→100% glidepaths (4 strategies)
@@ -415,7 +415,7 @@ class TestPart19ExperimentA:
         """
         cape_high_fv0 = [
             c for c in experiment_a_cells
-            if c.cape_condition == "HIGH" and c.final_value_target == Decimal("0")
+            if c.cape_condition == "HIGH" and c.final_value_target == Decimal(0)
         ]
 
         active_rates = []
@@ -454,7 +454,7 @@ class TestPart19ExperimentA:
         """
         cape_high_fv0 = [
             c for c in experiment_a_cells
-            if c.cape_condition == "HIGH" and c.final_value_target == Decimal("0")
+            if c.cape_condition == "HIGH" and c.final_value_target == Decimal(0)
         ]
 
         gp_20_80_rates = [

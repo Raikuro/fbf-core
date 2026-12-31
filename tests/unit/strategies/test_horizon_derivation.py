@@ -77,7 +77,7 @@ from tests.integration.test_part52_numba_executor import _make_context as _part5
 
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
-_WEALTH = Decimal("1000000")
+_WEALTH = Decimal(1000000)
 _HORIZONS = (1, 2, 7, 13)
 
 
@@ -93,8 +93,8 @@ def _market(
     bond_returns = [
         Decimal("1.003") if m % 3 else Decimal("1.001") for m in range(periods)
     ]
-    equity_price = Decimal("100")
-    bond_price = Decimal("100")
+    equity_price = Decimal(100)
+    bond_price = Decimal(100)
     current = date(2000, 1, 1)
     snapshots = []
     for m in range(horizon):
@@ -103,8 +103,8 @@ def _market(
             MarketSnapshot(
                 date=current,
                 index_levels={_EQ: equity_price, _BD: bond_price},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=not underwater,
                 is_underwater=underwater,
                 running_ath=(
@@ -181,7 +181,7 @@ def _generic_contexts(family: str, horizons: Sequence[int]) -> list[SimulationCo
         schedule = ExternalCashFlowSchedule(
             start_period=0,
             end_period=1,
-            monthly_amount=Money(Decimal("500"), Currency.EUR),
+            monthly_amount=Money(Decimal(500), Currency.EUR),
         )
         allowed = tuple(horizon for horizon in horizons if horizon >= 2)
     elif family == "constant-nominal":
@@ -322,7 +322,7 @@ def _debt_contexts(
     raise AssertionError(f"unknown debt family: {family}")
 
 
-@pytest.mark.parametrize("family", ("part49", "part49-buy-and-hold", "part52"))
+@pytest.mark.parametrize("family", ["part49", "part49-buy-and-hold", "part52"])
 def test_debt_family_horizons_match_isolated_runs(family: str) -> None:
     contexts = _debt_contexts(family, _HORIZONS)
     horizons = [context.horizon_months for context in contexts]
@@ -334,13 +334,13 @@ def test_debt_family_horizons_match_isolated_runs(family: str) -> None:
         _assert_equal(together[index], alone[0])
 
 
-@pytest.mark.parametrize("family", ("part49", "part52"))
+@pytest.mark.parametrize("family", ["part49", "part52"])
 @pytest.mark.parametrize(
     ("changed_rate", "expected_groups"),
-    (
+    [
         (Decimal("0.120000000000000013"), 2),
         (Decimal("0.120000000000000001"), 1),
-    ),
+    ],
 )
 def test_debt_rate_clusters_match_kernel_float_precision(
     family: str, changed_rate: Decimal, expected_groups: int
@@ -378,7 +378,7 @@ def test_debt_rate_clusters_match_kernel_float_precision(
         _assert_equal(together[index], alone[0])
 
 
-@pytest.mark.parametrize("family", ("part49", "part52"))
+@pytest.mark.parametrize("family", ["part49", "part52"])
 def test_debt_simulation_receives_float64_monthly_rates(
     family: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -443,12 +443,12 @@ def _depleting(policy: WithdrawalPolicy) -> WithdrawalPolicy:
 
 @pytest.mark.parametrize(
     "family",
-    (
+    [
         *(family for family in _GENERIC_FAMILIES if family != "constant-nominal"),
         "part49",
         "part49-buy-and-hold",
         "part52",
-    ),
+    ],
 )
 def test_failing_family_horizons_match_isolated_runs(family: str) -> None:
     """Horizons on both sides of the failure month; constant nominal never depletes."""
@@ -466,14 +466,15 @@ def test_failing_family_horizons_match_isolated_runs(family: str) -> None:
 
     together = _execute(executor(), contexts)
     failure = together[-1].statistics.failure_month
-    assert failure is not None and 2 < failure < 14
+    assert failure is not None
+    assert 2 < failure < 14
     assert together[0].statistics.failure_month is None
     for result, context in zip(together, contexts, strict=True):
         _assert_equal(result, _execute(executor(), (context,))[0])
 
 
-@pytest.mark.parametrize("depleting", (False, True))
-@pytest.mark.parametrize("family", (*_GENERIC_FAMILIES, "part49", "part49-buy-and-hold", "part52"))
+@pytest.mark.parametrize("depleting", [False, True])
+@pytest.mark.parametrize("family", [*_GENERIC_FAMILIES, "part49", "part49-buy-and-hold", "part52"])
 def test_float_flows_equal_the_decimal_amounts(
     family: str, depleting: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -518,14 +519,14 @@ def test_float_flows_equal_the_decimal_amounts(
 def _growth_dataset(growths: Sequence[Decimal]) -> Dataset:
     snapshots: list[MarketSnapshot] = []
     current = date(2000, 1, 1)
-    equity = Decimal("100")
-    bond = Decimal("100")
+    equity = Decimal(100)
+    bond = Decimal(100)
     snapshots.append(
         MarketSnapshot(
             date=current,
             index_levels={_EQ: equity, _BD: bond},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("0"),
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(0),
             is_ath=True,
             is_underwater=False,
             running_ath=equity,
@@ -541,8 +542,8 @@ def _growth_dataset(growths: Sequence[Decimal]) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={_EQ: equity, _BD: bond},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=equity,
@@ -659,13 +660,18 @@ def test_failure_timings_match_isolated_runs(
     short = together[0].statistics.failure_month
     long = together[1].statistics.failure_month
     if case == "before-shorter":
-        assert long is not None and long < 5
+        assert long is not None
+        assert long < 5
     elif case == "at-shorter-boundary":
-        assert long == 5 and short is None
+        assert long == 5
+        assert short is None
     elif case == "between-horizons":
-        assert long is not None and 5 < long < 10 and short is None
+        assert long is not None
+        assert 5 < long < 10
+        assert short is None
     else:
-        assert long is None and short is None
+        assert long is None
+        assert short is None
 
 
 def test_unavailable_longest_drawdown_does_not_hide_shorter_drawdown() -> None:
@@ -675,7 +681,7 @@ def test_unavailable_longest_drawdown_does_not_hide_shorter_drawdown() -> None:
         failure_month=None,
         failure_state=None,
         months_simulated=3,
-        withdrawal_amounts=[Decimal("0")] * 3,
+        withdrawal_amounts=[Decimal(0)] * 3,
         flows=np.zeros(3),
         flow_timing=FlowTiming.END,
     )
@@ -699,7 +705,7 @@ def test_derived_single_month_has_unavailable_drawdown() -> None:
         failure_month=None,
         failure_state=None,
         months_simulated=3,
-        withdrawal_amounts=[Decimal("0")] * 3,
+        withdrawal_amounts=[Decimal(0)] * 3,
         flows=np.zeros(3),
         flow_timing=FlowTiming.END,
     )

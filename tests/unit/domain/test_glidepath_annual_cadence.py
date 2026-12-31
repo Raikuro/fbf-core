@@ -26,12 +26,12 @@ _BOND = AssetClass(id="bond", name="", description="")
 def _snap(is_underwater: bool, d: date) -> MarketSnapshot:
     return MarketSnapshot(
         date=d,
-        index_levels={_EQUITY: Decimal("100"), _BOND: Decimal("100")},
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        index_levels={_EQUITY: Decimal(100), _BOND: Decimal(100)},
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=not is_underwater,
         is_underwater=is_underwater,
-        running_ath=Decimal("100"),
+        running_ath=Decimal(100),
     )
 
 
@@ -164,7 +164,7 @@ class TestAnnualCadence:
         target = result.checkpoints[12].allocation_target
         assert target is not None
         total = sum(target.weights.values())
-        assert total == Decimal("1")
+        assert total == Decimal(1)
 
 
 class TestMonthlyCadencePreserved:

@@ -40,23 +40,23 @@ BD = AssetClass(id="bond", name="", description="")
 
 def _dataset(n_months: int, eq_return: Decimal, bd_return: Decimal) -> Dataset:
     snapshots = []
-    eq_price = Decimal("100")
-    bd_price = Decimal("100")
+    eq_price = Decimal(100)
+    bd_price = Decimal(100)
     current = date(1900, 1, 1)
     for _ in range(n_months + 1):
         snapshots.append(
             MarketSnapshot(
                 date=current,
                 index_levels={EQ: eq_price, BD: bd_price},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=eq_price,
             )
         )
-        eq_price *= Decimal("1") + eq_return
-        bd_price *= Decimal("1") + bd_return
+        eq_price *= Decimal(1) + eq_return
+        bd_price *= Decimal(1) + bd_return
         current = date(current.year + (current.month // 12), current.month % 12 + 1, 1)
     return Dataset(snapshots=tuple(snapshots), frequency="monthly")
 
@@ -68,7 +68,7 @@ def _context(
     allocation_policy: AllocationPolicy | None = None,
     final_value_target: Decimal | None = None,
 ) -> SimulationContext:
-    wealth = Money(Decimal("1000000"), Currency.EUR)
+    wealth = Money(Decimal(1000000), Currency.EUR)
     return SimulationContext(
         experiment_name="timeline",
         cohort="c",
@@ -101,7 +101,7 @@ def _value(mr: MonthlyResult) -> Decimal:
             holding.units * mr.market_snapshot.index_levels[holding.asset_class]
             for holding in mr.portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -112,7 +112,7 @@ def _initial_value(context: SimulationContext) -> Decimal:
             holding.units * snapshot.index_levels[holding.asset_class]
             for holding in context.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
 
 
@@ -130,7 +130,7 @@ def test_fixed_real_timeline_matches_decimal_oracle() -> None:
 
     # Independent Decimal recurrence: month 0 is pre-retirement (no withdrawal).
     v0 = _initial_value(context)
-    c = v0 * Decimal("0.04") / Decimal("12")
+    c = v0 * Decimal("0.04") / Decimal(12)
     growth = Decimal("0.6") * Decimal("1.006") + Decimal("0.4") * Decimal("1.002")
     expected = [v0]
     value = v0
@@ -155,7 +155,7 @@ def test_positive_fv_target_uses_fixed_real_timeline() -> None:
     # Independent withdrawal-first recurrence: month 0 is pre-retirement
     # (no withdrawal), then withdraw before growth.
     v0 = _initial_value(context)
-    c = v0 * Decimal("0.04") / Decimal("12")
+    c = v0 * Decimal("0.04") / Decimal(12)
     growth = Decimal("0.6") * Decimal("1.006") + Decimal("0.4") * Decimal("1.002")
     expected = [v0]
     value = v0
@@ -181,7 +181,7 @@ def test_buy_and_hold_weights_drift_and_revalue() -> None:
     expected_weight = Decimal("0.6")
     for mr in timeline:
         assert mr.allocation is not None
-        assert sum(mr.allocation.weights.values()) == Decimal("1")
+        assert sum(mr.allocation.weights.values()) == Decimal(1)
         assert mr.allocation_target is not None
         assert mr.allocation_target.weights[EQ] == Decimal("0.6")
         assert abs(mr.allocation.weights[EQ] - expected_weight) < Decimal("0.0001")
@@ -195,14 +195,14 @@ def test_buy_and_hold_weights_drift_and_revalue() -> None:
             expected_weight * Decimal("1.01")
             / (
                 expected_weight * Decimal("1.01")
-                + (Decimal("1") - expected_weight) * Decimal("1.001")
+                + (Decimal(1) - expected_weight) * Decimal("1.001")
             )
         )
 
 
 def test_depleted_timeline_length_equals_months_simulated() -> None:
     horizon = 120
-    dataset = _dataset(horizon, Decimal("0"), Decimal("0"))
+    dataset = _dataset(horizon, Decimal(0), Decimal(0))
     context = _context(dataset, horizon)
     context = replace(
         context, withdrawal_policy=FixedRealWithdrawalPolicy(Decimal("0.5"))
@@ -216,11 +216,11 @@ def test_depleted_timeline_length_equals_months_simulated() -> None:
 
 def test_scheduled_depletion_records_failure_and_short_timeline() -> None:
     horizon = 12
-    dataset = _dataset(horizon, Decimal("0"), Decimal("0"))
+    dataset = _dataset(horizon, Decimal(0), Decimal(0))
     schedule = ExternalCashFlowSchedule(
         start_period=0,
         end_period=5,
-        monthly_amount=Money(Decimal("-500000"), Currency.EUR),
+        monthly_amount=Money(Decimal(-500000), Currency.EUR),
         horizon_transitions=horizon - 1,
     )
     context = replace(
@@ -230,12 +230,12 @@ def test_scheduled_depletion_records_failure_and_short_timeline() -> None:
 
     assert result.statistics.success is False
     assert result.statistics.failure_month == 2
-    assert result.statistics.final_wealth == Money(Decimal("0"), Currency.EUR)
+    assert result.statistics.final_wealth == Money(Decimal(0), Currency.EUR)
     assert len(result.timeline.monthly_results) == 2
     assert result.timeline.monthly_results[1].net_cash_flow is not None
     assert (
         result.timeline.monthly_results[1].net_cash_flow.amount
-        > Decimal("400000")
+        > Decimal(400000)
     )
 
 
@@ -263,7 +263,7 @@ def test_scheduled_timeline_matches_decimal_oracle_and_records_net_flows() -> No
     schedule = ExternalCashFlowSchedule(
         start_period=3,
         end_period=8,
-        monthly_amount=Money(Decimal("1000"), Currency.EUR),
+        monthly_amount=Money(Decimal(1000), Currency.EUR),
         horizon_transitions=horizon - 1,
     )
     context = replace(
@@ -273,14 +273,14 @@ def test_scheduled_timeline_matches_decimal_oracle_and_records_net_flows() -> No
     timeline = result.timeline.monthly_results
 
     v0 = _initial_value(context)
-    c = v0 * Decimal("0.04") / Decimal("12")
+    c = v0 * Decimal("0.04") / Decimal(12)
     growth = Decimal("0.6") * Decimal("1.006") + Decimal("0.4") * Decimal("1.002")
     expected = [v0]
     value = v0
     for period in range(horizon - 1):
         external = (
-            Decimal("1000") if schedule.start_period <= period < schedule.end_period
-            else Decimal("0")
+            Decimal(1000) if schedule.start_period <= period < schedule.end_period
+            else Decimal(0)
         )
         value = (value - (c - external)) * growth
         expected.append(value)
@@ -290,13 +290,13 @@ def test_scheduled_timeline_matches_decimal_oracle_and_records_net_flows() -> No
         assert abs(_value(timeline[m]) - expected_value) < Decimal("0.01")
     assert abs(result.statistics.final_wealth.amount - expected[-1]) < Decimal("0.01")
 
-    assert timeline[0].net_cash_flow == Money(Decimal("0"), Currency.EUR)
+    assert timeline[0].net_cash_flow == Money(Decimal(0), Currency.EUR)
     for m in range(1, horizon):
         period = m - 1
         expected_external = (
-            Money(Decimal("1000"), Currency.EUR)
+            Money(Decimal(1000), Currency.EUR)
             if schedule.start_period <= period < schedule.end_period
-            else Money(Decimal("0"), Currency.EUR)
+            else Money(Decimal(0), Currency.EUR)
         )
         net = timeline[m].net_cash_flow
         assert net is not None
@@ -305,11 +305,11 @@ def test_scheduled_timeline_matches_decimal_oracle_and_records_net_flows() -> No
 
 def test_scheduled_negative_net_flow_is_a_contribution_before_growth() -> None:
     horizon = 3
-    dataset = _dataset(horizon, Decimal("0"), Decimal("0"))
+    dataset = _dataset(horizon, Decimal(0), Decimal(0))
     schedule = ExternalCashFlowSchedule(
         start_period=0,
         end_period=2,
-        monthly_amount=Money(Decimal("10000"), Currency.EUR),
+        monthly_amount=Money(Decimal(10000), Currency.EUR),
         horizon_transitions=horizon - 1,
     )
     context = replace(
@@ -319,12 +319,12 @@ def test_scheduled_negative_net_flow_is_a_contribution_before_growth() -> None:
     timeline = result.timeline.monthly_results
 
     v0 = _initial_value(context)
-    c = v0 * Decimal("0.04") / Decimal("12")
-    expected = [v0, v0 - c + Decimal("10000"), v0 - 2 * c + Decimal("20000")]
+    c = v0 * Decimal("0.04") / Decimal(12)
+    expected = [v0, v0 - c + Decimal(10000), v0 - 2 * c + Decimal(20000)]
     for m, expected_value in enumerate(expected):
         assert abs(_value(timeline[m]) - expected_value) < Decimal("0.01")
     assert timeline[1].net_cash_flow is not None
-    assert abs(timeline[1].net_cash_flow.amount - (c - Decimal("10000"))) < Decimal(
+    assert abs(timeline[1].net_cash_flow.amount - (c - Decimal(10000))) < Decimal(
         "0.01"
     )
 
@@ -345,7 +345,7 @@ def test_context_rejects_schedule_horizon_mismatch() -> None:
     schedule = ExternalCashFlowSchedule(
         start_period=0,
         end_period=2,
-        monthly_amount=Money(Decimal("1000"), Currency.EUR),
+        monthly_amount=Money(Decimal(1000), Currency.EUR),
         horizon_transitions=horizon,
     )
     with pytest.raises(ValueError, match="horizon_transitions"):
@@ -361,10 +361,10 @@ def test_context_rejects_schedule_ending_after_horizon() -> None:
     schedule = ExternalCashFlowSchedule(
         start_period=0,
         end_period=100,
-        monthly_amount=Money(Decimal("1000"), Currency.EUR),
+        monthly_amount=Money(Decimal(1000), Currency.EUR),
     )
 
-    with pytest.raises(ValueError, match="end_period.*horizon_months - 1"):
+    with pytest.raises(ValueError, match=r"end_period.*horizon_months - 1"):
         replace(
             _context(dataset, horizon),
             external_cash_flow_schedule=schedule,
@@ -377,7 +377,7 @@ def test_context_accepts_schedule_ending_at_horizon_minus_one() -> None:
     schedule = ExternalCashFlowSchedule(
         start_period=0,
         end_period=horizon - 1,
-        monthly_amount=Money(Decimal("1000"), Currency.EUR),
+        monthly_amount=Money(Decimal(1000), Currency.EUR),
     )
 
     context = replace(
@@ -390,7 +390,7 @@ def test_context_accepts_schedule_ending_at_horizon_minus_one() -> None:
 
 class TestSimulationContextParameterValidation:
     def _ctx(self) -> SimulationContext:
-        return _context(_dataset(2, Decimal("0"), Decimal("0")), 2)
+        return _context(_dataset(2, Decimal(0), Decimal(0)), 2)
 
     def test_rejects_negative_interest_rate(self) -> None:
         with pytest.raises(
@@ -413,7 +413,7 @@ class TestSimulationContextParameterValidation:
         ):
             replace(
                 self._ctx(),
-                interest_rate_schedule=(Decimal("0.01"), Decimal("-1")),
+                interest_rate_schedule=(Decimal("0.01"), Decimal(-1)),
             )
 
     @pytest.mark.parametrize("value", [Decimal("-0.01"), Decimal("1.01")])
@@ -459,18 +459,18 @@ class TestSimulationContextParameterValidation:
     def test_accepts_zero_boundaries(self) -> None:
         ctx = replace(
             self._ctx(),
-            interest_rate=Decimal("0"),
-            interest_rate_schedule=(Decimal("0"),),
-            ltv_limit=Decimal("0"),
-            loan_draw_rate=Decimal("0"),
-            expense_ratio=Decimal("0"),
+            interest_rate=Decimal(0),
+            interest_rate_schedule=(Decimal(0),),
+            ltv_limit=Decimal(0),
+            loan_draw_rate=Decimal(0),
+            expense_ratio=Decimal(0),
         )
-        assert ctx.interest_rate == Decimal("0")
-        assert ctx.interest_rate_schedule == (Decimal("0"),)
-        assert ctx.ltv_limit == Decimal("0")
-        assert ctx.loan_draw_rate == Decimal("0")
-        assert ctx.expense_ratio == Decimal("0")
+        assert ctx.interest_rate == Decimal(0)
+        assert ctx.interest_rate_schedule == (Decimal(0),)
+        assert ctx.ltv_limit == Decimal(0)
+        assert ctx.loan_draw_rate == Decimal(0)
+        assert ctx.expense_ratio == Decimal(0)
 
     def test_accepts_maximum_ltv_limit(self) -> None:
-        ctx = replace(self._ctx(), ltv_limit=Decimal("1"))
-        assert ctx.ltv_limit == Decimal("1")
+        ctx = replace(self._ctx(), ltv_limit=Decimal(1))
+        assert ctx.ltv_limit == Decimal(1)

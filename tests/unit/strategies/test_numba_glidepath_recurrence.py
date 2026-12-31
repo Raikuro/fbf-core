@@ -51,7 +51,7 @@ from fbf.core.study.builder import build_initial_portfolio
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
 
-_WEALTH = Decimal("1000000")
+_WEALTH = Decimal(1000000)
 _TOLERANCE = Decimal("0.01")
 
 
@@ -65,8 +65,8 @@ def _snap(
     return MarketSnapshot(
         date=d,
         index_levels={_EQ: equity_price, _BD: bond_price},
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("0"),
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(0),
         is_ath=not is_underwater,
         is_underwater=is_underwater,
         running_ath=equity_price if not is_underwater else equity_price * Decimal("1.25"),
@@ -83,8 +83,8 @@ def _build_dataset(
     ``underwater_flags`` has one entry per withdrawal / growth period.
     """
     assert len(equity_returns) == len(bond_returns) == len(underwater_flags)
-    pe = Decimal("100")
-    pb = Decimal("100")
+    pe = Decimal(100)
+    pb = Decimal(100)
     d = date(2000, 1, 1)
     snapshots = [
         _snap(d, pe, pb, is_underwater=underwater_flags[0]),
@@ -181,14 +181,14 @@ def _fixed_real_recurrence(
         peak = nominal if peak is None else max(peak, nominal)
         underwater_flags.append(nominal < peak)
     weights = _weights(policy, underwater_flags, periods)
-    withdrawal = _WEALTH * withdrawal_rate / Decimal("12")
-    fee_monthly = fee / Decimal("12")
+    withdrawal = _WEALTH * withdrawal_rate / Decimal(12)
+    fee_monthly = fee / Decimal(12)
     value = _WEALTH
-    withdrawals: list[Decimal] = [Decimal("0")]
+    withdrawals: list[Decimal] = [Decimal(0)]
 
     for m in range(periods):
         if value < withdrawal:
-            return Decimal("0"), False, m + 1, withdrawals
+            return Decimal(0), False, m + 1, withdrawals
         value -= withdrawal
         eq_ret = (
             dataset.snapshots[m + 1].index_levels[_EQ]
@@ -198,7 +198,7 @@ def _fixed_real_recurrence(
             dataset.snapshots[m + 1].index_levels[_BD]
             / dataset.snapshots[m].index_levels[_BD]
         )
-        growth = weights[m] * eq_ret + (Decimal("1") - weights[m]) * bd_ret
+        growth = weights[m] * eq_ret + (Decimal(1) - weights[m]) * bd_ret
         value *= growth - fee_monthly
         withdrawals.append(withdrawal)
 
@@ -247,8 +247,8 @@ def test_glidepath_matches_fixed_real_recurrence_with_fee(mode: str) -> None:
 def test_glidepath_compounds_terminal_period_and_skips_base_withdrawal() -> None:
     horizon = 13
     dataset = _build_dataset(
-        [Decimal("1")] * (horizon - 1),
-        [Decimal("1")] * (horizon - 1),
+        [Decimal(1)] * (horizon - 1),
+        [Decimal(1)] * (horizon - 1),
         [False] * (horizon - 1),
     )
     policy = GlidepathAllocationPolicy(
@@ -258,31 +258,31 @@ def test_glidepath_compounds_terminal_period_and_skips_base_withdrawal() -> None
         mode="passive",
     )
     withdrawal_rate = Decimal("0.12")
-    context = _build_context(dataset, policy, withdrawal_rate, Decimal("0"))
+    context = _build_context(dataset, policy, withdrawal_rate, Decimal(0))
 
     expected_value, expected_success, expected_failure, _ = _fixed_real_recurrence(
-        dataset, policy, withdrawal_rate, Decimal("0")
+        dataset, policy, withdrawal_rate, Decimal(0)
     )
     result = _run(context)
 
-    monthly_withdrawal = _WEALTH * withdrawal_rate / Decimal("12")
+    monthly_withdrawal = _WEALTH * withdrawal_rate / Decimal(12)
     # 12 growth periods (horizon - 1), all with a growth factor of 1.
-    assert expected_value == _WEALTH - monthly_withdrawal * Decimal("12")
+    assert expected_value == _WEALTH - monthly_withdrawal * Decimal(12)
     assert result.statistics.success is expected_success
     assert result.statistics.failure_month is expected_failure
     assert abs(result.statistics.final_wealth.amount - expected_value) < _TOLERANCE
     assert result.timeline.monthly_results[0].withdrawal_decision is not None
     assert (
         result.timeline.monthly_results[0].withdrawal_decision.nominal_amount.amount
-        == Decimal("0")
+        == Decimal(0)
     )
 
 
 def test_glidepath_depletion_reports_base_row_month() -> None:
     horizon = 20
     dataset = _build_dataset(
-        [Decimal("1")] * (horizon - 1),
-        [Decimal("1")] * (horizon - 1),
+        [Decimal(1)] * (horizon - 1),
+        [Decimal(1)] * (horizon - 1),
         [False] * (horizon - 1),
     )
     policy = GlidepathAllocationPolicy(
@@ -294,10 +294,10 @@ def test_glidepath_depletion_reports_base_row_month() -> None:
     # Monthly withdrawal 100_000: after ten periods the value is exactly 0 and
     # the eleventh period cannot be funded.
     withdrawal_rate = Decimal("1.2")
-    context = _build_context(dataset, policy, withdrawal_rate, Decimal("0"))
+    context = _build_context(dataset, policy, withdrawal_rate, Decimal(0))
 
     expected_value, expected_success, expected_failure, _ = _fixed_real_recurrence(
-        dataset, policy, withdrawal_rate, Decimal("0")
+        dataset, policy, withdrawal_rate, Decimal(0)
     )
     result = _run(context)
 
@@ -351,8 +351,8 @@ def test_fixed_real_glidepath_groups_by_withdrawal_rate() -> None:
         slope=Decimal("0.01"),
         mode="passive",
     )
-    low_rate = _build_context(dataset, policy, Decimal("0.04"), Decimal("0"))
-    high_rate = _build_context(dataset, policy, Decimal("0.08"), Decimal("0"))
+    low_rate = _build_context(dataset, policy, Decimal("0.04"), Decimal(0))
+    high_rate = _build_context(dataset, policy, Decimal("0.08"), Decimal(0))
 
     executor = NumbaSimulationExecutor()
     definition = EngineExperimentDefinition(
@@ -373,7 +373,7 @@ def test_fixed_real_glidepath_groups_by_withdrawal_rate() -> None:
                 dataset,
                 policy,
                 cast(FixedRealWithdrawalPolicy, context.withdrawal_policy).withdrawal_rate,
-                Decimal("0"),
+                Decimal(0),
             )
         )
         assert result.statistics.success is expected_success
@@ -397,8 +397,8 @@ def test_fixed_real_glidepath_counts_growth_factor_cache_hits() -> None:
         slope=Decimal("0.01"),
         mode="passive",
     )
-    low_rate = _build_context(dataset, policy, Decimal("0.04"), Decimal("0"))
-    high_rate = _build_context(dataset, policy, Decimal("0.08"), Decimal("0"))
+    low_rate = _build_context(dataset, policy, Decimal("0.04"), Decimal(0))
+    high_rate = _build_context(dataset, policy, Decimal("0.08"), Decimal(0))
 
     executor = NumbaSimulationExecutor()
     definition = EngineExperimentDefinition(
@@ -463,8 +463,8 @@ def test_fixed_real_glidepath_groups_by_cadence() -> None:
         cadence=GlidepathCadence.ANNUAL,
     )
     withdrawal_rate = Decimal("0.04")
-    monthly_ctx = _build_context(dataset, monthly, withdrawal_rate, Decimal("0"))
-    annual_ctx = _build_context(dataset, annual, withdrawal_rate, Decimal("0"))
+    monthly_ctx = _build_context(dataset, monthly, withdrawal_rate, Decimal(0))
+    annual_ctx = _build_context(dataset, annual, withdrawal_rate, Decimal(0))
 
     executor = NumbaSimulationExecutor()
     definition = EngineExperimentDefinition(
@@ -485,7 +485,7 @@ def test_fixed_real_glidepath_groups_by_cadence() -> None:
                 dataset,
                 policy,
                 withdrawal_rate,
-                Decimal("0"),
+                Decimal(0),
             )
         )
         assert result.statistics.success is expected_success
@@ -510,7 +510,7 @@ def test_float64_equivalent_initial_value_is_eligible() -> None:
         slope=Decimal("0.01"),
         mode="passive",
     )
-    context = _build_context(dataset, policy, Decimal("0.04"), Decimal("0"))
+    context = _build_context(dataset, policy, Decimal("0.04"), Decimal(0))
     mismatched = replace(
         context,
         initial_wealth=Money(
@@ -523,7 +523,7 @@ def test_float64_equivalent_initial_value_is_eligible() -> None:
             holding.units * snapshot.index_levels[holding.asset_class]
             for holding in mismatched.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     assert portfolio_value != mismatched.initial_wealth.amount
     assert float(portfolio_value) == float(mismatched.initial_wealth.amount)
@@ -538,7 +538,7 @@ def test_float64_equivalent_initial_value_is_eligible() -> None:
 
     rejected = replace(
         context,
-        initial_wealth=Money(Decimal("990000"), Currency.EUR),
+        initial_wealth=Money(Decimal(990000), Currency.EUR),
     )
     assert _initial_value_equals_wealth(rejected) is False
     assert is_numba_context_eligible(rejected) is False
@@ -556,7 +556,7 @@ def test_fixed_real_glidepath_groups_by_expense_ratio() -> None:
     )
     contexts = tuple(
         _build_context(dataset, policy, Decimal("0.04"), fee)
-        for fee in (Decimal("0"), Decimal("0.01"))
+        for fee in (Decimal(0), Decimal("0.01"))
     )
 
     executor = NumbaSimulationExecutor(materialize_timeline=True)

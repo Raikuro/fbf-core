@@ -74,7 +74,7 @@ def simulated_debt_path(
     *,
     max_ltv: float,
     ltv_after: NDArray[np.float64],
-    loan_draw_amount: Decimal = Decimal("0"),
+    loan_draw_amount: Decimal = Decimal(0),
     loan_draws: NDArray[np.float64] | None = None,
     is_repayments: NDArray[np.bool_] | None = None,
     actual_equity_weights: NDArray[np.float64] | None = None,
@@ -125,7 +125,7 @@ def simulated_debt_path(
         failure_state = "debt_not_covered"
         failure_month = horizon - 1
 
-    withdrawal_amounts = [Decimal("0")] + [withdrawal] * (months - 1)
+    withdrawal_amounts = [Decimal(0)] + [withdrawal] * (months - 1)
     flows = np.full(months, -float(withdrawal), dtype=np.float64)
     flows[0] = 0.0
     return SimulatedPath(

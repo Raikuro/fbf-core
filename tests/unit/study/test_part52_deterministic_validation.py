@@ -90,7 +90,7 @@ class TestMechanismConstruction:
         """Baseline (no leverage) must construct without error."""
         config = _build_study_config(
             withdrawal_rate=Decimal("0.0358"),
-            borrow_pct=Decimal("0"),
+            borrow_pct=Decimal(0),
             drawdown_threshold=None,
         )
         assert config.withdrawal_policy_type == "Part52WithdrawalPolicy"

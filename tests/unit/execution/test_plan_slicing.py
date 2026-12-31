@@ -20,7 +20,7 @@ from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 
-_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+_WEALTH = Money(Decimal(1000000), Currency.EUR)
 _EQUITY = AssetClass(id="equity", name="Equity", description="")
 _BOND = AssetClass(id="bond", name="Bond", description="")
 
@@ -32,12 +32,12 @@ def _make_dataset(months: int = 12) -> Dataset:
         snapshots.append(
             MarketSnapshot(
                 date=current,
-                index_levels={_EQUITY: Decimal("100"), _BOND: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                index_levels={_EQUITY: Decimal(100), _BOND: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         month = current.month
@@ -48,8 +48,8 @@ def _make_dataset(months: int = 12) -> Dataset:
 def _make_portfolio() -> Portfolio:
     return Portfolio(
         holdings=(
-            AssetHolding(asset_class=_EQUITY, units=Decimal("10")),
-            AssetHolding(asset_class=_BOND, units=Decimal("10")),
+            AssetHolding(asset_class=_EQUITY, units=Decimal(10)),
+            AssetHolding(asset_class=_BOND, units=Decimal(10)),
         )
     )
 

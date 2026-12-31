@@ -38,32 +38,32 @@ from fbf.core.research.part42_plan import (
 from fbf.core.study.internal.omy_timeline import resolve_omy_timeline
 
 __all__ = [
-    "PART42_INITIAL_WEALTH",
-    "PART42_EQUITY_WEIGHT",
     "PART42_BOND_WEIGHT",
-    "PART42_OMY_CONTRIBUTION",
+    "PART42_EQUITY_WEIGHT",
     "PART42_EXPENSE_RATIO",
-    "PART42_SS_AMOUNT",
-    "PART42_SS_START_YEAR",
     "PART42_FV_30Y",
     "PART42_FV_50Y",
-    "PART42_SWR_DOMAIN_MIN",
+    "PART42_INITIAL_WEALTH",
+    "PART42_OMY_CONTRIBUTION",
+    "PART42_SS_AMOUNT",
+    "PART42_SS_START_YEAR",
     "PART42_SWR_DOMAIN_MAX",
+    "PART42_SWR_DOMAIN_MIN",
     "PART42_SWR_PRECISION",
+    "Part42ExecutionContext",
     "Part42ExperimentConfig",
     "Part42FailsafeResult",
     "Part42FixedSWRResult",
-    "Part42ExecutionContext",
     "build_part42_context",
+    "get_experiment_configs",
     "run_failsafe_search",
     "run_fixed_swr",
-    "get_experiment_configs",
 ]
 
 # Part 42 constants
 PART42_EQUITY_WEIGHT = Decimal("0.75")
 PART42_BOND_WEIGHT = Decimal("0.25")
-PART42_OMY_CONTRIBUTION = Money(Decimal("5000"), Currency.EUR)
+PART42_OMY_CONTRIBUTION = Money(Decimal(5000), Currency.EUR)
 PART42_EXPENSE_RATIO = Decimal("0.0005")
 PART42_FV_30Y = Decimal("0.25")
 PART42_FV_50Y = Decimal("0.0")
@@ -112,7 +112,7 @@ class Part42FailsafeResult:
 
     @property
     def failsafe(self) -> Decimal:
-        return self.percentiles[Decimal("0")]
+        return self.percentiles[Decimal(0)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +132,7 @@ class Part42FixedSWRResult:
     @property
     def failure_rate(self) -> Decimal:
         if self.cohort_count == 0:
-            return Decimal("0")
+            return Decimal(0)
         return Decimal(self.failures) / Decimal(self.cohort_count)
 
 
@@ -259,7 +259,7 @@ class Part42ExecutionContext:
         contribution = (
             omy_config.omy_contribution
             if omy_enabled
-            else Money(Decimal("0"), Currency.EUR)
+            else Money(Decimal(0), Currency.EUR)
         )
         # Each input that changes accumulation is part of the key.  The
         # trajectory token distinguishes contexts that happen to share a cohort
@@ -563,7 +563,7 @@ def get_experiment_configs() -> list[Part42ExperimentConfig]:
             name="30Y Failsafe Baseline",
             horizon_years=30,
             omy=False,
-            omy_contribution=Money(Decimal("0"), Currency.EUR),
+            omy_contribution=Money(Decimal(0), Currency.EUR),
             social_security=False,
             fv_target=PART42_FV_30Y,
             fixed_swr=PART42_TABLE01_SWR,
@@ -573,7 +573,7 @@ def get_experiment_configs() -> list[Part42ExperimentConfig]:
             name="30Y OMY Delay Only",
             horizon_years=30,
             omy=True,
-            omy_contribution=Money(Decimal("0"), Currency.EUR),
+            omy_contribution=Money(Decimal(0), Currency.EUR),
             social_security=False,
             fv_target=PART42_FV_30Y,
             fixed_swr=PART42_TABLE01_SWR,
@@ -593,7 +593,7 @@ def get_experiment_configs() -> list[Part42ExperimentConfig]:
             name="50Y Failsafe Baseline",
             horizon_years=50,
             omy=False,
-            omy_contribution=Money(Decimal("0"), Currency.EUR),
+            omy_contribution=Money(Decimal(0), Currency.EUR),
             social_security=False,
             fv_target=PART42_FV_50Y,
             fixed_swr=PART42_TABLE01_SWR,
@@ -603,7 +603,7 @@ def get_experiment_configs() -> list[Part42ExperimentConfig]:
             name="50Y OMY Delay Only",
             horizon_years=50,
             omy=True,
-            omy_contribution=Money(Decimal("0"), Currency.EUR),
+            omy_contribution=Money(Decimal(0), Currency.EUR),
             social_security=False,
             fv_target=PART42_FV_50Y,
             fixed_swr=PART42_TABLE01_SWR,
@@ -623,7 +623,7 @@ def get_experiment_configs() -> list[Part42ExperimentConfig]:
             name="50Y + Social Security Baseline",
             horizon_years=50,
             omy=False,
-            omy_contribution=Money(Decimal("0"), Currency.EUR),
+            omy_contribution=Money(Decimal(0), Currency.EUR),
             social_security=True,
             ss_start_year=PART42_SS_START_YEAR,
             ss_amount=PART42_SS_AMOUNT,
@@ -635,7 +635,7 @@ def get_experiment_configs() -> list[Part42ExperimentConfig]:
             name="50Y + Social Security OMY Delay Only",
             horizon_years=50,
             omy=True,
-            omy_contribution=Money(Decimal("0"), Currency.EUR),
+            omy_contribution=Money(Decimal(0), Currency.EUR),
             social_security=True,
             ss_start_year=PART42_SS_START_YEAR,
             ss_amount=PART42_SS_AMOUNT,

@@ -27,8 +27,8 @@ def _make_sequence(
     start_date: date = date(1929, 9, 1),
 ) -> ReturnSequence:
     """Helper to create a ReturnSequence with padded returns."""
-    eq = tuple(eq_returns + [Decimal("0")] * (120 - len(eq_returns)))
-    bond = tuple(bond_returns + [Decimal("0")] * (120 - len(bond_returns)))
+    eq = tuple(eq_returns + [Decimal(0)] * (120 - len(eq_returns)))
+    bond = tuple(bond_returns + [Decimal(0)] * (120 - len(bond_returns)))
     return ReturnSequence(
         equity_returns=eq,
         bond_returns=bond,
@@ -57,7 +57,7 @@ class TestBuildPrescribedDataset:
             [_BOND_MONTHLY_5] * 120,
         )
         ds = build_prescribed_dataset(
-            seq, initial_equity_level=Decimal("100"), initial_bond_level=Decimal("100")
+            seq, initial_equity_level=Decimal(100), initial_bond_level=Decimal(100)
         )
 
         eq_asset = AssetClass(id="equity", name="", description="")
@@ -65,15 +65,15 @@ class TestBuildPrescribedDataset:
 
         # After 12 months (1 year), equity should be 100 * 1.10 = 110 (within tolerance)
         eq_level_12 = ds[11].index_levels[eq_asset]
-        assert abs(eq_level_12 - Decimal("110")) < Decimal("0.001")
+        assert abs(eq_level_12 - Decimal(110)) < Decimal("0.001")
 
         # After 24 months (2 years), equity should be 100 * 1.10^2 = 121 (within tolerance)
         eq_level_24 = ds[23].index_levels[eq_asset]
-        assert abs(eq_level_24 - Decimal("121")) < Decimal("0.001")
+        assert abs(eq_level_24 - Decimal(121)) < Decimal("0.001")
 
         # Bond: 100 * 1.05 = 105 after 1 year
         bond_level_12 = ds[11].index_levels[bond_asset]
-        assert abs(bond_level_12 - Decimal("105")) < Decimal("0.001")
+        assert abs(bond_level_12 - Decimal(105)) < Decimal("0.001")
 
     def test_ath_and_underwater_tracking(self) -> None:
         # Rising equity: should be at ATH, not underwater
@@ -109,14 +109,14 @@ class TestBuildPrescribedDataset:
     def test_custom_initial_levels(self) -> None:
         seq = _make_sequence([Decimal("0.00")] * 120, [Decimal("0.00")] * 120)
         ds = build_prescribed_dataset(
-            seq, initial_equity_level=Decimal("50"), initial_bond_level=Decimal("200")
+            seq, initial_equity_level=Decimal(50), initial_bond_level=Decimal(200)
         )
 
         eq_asset = AssetClass(id="equity", name="", description="")
         bond_asset = AssetClass(id="bond", name="", description="")
 
-        assert ds[0].index_levels[eq_asset] == Decimal("50")
-        assert ds[0].index_levels[bond_asset] == Decimal("200")
+        assert ds[0].index_levels[eq_asset] == Decimal(50)
+        assert ds[0].index_levels[bond_asset] == Decimal(200)
 
     def test_monthly_date_progression(self) -> None:
         seq = _make_sequence([Decimal("0.00")] * 120, [Decimal("0.00")] * 120)
@@ -190,10 +190,10 @@ class TestBuildPrescribedDataset:
         index: int,
         expected_date: date,
     ) -> None:
-        eq_returns = [Decimal("0")] * 120
-        bond_returns = [Decimal("0")] * 120
+        eq_returns = [Decimal(0)] * 120
+        bond_returns = [Decimal(0)] * 120
         target = eq_returns if field == "equity_returns" else bond_returns
-        target[index] = Decimal("-1")
+        target[index] = Decimal(-1)
         seq = _make_sequence(eq_returns, bond_returns)
 
         with pytest.raises(
@@ -218,8 +218,8 @@ class TestBuildPrescribedDataset:
         field: str,
         asset_id: str,
     ) -> None:
-        eq_returns = [Decimal("0")] * 120
-        bond_returns = [Decimal("0")] * 120
+        eq_returns = [Decimal(0)] * 120
+        bond_returns = [Decimal(0)] * 120
         target = eq_returns if field == "equity_returns" else bond_returns
         target[0] = Decimal("1e999999")
         seq = _make_sequence(eq_returns, bond_returns)
@@ -245,7 +245,7 @@ class TestBuildPrescribedDataset:
         field: str,
         asset_id: str,
     ) -> None:
-        seq = _make_sequence([Decimal("0")], [Decimal("0")])
+        seq = _make_sequence([Decimal(0)], [Decimal(0)])
 
         with pytest.raises(
             ValueError,
@@ -266,10 +266,10 @@ class TestBuildPrescribedDataset:
     @pytest.mark.parametrize(
         ("field", "value"),
         [
-            ("equity", Decimal("0")),
-            ("equity", Decimal("-1")),
-            ("bond", Decimal("0")),
-            ("bond", Decimal("-1")),
+            ("equity", Decimal(0)),
+            ("equity", Decimal(-1)),
+            ("bond", Decimal(0)),
+            ("bond", Decimal(-1)),
         ],
     )
     def test_non_positive_initial_level_rejected(
@@ -277,7 +277,7 @@ class TestBuildPrescribedDataset:
         field: str,
         value: Decimal,
     ) -> None:
-        seq = _make_sequence([Decimal("0")], [Decimal("0")])
+        seq = _make_sequence([Decimal(0)], [Decimal(0)])
 
         with pytest.raises(
             ValueError,
@@ -304,7 +304,7 @@ class TestBuildPrescribedDataset:
         field: str,
         value: Decimal,
     ) -> None:
-        seq = _make_sequence([Decimal("0")], [Decimal("0")])
+        seq = _make_sequence([Decimal(0)], [Decimal(0)])
 
         with pytest.raises(
             ValueError,
@@ -316,25 +316,25 @@ class TestBuildPrescribedDataset:
                 build_prescribed_dataset(seq, initial_bond_level=value)
 
     def test_return_just_above_minus_one_builds_positive_level(self) -> None:
-        seq = _make_sequence([Decimal("-0.999999")], [Decimal("0")])
+        seq = _make_sequence([Decimal("-0.999999")], [Decimal(0)])
 
         ds = build_prescribed_dataset(seq)
 
         eq_asset = AssetClass(id="equity", name="", description="")
         level = ds[0].index_levels[eq_asset]
-        assert level > Decimal("0")
+        assert level > Decimal(0)
         assert level == Decimal("0.0001")
 
     def test_all_zero_returns_build_positive_levels(self) -> None:
-        seq = _make_sequence([Decimal("0")] * 120, [Decimal("0")] * 120)
+        seq = _make_sequence([Decimal(0)] * 120, [Decimal(0)] * 120)
 
         ds = build_prescribed_dataset(seq)
 
         eq_asset = AssetClass(id="equity", name="", description="")
         bond_asset = AssetClass(id="bond", name="", description="")
         for snapshot in ds.snapshots:
-            assert snapshot.index_levels[eq_asset] > Decimal("0")
-            assert snapshot.index_levels[bond_asset] > Decimal("0")
+            assert snapshot.index_levels[eq_asset] > Decimal(0)
+            assert snapshot.index_levels[bond_asset] > Decimal(0)
 
     def test_dataset_snapshots_immutable(self) -> None:
         seq = _make_sequence([Decimal("0.01")] * 12, [Decimal("0.005")] * 12)
@@ -383,5 +383,5 @@ class TestPrescribedDatasetMetadata:
         ds = build_prescribed_dataset(seq)
 
         for snap in ds.snapshots:
-            assert snap.inflation == Decimal("0")
-            assert snap.inflation_cumulative == Decimal("0")
+            assert snap.inflation == Decimal(0)
+            assert snap.inflation_cumulative == Decimal(0)

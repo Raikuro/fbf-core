@@ -543,8 +543,7 @@ def _simulate_part52(
         # Beginning-of-month net worth (portfolio minus loan), before the
         # cash-flow decision.
         nw_pre = V - Y
-        if nw_pre < min_nw:
-            min_nw = nw_pre
+        min_nw = min(min_nw, nw_pre)
 
         # The final row is a terminal valuation, not a withdrawal month.
         is_terminal = m == horizon - 1
@@ -608,8 +607,7 @@ def _simulate_part52(
             # The portfolio pays C for consumption AND the repayment.
             if repays and is_repay and Y > 0.0:
                 repayment = withdrawal_monthly
-                if repayment > Y:
-                    repayment = Y
+                repayment = min(repayment, Y)
                 if repayment > V:
                     if out_metrics is not None:
                         out_metrics[0] = min_nw
@@ -629,8 +627,7 @@ def _simulate_part52(
         # left to cover a loan.  Record it before any optional LTV liquidation so the
         # observed feasibility metric is not hidden by enforcement.
         lp = Y / V if V > 0.0 else (1.01 if Y > 0.0 else 0.0)
-        if lp > max_lp:
-            max_lp = lp
+        max_lp = max(max_lp, lp)
         if out_ltv is not None:
             out_ltv[m] = lp
 
@@ -702,11 +699,9 @@ def _simulate_part52(
             eq_prev = eq_curr
 
     final_nw = V - Y
-    if final_nw < min_nw:
-        min_nw = final_nw
+    min_nw = min(min_nw, final_nw)
     lp = Y / V if V > 0.0 else 1.01
-    if lp > max_lp:
-        max_lp = lp
+    max_lp = max(max_lp, lp)
     if out_metrics is not None:
         out_metrics[0] = min_nw
         out_metrics[1] = max_lp

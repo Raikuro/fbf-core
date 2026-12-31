@@ -16,7 +16,7 @@ from fbf.core.domain.validation import (
 
 @pytest.mark.parametrize(
     "value",
-    [Decimal("0"), Decimal("0.04"), Decimal("1"), Decimal("6.0")],
+    [Decimal(0), Decimal("0.04"), Decimal(1), Decimal("6.0")],
 )
 def test_non_negative_accepts_finite_non_negative_values(value: Decimal) -> None:
     assert validate_non_negative_decimal(value, field="rate") == value
@@ -46,7 +46,7 @@ def test_non_negative_rejects_non_decimal() -> None:
         validate_non_negative_decimal(0.04, field="rate")  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("value", [Decimal("0"), Decimal("0.20"), Decimal("1")])
+@pytest.mark.parametrize("value", [Decimal(0), Decimal("0.20"), Decimal(1)])
 def test_unit_interval_accepts_inclusive_boundaries(value: Decimal) -> None:
     assert validate_unit_interval_decimal(value, field="threshold") == value
 
@@ -76,7 +76,7 @@ def test_unit_interval_exclusive_upper_bound_rejects_one() -> None:
         match=r"ltv must be a finite decimal within \[0, 1\)",
     ):
         validate_unit_interval_decimal(
-            Decimal("1"), field="ltv", upper_inclusive=False
+            Decimal(1), field="ltv", upper_inclusive=False
         )
 
 

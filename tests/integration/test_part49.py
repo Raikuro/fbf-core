@@ -35,14 +35,14 @@ BOND = AssetClass(id="bond", name="", description="")
 def _make_dataset(n_months: int = 12) -> Dataset:
     """Constant-return dataset: equity +0.6%/mo, bond +0.2%/mo."""
     snapshots = []
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     d = date(2020, 1, 1)
     for i in range(n_months + 1):
         snapshots.append(MarketSnapshot(
             date=d,
             index_levels={EQUITY: pe, BOND: pb},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("0"),
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(0),
             is_ath=True,
             is_underwater=(i % 3 == 0),
             running_ath=pe,
@@ -60,7 +60,7 @@ def _run_debt_simulation(
 ) -> list[MonthlyResult]:
     """Run a single debt-enabled simulation and return monthly results."""
     dataset = _make_dataset(n_months)
-    initial_wealth = Money(Decimal("1000000"), Currency.EUR)
+    initial_wealth = Money(Decimal(1000000), Currency.EUR)
 
     context = SimulationContext(
         experiment_name="part49-test",
@@ -69,8 +69,8 @@ def _run_debt_simulation(
         horizon_months=n_months,
         initial_wealth=initial_wealth,
         initial_portfolio=Portfolio(holdings=(
-            AssetHolding(asset_class=EQUITY, units=Decimal("5000")),
-            AssetHolding(asset_class=BOND, units=Decimal("10000")),
+            AssetHolding(asset_class=EQUITY, units=Decimal(5000)),
+            AssetHolding(asset_class=BOND, units=Decimal(10000)),
         )),
         dataset=dataset,
         allocation_policy=ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
@@ -117,7 +117,7 @@ class TestPart49SmallGrid:
                 continue
             assert mr.debt_snapshot is not None
             # Zero interest: loan_balance grows from draws only, no interest accrual
-            assert mr.debt_snapshot.loan_balance >= Decimal("0")
+            assert mr.debt_snapshot.loan_balance >= Decimal(0)
 
     def test_zero_interest_no_accrual(self) -> None:
         """Zero-interest debt: loan_balance growth comes from draws, not interest."""
@@ -151,7 +151,7 @@ class TestPart49SmallGrid:
         for mr in results:
             ds = mr.debt_snapshot
             assert ds is not None
-            portfolio_value = Decimal("0")
+            portfolio_value = Decimal(0)
             for h in mr.portfolio.holdings:
                 price = mr.market_snapshot.index_levels.get(h.asset_class)
                 if price is not None:
@@ -178,7 +178,7 @@ class TestPart49SmallGrid:
             ds = mr.debt_snapshot
             assert ds is not None
             if ds.loan_balance > 0:
-                portfolio_value = Decimal("0")
+                portfolio_value = Decimal(0)
                 for h in mr.portfolio.holdings:
                     price = mr.market_snapshot.index_levels.get(h.asset_class)
                     if price is not None:

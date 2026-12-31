@@ -64,9 +64,7 @@ def build_part3_plan_from_configuration(
             "Part 3 configuration requires cohorts.start_date and cohorts.end_date"
         )
 
-    coverage_years = max(
-        max(config.horizon_years), config.cohort_horizon_years or 0
-    )
+    coverage_years = max(*config.horizon_years, config.cohort_horizon_years or 0)
     required_through = add_months(
         config.cohort_end_date, coverage_years * 12
     )

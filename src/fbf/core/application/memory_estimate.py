@@ -224,8 +224,8 @@ def plan_workers(
 
 
 __all__ = [
-    "OutputMode",
     "MemoryEstimate",
+    "OutputMode",
     "WorkerPlan",
     "estimate_memory",
     "plan_workers",

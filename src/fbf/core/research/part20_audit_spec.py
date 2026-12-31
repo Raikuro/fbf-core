@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 from fbf.core.study import load_yaml
 
 __all__ = [
+    "PART20_AUDIT_UNITS",
     "AuditAnchor",
     "AuditMeta",
     "ECase",
@@ -30,7 +31,6 @@ __all__ = [
     "StructuralCounts",
     "UnsupportedSpec",
     "load_part20_audit_spec",
-    "PART20_AUDIT_UNITS",
 ]
 
 # Display-precision quantum per anchor unit (constraint: unit-driven).

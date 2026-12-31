@@ -326,12 +326,12 @@ class ExecutionProfiler:
     """
 
     __slots__ = (
-        "_starts",
-        "_timings",
+        "_children_map",
         "_metrics",
         "_open_phases",
-        "_children_map",
         "_root_children",
+        "_starts",
+        "_timings",
     )
 
     def __init__(self) -> None:
@@ -430,7 +430,7 @@ class CpuProfiler:
         stats = cpu.get_stats()
     """
 
-    __slots__ = ("_enabled", "_profile", "_is_running")
+    __slots__ = ("_enabled", "_is_running", "_profile")
 
     def __init__(self, enabled: bool = False) -> None:
         self._enabled = enabled
@@ -459,8 +459,7 @@ class CpuProfiler:
         if self._profile is None:
             return None
         stream = io.StringIO()
-        stats = pstats.Stats(self._profile, stream=stream)
-        return stats
+        return pstats.Stats(self._profile, stream=stream)
 
     def format_stats(self, top_n: int = 20) -> str:
         """Format the top N CPU hotspots as a human-readable string."""
@@ -581,11 +580,11 @@ class CompositeProfiler:
     """
 
     __slots__ = (
-        "_wall_clock",
         "_cpu",
-        "_memory",
         "_cpu_enabled",
+        "_memory",
         "_memory_enabled",
+        "_wall_clock",
     )
 
     def __init__(

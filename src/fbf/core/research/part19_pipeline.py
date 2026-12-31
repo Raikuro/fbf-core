@@ -24,27 +24,27 @@ from fbf.core.research.part20_pipeline import (
 from fbf.core.research.part20_planner import Part20ExecutionContext
 
 __all__ = [
-    "PART19_EXPERIMENT_A_SWR",
-    "PART19_EXPERIMENT_A_HORIZON_YEARS",
     "PART19_EXPERIMENT_A_FV_TARGETS",
-    "Part19ExperimentACell",
-    "run_experiment_a",
-    "PART19_EXPERIMENT_B_HORIZON_YEARS",
-    "PART19_EXPERIMENT_B_FV_TARGET",
+    "PART19_EXPERIMENT_A_HORIZON_YEARS",
+    "PART19_EXPERIMENT_A_SWR",
     "PART19_EXPERIMENT_B_CAPE_CONDITIONS",
+    "PART19_EXPERIMENT_B_FV_TARGET",
+    "PART19_EXPERIMENT_B_HORIZON_YEARS",
     "PART19_EXPERIMENT_B_PERCENTILES",
+    "Part19ExperimentACell",
     "Part19ExperimentBCell",
+    "run_experiment_a",
     "run_experiment_b",
 ]
 
 # Fixed parameters for Part 19 Experiment A
 PART19_EXPERIMENT_A_SWR = Decimal("0.035")  # 3.5%
 PART19_EXPERIMENT_A_HORIZON_YEARS = 60
-PART19_EXPERIMENT_A_FV_TARGETS = (Decimal("0"), Decimal("0.5"), Decimal("1"))
+PART19_EXPERIMENT_A_FV_TARGETS = (Decimal(0), Decimal("0.5"), Decimal(1))
 
 # Fixed parameters for Part 19 Experiment B
 PART19_EXPERIMENT_B_HORIZON_YEARS = 60
-PART19_EXPERIMENT_B_FV_TARGET = Decimal("0")
+PART19_EXPERIMENT_B_FV_TARGET = Decimal(0)
 PART19_EXPERIMENT_B_CAPE_CONDITIONS = ("ALL", "HIGH")
 
 # Percentile probabilities (failsafe=0%, p01, p03, p05, p10, p25)
@@ -69,7 +69,7 @@ class Part19ExperimentACell:
     @property
     def failure_rate(self) -> Decimal:
         if self.total_cohorts == 0:
-            return Decimal("0")
+            return Decimal(0)
         return Decimal(self.failures) / Decimal(self.total_cohorts)
 
 
@@ -174,7 +174,7 @@ class Part19ExperimentBCell:
     @property
     def failsafe(self) -> Decimal:
         """Failsafe SWR = p00 (0% failure probability)."""
-        return self.percentiles[Decimal("0")]
+        return self.percentiles[Decimal(0)]
 
     @property
     def p01(self) -> Decimal:

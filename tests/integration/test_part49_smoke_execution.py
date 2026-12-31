@@ -26,7 +26,6 @@ Zero-interest debt semantics (corrected S5.5-R1):
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 
@@ -44,7 +43,7 @@ from fbf.core.study import BuiltStudy, StudyConfiguration, build_study_plan
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path("data/inputs/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 # Deliberately small smoke subset: 2 equity × 2 SWR × 2 IR = 8 cells
 # with 3 cohorts = 24 units total.
@@ -103,13 +102,13 @@ def smoke_built_study() -> BuiltStudy:
 @pytest.fixture(scope="module")
 def smoke_execution_result(
     smoke_built_study: BuiltStudy,
-) -> Iterator[tuple[BuiltStudy, ResearchExecutionResult]]:
+) -> tuple[BuiltStudy, ResearchExecutionResult]:
     """Execute the smoke study through the Part 49 Numba executor."""
     executor = ResearchExecutor(
         simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
     )
     result = executor.execute(smoke_built_study.plan)
-    yield smoke_built_study, result
+    return smoke_built_study, result
 
 
 # ---------------------------------------------------------------------------
@@ -310,7 +309,7 @@ class TestSmokeZeroInterestDebt:
         """Initial portfolio value must approximately equal initial_wealth."""
         built, _ = smoke_execution_result
         for u in built.plan.units:
-            total = Decimal("0")
+            total = Decimal(0)
             initial_snapshot = u.dataset.snapshots[0]
             for holding in u.initial_portfolio.holdings:
                 price = initial_snapshot.index_levels.get(holding.asset_class)
@@ -352,7 +351,7 @@ class TestSmokeStateIsolation:
         final_values = []
         for sim in result.experiment_result.simulation_results:
             last = sim.timeline.monthly_results[-1]
-            total = Decimal("0")
+            total = Decimal(0)
             for holding in last.portfolio.holdings:
                 price = last.market_snapshot.index_levels.get(holding.asset_class)
                 if price is not None:

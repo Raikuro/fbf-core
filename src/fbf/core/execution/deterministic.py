@@ -103,7 +103,7 @@ class DeterministicTrajectory:
     withdrawal_policy: WithdrawalPolicy
     horizon_months: int
     withdrawal_base: Money | None = None
-    expense_ratio: Decimal = Decimal("0")
+    expense_ratio: Decimal = Decimal(0)
     schedule: ExecutionSchedule | None = None
     rebalance_cadence: StepCadence | None = None
 
@@ -376,9 +376,9 @@ def _withdrawal_plan(
     if isinstance(policy, FixedRealWithdrawalPolicy):
         amount = base * policy.withdrawal_rate
         if not annual:
-            amount /= Decimal("12")
+            amount /= Decimal(12)
         for month in range(horizon):
-            current = amount if not annual or month % 12 == 0 else Decimal("0")
+            current = amount if not annual or month % 12 == 0 else Decimal(0)
             exact.append(current)
             fixed[month] = float(current)
         return False, 0.0, False, fixed, tuple(exact)
@@ -388,12 +388,12 @@ def _withdrawal_plan(
             escalated = (
                 base
                 * policy.withdrawal_rate
-                * (Decimal("1") + policy.escalation_rate) ** (month // 12)
+                * (Decimal(1) + policy.escalation_rate) ** (month // 12)
             )
             if annual:
-                current = escalated if month % 12 == 0 else Decimal("0")
+                current = escalated if month % 12 == 0 else Decimal(0)
             else:
-                current = escalated / Decimal("12")
+                current = escalated / Decimal(12)
             exact.append(current)
             fixed[month] = float(current)
         return False, 0.0, False, fixed, tuple(exact)
@@ -509,7 +509,7 @@ def _execute_deterministic_kernel(
         failure_period = None
         failure_state = None
     else:
-        final_wealth = Money(Decimal("0"), currency)
+        final_wealth = Money(Decimal(0), currency)
         failure_period = failure_month
         failure_state = "depleted"
 
@@ -582,7 +582,7 @@ def execute_deterministic_trajectory(
 
 
 __all__ = [
-    "DeterministicTrajectory",
     "DeterministicResult",
+    "DeterministicTrajectory",
     "execute_deterministic_trajectory",
 ]

@@ -57,7 +57,7 @@ from tests.support.ern.constants import (
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path("data/inputs/ern")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 # Full ERN SWR grid: 5 weights × 9 rates × 4 horizons = 180 cells
 WEIGHTS = (Decimal("1.0"), Decimal("0.75"), Decimal("0.5"), Decimal("0.25"), Decimal("0.0"))
@@ -221,8 +221,8 @@ def test_full_grid_matches_independent_oracle(
         weight, rate, horizon, _fv = key
         expected_pct = grid_oracle[(weight, horizon)][rate]
         actual_pct = (
-            Decimal(str(success_rate)) * Decimal("100")
-        ).quantize(Decimal("1"), rounding=_ROUNDING)
+            Decimal(str(success_rate)) * Decimal(100)
+        ).quantize(Decimal(1), rounding=_ROUNDING)
 
         dev = abs(actual_pct - Decimal(expected_pct))
         deviations.append(dev)
@@ -304,8 +304,8 @@ expense_ratio: 0.0005
         1 for r in result.experiment_result.simulation_results if r.statistics.success
     ) / COHORTS_PER_CELL
     actual_pct = (
-        Decimal(str(success_rate)) * Decimal("100")
-    ).quantize(Decimal("1"), rounding=_ROUNDING)
+        Decimal(str(success_rate)) * Decimal(100)
+    ).quantize(Decimal(1), rounding=_ROUNDING)
 
     assert actual_pct == Decimal(oracle_pct), (
         f"smoke cell: engine {actual_pct}% vs oracle {oracle_pct}%"

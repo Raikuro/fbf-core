@@ -49,7 +49,7 @@ class TestExplicitConstruction:
 
     def test_fewer_than_two_assets_rejected(self) -> None:
         with pytest.raises(ValueError):
-            ConstantAllocationPolicy(allocations={"equity": Decimal("1")})
+            ConstantAllocationPolicy(allocations={"equity": Decimal(1)})
 
     def test_empty_key_rejected(self) -> None:
         with pytest.raises(ValueError):
@@ -116,11 +116,11 @@ class TestExplicitConstruction:
 
     def test_zero_weight_held_asset_allowed(self) -> None:
         policy = ConstantAllocationPolicy(
-            allocations={"equity": Decimal("1"), "bond": Decimal("0")}
+            allocations={"equity": Decimal(1), "bond": Decimal(0)}
         )
         assert policy.allocations == (
-            ("bond", Decimal("0")),
-            ("equity", Decimal("1")),
+            ("bond", Decimal(0)),
+            ("equity", Decimal(1)),
         )
 
 

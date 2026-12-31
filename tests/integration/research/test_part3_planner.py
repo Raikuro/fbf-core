@@ -47,14 +47,14 @@ MANIFEST_PATH = verified_manifest_path()
 
 def _snapshot(
     day: int,
-    equity: Decimal = Decimal("100"),
-    bond: Decimal = Decimal("50"),
+    equity: Decimal = Decimal(100),
+    bond: Decimal = Decimal(50),
 ) -> MarketSnapshot:
     return MarketSnapshot(
         date=date(2000, 1, day),
         index_levels={EQ: equity, BD: bond},
-        inflation=Decimal("0"),
-        inflation_cumulative=Decimal("1"),
+        inflation=Decimal(0),
+        inflation_cumulative=Decimal(1),
         is_ath=True,
         is_underwater=False,
         running_ath=equity,
@@ -121,12 +121,12 @@ def _make_minimal_trajectory(num_months: int = 24) -> Dataset:
         snapshots.append(
             MarketSnapshot(
                 date=date(year, month, 1),
-                index_levels={EQ: Decimal("100"), BD: Decimal("50")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
+                index_levels={EQ: Decimal(100), BD: Decimal(50)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
     return Dataset(snapshots=snapshots, frequency="monthly")
@@ -218,7 +218,7 @@ class TestCapeRegistry:
 # ---------------------------------------------------------------------------
 
 
-WEALTH = Money(Decimal("1000000"), Money.ZERO.currency)
+WEALTH = Money(Decimal(1000000), Money.ZERO.currency)
 
 
 class TestPart3PlanMaterialization:
@@ -636,7 +636,7 @@ class TestPart3ExpenseRatio:
             equity_allocations=(Decimal("1.0"),),
             withdrawal_rates=(Decimal("0.04"),),
             horizon_years=(1,),
-            final_value_targets=(Decimal("0"),),
+            final_value_targets=(Decimal(0),),
             allocation_policy_type="ConstantAllocationPolicy",
             withdrawal_policy_type="FixedRealWithdrawalPolicy",
         )
@@ -656,7 +656,7 @@ class TestPart3ExpenseRatio:
                 equity_allocations=(Decimal("1.0"),),
                 withdrawal_rates=(Decimal("0.04"),),
                 horizon_years=(1,),
-                final_value_targets=(Decimal("0"),),
+                final_value_targets=(Decimal(0),),
                 allocation_policy_type="ConstantAllocationPolicy",
                 withdrawal_policy_type="FixedRealWithdrawalPolicy",
                 expense_ratio=expense_ratio,
@@ -669,10 +669,10 @@ class TestPart3ExpenseRatio:
             )
             return plan_result, pipeline_result
 
-        zero_plan, zero_pipeline = run(Decimal("0"))
+        zero_plan, zero_pipeline = run(Decimal(0))
         fee_plan, fee_pipeline = run(PART3_EXPENSE_RATIO)
 
-        assert all(unit.expense_ratio == Decimal("0") for unit in zero_plan.plan)
+        assert all(unit.expense_ratio == Decimal(0) for unit in zero_plan.plan)
         assert all(
             unit.expense_ratio == PART3_EXPENSE_RATIO for unit in fee_plan.plan
         )
@@ -773,19 +773,19 @@ class TestManifestIndexConvention:
     def test_2015_10_01_max_horizon(self) -> None:
         """2015-10-01: trajectory index 1737, max_horizon = 2460 - 1737 = 723."""
         manifest = load_manifest(MANIFEST_PATH)
-        entry = [c for c in manifest.cohorts if c.cohort_date == "2015-10-01"][0]
+        entry = next(c for c in manifest.cohorts if c.cohort_date == "2015-10-01")
         assert entry.max_horizon_months == 723
 
     def test_2015_11_01_max_horizon(self) -> None:
         """2015-11-01: trajectory index 1738, max_horizon = 2460 - 1738 = 722."""
         manifest = load_manifest(MANIFEST_PATH)
-        entry = [c for c in manifest.cohorts if c.cohort_date == "2015-11-01"][0]
+        entry = next(c for c in manifest.cohorts if c.cohort_date == "2015-11-01")
         assert entry.max_horizon_months == 722
 
     def test_2015_12_01_max_horizon(self) -> None:
         """2015-12-01: trajectory index 1739, max_horizon = 2460 - 1739 = 721."""
         manifest = load_manifest(MANIFEST_PATH)
-        entry = [c for c in manifest.cohorts if c.cohort_date == "2015-12-01"][0]
+        entry = next(c for c in manifest.cohorts if c.cohort_date == "2015-12-01")
         assert entry.max_horizon_months == 721
 
     def test_60y_eligibility_count(self) -> None:
@@ -797,7 +797,7 @@ class TestManifestIndexConvention:
     def test_2015_12_01_covers_60y(self) -> None:
         """2015-12-01 has max_horizon=721 (full 60-year coverage)."""
         manifest = load_manifest(MANIFEST_PATH)
-        entry = [c for c in manifest.cohorts if c.cohort_date == "2015-12-01"][0]
+        entry = next(c for c in manifest.cohorts if c.cohort_date == "2015-12-01")
         assert entry.max_horizon_months == 721
         assert entry.max_horizon_months >= 721
 
@@ -845,7 +845,7 @@ class TestPerCohortPortfolioNormalization:
 
         manifest = load_manifest(MANIFEST_PATH)
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
-        initial_wealth = Money(Decimal("1000000"), Currency.EUR)
+        initial_wealth = Money(Decimal(1000000), Currency.EUR)
         config = Part3PlannerConfig(
             equity_allocations=(Decimal("1.0"),),
             withdrawal_rates=(Decimal("0.04"),),
@@ -884,7 +884,7 @@ class TestPerCohortPortfolioNormalization:
 
         manifest = load_manifest(MANIFEST_PATH)
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
-        initial_wealth = Money(Decimal("1000000"), Currency.EUR)
+        initial_wealth = Money(Decimal(1000000), Currency.EUR)
         config = Part3PlannerConfig(
             equity_allocations=(Decimal("1.0"),),
             withdrawal_rates=(Decimal("0.04"),),
@@ -921,7 +921,7 @@ class TestPerCohortPortfolioNormalization:
 
         manifest = load_manifest(MANIFEST_PATH)
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
-        initial_wealth = Money(Decimal("1000000"), Currency.EUR)
+        initial_wealth = Money(Decimal(1000000), Currency.EUR)
         config = Part3PlannerConfig(
             equity_allocations=(Decimal("1.0"),),
             withdrawal_rates=(Decimal("0.04"),),
@@ -936,14 +936,14 @@ class TestPerCohortPortfolioNormalization:
             config=config,
             initial_wealth=initial_wealth,
         )
-        early = [
+        early = next(
             u for u in plan_result.plan.units
             if u.cohort.start_date == date(1871, 2, 1)
-        ][0]
-        late = [
+        )
+        late = next(
             u for u in plan_result.plan.units
             if u.cohort.start_date == date(2015, 12, 1)
-        ][0]
+        )
 
         # Portfolios must be different objects
         assert early.initial_portfolio is not late.initial_portfolio
@@ -977,7 +977,7 @@ class TestPerCohortPortfolioNormalization:
 
         manifest = load_manifest(MANIFEST_PATH)
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
-        initial_wealth = Money(Decimal("1000000"), Currency.EUR)
+        initial_wealth = Money(Decimal(1000000), Currency.EUR)
         config = Part3PlannerConfig(
             equity_allocations=(Decimal("1.0"),),
             withdrawal_rates=(Decimal("0.04"),),

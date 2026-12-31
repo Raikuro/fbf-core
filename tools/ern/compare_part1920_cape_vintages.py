@@ -95,7 +95,7 @@ def _failure_rate(
     if len(cells) != 1:
         raise RuntimeError(f"expected one cell for {selector.id}, got {len(cells)}")
     cell = cells[0]
-    return cell.failures, cell.total_cohorts, cell.failure_rate * Decimal("100")
+    return cell.failures, cell.total_cohorts, cell.failure_rate * Decimal(100)
 
 
 def _print_membership_changes(
@@ -135,7 +135,7 @@ def _print_anchor_table(
     for vintage_id in VINTAGE_IDS:
         header += f" {vintage_id:>26} {'delta':>7}"
     print(header)
-    max_delta = Decimal("0")
+    max_delta = Decimal(0)
     max_anchor = ""
     for selector in selectors:
         failures, total, rate = current_rates[selector.id]
@@ -144,7 +144,7 @@ def _print_anchor_table(
             raise ValueError(f"{selector.id} has no withdrawal rate")
         row = (
             f"{selector.id:<6} {selector.horizon_years:>2} "
-            f"{withdrawal_rate * Decimal('100'):>5.2f}% "
+            f"{withdrawal_rate * Decimal(100):>5.2f}% "
             f"{selector.published:>9.1f} "
             f"{rate:>6.2f}% ({failures:>3}/{total})"
         )

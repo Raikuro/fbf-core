@@ -100,4 +100,4 @@ class Money:
             raise TypeError("Cannot operate on Money values with different currencies")
 
 
-Money.ZERO = Money(Decimal("0"), Currency.EUR)
+Money.ZERO = Money(Decimal(0), Currency.EUR)

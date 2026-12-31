@@ -29,7 +29,7 @@ from tests.support.ern.constants import (
     load_oracle_table,
 )
 
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 _WEIGHTS = (Decimal("0.5"), Decimal("0.75"))
 _RATES = (Decimal("0.03"), Decimal("0.04"))
@@ -82,7 +82,7 @@ def _aggregate(units: Sequence[Any], results: Sequence[Any]) -> dict[_AggregateK
             total,
             successes,
             (Decimal(successes) / Decimal(total) * Decimal(100)).quantize(
-                Decimal("1"), rounding=_ROUNDING
+                Decimal(1), rounding=_ROUNDING
             ),
         )
         for key, (total, successes) in counts.items()

@@ -34,9 +34,9 @@ class Allocation:
                 value, field=f"Allocation weights[{asset_class.id!r}]"
             )
         total = sum(weights.values())
-        if total != Decimal("1"):
+        if total != Decimal(1):
             raise ValueError("Allocation weights must sum to 1.00")
-        if any(value < Decimal("0") for value in weights.values()):
+        if any(value < Decimal(0) for value in weights.values()):
             raise ValueError("Allocation weights must not be negative")
 
     def __getitem__(self, asset_class: AssetClass) -> Decimal:
@@ -67,9 +67,9 @@ class AllocationTarget:
                 value, field=f"AllocationTarget weights[{asset_class.id!r}]"
             )
         total = sum(weights.values())
-        if total != Decimal("1"):
+        if total != Decimal(1):
             raise ValueError("AllocationTarget weights must sum to 1.00")
-        if any(value < Decimal("0") for value in weights.values()):
+        if any(value < Decimal(0) for value in weights.values()):
             raise ValueError("AllocationTarget weights must not be negative")
 
     def __getitem__(self, asset_class: AssetClass) -> Decimal:

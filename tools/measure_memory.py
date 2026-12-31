@@ -65,7 +65,7 @@ def _measure_here(config: dict[str, Any], mode: str, units: int) -> dict[str, An
         study_config = replace(study_config, **overrides)
     definition = StudyDefinition(
         config=study_config,
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
     )
     study = open_study(definition, str(_DATA_DIR))
     output_mode = OutputMode(mode)

@@ -48,9 +48,9 @@ class OnTrackRule:
                 raise TypeError(f"{field} must be a Decimal")
             if not value.is_finite():
                 raise ValueError(f"{field} must be finite")
-        if self.portfolio_return <= Decimal("-1"):
+        if self.portfolio_return <= Decimal(-1):
             raise ValueError("portfolio_return must be greater than -1")
-        if self.loan_rate <= Decimal("-1"):
+        if self.loan_rate <= Decimal(-1):
             raise ValueError("loan_rate must be greater than -1")
         validate_non_negative_decimal(self.final_value_target, field="final_value_target")
 
@@ -65,7 +65,7 @@ def validate_borrow_pct(value: Decimal, *, field: str = "borrow_pct") -> Decimal
     """
     if not isinstance(value, Decimal):
         raise TypeError(f"{field} must be a Decimal, got {type(value).__name__}")
-    if not value.is_finite() or value < Decimal("0") or value > Decimal("1"):
+    if not value.is_finite() or value < Decimal(0) or value > Decimal(1):
         raise ValueError(
             f"{field} must be a finite decimal within [0, 1], got {value}"
         )

@@ -70,9 +70,9 @@ def test_success_tables_are_within_one_point(
     received = 0
     for (target, equity, years), shares in published["rows"]:
         for rate, published_share in zip(published["columns"], shares, strict=True):
-            rate_decimal = Decimal(str(rate)) / Decimal("100")
-            target_decimal = Decimal(str(target)) / Decimal("100")
-            equity_decimal = Decimal(str(equity)) / Decimal("100")
+            rate_decimal = Decimal(str(rate)) / Decimal(100)
+            target_decimal = Decimal(str(target)) / Decimal(100)
+            equity_decimal = Decimal(str(equity)) / Decimal(100)
             cell = (
                 equity_decimal,
                 rate_decimal,
@@ -93,8 +93,8 @@ def test_success_tables_are_within_one_point(
 @pytest.mark.parametrize(
     ("rate", "target", "years", "group", "successes", "total", "published"),
     [
-        (Decimal("0.04"), Decimal("0"), 30, "HIGH", 321, 358, Decimal("0.89")),
-        (Decimal("0.04"), Decimal("0"), 60, "HIGH", 258, 358, Decimal("0.72")),
+        (Decimal("0.04"), Decimal(0), 30, "HIGH", 321, 358, Decimal("0.89")),
+        (Decimal("0.04"), Decimal(0), 60, "HIGH", 258, 358, Decimal("0.72")),
         (Decimal("0.04"), Decimal("0.5"), 60, "HIGH", 255, 358, Decimal("0.71")),
         (Decimal("0.035"), Decimal("0.5"), 60, "all", 1674, 1739, Decimal("0.96")),
         (Decimal("0.035"), Decimal("0.5"), 60, "HIGH", 318, 358, Decimal("0.88")),
@@ -113,7 +113,7 @@ def test_part3_success_counts_and_published_anchors(
 ) -> None:
     grid = open_success_study("grid")
     grid_cells = cells(grid)
-    index = grid_cells.index((Decimal("1"), rate, years, target))
+    index = grid_cells.index((Decimal(1), rate, years, target))
     grid_inputs = grid.inputs
     assert grid_inputs.metadata is not None
     manifest = build_effective_manifest(

@@ -30,7 +30,7 @@ def test_run_study_uses_injected_canonical_dataset() -> None:
     result = run_study(
         config=config,
         data_dir="unused-data-dir",
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
         options=ExecutionOptions(
             summary_only=True,
         ),

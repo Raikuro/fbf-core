@@ -27,7 +27,7 @@ from tests.fixtures.accumulation import _snapshot
 def _flat_dataset(num_snapshots: int) -> Dataset:
     base = date(1871, 1, 1)
     snapshots = [
-        _snapshot(base + timedelta(days=30 * m), Decimal("1"), Decimal("1"))
+        _snapshot(base + timedelta(days=30 * m), Decimal(1), Decimal(1))
         for m in range(num_snapshots)
     ]
     return Dataset(snapshots=snapshots, frequency="monthly")
@@ -35,8 +35,8 @@ def _flat_dataset(num_snapshots: int) -> Dataset:
 
 def _growing_dataset(num_snapshots: int) -> Dataset:
     base = date(1871, 1, 1)
-    equity = Decimal("100")
-    bond = Decimal("100")
+    equity = Decimal(100)
+    bond = Decimal(100)
     snapshots = []
     for month in range(num_snapshots):
         snapshots.append(
@@ -72,7 +72,7 @@ def _experiment(
         name="test",
         horizon_years=horizon_years,
         omy=omy,
-        omy_contribution=Money(Decimal("5000"), Currency.EUR),
+        omy_contribution=Money(Decimal(5000), Currency.EUR),
         omy_duration_months=omy_duration_months,
         social_security=social_security,
         fixed_swr=Decimal("0.04"),
@@ -114,7 +114,7 @@ def test_part42_30y_12m_counts(monkeypatch: pytest.MonkeyPatch) -> None:
     assert unit.horizon_months == 349
     assert len(unit.dataset) == 349
     assert unit.dataset.snapshots[0].date == unit.cohort.start_date + timedelta(days=30 * 12)
-    assert unit.withdrawal_base == Money(Decimal("2000000"), Currency.EUR)
+    assert unit.withdrawal_base == Money(Decimal(2000000), Currency.EUR)
 
 
 def test_part42_30y_no_omy_counts(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -129,7 +129,7 @@ def test_part42_30y_no_omy_counts(monkeypatch: pytest.MonkeyPatch) -> None:
     assert unit.horizon_months == 361
     assert len(unit.dataset) == 361
     assert unit.dataset.snapshots[0].date == unit.cohort.start_date
-    assert unit.withdrawal_base == Money(Decimal("2000000"), Currency.EUR)
+    assert unit.withdrawal_base == Money(Decimal(2000000), Currency.EUR)
 
 
 def test_part42_50y_24m_counts(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -156,7 +156,7 @@ def test_part42_plan_attaches_social_security_schedule(
     assert schedule.start_period == 348
     assert schedule.end_period == 588
     assert schedule.horizon_transitions == 588
-    assert schedule.monthly_amount == Money(Decimal("3000"), Currency.EUR)
+    assert schedule.monthly_amount == Money(Decimal(3000), Currency.EUR)
 
 
 @pytest.mark.parametrize(
@@ -273,7 +273,7 @@ def test_failsafe_evaluation_uses_schedule_aware_builder(
     dataset = _flat_dataset(601)
     ctx = SimpleNamespace(
         trajectory=dataset,
-        initial_wealth=Money(Decimal("2000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(2000000), Currency.EUR),
     )
     experiment = _experiment(
         horizon_years=50,
@@ -342,7 +342,7 @@ def test_failsafe_social_security_executes_end_to_end(
     dataset = _growing_dataset(601)
     ctx = SimpleNamespace(
         trajectory=dataset,
-        initial_wealth=Money(Decimal("2000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(2000000), Currency.EUR),
     )
     experiment = _experiment(
         horizon_years=50,
@@ -360,7 +360,7 @@ def test_failsafe_social_security_executes_end_to_end(
 
     assert result.cohort_count == 1
     assert len(result.per_cohort_swrs) == 1
-    assert result.per_cohort_swrs[0] >= Decimal("0")
+    assert result.per_cohort_swrs[0] >= Decimal(0)
 
 
 def test_part42_social_security_autoselects_numba_and_materializes_flows() -> None:
@@ -387,13 +387,13 @@ def test_part42_social_security_autoselects_numba_and_materializes_flows() -> No
     timeline = result.experiment_result.simulation_results[0].timeline.monthly_results
 
     assert len(timeline) == 601
-    assert timeline[0].net_cash_flow == Money(Decimal("0"), Currency.EUR)
+    assert timeline[0].net_cash_flow == Money(Decimal(0), Currency.EUR)
     assert timeline[360].net_cash_flow is not None
     assert timeline[361].net_cash_flow is not None
     assert (
         timeline[360].net_cash_flow.amount
         - timeline[361].net_cash_flow.amount
-        == Decimal("3000")
+        == Decimal(3000)
     )
 
 
@@ -435,14 +435,14 @@ def test_canonical_social_security_materializes_240_payments(
     timeline = result.experiment_result.simulation_results[0].timeline.monthly_results
 
     assert len(timeline) == expected_len
-    assert timeline[0].net_cash_flow == Money(Decimal("0"), Currency.EUR)
+    assert timeline[0].net_cash_flow == Money(Decimal(0), Currency.EUR)
     base = timeline[1].net_cash_flow
     assert base is not None
     payment_indices = [
         index
         for index in range(1, len(timeline))
         if (flow := timeline[index].net_cash_flow) is not None
-        and abs(flow.amount - (base.amount - Decimal("3000"))) < Decimal("0.01")
+        and abs(flow.amount - (base.amount - Decimal(3000))) < Decimal("0.01")
     ]
     assert len(payment_indices) == 240
     assert payment_indices[0] == expected_start + 1
@@ -487,5 +487,5 @@ def test_plan_unit_without_explicit_horizon_uses_experiment_horizon() -> None:
     assert timeline[361].net_cash_flow is not None
     assert (
         timeline[360].net_cash_flow.amount - timeline[361].net_cash_flow.amount
-        == Decimal("3000")
+        == Decimal(3000)
     )

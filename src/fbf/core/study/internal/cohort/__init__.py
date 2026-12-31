@@ -3,4 +3,4 @@
 from .generator import CohortGenerator
 from .specification import CohortSpecification
 
-__all__ = ["CohortSpecification", "CohortGenerator"]
+__all__ = ["CohortGenerator", "CohortSpecification"]

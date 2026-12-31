@@ -38,12 +38,12 @@ def _make_flat_dataset(horizon_months: int = 120) -> Dataset:
         snapshots.append(
             MarketSnapshot(
                 date=current_date,
-                index_levels={_EQUITY: Decimal("100"), _BOND: Decimal("100")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                index_levels={_EQUITY: Decimal(100), _BOND: Decimal(100)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         if current_date.month == 12:
@@ -58,9 +58,9 @@ def _make_rising_dataset(horizon_months: int = 120) -> Dataset:
     """Create a rising (positive return) dataset."""
     snapshots = []
     current_date = date(1929, 9, 1)
-    eq_level = Decimal("100")
-    bond_level = Decimal("100")
-    running_ath = Decimal("100")
+    eq_level = Decimal(100)
+    bond_level = Decimal(100)
+    running_ath = Decimal(100)
 
     for _ in range(horizon_months):
         # Small positive monthly return ~0.5%
@@ -72,8 +72,8 @@ def _make_rising_dataset(horizon_months: int = 120) -> Dataset:
             MarketSnapshot(
                 date=current_date,
                 index_levels={_EQUITY: eq_level, _BOND: bond_level},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=(eq_level >= running_ath),
                 is_underwater=(eq_level < running_ath),
                 running_ath=running_ath,
@@ -94,7 +94,7 @@ class TestDeterministicTrajectory:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
             name="Test",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -108,14 +108,14 @@ class TestDeterministicTrajectory:
         )
         assert trajectory.name == "Test"
         assert trajectory.horizon_months == 12
-        assert trajectory.expense_ratio == Decimal("0")
+        assert trajectory.expense_ratio == Decimal(0)
         assert trajectory.schedule is None
 
     def test_with_expense_ratio(self) -> None:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
             name="Test",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -135,7 +135,7 @@ class TestDeterministicTrajectory:
         schedule = ExecutionSchedule({"allocation": StepCadence.EVERY_PERIOD})
         trajectory = DeterministicTrajectory(
             name="Test",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -154,7 +154,7 @@ class TestDeterministicTrajectory:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
             name="Test",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -178,7 +178,7 @@ class TestDeterministicTrajectory:
         with pytest.raises(ValueError, match="conflicts"):
             DeterministicTrajectory(
                 name="Test",
-                initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                initial_wealth=Money(Decimal(1000000), Currency.EUR),
                 initial_allocation=AllocationTarget(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
@@ -200,7 +200,7 @@ class TestDeterministicTrajectory:
         with pytest.raises(ValueError, match="name must be non-empty"):
             DeterministicTrajectory(
                 name="",
-                initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                initial_wealth=Money(Decimal(1000000), Currency.EUR),
                 initial_allocation=AllocationTarget(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
@@ -218,7 +218,7 @@ class TestDeterministicTrajectory:
         with pytest.raises(ValueError, match="horizon_months must be positive"):
             DeterministicTrajectory(
                 name="Test",
-                initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                initial_wealth=Money(Decimal(1000000), Currency.EUR),
                 initial_allocation=AllocationTarget(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
@@ -236,7 +236,7 @@ class TestDeterministicTrajectory:
         with pytest.raises(ValueError, match="expense_ratio must be non-negative"):
             DeterministicTrajectory(
                 name="Test",
-                initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                initial_wealth=Money(Decimal(1000000), Currency.EUR),
                 initial_allocation=AllocationTarget(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
@@ -262,7 +262,7 @@ class TestDeterministicTrajectory:
         ):
             DeterministicTrajectory(
                 name="Test",
-                initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                initial_wealth=Money(Decimal(1000000), Currency.EUR),
                 initial_allocation=AllocationTarget(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
@@ -287,7 +287,7 @@ class TestExecuteDeterministicTrajectory:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
             name="Minimal",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -313,7 +313,7 @@ class TestExecuteDeterministicTrajectory:
             dataset = _make_flat_dataset(horizon)
             trajectory = DeterministicTrajectory(
                 name=f"Horizon{horizon}",
-                initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                initial_wealth=Money(Decimal(1000000), Currency.EUR),
                 initial_allocation=AllocationTarget(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
@@ -334,7 +334,7 @@ class TestExecuteDeterministicTrajectory:
         dataset = _make_flat_dataset(120)
         trajectory = DeterministicTrajectory(
             name="CheckpointTest",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -363,7 +363,7 @@ class TestExecuteDeterministicTrajectory:
         dataset = _make_rising_dataset(120)
         trajectory = DeterministicTrajectory(
             name="Year2Checkpoint",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -388,7 +388,7 @@ class TestExecuteDeterministicTrajectory:
         dataset = _make_rising_dataset(120)
         trajectory = DeterministicTrajectory(
             name="Year10Checkpoint",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -416,7 +416,7 @@ class TestExecuteDeterministicTrajectory:
         )
         trajectory = DeterministicTrajectory(
             name="AnnualSchedule",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -446,7 +446,7 @@ class TestExecuteDeterministicTrajectory:
         ) -> DeterministicTrajectory:
             return DeterministicTrajectory(
                 name="AnnualRebalance",
-                initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+                initial_wealth=Money(Decimal(1000000), Currency.EUR),
                 initial_allocation=AllocationTarget(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
@@ -482,7 +482,7 @@ class TestExecuteDeterministicTrajectory:
         dataset = _make_rising_dataset(120)
         trajectory = DeterministicTrajectory(
             name="AnnualGlidepath",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.70"), _BOND: Decimal("0.30")}
             ),
@@ -531,7 +531,7 @@ class TestExecuteDeterministicTrajectory:
         dataset = _make_rising_dataset(120)
         trajectory = DeterministicTrajectory(
             name="EscalatingWithdrawal",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -573,7 +573,7 @@ class TestExecuteDeterministicTrajectory:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
             name="CurrencyTest",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -604,7 +604,7 @@ class TestDeterministicResult:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
             name="ResultTest",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -630,7 +630,7 @@ class TestDeterministicResult:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
             name="CheckpointType",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -663,7 +663,7 @@ class TestBackwardCompatibility:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
             name="Monthly",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
@@ -686,7 +686,7 @@ class TestBackwardCompatibility:
         dataset = _make_rising_dataset(120)
         trajectory = DeterministicTrajectory(
             name="MonthlyGlidepath",
-            initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+            initial_wealth=Money(Decimal(1000000), Currency.EUR),
             initial_allocation=AllocationTarget(
                 weights={_EQUITY: Decimal("0.60"), _BOND: Decimal("0.40")}
             ),

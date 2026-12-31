@@ -17,14 +17,14 @@ from .types import (
 )
 
 __all__ = [
+    "EvaluationError",
     "EvaluationResult",
     "Evaluator",
     "InvalidInputError",
-    "EvaluationError",
     "MetricAggregation",
     "MetricDefinition",
     "MetricDirection",
     "RankingRule",
-    "StrategyComparisonReport",
     "StrategyComparator",
+    "StrategyComparisonReport",
 ]

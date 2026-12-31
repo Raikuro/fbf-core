@@ -45,7 +45,7 @@ def make_large_dataset(num_months: int = 120, start_year: int = 2000) -> Dataset
         snapshots.append(
             MarketSnapshot(
                 date=date(year, month, 1),
-                index_levels={_EQUITY: Decimal(100 + i), _BOND: Decimal("100")},
+                index_levels={_EQUITY: Decimal(100 + i), _BOND: Decimal(100)},
                 inflation=Decimal("0.00"),
                 inflation_cumulative=Decimal("1.00"),
                 is_ath=True,
@@ -63,7 +63,7 @@ def make_multi_cohort_experiment(horizon_months: int = 12) -> ExperimentDefiniti
         description="Multi-cohort integration test",
         dataset=dataset,
         horizon_months=horizon_months,
-        initial_wealth=Money(Decimal("100000"), Currency.EUR),
+        initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=(
             CohortSpecification(start_date=date(2000, 1, 1), id="c1"),
             CohortSpecification(start_date=date(2000, 6, 1), id="c2"),
@@ -153,11 +153,11 @@ class TestMultiCohortExecution:
         snapshots = [
             replace(
                 snapshot,
-                index_levels={_EQUITY: Decimal(nominal_prices[i % 12]), _BOND: Decimal("100")},
-                inflation_cumulative=Decimal("1"),
+                index_levels={_EQUITY: Decimal(nominal_prices[i % 12]), _BOND: Decimal(100)},
+                inflation_cumulative=Decimal(1),
                 is_ath=False,
                 is_underwater=False,
-                running_ath=Decimal("1000"),
+                running_ath=Decimal(1000),
             )
             for i, snapshot in enumerate(base.dataset.snapshots)
         ]

@@ -10,7 +10,7 @@ import pytest
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.optimization import optimize_part52
 
-WEALTH = Money(Decimal("1000000"), Currency.EUR)
+WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 
 def test_accepts_a_fixed_loan_rate_and_rejects_an_unknown_month() -> None:

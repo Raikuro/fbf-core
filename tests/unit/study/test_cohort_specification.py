@@ -40,7 +40,7 @@ def test_cohort_specification_validation_null_date() -> None:
 
 
 def test_cohort_specification_validation_invalid_date_type() -> None:
-    with pytest.raises(TypeError, match="must be a datetime.date instance"):
+    with pytest.raises(TypeError, match=r"must be a datetime.date instance"):
         CohortSpecification(start_date="1871-01-01")  # type: ignore[arg-type]
 
 

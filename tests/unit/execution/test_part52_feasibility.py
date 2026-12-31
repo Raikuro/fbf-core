@@ -19,7 +19,7 @@ from fbf.core.execution.strategies.part52_numba_executor import (
 
 EQUITY = AssetClass(id="equity", name="", description="")
 BOND = AssetClass(id="bond", name="", description="")
-INITIAL_WEALTH = Decimal("1000000")
+INITIAL_WEALTH = Decimal(1000000)
 
 
 def _context(
@@ -37,9 +37,9 @@ def _context(
                 (base.month - 1 + i) % 12 + 1,
                 1,
             ),
-            index_levels={EQUITY: price, BOND: Decimal("100")},
-            inflation=Decimal("0"),
-            inflation_cumulative=Decimal("1"),
+            index_levels={EQUITY: price, BOND: Decimal(100)},
+            inflation=Decimal(0),
+            inflation_cumulative=Decimal(1),
             is_ath=price >= max(equity_path[: i + 1]),
             is_underwater=price < max(equity_path[: i + 1]),
             running_ath=max(equity_path[: i + 1]),
@@ -54,8 +54,8 @@ def _context(
         initial_wealth=Money(INITIAL_WEALTH, Currency.EUR),
         initial_portfolio=Portfolio(
             holdings=(
-                AssetHolding(asset_class=EQUITY, units=Decimal("7500")),
-                AssetHolding(asset_class=BOND, units=Decimal("2500")),
+                AssetHolding(asset_class=EQUITY, units=Decimal(7500)),
+                AssetHolding(asset_class=BOND, units=Decimal(2500)),
             )
         ),
         dataset=Dataset(snapshots=snapshots, frequency="monthly"),
@@ -74,7 +74,7 @@ def _context(
 def test_flat_market_without_debt_is_feasible() -> None:
     metrics = evaluate_part52_feasibility(
         _context(
-            equity_path=(Decimal("100"),) * 4,
+            equity_path=(Decimal(100),) * 4,
             horizon=4,
         )
     )
@@ -85,18 +85,18 @@ def test_flat_market_without_debt_is_feasible() -> None:
     assert metrics.max_loan_to_portfolio_ok is True
     assert metrics.feasible is True
     assert metrics.withdrawal_months == 3
-    assert abs(metrics.min_net_worth - Decimal("990225")) < Decimal("0.01")
-    assert abs(metrics.final_net_worth - Decimal("990225")) < Decimal("0.01")
+    assert abs(metrics.min_net_worth - Decimal(990225)) < Decimal("0.01")
+    assert abs(metrics.final_net_worth - Decimal(990225)) < Decimal("0.01")
     assert metrics.max_loan_to_portfolio == Decimal("0.0")
 
 
 def test_final_target_override_can_reject() -> None:
     metrics = evaluate_part52_feasibility(
         _context(
-            equity_path=(Decimal("100"),) * 4,
+            equity_path=(Decimal(100),) * 4,
             horizon=4,
         ),
-        final_net_worth_target=Decimal("1000000"),
+        final_net_worth_target=Decimal(1000000),
     )
 
     assert metrics.gross_survival is True
@@ -107,14 +107,14 @@ def test_final_target_override_can_reject() -> None:
 def test_depletion_is_not_feasible_despite_initial_net_worth() -> None:
     metrics = evaluate_part52_feasibility(
         _context(
-            equity_path=(Decimal("100"),) * 4,
+            equity_path=(Decimal(100),) * 4,
             horizon=4,
             withdrawal_rate=Decimal("6.0"),
         )
     )
 
     assert metrics.gross_survival is False
-    assert metrics.min_net_worth == Decimal("0")
+    assert metrics.min_net_worth == Decimal(0)
     assert metrics.min_net_worth_ok is False
     assert metrics.feasible is False
     assert metrics.final_portfolio_value == Decimal("0.0")
@@ -125,7 +125,7 @@ def test_depletion_is_not_feasible_despite_initial_net_worth() -> None:
 def test_gross_survival_can_be_separate_from_feasibility() -> None:
     metrics = evaluate_part52_feasibility(
         _context(
-            equity_path=(Decimal("100"), Decimal("75"), Decimal("75")),
+            equity_path=(Decimal(100), Decimal(75), Decimal(75)),
             horizon=3,
             withdrawal_rate=Decimal("6.0"),
             borrow_pct=Decimal("1.0"),

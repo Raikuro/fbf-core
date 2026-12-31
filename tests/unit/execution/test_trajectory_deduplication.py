@@ -29,23 +29,23 @@ from fbf.core.study.builder import build_initial_portfolio
 
 EQ = AssetClass(id="equity", name="", description="")
 BD = AssetClass(id="bond", name="", description="")
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 
 def _make_dataset(start_year: int = 1900, n_months: int = 300) -> Dataset:
     snapshots = []
-    pe = pb = Decimal("100")
+    pe = pb = Decimal(100)
     d = date(start_year, 1, 1)
     for _ in range(n_months):
         snapshots.append(
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: pe, BD: pb},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         pe *= Decimal("1.006")
@@ -122,8 +122,8 @@ class TestFvTargetGrouping:
         ds = _make_dataset()
         contexts = (
             _make_context(final_value_target=None, dataset=ds),
-            _make_context(final_value_target=Decimal("0"), dataset=ds),
-            _make_context(final_value_target=Decimal("100"), dataset=ds),
+            _make_context(final_value_target=Decimal(0), dataset=ds),
+            _make_context(final_value_target=Decimal(100), dataset=ds),
         )
         executor, run = _execute(contexts)
 
@@ -133,7 +133,7 @@ class TestFvTargetGrouping:
 
     def test_target_order_does_not_change_grouped_results(self) -> None:
         ds = _make_dataset()
-        targets = (None, Decimal("0"), Decimal("0.5"), Decimal("1.0"))
+        targets = (None, Decimal(0), Decimal("0.5"), Decimal("1.0"))
         contexts = tuple(
             _make_context(final_value_target=target, dataset=ds)
             for target in targets
@@ -177,11 +177,11 @@ class TestFvTargetEvaluation:
         )
 
         targets = (
-            Decimal("0"),
+            Decimal(0),
             ratio * Decimal("0.5"),
             ratio * Decimal("0.75"),
             ratio * Decimal("1.25"),
-            ratio * Decimal("2"),
+            ratio * Decimal(2),
         )
         ds = _make_dataset()
         contexts = tuple(
@@ -208,7 +208,7 @@ class TestFvTargetEvaluation:
     def test_failure_overrides_positive_target(self) -> None:
         context = _make_context(
             withdrawal_rate=Decimal("2.0"),
-            final_value_target=Decimal("0"),
+            final_value_target=Decimal(0),
         )
         _, run = _execute((context,))
 
@@ -234,7 +234,7 @@ class TestConstantNominalFvTargetEvaluation:
             INITIAL_WEALTH, target, dataset, cohort="low"
         )
         high = _make_constant_nominal_context(
-            Money(INITIAL_WEALTH.amount * Decimal("2"), Currency.EUR),
+            Money(INITIAL_WEALTH.amount * Decimal(2), Currency.EUR),
             target,
             dataset,
             cohort="high",

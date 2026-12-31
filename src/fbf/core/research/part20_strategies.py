@@ -18,11 +18,11 @@ from fbf.core.domain.policies.concrete import ConstantAllocationPolicy
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy
 
 __all__ = [
+    "PART20_GLIDEPATH_COUNT",
+    "PART20_STATIC_COUNT",
+    "PART20_STRATEGY_COUNT",
     "Part20Strategy",
     "part20_strategy_universe",
-    "PART20_STRATEGY_COUNT",
-    "PART20_STATIC_COUNT",
-    "PART20_GLIDEPATH_COUNT",
 ]
 
 
@@ -74,10 +74,10 @@ class Part20Strategy:
             return ConstantAllocationPolicy(equity_allocation=self.equity_allocation)
         assert (
             self.start_equity is not None
-            and self.end_equity is not None
-            and self.slope is not None
-            and self.mode is not None
         )
+        assert self.end_equity is not None
+        assert self.slope is not None
+        assert self.mode is not None
         return GlidepathAllocationPolicy(
             start_equity=self.start_equity,
             end_equity=self.end_equity,
@@ -87,7 +87,7 @@ class Part20Strategy:
 
 
 def _static(equity_pct: int) -> Part20Strategy:
-    alloc = Decimal(equity_pct) / Decimal("100")
+    alloc = Decimal(equity_pct) / Decimal(100)
     return Part20Strategy(
         id=f"static_{equity_pct:03d}",
         kind="static",
@@ -104,8 +104,8 @@ def _glidepath(
     return Part20Strategy(
         id=f"gp_{start_pct:03d}_{end_pct:03d}_{slope}_{mode}",
         kind="glidepath",
-        start_equity=Decimal(start_pct) / Decimal("100"),
-        end_equity=Decimal(end_pct) / Decimal("100"),
+        start_equity=Decimal(start_pct) / Decimal(100),
+        end_equity=Decimal(end_pct) / Decimal(100),
         slope=Decimal(slope),
         mode=mode,
     )

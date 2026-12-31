@@ -58,7 +58,7 @@ from tests.unit.execution.debt_recurrence_reference import (
 EQUITY_ASSET = AssetClass(id="equity", name="", description="")
 BOND_ASSET = AssetClass(id="bond", name="", description="")
 
-INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 WITHDRAWAL_RATE = Decimal("0.03")
 LOAN_DRAW_RATE = Decimal("0.01")
 INTEREST_RATE = Decimal("0.015")
@@ -73,14 +73,14 @@ def _create_growth_dataset(
     horizon_months: int,
     equity_return: Decimal,
     bond_return: Decimal,
-    monthly_inflation: Decimal = Decimal("0"),
+    monthly_inflation: Decimal = Decimal(0),
 ) -> Dataset:
     """Dataset with constant monthly returns and optional compounding CPI."""
     snapshots = []
     current = date(1965, 11, 1)
-    eq_price = Decimal("100")
-    bd_price = Decimal("100")
-    cpi = Decimal("1")
+    eq_price = Decimal(100)
+    bd_price = Decimal(100)
+    cpi = Decimal(1)
     for _ in range(horizon_months + 1):
         snapshots.append(
             MarketSnapshot(
@@ -93,16 +93,16 @@ def _create_growth_dataset(
                 running_ath=eq_price,
             )
         )
-        eq_price = eq_price * (Decimal("1") + equity_return)
-        bd_price = bd_price * (Decimal("1") + bond_return)
+        eq_price = eq_price * (Decimal(1) + equity_return)
+        bd_price = bd_price * (Decimal(1) + bond_return)
         if monthly_inflation != 0:
-            cpi = cpi * (Decimal("1") + monthly_inflation)
+            cpi = cpi * (Decimal(1) + monthly_inflation)
         current = date(current.year + (current.month // 12), current.month % 12 + 1, 1)
     return Dataset(snapshots=tuple(snapshots), frequency="monthly")
 
 
 def _create_flat_dataset(horizon_months: int) -> Dataset:
-    return _create_growth_dataset(horizon_months, Decimal("0"), Decimal("0"))
+    return _create_growth_dataset(horizon_months, Decimal(0), Decimal(0))
 
 
 def _create_growth_positive_dataset(horizon_months: int) -> Dataset:
@@ -113,15 +113,15 @@ def _create_varying_dataset(horizon_months: int) -> Dataset:
     """Deterministic varying returns (alternating up/down months)."""
     snapshots = []
     current = date(1965, 11, 1)
-    eq_price = Decimal("100")
-    bd_price = Decimal("100")
+    eq_price = Decimal(100)
+    bd_price = Decimal(100)
     for i in range(horizon_months + 1):
         snapshots.append(
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: bd_price},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=eq_price,
@@ -129,8 +129,8 @@ def _create_varying_dataset(horizon_months: int) -> Dataset:
         )
         eq_return = Decimal("0.01") if i % 2 == 0 else Decimal("-0.008")
         bd_return = Decimal("0.002") if i % 3 == 0 else Decimal("0.001")
-        eq_price = eq_price * (Decimal("1") + eq_return)
-        bd_price = bd_price * (Decimal("1") + bd_return)
+        eq_price = eq_price * (Decimal(1) + eq_return)
+        bd_price = bd_price * (Decimal(1) + bd_return)
         current = date(current.year + (current.month // 12), current.month % 12 + 1, 1)
     return Dataset(snapshots=tuple(snapshots), frequency="monthly")
 
@@ -138,7 +138,7 @@ def _create_varying_dataset(horizon_months: int) -> Dataset:
 def _create_decline_dataset(horizon_months: int) -> Dataset:
     """Steady equity decline so leverage grows the loan and LTV rises."""
     return _create_growth_dataset(
-        horizon_months, Decimal("-0.0666666666666667"), Decimal("0")
+        horizon_months, Decimal("-0.0666666666666667"), Decimal(0)
     )
 
 
@@ -166,8 +166,8 @@ def _make_context(
         initial_wealth=INITIAL_WEALTH,
         initial_portfolio=Portfolio(
             holdings=(
-                AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-                AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+                AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+                AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
             )
         ),
         dataset=dataset,
@@ -215,7 +215,7 @@ def _independent_result(ctx: SimulationContext) -> DebtReferenceResult:
             holding.units * snapshot0.index_levels[holding.asset_class]
             for holding in ctx.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     equity_prices = tuple(
         snapshot.index_levels[EQUITY_ASSET] for snapshot in ctx.dataset
@@ -234,12 +234,12 @@ def _independent_result(ctx: SimulationContext) -> DebtReferenceResult:
         initial_value=initial_value,
         equity_weight=allocation.equity_allocation,
         withdrawal_rate=withdrawal.withdrawal_rate,
-        loan_draw_rate=ctx.loan_draw_rate or Decimal("0"),
+        loan_draw_rate=ctx.loan_draw_rate or Decimal(0),
         monthly_rates=monthly_rates,
-        ltv_limit=ctx.ltv_limit if ctx.ltv_limit is not None else Decimal("1"),
+        ltv_limit=ctx.ltv_limit if ctx.ltv_limit is not None else Decimal(1),
         ltv_enforcement=ctx.ltv_enforcement,
         horizon=ctx.horizon_months,
-        expense_ratio=ctx.expense_ratio or Decimal("0"),
+        expense_ratio=ctx.expense_ratio or Decimal(0),
         final_value_target=ctx.final_value_target,
         initial_wealth=ctx.initial_wealth.amount,
     )
@@ -270,7 +270,7 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
     prices_f = _materialize_price_float(asset_classes, series)
     weights_f = np.array([float(weights[ac]) for ac in asset_classes], dtype=np.float64)
     gf = _compute_growth_factors_numpy(
-        weights_f, prices_f, horizon, float(ctx.expense_ratio or Decimal("0"))
+        weights_f, prices_f, horizon, float(ctx.expense_ratio or Decimal(0))
     )
 
     initial_snapshot = ctx.dataset[0]
@@ -283,7 +283,7 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
     withdrawal = ctx.withdrawal_policy
     assert isinstance(withdrawal, Part49WithdrawalPolicy)
     pw = v0 * float(withdrawal.withdrawal_rate) / 12.0
-    ld = v0 * float(ctx.loan_draw_rate or Decimal("0")) / 12.0
+    ld = v0 * float(ctx.loan_draw_rate or Decimal(0)) / 12.0
     rates = np.array(
         [float(r) for r in _compute_part49_monthly_rates(ctx, horizon)], dtype=np.float64
     )
@@ -307,7 +307,7 @@ class TestPart49Eligibility:
         assert is_part49_eligible(ctx) is True
 
     def test_zero_loan_draw_still_eligible(self) -> None:
-        ctx = _make_context(_create_flat_dataset(12), 12, loan_draw_rate=Decimal("0"))
+        ctx = _make_context(_create_flat_dataset(12), 12, loan_draw_rate=Decimal(0))
         assert is_part49_eligible(ctx) is True
 
     def test_none_loan_draw_still_eligible(self) -> None:
@@ -325,7 +325,7 @@ class TestPart49Eligibility:
         assert is_part49_eligible(ctx) is True
 
     def test_zero_expense_ratio_eligible(self) -> None:
-        ctx = _make_context(_create_flat_dataset(12), 12, expense_ratio=Decimal("0"))
+        ctx = _make_context(_create_flat_dataset(12), 12, expense_ratio=Decimal(0))
         assert is_part49_eligible(ctx) is True
 
     def test_no_rate_source_ineligible(self) -> None:
@@ -349,7 +349,7 @@ class TestPart49Eligibility:
         ctx = replace(
             _make_context(_create_flat_dataset(12), 12),
             initial_portfolio=Portfolio(
-                holdings=(AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("10000")),)
+                holdings=(AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(10000)),)
             ),
         )
         assert is_part49_eligible(ctx) is False
@@ -432,7 +432,7 @@ class TestPart49TerminalValuation:
             (500.0, True, -1, 300.0, _PART52_SUCCESS),
             np.array([100.0, 50.0, 500.0, 500.0]),
             np.array([100.0, 200.0, 300.0, 300.0]),
-            Decimal("10"),
+            Decimal(10),
             max_ltv=max_ltv,
             ltv_after=np.array([1.0, 4.0, 0.6, 0.6]),
         )
@@ -441,10 +441,10 @@ class TestPart49TerminalValuation:
         assert path.months_simulated == 4
         assert path.final_value == 500.0
         assert path.withdrawal_amounts == [
-            Decimal("0"),
-            Decimal("10"),
-            Decimal("10"),
-            Decimal("10"),
+            Decimal(0),
+            Decimal(10),
+            Decimal(10),
+            Decimal(10),
         ]
 
     def test_ltv_equal_to_limit_is_not_a_failure(self) -> None:
@@ -457,7 +457,7 @@ class TestPart49TerminalValuation:
             (100.0, True, -1, 100.0, _PART52_SUCCESS),
             np.array([100.0]),
             np.array([100.0]),
-            Decimal("0"),
+            Decimal(0),
             max_ltv=1.0,
             ltv_after=np.array([1.0]),
         )
@@ -498,7 +498,7 @@ class TestPart49TerminalValuation:
             _create_flat_dataset(2),
             2,
             loan_draw_rate=Decimal("0.012"),
-            withdrawal_rate=Decimal("0"),
+            withdrawal_rate=Decimal(0),
             interest_rate=Decimal("0.12"),
             expense_ratio=Decimal("0.0005"),
             debt_interest_rate_is_real=True,
@@ -508,14 +508,14 @@ class TestPart49TerminalValuation:
                 name="t", description="t", simulation_contexts=(ctx,)
             )
         ).simulation_results[0]
-        expected = Decimal("1000000") * (
-            Decimal("1") - Decimal("0.0005") / Decimal("12")
+        expected = Decimal(1000000) * (
+            Decimal(1) - Decimal("0.0005") / Decimal(12)
         )
         assert abs(result.statistics.final_wealth.amount - expected) < Decimal("0.000001")
         assert result.timeline.monthly_results[0].debt_snapshot is not None
-        assert result.timeline.monthly_results[0].debt_snapshot.loan_balance == Decimal("0")
+        assert result.timeline.monthly_results[0].debt_snapshot.loan_balance == Decimal(0)
         assert result.timeline.monthly_results[1].debt_snapshot is not None
-        assert result.timeline.monthly_results[1].debt_snapshot.loan_balance == Decimal("1010")
+        assert result.timeline.monthly_results[1].debt_snapshot.loan_balance == Decimal(1010)
 
     def test_limit_one_enforcement_depletes_without_division_by_zero(self) -> None:
         import numpy as np
@@ -588,14 +588,14 @@ class TestPart49IndependentDebtReference:
     def test_flat_market_without_leverage_is_hand_calculated(self) -> None:
         horizon = 24
         ctx = _make_context(
-            _create_flat_dataset(horizon), horizon, loan_draw_rate=Decimal("0")
+            _create_flat_dataset(horizon), horizon, loan_draw_rate=Decimal(0)
         )
         reference = _independent_result(ctx)
         expected = INITIAL_WEALTH.amount - (horizon - 1) * (
-            INITIAL_WEALTH.amount * WITHDRAWAL_RATE / Decimal("12")
+            INITIAL_WEALTH.amount * WITHDRAWAL_RATE / Decimal(12)
         )
         assert reference.final_value == expected
-        assert reference.final_loan == Decimal("0")
+        assert reference.final_loan == Decimal(0)
         self._assert_matches(ctx, _numba_result(ctx))
 
     def test_flat_growth_matches_independent_reference(self) -> None:
@@ -604,7 +604,7 @@ class TestPart49IndependentDebtReference:
 
     def test_constant_growth_zero_loan_draw_matches(self) -> None:
         ctx = _make_context(
-            _create_growth_positive_dataset(24), 24, loan_draw_rate=Decimal("0")
+            _create_growth_positive_dataset(24), 24, loan_draw_rate=Decimal(0)
         )
         self._assert_matches(ctx, _numba_result(ctx))
 
@@ -623,7 +623,7 @@ class TestPart49IndependentDebtReference:
     def test_real_rate_bypasses_cpi_and_matches(self) -> None:
         horizon = 24
         dataset = _create_growth_dataset(
-            horizon, Decimal("-0.04"), Decimal("0"), monthly_inflation=Decimal("0.005")
+            horizon, Decimal("-0.04"), Decimal(0), monthly_inflation=Decimal("0.005")
         )
         ctx = _make_context(dataset, horizon, debt_interest_rate_is_real=True)
         reference = self._assert_matches(ctx, _numba_result(ctx))
@@ -637,7 +637,7 @@ class TestPart49IndependentDebtReference:
     def test_cpi_adjusted_rate_matches_independent_reference(self) -> None:
         horizon = 24
         dataset = _create_growth_dataset(
-            horizon, Decimal("-0.04"), Decimal("0"), monthly_inflation=Decimal("0.005")
+            horizon, Decimal("-0.04"), Decimal(0), monthly_inflation=Decimal("0.005")
         )
         ctx = _make_context(dataset, horizon, debt_interest_rate_is_real=False)
         reference = self._assert_matches(ctx, _numba_result(ctx))
@@ -653,8 +653,8 @@ class TestPart49IndependentDebtReference:
         assert reference.success is False
         assert reference.failure_state == "ltv_exceeded"
         assert reference.failure_month is not None
-        assert reference.final_value == Decimal("0")
-        assert numba.statistics.final_wealth.amount == Decimal("0")
+        assert reference.final_value == Decimal(0)
+        assert numba.statistics.final_wealth.amount == Decimal(0)
 
     def test_margin_call_terminal_matches_independent_reference(self) -> None:
         horizon = 60
@@ -663,7 +663,7 @@ class TestPart49IndependentDebtReference:
         assert reference.success is False
         assert reference.failure_state == "margin_call_terminal"
         assert reference.failure_month is not None
-        assert reference.final_value > Decimal("0")
+        assert reference.final_value > Decimal(0)
 
     def test_zero_ltv_limit_is_not_replaced_by_default(self) -> None:
         """An explicit ``ltv_limit=0`` must trigger immediate liquidation."""
@@ -671,7 +671,7 @@ class TestPart49IndependentDebtReference:
         base = _make_context(
             _create_flat_dataset(horizon), horizon, ltv_enforcement=True
         )
-        zero_ltv = replace(base, ltv_limit=Decimal("0"))
+        zero_ltv = replace(base, ltv_limit=Decimal(0))
 
         default_stats = _alone_statistics(base)
         assert default_stats.success is True
@@ -688,7 +688,7 @@ class TestPart49IndependentDebtReference:
             _create_decline_dataset(horizon), horizon, ltv_enforcement=True
         )
         none_ltv = replace(base, ltv_limit=None)
-        default_ltv = replace(base, ltv_limit=Decimal("1"))
+        default_ltv = replace(base, ltv_limit=Decimal(1))
         higher_ltv = replace(base, ltv_limit=Decimal("0.75"))
 
         none_stats = _alone_statistics(none_ltv)
@@ -711,7 +711,7 @@ class TestPart49IndependentDebtReference:
         passing_reference = self._assert_matches(passing, _numba_result(passing))
         assert passing_reference.success is True
 
-        failing = _make_context(dataset, horizon, final_value_target=Decimal("10"))
+        failing = _make_context(dataset, horizon, final_value_target=Decimal(10))
         failing_reference = self._assert_matches(failing, _numba_result(failing))
         assert failing_reference.success is False
         assert failing_reference.failure_month is None
@@ -750,8 +750,8 @@ def _part49_unit(
         ),
         initial_portfolio=Portfolio(
             holdings=(
-                AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("7500")),
-                AssetHolding(asset_class=BOND_ASSET, units=Decimal("2500")),
+                AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(7500)),
+                AssetHolding(asset_class=BOND_ASSET, units=Decimal(2500)),
             )
         ),
         dataset=dataset,
@@ -773,7 +773,7 @@ def _non_part49_unit(cohort_date: date, dataset: Dataset) -> PlannedSimulationUn
         allocation_policy=ConstantAllocationPolicy(Decimal("0.60")),
         withdrawal_policy=ConstantWithdrawalPolicy(Decimal("0.04")),
         initial_portfolio=Portfolio(
-            holdings=(AssetHolding(asset_class=EQUITY_ASSET, units=Decimal("10000")),)
+            holdings=(AssetHolding(asset_class=EQUITY_ASSET, units=Decimal(10000)),)
         ),
         dataset=dataset,
         horizon_months=12,
@@ -914,11 +914,11 @@ class TestPart49TimelineSpendingReporting:
                 * month1.market_snapshot.index_levels[holding.asset_class]
                 for holding in month1.portfolio.holdings
             ),
-            Decimal("0"),
+            Decimal(0),
         )
         assert abs(portfolio_value - (annual - portfolio_withdrawal)) < Decimal("0.01")
         assert month0.debt_snapshot is not None
-        assert month0.debt_snapshot.loan_balance == Decimal("0")
+        assert month0.debt_snapshot.loan_balance == Decimal(0)
         assert month1.debt_snapshot is not None
         assert month1.debt_snapshot.loan_balance > loan_draw
 

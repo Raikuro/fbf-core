@@ -30,9 +30,9 @@ from fbf.core.study.builder import build_initial_portfolio
 
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
-_OWN = Decimal("1000000")
-_ONE = Decimal("1")
-_ZERO = Decimal("0")
+_OWN = Decimal(1000000)
+_ONE = Decimal(1)
+_ZERO = Decimal(0)
 
 
 def _loan(
@@ -62,9 +62,9 @@ def _loan(
 
 
 def _dataset(rows: int = 49) -> Dataset:
-    equity = Decimal("100")
-    bond = Decimal("100")
-    cpi = Decimal("50")
+    equity = Decimal(100)
+    bond = Decimal(100)
+    cpi = Decimal(50)
     snapshots = []
     for month in range(rows):
         snapshots.append(
@@ -101,7 +101,7 @@ def _context(
         initial_portfolio=build_initial_portfolio(wealth, dataset),
         dataset=dataset,
         allocation_policy=ConstantAllocationPolicy(Decimal("0.6")),
-        withdrawal_policy=FixedRealWithdrawalPolicy(Decimal("0")),
+        withdrawal_policy=FixedRealWithdrawalPolicy(Decimal(0)),
         expense_ratio=_ZERO,
         loans=loans,
         reference_rates=reference_rates,

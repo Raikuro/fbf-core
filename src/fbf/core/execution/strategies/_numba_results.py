@@ -62,7 +62,7 @@ class SimulatedPath:
     final_loan: float = 0.0
     net_cash_flows: Sequence[Money | None] | None = None
     loan_balances: NDArray[np.float64] | None = None
-    loan_draw_amount: Decimal = Decimal("0")
+    loan_draw_amount: Decimal = Decimal(0)
     loan_draw_amounts: Sequence[Decimal] | None = None
     is_repayments: NDArray[np.bool_] | None = None
     actual_equity_weights: NDArray[np.float64] | None = None

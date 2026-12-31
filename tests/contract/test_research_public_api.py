@@ -55,12 +55,12 @@ def _make_dataset(months: int = 26) -> Dataset:
         snapshots.append(
             MarketSnapshot(
                 date=current,
-                index_levels={EQUITY: Decimal("100"), BOND: Decimal("50")},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("1"),
+                index_levels={EQUITY: Decimal(100), BOND: Decimal(50)},
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(1),
                 is_ath=True,
                 is_underwater=False,
-                running_ath=Decimal("100"),
+                running_ath=Decimal(100),
             )
         )
         current = date(
@@ -107,7 +107,7 @@ def _write_manifest(tmp_path: Path) -> Path:
 
 def test_public_research_facade_symbols() -> None:
     """The facade exposes exactly the reviewed Part 3 public surface."""
-    import fbf.core.research as research
+    from fbf.core import research
 
     assert set(research.__all__) == EXPECTED_PUBLIC_SYMBOLS
 
@@ -122,7 +122,7 @@ def test_public_research_facade_supports_part3_workflow(tmp_path: Path) -> None:
         equity_allocations=(Decimal("0.5"),),
         withdrawal_rates=(Decimal("0.04"),),
         horizon_years=(1,),
-        final_value_targets=(Decimal("0"),),
+        final_value_targets=(Decimal(0),),
         allocation_policy_type="ConstantAllocationPolicy",
         withdrawal_policy_type="FixedRealWithdrawalPolicy",
     )
@@ -130,7 +130,7 @@ def test_public_research_facade_supports_part3_workflow(tmp_path: Path) -> None:
         manifest,
         _make_dataset(),
         config,
-        Money(Decimal("1000000"), Currency.EUR),
+        Money(Decimal(1000000), Currency.EUR),
     )
     assert isinstance(plan_result, Part3PlanResult)
     assert len(plan_result.plan.units) == 2

@@ -408,10 +408,10 @@ def summarize(anchors: Sequence[AnchorResult]) -> CounterfactualSummary:
     transitions: Counter[tuple[str, str]] = Counter()
     improvements = 0
     worsenings = 0
-    baseline_error = Decimal("0")
-    market_first_error = Decimal("0")
-    experiment_c_baseline = Decimal("0")
-    experiment_c_market_first = Decimal("0")
+    baseline_error = Decimal(0)
+    market_first_error = Decimal(0)
+    experiment_c_baseline = Decimal(0)
+    experiment_c_market_first = Decimal(0)
     experiment_c_changes = {"narrower": 0, "wider": 0, "unchanged": 0}
 
     for result in anchors:
@@ -674,7 +674,7 @@ def _compute_fixed_swr_anchor(
         raise ValueError(f"selector {selector.id!r} has no withdrawal rate")
     initial_value = float(ctx.initial_wealth.amount)
     withdrawal_monthly = initial_value * float(selector.withdrawal_rate) / 12.0
-    final_value_target = float(anchor.final_value_target or Decimal("0"))
+    final_value_target = float(anchor.final_value_target or Decimal(0))
     cohort_results: list[CohortResult] = []
     for cohort in cohorts:
         growth = growth_factors.get(strategy, cohort, selector.horizon_years)[0]
@@ -841,9 +841,9 @@ def _cohorts(ctx: Part20ExecutionContext, cape_regime: str) -> tuple[str, ...]:
 
 def _failure_probability(metric: str) -> Decimal:
     if metric == "failsafe":
-        return Decimal("0")
+        return Decimal(0)
     if metric.startswith("p") and metric[1:].isdigit():
-        probability = Decimal(metric[1:]) / Decimal("100")
+        probability = Decimal(metric[1:]) / Decimal(100)
         if probability in PART20_FAILURE_PROBABILITIES:
             return probability
     raise ValueError(f"unsupported percentile metric {metric!r}")

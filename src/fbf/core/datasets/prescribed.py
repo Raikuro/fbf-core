@@ -47,7 +47,7 @@ def _validate_initial_level(level: object, asset_id: str) -> Decimal:
         raise TypeError(f"Initial {asset_id} level must be a Decimal")
     if not level.is_finite():
         raise ValueError(f"Initial {asset_id} level must be finite")
-    if level <= Decimal("0"):
+    if level <= Decimal(0):
         raise ValueError(f"Initial {asset_id} level must be strictly positive")
     return level
 
@@ -66,7 +66,7 @@ def _validate_generated_level(
         raise ValueError(
             f"Prescribed dataset {asset_id} level must be finite {location}"
         )
-    if level <= Decimal("0"):
+    if level <= Decimal(0):
         raise ValueError(
             f"Prescribed dataset {asset_id} level must be strictly positive "
             f"{location}"
@@ -75,8 +75,8 @@ def _validate_generated_level(
 
 def build_prescribed_dataset(
     seq: ReturnSequence,
-    initial_equity_level: Decimal = Decimal("100"),
-    initial_bond_level: Decimal = Decimal("100"),
+    initial_equity_level: Decimal = Decimal(100),
+    initial_bond_level: Decimal = Decimal(100),
 ) -> Dataset:
     """Build a Dataset from prescribed monthly returns.
 
@@ -130,7 +130,7 @@ def build_prescribed_dataset(
     for i in range(120):
         # Apply returns and validate the operational level path immediately.
         try:
-            eq_level *= Decimal("1") + seq.equity_returns[i]
+            eq_level *= Decimal(1) + seq.equity_returns[i]
         except DecimalException as exc:
             raise ValueError(
                 f"Prescribed dataset equity level must be finite "
@@ -138,7 +138,7 @@ def build_prescribed_dataset(
             ) from exc
         _validate_generated_level(eq_level, "equity", current_date, i)
         try:
-            bond_level *= Decimal("1") + seq.bond_returns[i]
+            bond_level *= Decimal(1) + seq.bond_returns[i]
         except DecimalException as exc:
             raise ValueError(
                 f"Prescribed dataset bond level must be finite "
@@ -154,8 +154,8 @@ def build_prescribed_dataset(
         snapshots.append(
             MarketSnapshot(
                 date=current_date,
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=is_ath,
                 is_underwater=is_underwater,
                 running_ath=running_ath,

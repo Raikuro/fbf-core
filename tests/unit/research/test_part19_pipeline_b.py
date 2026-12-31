@@ -17,11 +17,11 @@ from fbf.core.research.part20_aggregation import percentile_swrs, swr_at_failure
 def test_part19_experiment_b_constants() -> None:
     """Verify Experiment B constants match expectations."""
     assert PART19_EXPERIMENT_B_HORIZON_YEARS == 60
-    assert Decimal("0") == PART19_EXPERIMENT_B_FV_TARGET
+    assert Decimal(0) == PART19_EXPERIMENT_B_FV_TARGET
     assert PART19_EXPERIMENT_B_CAPE_CONDITIONS == ("ALL", "HIGH")
 
     # Check percentile probabilities
-    expected = (Decimal("0"), Decimal("0.01"), Decimal("0.03"),
+    expected = (Decimal(0), Decimal("0.01"), Decimal("0.03"),
                 Decimal("0.05"), Decimal("0.10"), Decimal("0.25"))
     assert expected == PART19_EXPERIMENT_B_PERCENTILES
 
@@ -39,7 +39,7 @@ def test_percentile_swrs_computation() -> None:
     percentiles = percentile_swrs(per_cohort_swrs)
 
     # Check all 6 percentiles present
-    expected_probs = (Decimal("0"), Decimal("0.01"), Decimal("0.03"),
+    expected_probs = (Decimal(0), Decimal("0.01"), Decimal("0.03"),
                       Decimal("0.05"), Decimal("0.10"), Decimal("0.25"))
     for p in expected_probs:
         assert p in percentiles
@@ -52,11 +52,11 @@ def test_percentile_swrs_computation() -> None:
 
 def test_swr_at_failure_probability() -> None:
     """Test the core swr_at_failure_probability function."""
-    sorted_swrs = tuple(Decimal(str(i)) / Decimal("100") for i in range(2, 12))
+    sorted_swrs = tuple(Decimal(str(i)) / Decimal(100) for i in range(2, 12))
     # 0.02, 0.03, 0.04, ..., 0.11
 
     # failsafe (p=0) should be minimum
-    failsafe = swr_at_failure_probability(sorted_swrs, Decimal("0"))
+    failsafe = swr_at_failure_probability(sorted_swrs, Decimal(0))
     assert failsafe == Decimal("0.02")
 
     # p05 (index floor(0.05 * 10) = 0)
@@ -75,12 +75,12 @@ def test_swr_at_failure_probability() -> None:
 def test_part19_experiment_b_cell_model() -> None:
     """Test the Part19ExperimentBCell model structure."""
     # Create a mock cell with sample data
-    per_cohort = tuple(Decimal(str(i)) / Decimal("100") for i in range(2, 12))
+    per_cohort = tuple(Decimal(str(i)) / Decimal(100) for i in range(2, 12))
 
     cell = Part19ExperimentBCell(
         strategy_id="static_080",
         horizon_years=60,
-        final_value_target=Decimal("0"),
+        final_value_target=Decimal(0),
         cape_condition="HIGH",
         cohort_count=383,
         per_cohort_swrs=per_cohort,
@@ -89,13 +89,13 @@ def test_part19_experiment_b_cell_model() -> None:
     # Check basic properties
     assert cell.strategy_id == "static_080"
     assert cell.horizon_years == 60
-    assert cell.final_value_target == Decimal("0")
+    assert cell.final_value_target == Decimal(0)
     assert cell.cape_condition == "HIGH"
     assert cell.cohort_count == 383
 
     # Check percentile properties
     p = cell.percentiles
-    assert cell.failsafe == p[Decimal("0")]
+    assert cell.failsafe == p[Decimal(0)]
     assert cell.p01 == p[Decimal("0.01")]
     assert cell.p03 == p[Decimal("0.03")]
     assert cell.p05 == p[Decimal("0.05")]
@@ -108,7 +108,7 @@ def test_part19_experiment_b_cell_model() -> None:
         assert vals[i] >= vals[i - 1]
 
     # failsafe should equal p00
-    assert cell.failsafe == p[Decimal("0")]
+    assert cell.failsafe == p[Decimal(0)]
 
 
 def test_experiment_b_dimension_constants() -> None:
@@ -123,7 +123,7 @@ def test_experiment_b_dimension_constants() -> None:
 
     # Verify constants
     assert PART19_EXPERIMENT_B_HORIZON_YEARS == 60
-    assert Decimal("0") == PART19_EXPERIMENT_B_FV_TARGET
+    assert Decimal(0) == PART19_EXPERIMENT_B_FV_TARGET
     assert PART19_EXPERIMENT_B_CAPE_CONDITIONS == ("ALL", "HIGH")
 
     # 90 cells = 45 strategies × 2 CAPE conditions

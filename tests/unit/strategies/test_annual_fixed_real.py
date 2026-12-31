@@ -36,7 +36,7 @@ from fbf.core.study.builder import build_initial_portfolio
 _EQ = AssetClass(id="equity", name="", description="")
 _BD = AssetClass(id="bond", name="", description="")
 _GD = AssetClass(id="gold", name="", description="")
-_WEALTH = Decimal("1000000")
+_WEALTH = Decimal(1000000)
 
 
 def _make_dataset(
@@ -46,7 +46,7 @@ def _make_dataset(
     include_gold: bool = False,
 ) -> Dataset:
     snapshots: list[MarketSnapshot] = []
-    equity = bond = gold = Decimal("100")
+    equity = bond = gold = Decimal(100)
     current = date(1990, 1, 1)
     for m in range(n_snapshots):
         levels = {_EQ: equity, _BD: bond}
@@ -56,8 +56,8 @@ def _make_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels=levels,
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=equity,
@@ -72,10 +72,10 @@ def _make_dataset(
             bond_return = Decimal("0.002") + Decimal((m % 3) - 1) * Decimal("0.0004")
             gold_return = Decimal("0.004") + Decimal((m % 7) - 3) * Decimal("0.0003")
         else:
-            equity_return = bond_return = gold_return = Decimal("0")
-        equity *= Decimal("1") + equity_return
-        bond *= Decimal("1") + bond_return
-        gold *= Decimal("1") + gold_return
+            equity_return = bond_return = gold_return = Decimal(0)
+        equity *= Decimal(1) + equity_return
+        bond *= Decimal(1) + bond_return
+        gold *= Decimal(1) + gold_return
         current = date(
             current.year + (current.month // 12), current.month % 12 + 1, 1
         )
@@ -140,7 +140,7 @@ def _glidepath_weights(
     if policy.mode == "active":
         snapshots = dataset.snapshots[:periods]
         has_cpi = any(snapshot.inflation_cumulative != 0 for snapshot in snapshots)
-        peak = Decimal("0")
+        peak = Decimal(0)
         for snapshot in snapshots:
             level = next(
                 value
@@ -178,7 +178,7 @@ def _constant_weights(
     return tuple(
         equity_weight
         if asset_class.id == "equity"
-        else Decimal("1") - equity_weight
+        else Decimal(1) - equity_weight
         for asset_class in asset_classes
     )
 
@@ -198,7 +198,7 @@ def _oracle(context: SimulationContext) -> _OracleResult:
             holding.units * snapshots[0].index_levels[holding.asset_class]
             for holding in context.initial_portfolio.holdings
         ),
-        Decimal("0"),
+        Decimal(0),
     )
     if isinstance(allocation, GlidepathAllocationPolicy):
         default_base = context.initial_wealth.amount
@@ -218,24 +218,24 @@ def _oracle(context: SimulationContext) -> _OracleResult:
     due_amount = (
         base * policy.withdrawal_rate
         if interval == 12
-        else base * policy.withdrawal_rate / Decimal("12")
+        else base * policy.withdrawal_rate / Decimal(12)
     )
-    fee_monthly = (context.expense_ratio or Decimal("0")) / Decimal("12")
+    fee_monthly = (context.expense_ratio or Decimal(0)) / Decimal(12)
     schedule = context.external_cash_flow_schedule
     value = initial_value
     values = [initial_value]
-    withdrawals = [Decimal("0")]
+    withdrawals = [Decimal(0)]
     net_cash_flows: list[Decimal] | None = (
-        [Decimal("0")] if schedule is not None else None
+        [Decimal(0)] if schedule is not None else None
     )
     for m in range(periods):
-        due = due_amount if m % interval == 0 else Decimal("0")
-        external = schedule.amount_at(m).amount if schedule is not None else Decimal("0")
+        due = due_amount if m % interval == 0 else Decimal(0)
+        external = schedule.amount_at(m).amount if schedule is not None else Decimal(0)
         net_cash_flow = due - external
         if net_cash_flow > value:
             failure_month = m + 1
             return _OracleResult(
-                final_value=Decimal("0"),
+                final_value=Decimal(0),
                 success=False,
                 failure_month=failure_month,
                 months_simulated=failure_month,
@@ -261,7 +261,7 @@ def _oracle(context: SimulationContext) -> _OracleResult:
                 / snapshots[m].index_levels[bond_class]
             )
             weight = weights[m]
-            growth = weight * equity_return + (Decimal("1") - weight) * bond_return
+            growth = weight * equity_return + (Decimal(1) - weight) * bond_return
         else:
             assert constant_weights is not None
             growth = sum(
@@ -275,7 +275,7 @@ def _oracle(context: SimulationContext) -> _OracleResult:
                         asset_classes, constant_weights, strict=True
                     )
                 ),
-                Decimal("0"),
+                Decimal(0),
             )
         value = (value - net_cash_flow) * (growth - fee_monthly)
         values.append(value)
@@ -313,7 +313,7 @@ def _run(
 
 
 def _assert_decimal_close(actual: Decimal, expected: Decimal) -> None:
-    tolerance = max(abs(expected), Decimal("1")) * Decimal("1e-9")
+    tolerance = max(abs(expected), Decimal(1)) * Decimal("1e-9")
     assert abs(actual - expected) <= tolerance, (actual, expected)
 
 
@@ -335,7 +335,7 @@ def _assert_matches_oracle(result: SimulationResult, expected: _OracleResult) ->
                 * monthly.market_snapshot.index_levels[holding.asset_class]
                 for holding in monthly.portfolio.holdings
             ),
-            Decimal("0"),
+            Decimal(0),
         )
         _assert_decimal_close(value, expected.values[m])
         decision = monthly.withdrawal_decision
@@ -399,7 +399,7 @@ def test_annual_first_period_failure_matches_oracle() -> None:
 
 @pytest.mark.parametrize(
     ("horizon", "expected_failure", "expected_success"),
-    ((13, None, True), (14, 13, False)),
+    [(13, None, True), (14, 13, False)],
 )
 def test_annual_exact_boundary_matches_oracle(
     horizon: int,
@@ -411,13 +411,13 @@ def test_annual_exact_boundary_matches_oracle(
         dataset,
         horizon,
         allocation_policy=ConstantAllocationPolicy(Decimal("0.6")),
-        withdrawal_rate=Decimal("1"),
-        expense_ratio=Decimal("0"),
+        withdrawal_rate=Decimal(1),
+        expense_ratio=Decimal(0),
     )
     expected = _oracle(context)
     assert expected.failure_month == expected_failure
     assert expected.success is expected_success
-    assert expected.final_value == Decimal("0")
+    assert expected.final_value == Decimal(0)
     results, _ = _run((context,))
     _assert_matches_oracle(results[0], expected)
 
@@ -429,7 +429,7 @@ def test_annual_explicit_withdrawal_base_matches_oracle() -> None:
         dataset,
         horizon,
         allocation_policy=ConstantAllocationPolicy(Decimal("0.6")),
-        withdrawal_base=Decimal("500000"),
+        withdrawal_base=Decimal(500000),
     )
     expected = _oracle(context)
     results, _ = _run((context,))
@@ -437,7 +437,7 @@ def test_annual_explicit_withdrawal_base_matches_oracle() -> None:
 
 
 @pytest.mark.parametrize(
-    "external_amount", (Decimal("2000"), Decimal("-5000"))
+    "external_amount", [Decimal(2000), Decimal(-5000)]
 )
 def test_annual_external_schedule_matches_oracle(
     external_amount: Decimal,
@@ -464,11 +464,11 @@ def test_annual_external_schedule_matches_oracle(
 
 @pytest.mark.parametrize(
     ("mode", "cadence"),
-    (
+    [
         ("passive", GlidepathCadence.MONTHLY),
         ("active", GlidepathCadence.MONTHLY),
         ("passive", GlidepathCadence.ANNUAL),
-    ),
+    ],
 )
 def test_annual_glidepath_matches_oracle(
     mode: str, cadence: GlidepathCadence
@@ -501,7 +501,7 @@ def test_annual_glidepath_explicit_withdrawal_base_matches_oracle() -> None:
         dataset,
         horizon,
         allocation_policy=allocation,
-        withdrawal_base=Decimal("500000"),
+        withdrawal_base=Decimal(500000),
     )
     expected = _oracle(context)
     results, _ = _run((context,))

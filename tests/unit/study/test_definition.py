@@ -33,19 +33,19 @@ def _config(name: str = "ern_part52.yaml") -> StudyConfiguration:
 def _definition(config: StudyConfiguration | None = None) -> StudyDefinition:
     return StudyDefinition(
         config=config or _config(),
-        initial_wealth=Money(Decimal("1000000"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000000), Currency.EUR),
     )
 
 
 @pytest.mark.parametrize(
     "study",
-    (
+    [
         "ern_part2.yaml",
         "ern_part19.yaml",
         "ern_part42.yaml",
         "ern_part42_2020.yaml",
         "ern_part52.yaml",
-    ),
+    ],
 )
 def test_study_definition_round_trips_all_configuration_fields(study: str) -> None:
     original = _definition(_config(study))
@@ -225,7 +225,7 @@ def test_decimal_text_is_canonical_without_context_rounding() -> None:
         config=replace(
             base.config,
             withdrawal_policy_values=(Decimal("0.04"),),
-            final_value_target_values=(Decimal("0"),),
+            final_value_target_values=(Decimal(0),),
         ),
         initial_wealth=Money(Decimal("1000000.00"), Currency.EUR),
     )
@@ -243,7 +243,7 @@ def test_decimal_text_is_canonical_without_context_rounding() -> None:
         base.config,
         withdrawal_policy_values=(Decimal("1E+2"),),
     )
-    plain = replace(base.config, withdrawal_policy_values=(Decimal("100"),))
+    plain = replace(base.config, withdrawal_policy_values=(Decimal(100),))
     assert _definition(exponent).to_text() == _definition(plain).to_text()
 
 
@@ -317,18 +317,18 @@ def test_refuses_unrepresentable_values_at_construction() -> None:
         with pytest.raises(ValueError, match="finite"):
             StudyDefinition(
                 replace(base, explicit_configurations=({"custom": invalid},)),
-                Money(Decimal("1"), Currency.EUR),
+                Money(Decimal(1), Currency.EUR),
             )
 
     with pytest.raises(ValueError, match="datetime is not supported"):
         StudyDefinition(
             replace(base, cohort_start_date=datetime(2020, 1, 1)),
-            Money(Decimal("1"), Currency.EUR),
+            Money(Decimal(1), Currency.EUR),
         )
     with pytest.raises(ValueError, match="unsupported explicit configuration value"):
         StudyDefinition(
             replace(base, explicit_configurations=({"custom": object()},)),
-            Money(Decimal("1"), Currency.EUR),
+            Money(Decimal(1), Currency.EUR),
         )
     with pytest.raises(ValueError, match="represented exactly as a float"):
         StudyDefinition(
@@ -338,18 +338,18 @@ def test_refuses_unrepresentable_values_at_construction() -> None:
                     {"custom": Decimal("0.1234567890123456789")},
                 ),
             ),
-            Money(Decimal("1"), Currency.EUR),
+            Money(Decimal(1), Currency.EUR),
         )
     for invalid_float in (float("nan"), float("inf"), float("-inf")):
         with pytest.raises(ValueError, match="float must be finite"):
             StudyDefinition(
                 replace(base, explicit_configurations=({"custom": invalid_float},)),
-                Money(Decimal("1"), Currency.EUR),
+                Money(Decimal(1), Currency.EUR),
             )
 
     exact_decimal = StudyDefinition(
         replace(base, explicit_configurations=({"custom": Decimal("0.6")},)),
-        Money(Decimal("1"), Currency.EUR),
+        Money(Decimal(1), Currency.EUR),
     )
     explicit_value = json.loads(exact_decimal.to_text())["config"][
         "explicit_configurations"
@@ -423,7 +423,7 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
             else ({"changed": True}, *value[1:])
         ),
         "omy_contribution_amount": lambda value: (
-            Decimal("1") if value is None else value + Decimal("1")
+            Decimal(1) if value is None else value + Decimal(1)
         ),
         "omy_equity_weight": lambda value: (
             Decimal("0.6") if value is None else value + Decimal("0.01")
@@ -432,10 +432,10 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
             Decimal("0.4") if value is None else value + Decimal("0.01")
         ),
         "omy_original_initial_wealth": lambda value: (
-            Decimal("100") if value is None else value + Decimal("1")
+            Decimal(100) if value is None else value + Decimal(1)
         ),
         "omy_duration_months": lambda value: value + 12,
-        "social_security_monthly_amount": lambda value: value + Decimal("1"),
+        "social_security_monthly_amount": lambda value: value + Decimal(1),
         "social_security_start_year": lambda value: value + 1,
         "debt_interest_rate": lambda value: (
             Decimal("0.01") if value is None else value + Decimal("0.001")
@@ -496,7 +496,7 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
     with_income = replace(
         config,
         debt_interest_rate=None,
-        social_security_monthly_amount=Decimal("3000"),
+        social_security_monthly_amount=Decimal(3000),
         social_security_start_year=31,
     )
     # Investment loans cannot be combined with debt or FFR settings.
@@ -518,7 +518,7 @@ def test_hash_changes_for_initial_wealth() -> None:
     original = _definition()
     assert replace(
         original,
-        initial_wealth=Money(Decimal("1000001"), Currency.EUR),
+        initial_wealth=Money(Decimal(1000001), Currency.EUR),
     ).definition_hash != original.definition_hash
     assert json.loads(original.to_text())["initial_wealth"]["currency"] == "EUR"
 

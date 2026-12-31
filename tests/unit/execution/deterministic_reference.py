@@ -47,16 +47,16 @@ def simulate_reference(
             value * initial_equity_weight / equity_prices[0]
         )
         bond_units = (
-            value * (Decimal("1") - initial_equity_weight) / bond_prices[0]
+            value * (Decimal(1) - initial_equity_weight) / bond_prices[0]
         )
 
         def withdrawal_at(month: int, current_value: Decimal) -> Decimal:
             if proportional_rate is not None:
                 rate = proportional_rate
                 if not proportional_annual:
-                    rate /= Decimal("12")
+                    rate /= Decimal(12)
                 if proportional_annual and month % 12 != 0:
-                    return Decimal("0")
+                    return Decimal(0)
                 return current_value * rate
             assert fixed_withdrawal_amounts is not None
             return fixed_withdrawal_amounts[month]
@@ -69,12 +69,12 @@ def simulate_reference(
                 )
                 bond_units = (
                     current_value
-                    * (Decimal("1") - target_equity_weights[month])
+                    * (Decimal(1) - target_equity_weights[month])
                     / bond_prices[month]
                 )
             else:
-                equity_units = Decimal("0")
-                bond_units = Decimal("0")
+                equity_units = Decimal(0)
+                bond_units = Decimal(0)
 
         values: list[Decimal] = []
         actual_weights: list[Decimal] = []
@@ -82,7 +82,7 @@ def simulate_reference(
 
         withdrawal = withdrawal_at(0, value)
         if withdrawal > value:
-            return ReferenceResult((), (), (), (), False, 0, Decimal("0"))
+            return ReferenceResult((), (), (), (), False, 0, Decimal(0))
 
         value -= withdrawal
         if rebalance_flags[0]:
@@ -107,20 +107,20 @@ def simulate_reference(
                 equity_units * equity_prices[month]
                 + bond_units * bond_prices[month]
             )
-            fee = begin_value * fee_annual / Decimal("12")
+            fee = begin_value * fee_annual / Decimal(12)
             value = gross_value - fee
             if value < 0:
-                value = Decimal("0")
-                equity_units = Decimal("0")
-                bond_units = Decimal("0")
+                value = Decimal(0)
+                equity_units = Decimal(0)
+                bond_units = Decimal(0)
             elif gross_value > 0:
                 scale = value / gross_value
                 equity_units *= scale
                 bond_units *= scale
             else:
-                value = Decimal("0")
-                equity_units = Decimal("0")
-                bond_units = Decimal("0")
+                value = Decimal(0)
+                equity_units = Decimal(0)
+                bond_units = Decimal(0)
 
             withdrawal = withdrawal_at(month, value)
             if withdrawal > value:
@@ -131,7 +131,7 @@ def simulate_reference(
                     tuple(withdrawals),
                     False,
                     month,
-                    Decimal("0"),
+                    Decimal(0),
                 )
 
             pre_withdrawal_value = value
@@ -143,8 +143,8 @@ def simulate_reference(
                 equity_units *= scale
                 bond_units *= scale
             else:
-                equity_units = Decimal("0")
-                bond_units = Decimal("0")
+                equity_units = Decimal(0)
+                bond_units = Decimal(0)
 
             values.append(value)
             withdrawals.append(withdrawal)

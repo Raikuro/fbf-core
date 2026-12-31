@@ -169,7 +169,7 @@ def _initial_value_equals_wealth(context: SimulationContext) -> bool:
     float64 values differ are still rejected.
     """
     snapshot = context.dataset[0]
-    value = Decimal("0")
+    value = Decimal(0)
     for holding in context.initial_portfolio.holdings:
         price = snapshot.index_levels.get(holding.asset_class)
         if price is None:
@@ -306,7 +306,7 @@ def _buy_and_hold_group_key(context: SimulationContext) -> tuple[object, ...]:
         allocation.equity_allocation,
         withdrawal.withdrawal_rate,
         withdrawal.frequency,
-        context.expense_ratio or Decimal("0"),
+        context.expense_ratio or Decimal(0),
         context.initial_portfolio,
         _effective_fixed_real_withdrawal_base(
             context, context.initial_wealth.amount
@@ -329,7 +329,7 @@ def _constant_nominal_group_key(context: SimulationContext) -> tuple[object, ...
     return (
         context.start_date,
         allocation.equity_allocation,
-        context.expense_ratio or Decimal("0"),
+        context.expense_ratio or Decimal(0),
         withdrawal.withdrawal_rate,
         context.initial_portfolio,
     )
@@ -353,7 +353,7 @@ def _glidepath_group_key(context: SimulationContext) -> GlidepathGroupKey:
         allocation.slope,
         allocation.mode,
         allocation.cadence,
-        context.expense_ratio or Decimal("0"),
+        context.expense_ratio or Decimal(0),
         withdrawal.withdrawal_rate,
         withdrawal.frequency,
         context.initial_portfolio,
@@ -380,7 +380,7 @@ def _glidepath_gf_cache_key(context: SimulationContext) -> GlidepathGFKey:
         allocation.slope,
         allocation.mode,
         allocation.cadence,
-        context.expense_ratio or Decimal("0"),
+        context.expense_ratio or Decimal(0),
         _dataset_token(context),
     )
 
@@ -580,7 +580,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
             equity[None, :],
             bond[None, :],
             months,
-            float(context.expense_ratio or Decimal("0")),
+            float(context.expense_ratio or Decimal(0)),
         )[0]
         self._glidepath_gf_cache[key] = growth
         if shared is not None:
@@ -620,7 +620,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
             values, final_value, fail_period, withdrawal, interval
         )
         currency = context.initial_wealth.currency
-        net_cash_flows = [Money(Decimal("0"), currency)]
+        net_cash_flows = [Money(Decimal(0), currency)]
         net_cash_flows.extend(
             Money(amount, currency) - schedule.amount_at(period)
             for period, amount in enumerate(path.withdrawal_amounts[1:])
@@ -695,7 +695,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
             float(allocation.equity_allocation),
             withdrawal,
             periods,
-            fee_annual=float(context.expense_ratio or Decimal("0")),
+            fee_annual=float(context.expense_ratio or Decimal(0)),
             out_values=values,
             out_weights=weights,
             withdrawal_interval=interval,
@@ -773,7 +773,7 @@ def _fixed_real_result(
     due_months = range(1, months, withdrawal_interval)
     flows = np.zeros(months, dtype=np.float64)
     flows[1::withdrawal_interval] = -withdrawal
-    withdrawal_amounts = [Decimal("0")] * months
+    withdrawal_amounts = [Decimal(0)] * months
     withdrawal_amounts[1::withdrawal_interval] = [Decimal(str(withdrawal))] * len(due_months)
     return SimulatedPath(
         values=values,
@@ -803,8 +803,8 @@ def _constant_nominal_result(
     horizon = len(values)
     failure_month = fail_period + 1 if 0 <= fail_period < horizon - 1 else None
     months = horizon if failure_month is None else failure_month
-    rate_monthly = Decimal(str(withdrawal_rate)) / Decimal("12")
-    withdrawal_amounts = [Decimal("0")]
+    rate_monthly = Decimal(str(withdrawal_rate)) / Decimal(12)
+    withdrawal_amounts = [Decimal(0)]
     withdrawal_amounts.extend(
         Decimal(str(value)) * rate_monthly for value in values[: months - 1]
     )

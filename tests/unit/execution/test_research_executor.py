@@ -98,7 +98,7 @@ def make_experiment_def(
         description="A test experiment for ResearchExecutor tests",
         dataset=make_dataset(start_date),
         horizon_months=horizon_months,
-        initial_wealth=Money(Decimal("100000"), Currency.EUR),
+        initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=(
             CohortSpecification(start_date=start_date),
             CohortSpecification(start_date=date(start_date.year + 1, 1, 1)),
@@ -119,7 +119,7 @@ def make_param_config(withdrawal_rate: float = 0.04) -> ParameterConfiguration:
 def make_portfolio() -> Portfolio:
     """Materialised initial portfolio supplied by the planning boundary (test double)."""
     asset = make_asset()
-    return Portfolio(holdings=(AssetHolding(asset_class=asset, units=Decimal("1000")),))
+    return Portfolio(holdings=(AssetHolding(asset_class=asset, units=Decimal(1000)),))
 
 
 def make_unit(
@@ -144,7 +144,7 @@ def make_simulation_result(success: bool = True) -> SimulationResult:
     return SimulationResult(
         timeline=SimulationTimeline(monthly_results=()),
         statistics=SimulationStatistics(
-            final_wealth=Money(Decimal("100000"), Currency.EUR),
+            final_wealth=Money(Decimal(100000), Currency.EUR),
             max_drawdown=0.0,
             success=success,
             failure_month=None if success else 6,
@@ -563,7 +563,7 @@ class TestResearchExecutorFailurePropagation:
         unit = make_unit(year=2000)
         plan = make_plan(units=(unit,))
         failed_result = make_simulation_result(success=False)
-        executor, mock_sim_exec = make_executor(simulation_results=(failed_result,))
+        executor, _mock_sim_exec = make_executor(simulation_results=(failed_result,))
 
         research_result = executor.execute(plan)
 
@@ -576,7 +576,7 @@ class TestResearchExecutorFailurePropagation:
         plan = make_plan(units=(unit_a, unit_b))
         success_result = make_simulation_result(success=True)
         failed_result = make_simulation_result(success=False)
-        executor, mock_sim_exec = make_executor(simulation_results=(success_result, failed_result))
+        executor, _mock_sim_exec = make_executor(simulation_results=(success_result, failed_result))
 
         research_result = executor.execute(plan)
 
@@ -593,7 +593,7 @@ class TestResearchExecutionResultProvenance:
     def test_result_contains_original_plan_reference(self) -> None:
         plan = make_plan(units=(make_unit(year=2000), make_unit(year=2001)))
         results = (make_simulation_result(), make_simulation_result())
-        executor, mock_sim_exec = make_executor(simulation_results=results)
+        executor, _mock_sim_exec = make_executor(simulation_results=results)
 
         research_result = executor.execute(plan)
 
@@ -603,7 +603,7 @@ class TestResearchExecutionResultProvenance:
         units = tuple(make_unit(year=2000 + i) for i in range(4))
         plan = make_plan(units=units)
         sim_results = tuple(make_simulation_result() for _ in units)
-        executor, mock_sim_exec = make_executor(simulation_results=sim_results)
+        executor, _mock_sim_exec = make_executor(simulation_results=sim_results)
 
         research_result = executor.execute(plan)
 
@@ -615,7 +615,7 @@ class TestResearchExecutionResultProvenance:
         plan = make_plan(units=(unit_a, unit_b))
         result_a = make_simulation_result(success=True)
         result_b = make_simulation_result(success=False)
-        executor, mock_sim_exec = make_executor(simulation_results=(result_a, result_b))
+        executor, _mock_sim_exec = make_executor(simulation_results=(result_a, result_b))
 
         research_result = executor.execute(plan)
 
@@ -629,7 +629,7 @@ class TestResearchExecutionResultProvenance:
         plan = make_plan(units=(unit_a, unit_b))
         result_a = make_simulation_result(success=True)
         result_b = make_simulation_result(success=False)
-        executor, mock_sim_exec = make_executor(simulation_results=(result_a, result_b))
+        executor, _mock_sim_exec = make_executor(simulation_results=(result_a, result_b))
 
         research_result = executor.execute(plan)
 
@@ -641,7 +641,7 @@ class TestResearchExecutionResultProvenance:
         units = tuple(make_unit(year=2000 + i) for i in range(5))
         plan = make_plan(units=units)
         sim_results = tuple(make_simulation_result() for _ in units)
-        executor, mock_sim_exec = make_executor(simulation_results=sim_results)
+        executor, _mock_sim_exec = make_executor(simulation_results=sim_results)
 
         research_result = executor.execute(plan)
 
@@ -657,7 +657,7 @@ class TestResearchExecutionResultProvenance:
 class TestResearchExecutionResultImmutability:
     def test_result_is_frozen(self) -> None:
         plan = make_plan(units=(make_unit(year=2000),))
-        executor, mock_sim_exec = make_executor(simulation_results=(make_simulation_result(),))
+        executor, _mock_sim_exec = make_executor(simulation_results=(make_simulation_result(),))
 
         research_result = executor.execute(plan)
 
@@ -666,7 +666,7 @@ class TestResearchExecutionResultImmutability:
 
     def test_result_experiment_result_is_frozen(self) -> None:
         plan = make_plan(units=(make_unit(year=2000),))
-        executor, mock_sim_exec = make_executor(simulation_results=(make_simulation_result(),))
+        executor, _mock_sim_exec = make_executor(simulation_results=(make_simulation_result(),))
 
         research_result = executor.execute(plan)
 
@@ -676,7 +676,7 @@ class TestResearchExecutionResultImmutability:
     def test_result_plan_is_unchanged(self) -> None:
         unit = make_unit(year=2000)
         plan = make_plan(units=(unit,))
-        executor, mock_sim_exec = make_executor(simulation_results=(make_simulation_result(),))
+        executor, _mock_sim_exec = make_executor(simulation_results=(make_simulation_result(),))
 
         research_result = executor.execute(plan)
 

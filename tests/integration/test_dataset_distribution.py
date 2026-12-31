@@ -11,7 +11,6 @@ The model is documented in ``DATASETS.md``.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 
@@ -42,11 +41,6 @@ withdrawal_policy:
 """
 
 
-@pytest.fixture(autouse=True)
-def _isolated_dataset_cache() -> Iterator[None]:
-    yield
-
-
 def _simple_study(tmp_path: Path, identifier: str = "synthetic_ret") -> Path:
     path = tmp_path / "study.yaml"
     path.write_text(_SIMPLE_STUDY_YAML, encoding="utf-8")
@@ -54,7 +48,7 @@ def _simple_study(tmp_path: Path, identifier: str = "synthetic_ret") -> Path:
 
 
 def _capital() -> Money:
-    return Money(Decimal("1000000"), Currency.EUR)
+    return Money(Decimal(1000000), Currency.EUR)
 
 
 class TestCanonicalDatasetLoading:

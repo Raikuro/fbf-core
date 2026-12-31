@@ -18,7 +18,7 @@ class TestProductionBuilderHorizon:
 
         from fbf.core.study import StudyConfiguration
 
-        config = StudyConfiguration(
+        return StudyConfiguration(
             name="test-horizon",
             description="test",
             version="1.0",
@@ -30,7 +30,6 @@ class TestProductionBuilderHorizon:
             cohort_horizon_years=None,
             expense_ratio=Decimal("0.0005"),
         )
-        return config
 
     def test_ten_year_horizon_has_121_snapshots_and_120_returns(self) -> None:
         """Production builder yields correct snapshot count and return periods."""
@@ -40,7 +39,7 @@ class TestProductionBuilderHorizon:
         from fbf.core.study import build_study_plan
 
         config = self._make_config()
-        initial_wealth = Money(Decimal("1000000"), Currency.EUR)
+        initial_wealth = Money(Decimal(1000000), Currency.EUR)
 
         # Build the study plan using the production builder
         # Uses canonical ERN dataset from data/inputs/ern
@@ -78,7 +77,7 @@ class TestProductionBuilderHorizon:
         from fbf.core.study import build_study_plan
 
         config = self._make_config()
-        initial_wealth = Money(Decimal("1000000"), Currency.EUR)
+        initial_wealth = Money(Decimal(1000000), Currency.EUR)
 
         built_study = build_study_plan(config, "data/inputs/ern", initial_wealth)
         plan = built_study.plan

@@ -31,7 +31,7 @@ from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
 
 _EQUITY = AssetClass(id="equity", name="Equity", description="")
 _BOND = AssetClass(id="bond", name="Bond", description="")
-_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 
 def _add_months(start: date, months: int) -> date:
@@ -41,15 +41,15 @@ def _add_months(start: date, months: int) -> date:
 
 def _dataset(months: int) -> Dataset:
     snapshots = []
-    equity = Decimal("100")
-    bond = Decimal("100")
+    equity = Decimal(100)
+    bond = Decimal(100)
     for index in range(months):
         snapshots.append(
             MarketSnapshot(
                 date=_add_months(date(1800, 1, 1), index),
                 index_levels={_EQUITY: equity, _BOND: bond},
-                inflation=Decimal("0"),
-                inflation_cumulative=Decimal("0"),
+                inflation=Decimal(0),
+                inflation_cumulative=Decimal(0),
                 is_ath=True,
                 is_underwater=False,
                 running_ath=equity,

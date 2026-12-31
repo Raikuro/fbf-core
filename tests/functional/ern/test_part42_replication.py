@@ -97,10 +97,10 @@ CANONICAL_COHORTS = 2099  # canonical dataset: 2459 - (30*12 + 1) + 1 = 2099
 EXPECTED_TOTAL_UNITS = CANONICAL_CELLS * CANONICAL_COHORTS  # 94,455
 
 # OMY parameters (from ern_part42.yaml)
-OMY_CONTRIBUTION = Money(Decimal("5000"), Currency.EUR)
+OMY_CONTRIBUTION = Money(Decimal(5000), Currency.EUR)
 OMY_EQUITY_WEIGHT = Decimal("0.75")
 OMY_BOND_WEIGHT = Decimal("0.25")
-OMY_ORIGINAL_INITIAL_WEALTH = Money(Decimal("2000000"), Currency.EUR)
+OMY_ORIGINAL_INITIAL_WEALTH = Money(Decimal(2000000), Currency.EUR)
 OMY_FV_TARGET_FRACTION = Decimal("0.25")
 
 

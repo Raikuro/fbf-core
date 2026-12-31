@@ -16,7 +16,7 @@ from tools import measure_memory
 
 _STUDIES = Path("examples/studies")
 _DATA_DIR = "data/inputs/ern"
-_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+_WEALTH = Money(Decimal(1000000), Currency.EUR)
 _ON_TRACK = OnTrackRule(Decimal("0.04"), Decimal("0.01"), Decimal("0.25"))
 _FAMILIES: tuple[tuple[str, int, dict[str, Any]], ...] = (
     ("ern_part19.yaml", 20_000, {}),
@@ -43,7 +43,7 @@ _FAMILIES: tuple[tuple[str, int, dict[str, Any]], ...] = (
     (
         "ern_part52.yaml",
         10_000,
-        {"debt_interest_rate_values": (Decimal("0"), Decimal("0.015"), Decimal("0.03"))},
+        {"debt_interest_rate_values": (Decimal(0), Decimal("0.015"), Decimal("0.03"))},
     ),
     (
         "ern_part52.yaml",
@@ -62,10 +62,10 @@ _FAMILIES: tuple[tuple[str, int, dict[str, Any]], ...] = (
     not Path("/proc/self/status").exists(),
     reason="peak resident memory is measured with VmHWM from procfs",
 )
-@pytest.mark.parametrize("study_name,summary_units,overrides", _FAMILIES)
+@pytest.mark.parametrize(("study_name", "summary_units", "overrides"), _FAMILIES)
 @pytest.mark.parametrize(
     ("mode", "units"),
-    ((OutputMode.SUMMARY.value, None), (OutputMode.MONTHLY.value, 300)),
+    [(OutputMode.SUMMARY.value, None), (OutputMode.MONTHLY.value, 300)],
 )
 def test_measured_batch_is_within_its_memory_estimate(
     study_name: str,

@@ -38,7 +38,7 @@ _FV_CHECK = Callable[[SimulationResult, SimulationContext], SimulationResult]
 
 _FV_CHECKS = [pytest.param(apply_fv_check, id="numba")]
 
-_INITIAL_WEALTH = Decimal("1000")
+_INITIAL_WEALTH = Decimal(1000)
 _HORIZON = 12
 
 
@@ -80,8 +80,8 @@ class TestFvCheckContract:
 
     @pytest.mark.parametrize("fv_check", _FV_CHECKS)
     def test_target_miss_flips_success_only(self, fv_check: _FV_CHECK) -> None:
-        ctx = _context(Decimal("2"))
-        result = _result(success=True, final_wealth=Decimal("1500"))
+        ctx = _context(Decimal(2))
+        result = _result(success=True, final_wealth=Decimal(1500))
         out = fv_check(result, ctx)
         assert out.statistics.success is False
         assert out.statistics.failure_month is None
@@ -89,13 +89,13 @@ class TestFvCheckContract:
 
     @pytest.mark.parametrize("fv_check", _FV_CHECKS)
     def test_target_met_is_unchanged(self, fv_check: _FV_CHECK) -> None:
-        ctx = _context(Decimal("2"))
-        result = _result(success=True, final_wealth=Decimal("2500"))
+        ctx = _context(Decimal(2))
+        result = _result(success=True, final_wealth=Decimal(2500))
         assert fv_check(result, ctx) is result
 
     @pytest.mark.parametrize("fv_check", _FV_CHECKS)
     def test_no_target_is_unchanged(self, fv_check: _FV_CHECK) -> None:
-        result = _result(success=True, final_wealth=Decimal("1"))
+        result = _result(success=True, final_wealth=Decimal(1))
         assert fv_check(result, _context(None)) is result
 
     @pytest.mark.parametrize("fv_check", _FV_CHECKS)
@@ -103,7 +103,7 @@ class TestFvCheckContract:
         ctx = _context(Decimal("0.5"))
         result = _result(
             success=False,
-            final_wealth=Decimal("0"),
+            final_wealth=Decimal(0),
             failure_month=5,
             failure_state="depleted",
         )
@@ -117,7 +117,7 @@ class TestFvCheckContract:
         ctx = _context(Decimal("0.5"))
         result = _result(
             success=False,
-            final_wealth=Decimal("100"),
+            final_wealth=Decimal(100),
             failure_month=40,
             failure_state="margin_call_terminal",
         )
@@ -154,7 +154,7 @@ class TestFixedRealEndToEndConsistency:
     """FixedReal configurations preserve the FV failure-month contract."""
 
     def test_fv_miss_is_consistent(self) -> None:
-        stats = _execute_fixed_real(Decimal("100"))
+        stats = _execute_fixed_real(Decimal(100))
         assert stats.success is False
         assert stats.failure_month is None
         assert stats.failure_state is None

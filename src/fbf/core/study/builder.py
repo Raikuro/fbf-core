@@ -132,7 +132,7 @@ def build_initial_portfolio(initial_wealth: Money, dataset: Dataset) -> Portfoli
     asset_classes = list(initial_snapshot.index_levels.keys())
 
     n_assets = len(asset_classes)
-    weight = Decimal("1") / Decimal(str(n_assets))
+    weight = Decimal(1) / Decimal(str(n_assets))
 
     holdings = []
     for asset_class in asset_classes:
@@ -479,7 +479,7 @@ def _materialize_cohort_plan(
         fv_target_fraction=(
             config.final_value_target_values[0]
             if config.final_value_target_values
-            else Decimal("0")
+            else Decimal(0)
         ),
         withdrawal_base=original_wealth,
         omy_duration_months=config.omy_duration_months or 12,
@@ -659,7 +659,7 @@ def _build_omy_cohort_plan(
             expense_ratio=(
                 base_config.expense_ratio
                 if base_config.expense_ratio is not None
-                else Decimal("0")
+                else Decimal(0)
             ),
         )
         accumulation_cache[start] = result.final_portfolio

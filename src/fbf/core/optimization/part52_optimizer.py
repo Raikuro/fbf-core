@@ -49,7 +49,7 @@ class Part52Optimum:
 def optimize_part52_context(
     context: SimulationContext,
     *,
-    min_net_worth_target: Decimal = Decimal("1000"),
+    min_net_worth_target: Decimal = Decimal(1000),
     final_net_worth_target: Decimal | None = None,
     max_loan_to_portfolio_limit: Decimal = Decimal("0.5"),
 ) -> Part52Optimum | None:
@@ -154,7 +154,7 @@ def optimize_part52(
     equity_allocation: Decimal = Decimal("0.75"),
     expense_ratio: Decimal = Decimal("0.0005"),
     horizon_years: int = 30,
-    min_net_worth_target: Decimal = Decimal("1000"),
+    min_net_worth_target: Decimal = Decimal(1000),
     final_net_worth_target: Decimal | None = None,
     max_loan_to_portfolio_limit: Decimal = Decimal("0.5"),
     repays: bool = True,
@@ -186,15 +186,15 @@ def optimize_part52(
             allocation_policy_type="ConstantAllocationPolicy",
             allocation_policy_values=(equity_allocation,),
             withdrawal_policy_type="Part52WithdrawalPolicy",
-            withdrawal_policy_values=(Decimal("0"),),
+            withdrawal_policy_values=(Decimal(0),),
             horizon_years=(horizon_years,),
             cohort_start_date=first_withdrawal,
             cohort_end_date=first_withdrawal,
             debt_interest_rate=debt_interest_rate,
             debt_ltv_enforcement=False,
-            debt_borrow_pct=Decimal("0"),
+            debt_borrow_pct=Decimal(0),
             debt_drawdown_threshold=(
-                None if on_track is not None else (drawdown_threshold or Decimal("0"))
+                None if on_track is not None else (drawdown_threshold or Decimal(0))
             ),
             debt_repays=repays,
             debt_on_track=on_track,

@@ -39,9 +39,9 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _PART49_YAML = _REPO_ROOT / "examples" / "studies" / "ern_part49.yaml"
 _PUBLISHED_TABLES = _REPO_ROOT / "tests" / "fixtures" / "ern" / "article_published_tables.json"
 _DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
-_INITIAL_WEALTH = Money(Decimal("1000000"), Currency.EUR)
+_INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
-_ZERO = Decimal("0")
+_ZERO = Decimal(0)
 
 
 def _config(
@@ -132,10 +132,10 @@ def _published_ratios() -> list[tuple[str, Decimal, Decimal, int, tuple[Decimal,
     return [
         (
             row[0][0],
-            Decimal(str(row[0][1])) / Decimal("100"),
-            Decimal(str(row[0][2])) / Decimal("100"),
+            Decimal(str(row[0][1])) / Decimal(100),
+            Decimal(str(row[0][2])) / Decimal(100),
             row[0][3],
-            tuple(Decimal(str(value)) / Decimal("100") for value in row[1]),
+            tuple(Decimal(str(value)) / Decimal(100) for value in row[1]),
         )
         for row in table["rows"]
     ]
@@ -147,7 +147,7 @@ def experiment_c_observe_only_result() -> ResearchExecutionResult:
         _config(
             equity=(Decimal("0.75"), Decimal("1.0")),
             rates=(Decimal("0.015"), Decimal("0.03")),
-            withdrawal_rate=Decimal("0"),
+            withdrawal_rate=Decimal(0),
             loan_draw_rate=Decimal("0.04"),
             ltv_enforcement=False,
         ),
@@ -173,7 +173,7 @@ def test_experiment_b_chart_reproduction_observe_only() -> None:
         _config(
             equity=(Decimal("0.75"), Decimal("1.0")),
             rates=(Decimal("0.015"), Decimal("0.03")),
-            withdrawal_rate=Decimal("0"),
+            withdrawal_rate=Decimal(0),
             loan_draw_rate=Decimal("0.04"),
             ltv_enforcement=False,
         ),
@@ -199,7 +199,7 @@ def test_experiment_b_enforcement_is_terminal() -> None:
         _config(
             equity=(Decimal("0.75"), Decimal("1.0")),
             rates=(Decimal("0.015"), Decimal("0.03")),
-            withdrawal_rate=Decimal("0"),
+            withdrawal_rate=Decimal(0),
             loan_draw_rate=Decimal("0.04"),
             ltv_enforcement=True,
             ltv_limit=Decimal("0.75"),
@@ -231,9 +231,9 @@ def test_experiment_c_chart_reproduction_observe_only(
     loan = month_238.debt_snapshot.loan_balance
     net_worth = portfolio - loan
 
-    assert abs(portfolio - Decimal("1185000")) <= Decimal("1000")
-    assert abs(loan - Decimal("1085000")) <= Decimal("1000")
-    assert abs(net_worth - Decimal("100000")) <= Decimal("1000")
+    assert abs(portfolio - Decimal(1185000)) <= Decimal(1000)
+    assert abs(loan - Decimal(1085000)) <= Decimal(1000)
+    assert abs(net_worth - Decimal(100000)) <= Decimal(1000)
 
     one_and_half = _find(result, Decimal("0.75"), Decimal("0.015"))
     assert one_and_half.timeline is not None
@@ -273,7 +273,7 @@ def test_experiment_c_enforcement_is_terminal() -> None:
         _config(
             equity=(Decimal("0.75"), Decimal("1.0")),
             rates=(Decimal("0.015"), Decimal("0.03")),
-            withdrawal_rate=Decimal("0"),
+            withdrawal_rate=Decimal(0),
             loan_draw_rate=Decimal("0.04"),
             ltv_enforcement=True,
             ltv_limit=Decimal("0.75"),
@@ -300,7 +300,7 @@ def test_experiments_d_and_e_published_ratios() -> None:
         result = _run(
             _config(
                 equity=(Decimal("0.75"),),
-                rates=(Decimal("0"), Decimal("0.015"), Decimal("0.03")),
+                rates=(Decimal(0), Decimal("0.015"), Decimal("0.03")),
                 withdrawal_rate=withdrawal,
                 loan_draw_rate=draw,
                 ltv_enforcement=False,
@@ -312,7 +312,7 @@ def test_experiments_d_and_e_published_ratios() -> None:
             if (row_cohort, row_withdrawal, row_draw) != (cohort, withdrawal, draw):
                 continue
             for rate, expected in zip(
-                (Decimal("0"), Decimal("0.015"), Decimal("0.03")),
+                (Decimal(0), Decimal("0.015"), Decimal("0.03")),
                 published,
                 strict=True,
             ):
@@ -340,7 +340,7 @@ def test_experiment_f_historical_4pct_universe() -> None:
     result = _run(
         _config(
             equity=(Decimal("0.75"), Decimal("1.0")),
-            rates=(Decimal("0"), Decimal("0.015"), Decimal("0.03")),
+            rates=(Decimal(0), Decimal("0.015"), Decimal("0.03")),
             withdrawal_rate=Decimal("0.03"),
             loan_draw_rate=Decimal("0.01"),
             ltv_enforcement=False,
@@ -397,7 +397,7 @@ def test_chart01_final_real_value_matches_published_table() -> None:
     result = _run(
         _config(
             equity=(Decimal("0.75"), Decimal("1.0")),
-            rates=(Decimal("0"),),
+            rates=(Decimal(0),),
             withdrawal_rate=_ZERO,
             loan_draw_rate=_ZERO,
             ltv_enforcement=False,
@@ -435,7 +435,7 @@ def test_chart01_final_real_value_matches_published_table() -> None:
         ordered = sorted(multiples[allocation])
         measured = {
             "min": ordered[0],
-            "median": (ordered[395] + ordered[396]) / Decimal("2"),
+            "median": (ordered[395] + ordered[396]) / Decimal(2),
             "max": ordered[-1],
         }
         for statistic, actual_multiple in measured.items():
@@ -448,8 +448,8 @@ def test_chart01_final_real_value_matches_published_table() -> None:
                 )
 
             annual_return = (
-                actual_multiple ** (Decimal("1") / Decimal("30")) - Decimal("1")
-            ) * Decimal("100")
+                actual_multiple ** (Decimal(1) / Decimal(30)) - Decimal(1)
+            ) * Decimal(100)
             expected_return = Decimal(str(published[statistic][return_column]))
             return_difference = abs(annual_return - expected_return)
             if return_difference > Decimal("0.01"):

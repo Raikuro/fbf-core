@@ -12,8 +12,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal, localcontext
 
-_ZERO = Decimal("0")
-_ONE = Decimal("1")
+_ZERO = Decimal(0)
+_ONE = Decimal(1)
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,7 @@ def compute_monthly_rates(
         else:
             annual_rate = fixed_annual_rate or _ZERO
 
-        monthly_rate = annual_rate / Decimal("12")
+        monthly_rate = annual_rate / Decimal(12)
         if real_rate or month == 0:
             rates.append(monthly_rate)
             continue
@@ -82,7 +82,7 @@ def _growth_factors(
         weighted_growth = (
             equity_weight * equity_growth + (_ONE - equity_weight) * bond_growth
         )
-        factors.append(weighted_growth - expense_ratio / Decimal("12"))
+        factors.append(weighted_growth - expense_ratio / Decimal(12))
     return tuple(factors)
 
 
@@ -146,8 +146,8 @@ def simulate_part49_reference(
     with localcontext() as context:
         context.prec = 50
 
-        portfolio_withdrawal = initial_value * withdrawal_rate / Decimal("12")
-        loan_draw = initial_value * loan_draw_rate / Decimal("12")
+        portfolio_withdrawal = initial_value * withdrawal_rate / Decimal(12)
+        loan_draw = initial_value * loan_draw_rate / Decimal(12)
         growth_factors = _growth_factors(
             equity_prices, bond_prices, equity_weight, horizon, expense_ratio
         )
@@ -272,7 +272,7 @@ def simulate_part52_reference(
     with localcontext() as context:
         context.prec = 50
 
-        budget = initial_value * withdrawal_rate / Decimal("12")
+        budget = initial_value * withdrawal_rate / Decimal(12)
         growth_factors = _growth_factors(
             equity_prices, bond_prices, equity_weight, horizon
         )
@@ -292,8 +292,7 @@ def simulate_part52_reference(
             # S32 uses beginning-of-month net worth. Failure returns below
             # must not fold in the post-withdrawal value.
             nw_pre = value - loan
-            if nw_pre < min_net_worth:
-                min_net_worth = nw_pre
+            min_net_worth = min(min_net_worth, nw_pre)
 
             is_terminal = month == horizon - 1
             failed_month = min(month + 1, horizon - 1)
@@ -309,7 +308,7 @@ def simulate_part52_reference(
                 if draw > 0:
                     loan += draw
 
-                cash_consumed = draw if draw < budget else budget
+                cash_consumed = min(budget, draw)
                 portfolio_sale = budget - cash_consumed
                 if portfolio_sale > value:
                     return DebtReferenceResult(
@@ -337,7 +336,7 @@ def simulate_part52_reference(
 
                 if is_repayment and loan > 0:
                     # Repayment of at most one budget: portfolio pays C + MIN(loan,C).
-                    repayment = budget if budget < loan else loan
+                    repayment = min(loan, budget)
                     if repayment > value:
                         return DebtReferenceResult(
                             final_value=_ZERO,
@@ -367,8 +366,7 @@ def simulate_part52_reference(
             loan_to_portfolio = loan / value if value > 0 else (
                 Decimal("1.01") if loan > 0 else _ZERO
             )
-            if loan_to_portfolio > max_loan_to_portfolio:
-                max_loan_to_portfolio = loan_to_portfolio
+            max_loan_to_portfolio = max(max_loan_to_portfolio, loan_to_portfolio)
 
             if ltv_enforcement and loan > 0 and value > 0:
                 ltv = loan / value
@@ -444,8 +442,7 @@ def simulate_part52_reference(
                 previous_equity = equity_curr
 
         final_net_worth = value - loan
-        if final_net_worth < min_net_worth:
-            min_net_worth = final_net_worth
+        min_net_worth = min(min_net_worth, final_net_worth)
         return _apply_final_value_target(
             value,
             success=ltv_failure_month is None,

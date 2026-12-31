@@ -66,7 +66,7 @@ def make_experiment_def() -> ExperimentDefinition:
         description="Experiment for plan executor tests",
         dataset=make_dataset(),
         horizon_months=12,
-        initial_wealth=Money(Decimal("100000"), Currency.EUR),
+        initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=(CohortSpecification(start_date=date(2000, 1, 1)),),
         allocation_policies=(DummyAllocationPolicy(),),
         withdrawal_policies=(DummyWithdrawalPolicy(),),
@@ -76,7 +76,7 @@ def make_experiment_def() -> ExperimentDefinition:
 def make_unit(month: int = 1, withdrawal_rate: float = 0.04) -> PlannedSimulationUnit:
     asset = make_asset()
     portfolio = Portfolio(
-        holdings=(AssetHolding(asset_class=asset, units=Decimal("1000")),)
+        holdings=(AssetHolding(asset_class=asset, units=Decimal(1000)),)
     )
     return PlannedSimulationUnit(
         cohort=CohortSpecification(start_date=date(2000, month, 1)),

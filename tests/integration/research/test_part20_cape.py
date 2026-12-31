@@ -25,7 +25,7 @@ class TestCapeBinaryClassification:
     """Binary CAPE classification boundary tests (Part 20)."""
 
     def test_cape_20_is_low(self) -> None:
-        assert classify_cape_binary(Decimal("20")) == CapeBinary.LOW
+        assert classify_cape_binary(Decimal(20)) == CapeBinary.LOW
 
     def test_cape_20_point_000001_is_high(self) -> None:
         assert classify_cape_binary(Decimal("20.000001")) == CapeBinary.HIGH
@@ -34,14 +34,14 @@ class TestCapeBinaryClassification:
         assert classify_cape_binary(Decimal("19.999999")) == CapeBinary.LOW
 
     def test_cape_0_is_low(self) -> None:
-        assert classify_cape_binary(Decimal("0")) == CapeBinary.LOW
+        assert classify_cape_binary(Decimal(0)) == CapeBinary.LOW
 
     def test_cape_50_is_high(self) -> None:
-        assert classify_cape_binary(Decimal("50")) == CapeBinary.HIGH
+        assert classify_cape_binary(Decimal(50)) == CapeBinary.HIGH
 
     def test_negative_cape_raises(self) -> None:
         with pytest.raises(ValueError, match="cannot be negative"):
-            classify_cape_binary(Decimal("-1"))
+            classify_cape_binary(Decimal(-1))
 
 
 class TestCapeBinaryVsFourLevel:
