@@ -4,32 +4,23 @@ from __future__ import annotations
 
 import numpy as np
 
-from fbf.core.execution.strategies.numba_kernel import _simulate_part52
+from tests.support.spending_kernel import simulate_spending
 
 
 def _run(*, threshold: float, repays: bool = True, on_track: bool = False) -> tuple[float, float]:
-    values = np.empty(4)
     loans = np.empty(4)
-    result = _simulate_part52(
+    result = simulate_spending(
         np.ones(4),
-        np.zeros(4),
-        np.array([100.0, 80.0, 100.0, 100.0, 100.0]),
-        100.0,
-        10.0,
-        threshold,
-        1.0,
-        1.0,
         4,
-        False,
-        values,
-        loans,
-        None,
-        None,
-        repays,
-        on_track,
-        0.0,
-        0.0,
-        0.8,
+        initial_value=100.0,
+        withdrawal=10.0,
+        monthly_rates=np.zeros(4),
+        loan_draw=10.0,
+        equity_prices=np.array([100.0, 80.0, 100.0, 100.0, 100.0]),
+        drawdown_threshold=threshold,
+        repays=repays,
+        on_track=(0.0, 0.0, 0.8) if on_track else None,
+        out_loan=loans,
     )
     return result[3], float(loans[-1])
 

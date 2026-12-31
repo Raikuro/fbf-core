@@ -2,7 +2,7 @@
 
 Implements the parameter carrier for the ERN Part 52 (Timing Leverage in
 Retirement) withdrawal semantics. The canonical trajectory is implemented by
-the Part 52 Numba kernel:
+the Numba spending kernel:
 
 - Borrow when compound real total-return drawdown >= threshold (every eligible
   month, regardless of existing loan balance)
@@ -78,7 +78,7 @@ class Part52WithdrawalPolicy(WithdrawalPolicy):
     In ``MONTHLY`` mode the budget is ``initial_wealth × rate / 12``; in
     ``ANNUAL`` mode it is ``initial_wealth × rate``. The canonical Part 52
     trajectory, including ``B22=1`` repayment (``C + MIN(loan, C)``), is
-    implemented by ``_simulate_part52``.
+    implemented by ``_simulate_spending``.
 
     Parameters
     ----------

@@ -851,10 +851,10 @@ limit 50 %. The author's own results for each scenario, with more decimals than 
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 52.1 Loan spreads (charts 01 and 02) | 3 % and 1 % loan, 1965-11 and 1929-09, spreads of 0.5, 1.25, and 2.75 %, and a real 1.5 % | ≈ | Part 52 kernel | `test_part52_author_trajectory.py`, every month of the balances behind the charts |
-| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | Part 52 kernel | `test_part52_published_pairs.py`, rates and shares; `test_part52_replication.py`, balances |
-| 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | Part 52 kernel | `test_part52_published_pairs.py` |
-| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | Part 52 kernel | Same as 52.2 |
+| 52.1 Loan spreads (charts 01 and 02) | 3 % and 1 % loan, 1965-11 and 1929-09, spreads of 0.5, 1.25, and 2.75 %, and a real 1.5 % | ≈ | Part 52 executor | `test_part52_author_trajectory.py`, every month of the balances behind the charts |
+| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | Part 52 executor | `test_part52_published_pairs.py`, rates and shares; `test_part52_replication.py`, balances |
+| 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | Part 52 executor | `test_part52_published_pairs.py` |
+| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | Part 52 executor | Same as 52.2 |
 
 ### Left out
 

@@ -65,9 +65,45 @@ The prototype did not have the outputs of weights, repayments, draws, and LTV, n
 - Each combination of options is compiled once, so the first run after installing may take longer.
 - If any digit changes, D007 applies.
 
+## Resolution
+
+`_simulate_spending` has 82 lines of code, and its helpers for the forced sale and the on-track projection have 11. The
+values of one option travel in a tuple, because each argument adds about 0.03 microseconds to a call: with the 25 separate
+arguments of the prototype, Part 42 took 2 to 3 % longer.
+
+A call takes 0.2 to 0.4 microseconds more than before. Time of `run_cohort_batch` for each simulation, in microseconds of
+CPU, with compiled kernels: the best of 8 processes with 2 repetitions each, old and new alternated, on 2026-12-31. Two
+copies of the old code differ by up to 2 %, so none of these differences can be told from noise.
+
+| Study | Old | New | Change |
+|---|---:|---:|---:|
+| `ern_grid` | 54.59 | 54.50 | -0.2 % |
+| `ern_grid_2016` | 54.49 | 54.95 | +0.8 % |
+| `ern_part2` | 38.59 | 39.02 | +1.1 % |
+| `ern_part2_2016` | 38.61 | 38.50 | -0.3 % |
+| `ern_part3_replication` | 57.48 | 57.74 | +0.5 % |
+| `ern_part19` | 150.98 | 153.33 | +1.6 % |
+| `ern_part19_2017` | 150.91 | 150.54 | -0.2 % |
+| `ern_part20` | 108.03 | 109.18 | +1.1 % |
+| `ern_part20_2017` | 109.46 | 108.24 | -1.1 % |
+| `ern_part42` | 72.84 | 73.63 | +1.1 % |
+| `ern_part42_2020` | 73.41 | 73.88 | +0.6 % |
+| `ern_part49` | 150.43 | 149.81 | -0.4 % |
+| `ern_part52` | 248.55 | 248.87 | +0.1 % |
+| `ern_success_grid_2016` | 37.10 | 37.00 | -0.3 % |
+
+Seconds of CPU to compile from an empty cache, the median of three:
+
+| | Old | New |
+|---|---:|---:|
+| What the 14 studies use, with the other kernels | 3.67 | 3.71 |
+| Every version of the spending kernels that a study can reach (10 old, 12 new) | 1.67 | 2.63 |
+
+Loading them from the cache takes 0.11 seconds, as before.
+
 ## Acceptance criteria
 
-- [ ] The outcomes of the 14 studies, and a sample of their monthly values, are equal before and after
-- [ ] The time of each study is not more than 2 % longer, measured with the kernels already compiled
-- [ ] The time of compiling everything is measured before and after, and written here
-- [ ] The rule of the LTV and of failure for spending is written once
+- [x] The outcomes of the 14 studies, and a sample of their monthly values, are equal before and after
+- [x] The time of each study is not more than 2 % longer, measured with the kernels already compiled
+- [x] The time of compiling everything is measured before and after, and written here
+- [x] The rule of the LTV and of failure for spending is written once

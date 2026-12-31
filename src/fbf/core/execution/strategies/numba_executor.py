@@ -121,10 +121,7 @@ from fbf.core.execution.strategies.eligibility import (
     is_constant_allocation_eligible,
 )
 from fbf.core.execution.strategies.numba_kernel import (
-    _simulate_trajectory_buy_and_hold,
-    _simulate_trajectory_constant_nominal,
-    _simulate_trajectory_fixed_real,
-    _simulate_trajectory_fixed_real_net_flows,
+    _simulate_spending,
     compute_growth_factors_varying_weights_batch,
 )
 
@@ -598,27 +595,16 @@ class NumbaSimulationExecutor(SimulationExecutor):
         withdrawal, interval = _fixed_real_withdrawal(context, v0)
         growth = self._market.static_growth[gf_cache_key(context)]
         schedule = context.external_cash_flow_schedule
-        if schedule is None:
-            return _fixed_real_path(
-                growth, float(v0), withdrawal, horizon, interval
-            )
-
-        periods = horizon - 1
-        values = np.empty(horizon, dtype=np.float64)
-        final_value, _, fail_period, _ = _simulate_trajectory_fixed_real_net_flows(
-            growth[:periods],
-            float(v0),
-            withdrawal,
+        external_flow = None if schedule is None else (
+            float(schedule.monthly_amount.amount),
             schedule.start_period,
             schedule.end_period,
-            float(schedule.monthly_amount.amount),
-            periods,
-            values,
-            interval,
         )
-        path = _fixed_real_result(
-            values, final_value, fail_period, withdrawal, interval
+        path = _fixed_real_path(
+            growth, float(v0), withdrawal, horizon, interval, external_flow
         )
+        if schedule is None:
+            return path
         currency = context.initial_wealth.currency
         net_cash_flows = [Money(Decimal(0), currency)]
         net_cash_flows.extend(
@@ -661,16 +647,21 @@ class NumbaSimulationExecutor(SimulationExecutor):
         rate = float(
             cast(ConstantWithdrawalPolicy, context.withdrawal_policy).withdrawal_rate
         )
-        periods = horizon - 1
         values = np.empty(horizon, dtype=np.float64)
-        final_value, _, fail_period, _ = _simulate_trajectory_constant_nominal(
-            self._market.static_growth[gf_cache_key(context)][:periods],
+        final_value, _, failure_month, _, _ = _simulate_spending(
+            self._market.static_growth[gf_cache_key(context)],
+            None,  # buy_and_hold
             float(_initial_portfolio_value(context)),
-            rate,
-            periods,
+            0.0,  # withdrawal
+            1,  # withdrawal_interval
+            rate / 12.0,
+            None,  # external_flow
+            horizon,
             values,
+            None,  # out_weights
+            None, None, None, None, None,  # without a loan
         )
-        return _constant_nominal_result(values, final_value, fail_period, rate)
+        return _constant_nominal_result(values, final_value, failure_month, rate)
 
     def _simulate_buy_and_hold(
         self, context: SimulationContext, horizon: int
@@ -681,27 +672,31 @@ class NumbaSimulationExecutor(SimulationExecutor):
             context, context.initial_wealth.amount
         )
         equity_growth, bond_growth = self._market.buy_and_hold_growth(context)
-        periods = horizon - 1
         values = np.empty(horizon, dtype=np.float64)
         weights = (
             np.empty(horizon, dtype=np.float64)
             if self._materialize_timeline
             else None
         )
-        final_value, _, fail_period, _ = _simulate_trajectory_buy_and_hold(
-            equity_growth[:periods],
-            bond_growth[:periods],
+        final_value, _, failure_month, _, _ = _simulate_spending(
+            equity_growth,
+            (
+                bond_growth,
+                float(allocation.equity_allocation),
+                float(context.expense_ratio or Decimal(0)) / 12.0,
+            ),
             float(_initial_portfolio_value(context)),
-            float(allocation.equity_allocation),
             withdrawal,
-            periods,
-            fee_annual=float(context.expense_ratio or Decimal(0)),
-            out_values=values,
-            out_weights=weights,
-            withdrawal_interval=interval,
+            interval,
+            None,  # withdrawal_share
+            None,  # external_flow
+            horizon,
+            values,
+            weights,
+            None, None, None, None, None,  # without a loan
         )
         path = _fixed_real_result(
-            values, final_value, fail_period, withdrawal, interval
+            values, final_value, failure_month, withdrawal, interval
         )
         return replace(path, actual_equity_weights=weights)
 
@@ -735,41 +730,44 @@ def _fixed_real_path(
     withdrawal: float,
     horizon: int,
     withdrawal_interval: int,
+    external_flow: tuple[float, int, int] | None = None,
 ) -> SimulatedPath:
     """Run the withdrawal-first recurrence for *horizon* monthly snapshots."""
-    periods = horizon - 1
     values = np.empty(horizon, dtype=np.float64)
-    final_value, _, fail_period, _ = _simulate_trajectory_fixed_real(
-        growth[:periods],
+    final_value, _, failure_month, _, _ = _simulate_spending(
+        growth,
+        None,  # buy_and_hold
         v0,
         withdrawal,
-        periods,
-        values,
         withdrawal_interval,
+        None,  # withdrawal_share
+        external_flow,
+        horizon,
+        values,
+        None,  # out_weights
+        None, None, None, None, None,  # without a loan
     )
     return _fixed_real_result(
-        values, final_value, fail_period, withdrawal, withdrawal_interval
+        values, final_value, failure_month, withdrawal, withdrawal_interval
     )
 
 
 def _fixed_real_result(
     values: NDArray[np.float64],
     final_value: float,
-    fail_period: int,
+    fail_month: int,
     withdrawal: float,
     withdrawal_interval: int,
 ) -> SimulatedPath:
-    """Interpret the output of a fixed-real kernel.
+    """Interpret the output of the kernel for fixed-real withdrawals.
 
     The horizon includes the pre-retirement snapshot, so there are
     ``horizon - 1`` withdrawal and return periods.  Each period withdraws its
     due amount before growth and the last return is compounded.  Month 0 has no
-    withdrawal, and the reported failure month is the 0-based period index plus
-    one.  A withdrawal is due when ``period % withdrawal_interval == 0``.
+    withdrawal.  A withdrawal is due when ``period % withdrawal_interval == 0``.
     """
-    horizon = len(values)
-    failure_month = fail_period + 1 if 0 <= fail_period < horizon - 1 else None
-    months = horizon if failure_month is None else failure_month
+    failure_month = fail_month if fail_month > 0 else None
+    months = len(values) if failure_month is None else failure_month
     due_months = range(1, months, withdrawal_interval)
     flows = np.zeros(months, dtype=np.float64)
     flows[1::withdrawal_interval] = -withdrawal
@@ -777,7 +775,7 @@ def _fixed_real_result(
     withdrawal_amounts[1::withdrawal_interval] = [Decimal(str(withdrawal))] * len(due_months)
     return SimulatedPath(
         values=values,
-        final_value=final_value if failure_month is None else 0.0,
+        final_value=final_value,
         failure_month=failure_month,
         failure_state=None if failure_month is None else "depleted",
         months_simulated=months,
@@ -790,19 +788,18 @@ def _fixed_real_result(
 def _constant_nominal_result(
     values: NDArray[np.float64],
     final_value: float,
-    fail_period: int,
+    fail_month: int,
     withdrawal_rate: float,
 ) -> SimulatedPath:
-    """Interpret the output of the constant-nominal kernel.
+    """Interpret the output of the kernel for constant-nominal withdrawals.
 
     The horizon includes the initial row, so there are ``horizon - 1``
     withdrawal and growth periods. Each period withdraws a fraction of the
     value at the start of that period before growth. Row 0 has no withdrawal;
     row ``m`` for ``m >= 1`` records the withdrawal of period ``m - 1``.
     """
-    horizon = len(values)
-    failure_month = fail_period + 1 if 0 <= fail_period < horizon - 1 else None
-    months = horizon if failure_month is None else failure_month
+    failure_month = fail_month if fail_month > 0 else None
+    months = len(values) if failure_month is None else failure_month
     rate_monthly = Decimal(str(withdrawal_rate)) / Decimal(12)
     withdrawal_amounts = [Decimal(0)]
     withdrawal_amounts.extend(
@@ -816,7 +813,7 @@ def _constant_nominal_result(
         )
     return SimulatedPath(
         values=values,
-        final_value=final_value if failure_month is None else 0.0,
+        final_value=final_value,
         failure_month=failure_month,
         failure_state=None if failure_month is None else "depleted",
         months_simulated=months,

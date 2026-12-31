@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
@@ -40,14 +41,12 @@ from fbf.core.execution.strategies.numba_executor import (
     NumbaSimulationExecutor,
     _is_buy_and_hold_eligible,
 )
-from fbf.core.execution.strategies.numba_kernel import (
-    _simulate_trajectory_buy_and_hold,
-)
 from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
+from tests.support.spending_kernel import simulate_spending
 from tests.unit.strategies.test_annual_fixed_real import (
     _make_dataset as _varying_dataset,
     _oracle as _annual_oracle,
@@ -478,13 +477,40 @@ def _assert_results_equivalent(
             _assert_float_close(buy_month.drawdown, constant_month.drawdown)
 
 
+def _simulate_buy_and_hold(
+    equity_growth: NDArray[np.float64],
+    bond_growth: NDArray[np.float64],
+    initial_value: float,
+    equity_weight: float,
+    withdrawal: float,
+    periods: int,
+    *,
+    fee_annual: float = 0.0,
+    out_weights: NDArray[np.float64] | None = None,
+    withdrawal_interval: int = 1,
+) -> tuple[float, bool, int]:
+    """Return the final value, the success, and the period that fails, from 0, or -1."""
+    final_value, success, failure_month, _, _ = simulate_spending(
+        equity_growth,
+        periods + 1,
+        bond_growth=bond_growth,
+        initial_value=initial_value,
+        equity_weight=equity_weight,
+        withdrawal=withdrawal,
+        withdrawal_interval=withdrawal_interval,
+        fee_monthly=fee_annual / 12.0,
+        out_weights=out_weights,
+    )
+    return final_value, success, failure_month - 1 if failure_month > 0 else -1
+
+
 class TestBuyAndHoldKernelHandCalculated:
     def test_flat_market_constant_split(self) -> None:
         periods = 60
         eq = np.ones(periods, dtype=np.float64)
         bd = np.ones(periods, dtype=np.float64)
         c = 1_000_000.0 * 0.04 / 12.0
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, 0.5, c, periods
         )
         assert ok is True
@@ -495,7 +521,7 @@ class TestBuyAndHoldKernelHandCalculated:
         periods = 23
         eq = np.array([1.01] * periods, dtype=np.float64)
         bd = np.array([1.001] * periods, dtype=np.float64)
-        final, ok, _, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, _ = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, 0.7, 0.0, periods
         )
         expected = 0.7 * 1_000_000.0 * 1.01**periods + 0.3 * 1_000_000.0 * 1.001**periods
@@ -508,7 +534,7 @@ class TestBuyAndHoldKernelHandCalculated:
         eq = np.array([1.01] * periods, dtype=np.float64)
         bd = np.array([1.001] * periods, dtype=np.float64)
         c = 1_000_000.0 * 0.04 / 12.0
-        final, ok, _, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, _ = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, float(w), c, periods
         )
         growth = 1.01 if w == "1.0" else 1.001
@@ -522,7 +548,7 @@ class TestBuyAndHoldKernelHandCalculated:
         periods = 24
         eq = np.array([1.02] * periods, dtype=np.float64)
         bd = np.array([1.0] * periods, dtype=np.float64)
-        final_bh, _, _, _ = _simulate_trajectory_buy_and_hold(
+        final_bh, _, _ = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, 0.5, 0.0, periods
         )
         value = 1_000_000.0
@@ -534,7 +560,7 @@ class TestBuyAndHoldKernelHandCalculated:
         periods = 100
         eq = np.ones(periods, dtype=np.float64)
         bd = np.ones(periods, dtype=np.float64)
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, 0.5, 10_000.0, periods
         )
         assert ok is True
@@ -545,7 +571,7 @@ class TestBuyAndHoldKernelHandCalculated:
         periods = 101
         eq = np.ones(periods, dtype=np.float64)
         bd = np.ones(periods, dtype=np.float64)
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, 0.5, 10_000.0, periods
         )
         assert ok is False
@@ -556,7 +582,7 @@ class TestBuyAndHoldKernelHandCalculated:
         periods = 14
         eq = np.ones(periods, dtype=np.float64)
         bd = np.ones(periods, dtype=np.float64)
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq,
             bd,
             1_000_000.0,
@@ -579,7 +605,7 @@ class TestBuyAndHoldKernelHandCalculated:
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
         c = float(_WEALTH * Decimal("0.04") / 12)
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq, bd, float(_WEALTH), float(Decimal(w)), c, periods
         )
         exp_value, exp_ok, exp_fm, _ = _bh_fixed_real_recurrence(
@@ -596,7 +622,7 @@ class TestBuyAndHoldKernelHandCalculated:
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
         c = float(_WEALTH * Decimal("0.7") / 12)
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq, bd, float(_WEALTH), 0.5, c, periods
         )
         exp_value, exp_ok, exp_fm, _ = _bh_fixed_real_recurrence(
@@ -612,7 +638,7 @@ class TestBuyAndHoldKernelFee:
     def test_additive_fee_is_not_multiplicative(self) -> None:
         eq = np.array([1.10], dtype=np.float64)
         bd = np.array([1.10], dtype=np.float64)
-        final, ok, _, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, _ = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, 0.5, 0.0, 1, fee_annual=0.12
         )
         assert ok is True
@@ -625,7 +651,7 @@ class TestBuyAndHoldKernelFee:
         c = 1_000_000.0 * 0.04 / 12.0
         weights_fee = np.empty(periods + 1, dtype=np.float64)
         weights_no_fee = np.empty(periods + 1, dtype=np.float64)
-        final_fee, ok_fee, _, _ = _simulate_trajectory_buy_and_hold(
+        final_fee, ok_fee, _ = _simulate_buy_and_hold(
             eq,
             bd,
             1_000_000.0,
@@ -635,7 +661,7 @@ class TestBuyAndHoldKernelFee:
             fee_annual=0.012,
             out_weights=weights_fee,
         )
-        final_no_fee, ok_no_fee, _, _ = _simulate_trajectory_buy_and_hold(
+        final_no_fee, ok_no_fee, _ = _simulate_buy_and_hold(
             eq,
             bd,
             1_000_000.0,
@@ -653,7 +679,7 @@ class TestBuyAndHoldKernelFee:
     def test_zero_periods_have_no_growth_fee_or_withdrawal(self) -> None:
         eq = np.empty(0, dtype=np.float64)
         bd = np.empty(0, dtype=np.float64)
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, 0.5, 1_000.0, 0, fee_annual=0.12
         )
         assert ok is True
@@ -663,7 +689,7 @@ class TestBuyAndHoldKernelFee:
     def test_final_period_grows_and_charges_fee(self) -> None:
         eq = np.array([1.10, 1.10], dtype=np.float64)
         bd = np.array([1.10, 1.10], dtype=np.float64)
-        final, ok, _, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, _ = _simulate_buy_and_hold(
             eq, bd, 1_000_000.0, 0.5, 1_000.0, 2, fee_annual=0.12
         )
         expected = (999_000.0 * 1.09 - 1_000.0) * 1.09
@@ -681,7 +707,7 @@ class TestBuyAndHoldKernelFee:
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
         c = float(_WEALTH * Decimal("0.04") / 12)
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq,
             bd,
             float(_WEALTH),
@@ -709,7 +735,7 @@ class TestBuyAndHoldKernelFee:
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
         c = float(_WEALTH * Decimal("0.04") / 12)
-        final, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        final, ok, fm = _simulate_buy_and_hold(
             eq, bd, float(_WEALTH), 0.5, c, periods, fee_annual=0.6
         )
         exp_value, exp_ok, exp_fm, _ = _bh_fixed_real_recurrence(
@@ -733,7 +759,7 @@ class TestBuyAndHoldScalarKernel:
         eq_dec, bd_dec = _bh_returns(dataset, periods)
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
-        wealth, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        wealth, ok, fm = _simulate_buy_and_hold(
             eq,
             bd,
             float(_WEALTH),
@@ -754,7 +780,7 @@ class TestBuyAndHoldScalarKernel:
         eq_dec, bd_dec = _bh_returns(dataset, periods)
         eq = np.array([float(g) for g in eq_dec], dtype=np.float64)
         bd = np.array([float(g) for g in bd_dec], dtype=np.float64)
-        wealth, ok, fm, _ = _simulate_trajectory_buy_and_hold(
+        wealth, ok, fm = _simulate_buy_and_hold(
             eq,
             bd,
             float(_WEALTH),

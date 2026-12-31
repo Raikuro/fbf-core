@@ -8,12 +8,33 @@ from decimal import Decimal
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
-from fbf.core.execution.strategies.numba_kernel import (
-    _simulate_trajectory_fixed_real_net_flows,
-)
+from tests.support.spending_kernel import simulate_spending
 
 D = Decimal
+
+
+def _simulate_net_flows(
+    growth_factors: NDArray[np.float64],
+    initial_value: float,
+    withdrawal: float,
+    start_period: int,
+    end_period: int,
+    external_monthly: float,
+    periods: int,
+    out_values: NDArray[np.float64] | None = None,
+) -> tuple[float, bool, int]:
+    """Return the final value, the success, and the period that fails, from 0, or -1."""
+    final_value, success, failure_month, _, _ = simulate_spending(
+        growth_factors,
+        periods + 1,
+        initial_value=initial_value,
+        withdrawal=withdrawal,
+        external_flow=(external_monthly, start_period, end_period),
+        out_values=out_values,
+    )
+    return final_value, success, failure_month - 1 if failure_month > 0 else -1
 
 
 def _reference(
@@ -37,8 +58,8 @@ def _reference(
 
 
 def test_kernel_contribution_is_invested_before_returns() -> None:
-    final_value, success, fail_month, _ = (
-        _simulate_trajectory_fixed_real_net_flows(
+    final_value, success, fail_month = (
+        _simulate_net_flows(
             np.array([2.0], dtype=np.float64),
             100.0,
             0.0,
@@ -55,13 +76,13 @@ def test_kernel_contribution_is_invested_before_returns() -> None:
 
 
 def test_kernel_exact_depletion_succeeds_and_next_period_fails() -> None:
-    success_final, success, _, _ = _simulate_trajectory_fixed_real_net_flows(
+    success_final, success, _ = _simulate_net_flows(
         np.ones(10, dtype=np.float64), 100.0, 10.0, 0, 0, 0.0, 10
     )
     assert success is True
     assert success_final == pytest.approx(0.0)
 
-    _, failure, fail_month, _ = _simulate_trajectory_fixed_real_net_flows(
+    _, failure, fail_month = _simulate_net_flows(
         np.ones(11, dtype=np.float64), 100.0, 10.0, 0, 0, 0.0, 11
     )
     assert failure is False
@@ -70,7 +91,7 @@ def test_kernel_exact_depletion_succeeds_and_next_period_fails() -> None:
 
 def test_kernel_captures_values_with_net_flows() -> None:
     out = np.empty(4, dtype=np.float64)
-    final_value, success, _, _ = _simulate_trajectory_fixed_real_net_flows(
+    final_value, success, _ = _simulate_net_flows(
         np.array([1.1, 1.1, 1.1], dtype=np.float64),
         1000.0,
         10.0,
@@ -105,8 +126,8 @@ def test_kernel_matches_decimal_reference_on_random_inputs() -> None:
         expected_value, expected_success, expected_fail = _reference(
             growth, initial, withdrawal, start, end, external
         )
-        final_value, success, fail_month, _ = (
-            _simulate_trajectory_fixed_real_net_flows(
+        final_value, success, fail_month = (
+            _simulate_net_flows(
                 np.array([float(g) for g in growth], dtype=np.float64),
                 float(initial),
                 float(withdrawal),

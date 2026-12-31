@@ -1,16 +1,15 @@
 """Numba-accelerated executor for Part52 timing-leverage studies.
 
-Implements a scalar-state Numba kernel that replicates the Part52 pipeline's
-behavioral semantics: compound drawdown tracking, FFR-based interest accrual,
-loan draw/repay, cash-first consumption, and LTV enforcement.
+Runs the spending kernel with the triggers of Part 52: borrow while the index has fallen,
+or while a projection misses its target, and repay at a new high.
 
 The executor groups eligible Part52 contexts by the parameters that drive the
 kernel (see ``_part52_group_key``), splits each group into identity-prefix
 clusters so derived horizons only reuse a trajectory whose snapshots are the
 very same objects, precomputes growth factors keyed by dataset identity and
-per-cohort monthly rates / equity prices, and runs the Part52 kernel per unique
-horizon.  Interest accrual uses a per-month FFR schedule when present and the
-fixed scalar ``interest_rate`` otherwise.  Ineligible contexts raise
+per-cohort monthly rates / equity prices, and runs the kernel per unique horizon.
+Interest accrual uses a per-month FFR schedule when present and the fixed scalar
+``interest_rate`` otherwise.  Ineligible contexts raise
 ``UnsupportedConfigurationError`` rather than delegating to the reference
 Decimal engine, so the numerical conventions are never silently mixed.
 """
@@ -84,7 +83,7 @@ def is_part52_eligible(context: SimulationContext) -> bool:
 def _part52_group_key(context: SimulationContext) -> tuple[object, ...]:
     """Derivation-group key for Part52 contexts.
 
-    Includes every context field that the shared Part52 kernel path consumes,
+    Includes every context field that the shared path consumes,
     except:
 
     - ``horizon_months``: the derivation dimension.  Each horizon is simulated
@@ -191,8 +190,8 @@ def _simulate(
     rates: NDArray[np.float64],
     materialize_timeline: bool,
 ) -> SimulatedPath:
-    """Run the Part 52 kernel for one horizon."""
-    from fbf.core.execution.strategies.numba_kernel import _simulate_part52
+    """Run the kernel for one horizon."""
+    from fbf.core.execution.strategies.numba_kernel import _simulate_spending
 
     policy = cast(Part52WithdrawalPolicy, context.withdrawal_policy)
     v0 = initial_value(context)
@@ -200,30 +199,36 @@ def _simulate(
     values = np.empty(horizon, dtype=np.float64)
     loan_balances = np.empty(horizon, dtype=np.float64)
     ltv_after = np.empty(horizon, dtype=np.float64)
-    repayments = np.empty(horizon, dtype=np.bool_) if materialize_timeline else None
-    loan_draws = np.empty(horizon, dtype=np.float64) if materialize_timeline else None
-    output = _simulate_part52(
-        market.static_growth[gf_cache_key(context)][:horizon],
-        rates,
-        market.equity_and_bond_prices(context)[0][: horizon + 1],
+    out_loan_flows = (
+        (np.zeros(horizon, dtype=np.float64), np.zeros(horizon, dtype=np.bool_))
+        if materialize_timeline
+        else None
+    )
+    rule = policy.on_track
+    output = _simulate_spending(
+        market.static_growth[gf_cache_key(context)],
+        None,  # buy_and_hold
         v0,
         withdrawal,
-        float(policy.drawdown_threshold),
-        float(policy.borrow_pct),
-        ltv_limit(context),
+        1,  # withdrawal_interval
+        None,  # withdrawal_share
+        None,  # external_flow
         horizon,
-        context.ltv_enforcement,
         values,
-        loan_balances,
-        repayments,
-        loan_draws,
-        policy.repays,
-        policy.on_track is not None,
-        float(policy.on_track.portfolio_return) if policy.on_track is not None else 0.04,
-        float(policy.on_track.loan_rate) if policy.on_track is not None else 0.01,
-        float(policy.on_track.final_value_target) if policy.on_track is not None else 0.25,
-        ltv_after,
-        context.ltv_is_failure,
+        None,  # out_weights
+        (rates, withdrawal * float(policy.borrow_pct), loan_balances),
+        (ltv_limit(context), context.ltv_enforcement, context.ltv_is_failure, ltv_after),
+        (
+            market.equity_and_bond_prices(context)[0],
+            float(policy.drawdown_threshold),
+            policy.repays,
+        ),
+        None if rule is None else (
+            float(rule.portfolio_return),
+            float(rule.loan_rate),
+            float(rule.final_value_target),
+        ),
+        out_loan_flows,
     )
     return simulated_debt_path(
         output,
@@ -232,8 +237,8 @@ def _simulate(
         Decimal(str(withdrawal)),
         max_ltv=ltv_limit(context),
         ltv_after=ltv_after,
-        loan_draws=loan_draws,
-        is_repayments=repayments,
+        loan_draws=None if out_loan_flows is None else out_loan_flows[0],
+        is_repayments=None if out_loan_flows is None else out_loan_flows[1],
         ltv_is_failure=context.ltv_is_failure,
     )
 
@@ -253,7 +258,7 @@ class Part52NumbaExecutor(SimulationExecutor):
     """Numba-accelerated executor for Part52 timing-leverage studies.
 
     Groups eligible Part52 contexts by trajectory key, precomputes growth
-    factors and per-cohort monthly rates, and runs the Part52 scalar kernel.
+    factors and per-cohort monthly rates, and runs the scalar kernel.
     Ineligible configurations raise ``UnsupportedConfigurationError``.
 
     Advertises ``processes_whole_definition = True`` so progress wrappers

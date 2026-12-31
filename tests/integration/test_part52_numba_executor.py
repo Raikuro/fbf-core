@@ -34,6 +34,7 @@ from fbf.core.execution.strategies.part52_numba_executor import (
     is_part52_eligible,
 )
 from tests.support.ern.part52_conditions import part52_conditions
+from tests.support.spending_kernel import simulate_spending
 from tests.unit.execution.debt_recurrence_reference import (
     DebtReferenceResult,
     compute_monthly_rates,
@@ -935,26 +936,23 @@ class TestPart52NumbaKernelBehavior:
     def test_limit_one_enforcement_depletes_without_division_by_zero(self) -> None:
         import numpy as np
 
-        from fbf.core.execution.strategies.numba_kernel import (
-            _PART52_DEPLETED,
-            _simulate_part52,
-        )
+        from fbf.core.execution.strategies.numba_kernel import _SPENDING_DEPLETED
 
-        output = _simulate_part52(
+        output = simulate_spending(
             np.ones(2),
-            np.zeros(2),
-            np.ones(3),
-            100.0,
-            100.0,
-            0.0,
-            2.0,
-            1.0,
             2,
-            True,
+            initial_value=100.0,
+            withdrawal=100.0,
+            monthly_rates=np.zeros(2),
+            loan_draw=200.0,
+            ltv_limit=1.0,
+            ltv_enforcement=True,
+            equity_prices=np.ones(3),
+            drawdown_threshold=0.0,
         )
         assert output[1] is False
         assert output[2] == 1
-        assert output[4] == _PART52_DEPLETED
+        assert output[4] == _SPENDING_DEPLETED
 
     def test_zero_ltv_limit_is_not_replaced_by_default(self) -> None:
         """An explicit ``ltv_limit=0`` must liquidate on the first borrow."""

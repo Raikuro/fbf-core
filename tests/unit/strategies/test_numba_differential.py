@@ -18,9 +18,9 @@ from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution.strategies.numba_kernel import (
     _compute_growth_factors_numpy,
-    _simulate_trajectory_fixed_real,
 )
 from fbf.core.study.builder import build_initial_portfolio
+from tests.support.spending_kernel import simulate_spending
 
 EQ = AssetClass(id="equity", name="", description="")
 BD = AssetClass(id="bond", name="", description="")
@@ -190,13 +190,13 @@ def _run_differential(
     )
     prices = np.array([price_series[asset] for asset in asset_classes], dtype=np.float64)
     gf = _compute_growth_factors_numpy(weights, prices, horizon)
-    numba_value, numba_ok, failure_month, _ = _simulate_trajectory_fixed_real(
+    numba_value, numba_ok, failure_month, _, _ = simulate_spending(
         gf,
-        float(portfolio_value.amount),
-        float(portfolio_value.amount) * float(withdrawal_rate) / 12.0,
-        horizon - 1,
+        horizon,
+        initial_value=float(portfolio_value.amount),
+        withdrawal=float(portfolio_value.amount) * float(withdrawal_rate) / 12.0,
     )
-    numba_fm = None if failure_month == -1 else failure_month + 1
+    numba_fm = None if failure_month == -1 else failure_month
 
     return ref, numba_ok, numba_fm, numba_value
 

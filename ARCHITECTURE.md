@@ -293,9 +293,10 @@ The deterministic Experiment E adapter retains its own contract: each row
 withdraws, including the last row, using the escalating annual schedule. It is
 not a generic Numba policy.
 
-These rules are encoded by the Numba kernels (`numba_kernel.py`) and pinned by
-hand-calculated and independent-recurrence tests. Changing them changes
-results and is a semantic change, not a refactor.
+These rules are encoded by two Numba kernels in `numba_kernel.py`,
+`_simulate_spending` and `_simulate_loans`, and pinned by hand-calculated and
+independent-recurrence tests. Changing them changes results and is a semantic
+change, not a refactor.
 
 ### 12.3 Public Execution API
 

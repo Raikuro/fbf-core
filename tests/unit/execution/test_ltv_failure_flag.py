@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from types import SimpleNamespace
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -18,11 +18,7 @@ from fbf.core.execution.pipeline.simulation import (
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies._debt_execution import simulated_debt_path
 from fbf.core.execution.strategies._numba_results import SimulatedPath, apply_fv_check
-from fbf.core.execution.strategies.numba_kernel import (
-    _simulate_part49,
-    _simulate_part49_buy_and_hold,
-    _simulate_part52,
-)
+from tests.support.spending_kernel import simulate_spending
 
 
 def _path(
@@ -34,21 +30,26 @@ def _path(
     """
     values, loans, ltv = np.empty(rows), np.empty(rows), np.empty(rows)
     ones, zeros = np.ones(rows), np.zeros(rows)
-    if kernel == "part49":
-        output = _simulate_part49(
-            ones, zeros, 100.0, 0.0, draw, 0.4, rows, sale, values, loans, ltv, failure
-        )
-    elif kernel == "part49-buy-and-hold":
-        output = _simulate_part49_buy_and_hold(
-            ones, ones, zeros, 100.0, 0.6, 0.0, draw, 0.4, rows, sale, values, loans,
-            out_ltv=ltv, ltv_is_failure=failure,
-        )
-    else:
+    study: dict[str, Any] = {}
+    if kernel == "part49-buy-and-hold":
+        study = {"bond_growth": ones, "equity_weight": 0.6}
+    elif kernel == "part52":
         # A threshold of 0 borrows every month; 100% borrowed leaves nothing to sell.
-        output = _simulate_part52(
-            ones, zeros, ones, 100.0, draw, 0.0, 1.0, 0.4, rows, sale, values, loans,
-            out_ltv=ltv, ltv_is_failure=failure,
-        )
+        study = {"withdrawal": draw, "equity_prices": ones, "drawdown_threshold": 0.0}
+    output = simulate_spending(
+        ones,
+        rows,
+        initial_value=100.0,
+        monthly_rates=zeros,
+        loan_draw=draw,
+        ltv_limit=0.4,
+        ltv_enforcement=sale,
+        ltv_is_failure=failure,
+        out_values=values,
+        out_loan=loans,
+        out_ltv=ltv,
+        **study,
+    )
     return simulated_debt_path(
         output,
         values,

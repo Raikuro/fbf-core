@@ -649,13 +649,22 @@ same definition: its field, `ffr_spread`, already names the reference.
 
 ## D053. Separate Engines, One Package
 
-**Decision:** The engine for loans does not replace those of Parts 49 and 52, and the code of the articles (`research/`)
-stays in this package.
+**Decision:** One kernel, `_simulate_spending`, runs every study whose portfolio pays for spending, with or without a
+loan. The engine for loans to invest does not replace it, and the code of the articles (`research/`) stays in this package.
 
-**Why:** The engine for loans takes all the debt at the start and invests it. It has no monthly draw, no borrowing during a
-fall, no repayment at a peak, no on-track rule, and no weights that drift, and its final wealth is the net worth (D051).
-Adding them would join two models, not remove one. Nothing in the engine imports `research/`, and importing `fbf.core`
-does not load it, so another package would add work and remove none.
+**Why:** All the studies that spend repeat the same month, and one kernel has the rule of the maximum LTV and of failure
+once. An option that a study does not use is `None`, and Numba leaves its code out. What is left is the start of the
+call, of about 0.03 microseconds for each argument. The engine for loans takes all the debt at the start and invests it.
+It has no monthly draw, no borrowing during a fall, no repayment at a peak, no on-track rule, and no weights that drift,
+and its final wealth is the net worth (D051). Adding them would join two models, not remove one. Nothing in the engine
+imports `research/`, and importing `fbf.core` does not load it, so another package would add work and remove none.
 
-**Alternatives rejected:** Splitting `study/configuration.py`, `compare`, and `_encode` for their size. They are one
-sequence of sections or cases, without a defect that the split would prevent.
+**Alternatives rejected:**
+
+- Default values in the kernel: Numba takes about 80 microseconds more to start a call that omits an argument.
+- One argument for each value, instead of tuples: with 25 arguments, Part 42 took 2 to 3 % longer. Named tuples or passing
+  the arguments by name: each adds 0.3 to 0.8 microseconds to a call.
+- One function for the forced sale of both kernels, or calculating the withdrawal of Part 49 from its whole spending:
+  the order of the operations changes the last digits.
+- Splitting `study/configuration.py`, `compare`, and `_encode` for their size. They are one sequence of sections or
+  cases, without a defect that the split would prevent.

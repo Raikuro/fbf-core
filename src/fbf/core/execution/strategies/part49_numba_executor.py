@@ -80,7 +80,7 @@ def is_part49_eligible(context: SimulationContext) -> bool:
     if not isinstance(context.withdrawal_policy, Part49WithdrawalPolicy):
         return False
     if context.withdrawal_policy.frequency is not WithdrawalFrequency.MONTHLY:
-        # ANNUAL is not modelled by the Part 49 kernel (see module docstring).
+        # ANNUAL is not modelled for Part 49 (see module docstring).
         return False
     return has_two_asset_coverage(context) and has_interest_rate_source(context)
 
@@ -153,8 +153,8 @@ def _simulate(
     rates: NDArray[np.float64],
     materialize_timeline: bool,
 ) -> SimulatedPath:
-    """Run the Part 49 kernel for one horizon."""
-    from fbf.core.execution.strategies.numba_kernel import _simulate_part49
+    """Run the kernel for one horizon."""
+    from fbf.core.execution.strategies.numba_kernel import _simulate_spending
 
     withdrawal = cast(Part49WithdrawalPolicy, context.withdrawal_policy)
     v0 = initial_value(context)
@@ -165,19 +165,20 @@ def _simulate(
     ltv_after = np.empty(horizon, dtype=np.float64)
     loan_draws = np.zeros(horizon, dtype=np.float64)
     loan_draws[1:] = loan_draw
-    output = _simulate_part49(
-        market.static_growth[gf_cache_key(context)][:horizon],
-        rates,
+    output = _simulate_spending(
+        market.static_growth[gf_cache_key(context)],
+        None,  # buy_and_hold
         v0,
         portfolio_withdrawal,
-        loan_draw,
-        ltv_limit(context),
+        1,  # withdrawal_interval
+        None,  # withdrawal_share
+        None,  # external_flow
         horizon,
-        context.ltv_enforcement,
         values,
-        loan_balances,
-        ltv_after,
-        context.ltv_is_failure,
+        None,  # out_weights
+        (rates, loan_draw, loan_balances),
+        (ltv_limit(context), context.ltv_enforcement, context.ltv_is_failure, ltv_after),
+        None, None, None,  # triggers, on_track, out_loan_flows
     )
     return simulated_debt_path(
         output,
@@ -208,7 +209,7 @@ class Part49NumbaExecutor(SimulationExecutor):
 
     Groups eligible Part 49 contexts by trajectory key, precomputes growth
     factors and per-cohort monthly rates (honouring the real-rate flag), and runs
-    the Part 49 scalar kernel.  Ineligible configurations raise
+    the scalar kernel.  Ineligible configurations raise
     ``UnsupportedConfigurationError``.
 
     Advertises ``processes_whole_definition = True`` so progress wrappers pass

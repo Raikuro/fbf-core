@@ -51,6 +51,7 @@ from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
+from tests.support.spending_kernel import simulate_spending
 from tests.unit.execution.debt_recurrence_reference import compute_monthly_rates
 
 EQUITY_ASSET = AssetClass(id="equity", name="", description="")
@@ -391,16 +392,19 @@ class TestPart49BuyAndHoldKernelHandCalculated:
     def test_flat_market_no_leverage_drains_linearly(self) -> None:
         import numpy as np
 
-        from fbf.core.execution.strategies.numba_kernel import (
-            _simulate_part49_buy_and_hold,
-        )
-
         horizon = 60
         ones = np.ones(horizon, dtype=np.float64)
         withdrawal = 1_000_000.0 * 0.03 / 12.0
-        final, ok, fm, _loan, reason = _simulate_part49_buy_and_hold(
-            ones, ones, np.zeros(horizon), 1_000_000.0, 0.75, withdrawal, 0.0, 0.75,
-            horizon, False,
+        final, ok, fm, _loan, reason = simulate_spending(
+            ones,
+            horizon,
+            bond_growth=ones,
+            equity_weight=0.75,
+            initial_value=1_000_000.0,
+            withdrawal=withdrawal,
+            monthly_rates=np.zeros(horizon),
+            loan_draw=0.0,
+            ltv_limit=0.75,
         )
         assert ok is True
         assert fm == -1
@@ -410,18 +414,21 @@ class TestPart49BuyAndHoldKernelHandCalculated:
     def test_flat_market_with_draw_portfolio_unaffected_without_enforcement(self) -> None:
         import numpy as np
 
-        from fbf.core.execution.strategies.numba_kernel import (
-            _simulate_part49_buy_and_hold,
-        )
-
         horizon = 60
         ones = np.ones(horizon, dtype=np.float64)
         withdrawal = 1_000_000.0 * 0.03 / 12.0
         loan_draw = 1_000_000.0 * 0.01 / 12.0
         loan_rate = np.array([0.015 / 12.0] * horizon, dtype=np.float64)
-        final, ok, _, loan, _ = _simulate_part49_buy_and_hold(
-            ones, ones, loan_rate, 1_000_000.0, 0.75, withdrawal, loan_draw, 0.75,
-            horizon, False,
+        final, ok, _, loan, _ = simulate_spending(
+            ones,
+            horizon,
+            bond_growth=ones,
+            equity_weight=0.75,
+            initial_value=1_000_000.0,
+            withdrawal=withdrawal,
+            monthly_rates=loan_rate,
+            loan_draw=loan_draw,
+            ltv_limit=0.75,
         )
         assert ok is True
         assert abs(final - (1_000_000.0 - (horizon - 1) * withdrawal)) < 1e-6
@@ -431,17 +438,20 @@ class TestPart49BuyAndHoldKernelHandCalculated:
     def test_full_allocation_matches_single_asset(self, weight: float) -> None:
         import numpy as np
 
-        from fbf.core.execution.strategies.numba_kernel import (
-            _simulate_part49_buy_and_hold,
-        )
-
         horizon = 24
         eq = np.array([1.01] * (horizon - 1), dtype=np.float64)
         bd = np.array([1.001] * (horizon - 1), dtype=np.float64)
         withdrawal = 1_000_000.0 * 0.03 / 12.0
-        final, ok, _, _, _ = _simulate_part49_buy_and_hold(
-            eq, bd, np.zeros(horizon), 1_000_000.0, weight, withdrawal, 0.0, 0.75,
-            horizon, False,
+        final, ok, _, _, _ = simulate_spending(
+            eq,
+            horizon,
+            bond_growth=bd,
+            equity_weight=weight,
+            initial_value=1_000_000.0,
+            withdrawal=withdrawal,
+            monthly_rates=np.zeros(horizon),
+            loan_draw=0.0,
+            ltv_limit=0.75,
         )
         growth = 1.01 if weight == 1.0 else 1.001
         value = 1_000_000.0
@@ -502,26 +512,22 @@ class TestPart49BuyAndHoldKernelHandCalculated:
     def test_limit_one_enforcement_depletes_without_division_by_zero(self) -> None:
         import numpy as np
 
-        from fbf.core.execution.strategies.numba_kernel import (
-            _PART52_DEPLETED,
-            _simulate_part49_buy_and_hold,
-        )
+        from fbf.core.execution.strategies.numba_kernel import _SPENDING_DEPLETED
 
-        output = _simulate_part49_buy_and_hold(
+        output = simulate_spending(
             np.ones(2),
-            np.ones(2),
-            np.zeros(2),
-            100.0,
-            0.75,
-            0.0,
-            120.0,
-            1.0,
             2,
-            True,
+            bond_growth=np.ones(2),
+            equity_weight=0.75,
+            initial_value=100.0,
+            monthly_rates=np.zeros(2),
+            loan_draw=120.0,
+            ltv_limit=1.0,
+            ltv_enforcement=True,
         )
         assert output[1] is False
         assert output[2] == 1
-        assert output[4] == _PART52_DEPLETED
+        assert output[4] == _SPENDING_DEPLETED
 
 
 class TestPart49BuyAndHoldIndependentReference:
@@ -718,9 +724,6 @@ class TestPart49BuyAndHoldIndependentReference:
         import numpy as np
 
         from fbf.core.execution.strategies.eligibility import _index_series
-        from fbf.core.execution.strategies.numba_kernel import (
-            _simulate_part49_buy_and_hold,
-        )
 
         series = _index_series(ctx)
         asset_classes = tuple(series.keys())
@@ -746,17 +749,16 @@ class TestPart49BuyAndHoldIndependentReference:
         assert ctx.interest_rate is not None
         monthly_rate = float(ctx.interest_rate / Decimal(12))
         rates = np.array([monthly_rate] * horizon, dtype=np.float64)
-        kernel_loan = _simulate_part49_buy_and_hold(
+        kernel_loan = simulate_spending(
             equity_growth[:horizon],
-            bond_growth[:horizon],
-            rates,
-            v0,
-            float(EQUITY_ALLOCATION),
-            v0 * float(withdrawal.withdrawal_rate) / 12.0,
-            v0 * float(LOAN_DRAW_RATE) / 12.0,
-            float(LTV_LIMIT),
             horizon,
-            False,
+            bond_growth=bond_growth[:horizon],
+            equity_weight=float(EQUITY_ALLOCATION),
+            initial_value=v0,
+            withdrawal=v0 * float(withdrawal.withdrawal_rate) / 12.0,
+            monthly_rates=rates,
+            loan_draw=v0 * float(LOAN_DRAW_RATE) / 12.0,
+            ltv_limit=float(LTV_LIMIT),
         )[3]
 
         _value, _ok, _fm, _state, ref_loan = _reference_from_context(ctx)

@@ -49,6 +49,7 @@ from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
+from tests.support.spending_kernel import simulate_spending
 from tests.unit.execution.debt_recurrence_reference import (
     DebtReferenceResult,
     compute_monthly_rates,
@@ -258,10 +259,7 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
         _index_series,
         _weights_by_class,
     )
-    from fbf.core.execution.strategies.numba_kernel import (
-        _compute_growth_factors_numpy,
-        _simulate_part49,
-    )
+    from fbf.core.execution.strategies.numba_kernel import _compute_growth_factors_numpy
 
     weights = _weights_by_class(ctx)
     series = _index_series(ctx)
@@ -286,15 +284,15 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
     rates = np.array(
         [float(r) for r in _compute_part49_monthly_rates(ctx, horizon)], dtype=np.float64
     )
-    final_loan = _simulate_part49(
+    final_loan = simulate_spending(
         gf,
-        rates,
-        v0,
-        pw,
-        ld,
-        float(ctx.ltv_limit) if ctx.ltv_limit is not None else 1.0,
         horizon,
-        ctx.ltv_enforcement,
+        initial_value=v0,
+        withdrawal=pw,
+        monthly_rates=rates,
+        loan_draw=ld,
+        ltv_limit=float(ctx.ltv_limit) if ctx.ltv_limit is not None else 1.0,
+        ltv_enforcement=ctx.ltv_enforcement,
     )[3]
     return Decimal(str(final_loan))
 
@@ -425,10 +423,10 @@ class TestPart49TerminalValuation:
         import numpy as np
 
         from fbf.core.execution.strategies._debt_execution import simulated_debt_path
-        from fbf.core.execution.strategies.numba_kernel import _PART52_SUCCESS
+        from fbf.core.execution.strategies.numba_kernel import _SPENDING_SUCCESS
 
         path = simulated_debt_path(
-            (500.0, True, -1, 300.0, _PART52_SUCCESS),
+            (500.0, True, -1, 300.0, _SPENDING_SUCCESS),
             np.array([100.0, 50.0, 500.0, 500.0]),
             np.array([100.0, 200.0, 300.0, 300.0]),
             Decimal(10),
@@ -450,10 +448,10 @@ class TestPart49TerminalValuation:
         import numpy as np
 
         from fbf.core.execution.strategies._debt_execution import simulated_debt_path
-        from fbf.core.execution.strategies.numba_kernel import _PART52_SUCCESS
+        from fbf.core.execution.strategies.numba_kernel import _SPENDING_SUCCESS
 
         path = simulated_debt_path(
-            (100.0, True, -1, 100.0, _PART52_SUCCESS),
+            (100.0, True, -1, 100.0, _SPENDING_SUCCESS),
             np.array([100.0]),
             np.array([100.0]),
             Decimal(0),
@@ -519,24 +517,20 @@ class TestPart49TerminalValuation:
     def test_limit_one_enforcement_depletes_without_division_by_zero(self) -> None:
         import numpy as np
 
-        from fbf.core.execution.strategies.numba_kernel import (
-            _PART52_DEPLETED,
-            _simulate_part49,
-        )
+        from fbf.core.execution.strategies.numba_kernel import _SPENDING_DEPLETED
 
-        output = _simulate_part49(
+        output = simulate_spending(
             np.ones(2),
-            np.zeros(2),
-            100.0,
-            0.0,
-            120.0,
-            1.0,
             2,
-            True,
+            initial_value=100.0,
+            monthly_rates=np.zeros(2),
+            loan_draw=120.0,
+            ltv_limit=1.0,
+            ltv_enforcement=True,
         )
         assert output[1] is False
         assert output[2] == 1
-        assert output[4] == _PART52_DEPLETED
+        assert output[4] == _SPENDING_DEPLETED
 
 
 class TestPart49IndependentDebtReference:

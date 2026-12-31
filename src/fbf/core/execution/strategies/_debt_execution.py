@@ -94,8 +94,8 @@ def simulated_debt_path(
     portfolio value.
     """
     from fbf.core.execution.strategies.numba_kernel import (
-        _PART52_DEPLETED,
-        _PART52_MARGIN_CALL_TERMINAL,
+        _SPENDING_DEPLETED,
+        _SPENDING_MARGIN_CALL_TERMINAL,
     )
 
     final_value, _, fail_month, final_loan, reason = kernel_output
@@ -104,10 +104,10 @@ def simulated_debt_path(
     failure_state = None
     if failed:
         failure_state = {
-            _PART52_DEPLETED: "depleted",
-            _PART52_MARGIN_CALL_TERMINAL: "margin_call_terminal",
+            _SPENDING_DEPLETED: "depleted",
+            _SPENDING_MARGIN_CALL_TERMINAL: "margin_call_terminal",
         }[reason]
-        if reason != _PART52_MARGIN_CALL_TERMINAL:
+        if reason != _SPENDING_MARGIN_CALL_TERMINAL:
             final_value = 0.0
         months = fail_month
         failure_month = fail_month

@@ -81,7 +81,7 @@ def is_part49_buy_and_hold_eligible(context: SimulationContext) -> bool:
     if not isinstance(context.withdrawal_policy, Part49WithdrawalPolicy):
         return False
     if context.withdrawal_policy.frequency is not WithdrawalFrequency.MONTHLY:
-        # ANNUAL is not modelled by the Part 49 kernel (see module docstring).
+        # ANNUAL is not modelled for Part 49 (see module docstring).
         return False
     return has_two_asset_coverage(context) and has_interest_rate_source(context)
 
@@ -143,10 +143,8 @@ def _simulate(
     rates: NDArray[np.float64],
     materialize_timeline: bool,
 ) -> SimulatedPath:
-    """Run the leveraged buy-and-hold kernel for one horizon."""
-    from fbf.core.execution.strategies.numba_kernel import (
-        _simulate_part49_buy_and_hold,
-    )
+    """Run the kernel for one horizon."""
+    from fbf.core.execution.strategies.numba_kernel import _simulate_spending
 
     allocation = cast(BuyAndHoldAllocationPolicy, context.allocation_policy)
     withdrawal = cast(Part49WithdrawalPolicy, context.withdrawal_policy)
@@ -160,23 +158,24 @@ def _simulate(
     loan_draws[1:] = loan_draw
     weights = np.empty(horizon, dtype=np.float64) if materialize_timeline else None
     equity_growth, bond_growth = market.buy_and_hold_growth(context)
-    output = _simulate_part49_buy_and_hold(
-        equity_growth[:horizon],
-        bond_growth[:horizon],
-        rates,
+    output = _simulate_spending(
+        equity_growth,
+        (
+            bond_growth,
+            float(allocation.equity_allocation),
+            float(context.expense_ratio or Decimal(0)) / 12.0,
+        ),
         v0,
-        float(allocation.equity_allocation),
         portfolio_withdrawal,
-        loan_draw,
-        ltv_limit(context),
+        1,  # withdrawal_interval
+        None,  # withdrawal_share
+        None,  # external_flow
         horizon,
-        context.ltv_enforcement,
         values,
-        loan_balances,
         weights,
-        fee_monthly=float(context.expense_ratio or Decimal(0)) / 12.0,
-        out_ltv=ltv_after,
-        ltv_is_failure=context.ltv_is_failure,
+        (rates, loan_draw, loan_balances),
+        (ltv_limit(context), context.ltv_enforcement, context.ltv_is_failure, ltv_after),
+        None, None, None,  # triggers, on_track, out_loan_flows
     )
     return simulated_debt_path(
         output,
@@ -208,7 +207,7 @@ class Part49BuyAndHoldNumbaExecutor(SimulationExecutor):
 
     Groups eligible contexts by trajectory key, precomputes per-asset growth
     factors and per-cohort monthly rates (honouring the real-rate flag), and runs
-    the leveraged buy-and-hold scalar kernel.  Ineligible configurations raise
+    the scalar kernel.  Ineligible configurations raise
     ``UnsupportedConfigurationError``.
 
     Advertises ``processes_whole_definition = True`` so progress wrappers pass
