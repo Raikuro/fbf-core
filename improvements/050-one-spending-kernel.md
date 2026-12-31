@@ -27,7 +27,18 @@ were equal to the last bit in all of them. Time of one path, in microseconds, wi
 | Part 49, buy and hold | 3.16 | 2.93 |
 | Part 52 | 3.45 | 3.56 |
 
-The kernels take 1 to 2 % of the time of a run, so 28 % more in the worst case is less than 1 % of the run.
+The simulation itself is not slower. Measured again on 2026-12-31 with 1 to 480 months, in microseconds for each path:
+
+| Case | 1 month | 480 months | Each month more, in nanoseconds |
+|---|---:|---:|---:|
+| Fixed real, today | 0.51 | 1.23 | 1.55 |
+| Fixed real, one kernel | 0.89 | 1.59 | 1.48 |
+| Constant nominal, today | 0.43 | 1.46 | 2.16 |
+| Constant nominal, one kernel | 0.93 | 1.94 | 2.16 |
+
+The difference is a fixed 0.4 to 0.5 microseconds for each call, the likely cause being its 23 arguments instead of 5 or 6.
+It is 28 % of constant nominal only because that kernel is so short. A simulation of a study takes about 75 microseconds
+in all (D048), so it is about 0.6 % of the run.
 
 ## Proposal
 
@@ -35,8 +46,9 @@ Write one kernel with one function for the forced sale, and delete the seven. Ho
 passes `None` for the rates, and Numba then compiles a version without that code. The same applies to the external flow, the
 weights that drift, and the trigger of Part 52.
 
-- A path without debt has one row more than its months, so its last row is the value after the last growth, as in the
-  kernels with debt. The failure month of the kernels with debt is one more than that of the others.
+- `horizon` means the same for every study: the number of monthly rows, the first one before retirement. The results already
+  have the same rows with and without debt; only the kernels without debt receive one less, and count the failure month
+  from 0 instead of 1. Their executors correct both, and that code goes. The prototype already works this way.
 - Part 49 passes its sale and its draw separately. Calculating one from the other changes the last digits.
 - Pass every argument. When one is omitted, Numba takes 80 microseconds to start each call.
 

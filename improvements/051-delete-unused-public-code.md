@@ -8,10 +8,27 @@
 
 ## Motivation
 
-Only tests use `SWROptimizer` and `optimize_study_swr` (280 lines, and 770 of tests), since a search for a rate is a study
-(D048); `optimize_part52` (218 lines), which finds the best rate and borrowed share of one cohort (D044);
-`axis_from_range` and `axis_from_values`; and `StudyConfigurationError`, `DatasetNotFoundError`, and
-`OptimizationError`, which nothing raises. `optimize_study_swr` is Tier 1.
+The question for each one is whether it is useful, not only whether a program uses it (owner, 2026-12-31). Only tests use
+these, and none gives anything that the engine does not already give:
+
+| Code | What already does it |
+|---|---|
+| `SWROptimizer` and `optimize_study_swr` (Tier 1): 280 lines, and 770 of tests | A study with a grid of rates (D048). It gives the same rates, can be split in batches, and answers every target |
+| `optimize_part52`: 218 lines, the best rate and borrowed share of one cohort (D044) | A study with a grid of rates and shares, for one cohort or all |
+| `axis_from_range` and `axis_from_values` | The configuration of a study, which lists its values |
+| `StudyConfigurationError`, `DatasetNotFoundError`, and `OptimizationError` | Nothing raises them |
+
+Checked for `optimize_part52` on 2026-12-31, with a loan limit of 50 % and a final value of 25 %. The study had steps of
+0.001 points in the rate and 1 point in the share, around the optimum:
+
+| Cohort and trigger | Optimizer | Study |
+|---|---:|---:|
+| 1929-08, 20 % | 4.6274 % / 44.23 % | 4.625 % / 45 % |
+| 1965-10, 20 % | 3.9078 % / 41.07 % | 3.907 % / 41 % |
+| 1929-08, 35 % | 4.9273 % / 86.49 % | 4.920 % / 87 % |
+
+Each took 0.1 s for 567 simulations. A first study over the whole range, with steps of 0.1 and 5 points, takes 0.2 s. What is
+lost is only the decimals beyond the step, and one call instead of two studies.
 
 ## Proposal
 
@@ -37,6 +54,6 @@ finding, with its date.
 
 ## Acceptance criteria
 
-- [ ] No public symbol is without a use in production, except those that a decision keeps
+- [ ] None of the code of the table is left, and no test covers only that code
 - [ ] The 16 published pairs of Part 52 are checked without an optimizer
 - [ ] The checks of the rate grid still have an independent reference
