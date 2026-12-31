@@ -39,6 +39,7 @@ from fbf.core.research.part20_planner import (
 )
 from fbf.core.research.part20_strategies import Part20Strategy, part20_strategy_universe
 from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.yaml import load_yaml
 
 DATA_DIR = Path("data/inputs/ern")
 MANIFEST_PATH = verified_manifest_path()
@@ -58,7 +59,7 @@ class TestCorrectedMethodology:
     @classmethod
     def setup_class(cls) -> None:
         """Set up shared test fixtures."""
-        cls.spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        cls.spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         cls.strategies = part20_strategy_universe()
         cls.dataset = load_canonical_dataset(DATA_DIR)
 

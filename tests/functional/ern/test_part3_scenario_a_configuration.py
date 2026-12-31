@@ -63,7 +63,7 @@ def _scenario_a_raw() -> dict[str, Any]:
 
 
 def test_scenario_a_full_coverage_metadata() -> None:
-    config = StudyConfiguration.from_yaml(_scenario_a_raw())
+    config = StudyConfiguration.from_mapping(_scenario_a_raw())
     prepared = prepare_ern_dataset(
         _DATA_DIR,
         config=config.projection_config,
@@ -91,7 +91,7 @@ def test_scenario_a_full_coverage_metadata() -> None:
 
 @pytest.mark.ern_e2e
 def test_scenario_a_executes_without_anchor_claims() -> None:
-    config = StudyConfiguration.from_yaml(_scenario_a_raw())
+    config = StudyConfiguration.from_mapping(_scenario_a_raw())
     plan_result = build_part3_plan_from_configuration(
         _DATA_DIR,
         _INITIAL_WEALTH,

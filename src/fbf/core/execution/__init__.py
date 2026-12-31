@@ -162,19 +162,8 @@ def _select_numba_executor(built: Any, opt: ExecutionOptions) -> Any:
     ``UnsupportedConfigurationError`` is raised.  There is no fallback to a
     different numerical implementation.
     """
-    try:
-        import numba as _numba_mod  # noqa: F401
-    except ModuleNotFoundError as exc:
-        raise ModuleNotFoundError(
-            "Execution requires the optional Numba dependency. "
-            "Install it with: pip install fbf-core[numba]"
-        ) from exc
-
-    from fbf.core.execution.strategies.part52_numba_executor import (
-        is_part52_eligible,
-    )
-
     contexts = _extract_simulation_contexts(built.plan)
+    # Imported here because these modules load Numba, which `import fbf.core` does not need.
     from fbf.core.execution.strategies.loans_numba_executor import (
         LoansNumbaExecutor,
         is_loans_eligible,
@@ -186,35 +175,34 @@ def _select_numba_executor(built: Any, opt: ExecutionOptions) -> Any:
             materialize_timeline=opt.materialize_timeline,
         )
 
+    from fbf.core.execution.strategies.part52_numba_executor import (
+        Part52NumbaExecutor,
+        is_part52_eligible,
+    )
+
     all_part52 = all(is_part52_eligible(ctx) for ctx in contexts)
 
     if all_part52:
-        from fbf.core.execution.strategies.part52_numba_executor import (
-            Part52NumbaExecutor,
-        )
-
         return Part52NumbaExecutor(
             profiler=opt.profiler,
             materialize_timeline=opt.materialize_timeline,
         )
 
     from fbf.core.execution.strategies.part49_numba_executor import (
+        Part49NumbaExecutor,
         is_part49_eligible,
     )
 
     all_part49 = all(is_part49_eligible(ctx) for ctx in contexts)
 
     if all_part49:
-        from fbf.core.execution.strategies.part49_numba_executor import (
-            Part49NumbaExecutor,
-        )
-
         return Part49NumbaExecutor(
             profiler=opt.profiler,
             materialize_timeline=opt.materialize_timeline,
         )
 
     from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
+        Part49BuyAndHoldNumbaExecutor,
         is_part49_buy_and_hold_eligible,
     )
 
@@ -223,10 +211,6 @@ def _select_numba_executor(built: Any, opt: ExecutionOptions) -> Any:
     )
 
     if all_part49_buy_and_hold:
-        from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
-            Part49BuyAndHoldNumbaExecutor,
-        )
-
         return Part49BuyAndHoldNumbaExecutor(
             profiler=opt.profiler,
             materialize_timeline=opt.materialize_timeline,

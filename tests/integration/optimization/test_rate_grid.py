@@ -83,7 +83,7 @@ def test_inconsistent_successes_are_refused() -> None:
 
 
 def _config(rates: list[Decimal]) -> StudyConfiguration:
-    return StudyConfiguration.from_yaml(
+    return StudyConfiguration.from_mapping(
         {
             "metadata": {"name": "rates", "version": "1.0"},
             "allocation_policy": {

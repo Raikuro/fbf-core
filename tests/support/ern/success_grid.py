@@ -21,9 +21,9 @@ from fbf.core.application import (
 )
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.study import StudyConfiguration
-from fbf.core.study.builder import load_yaml
 from fbf.core.study.definition import StudyDefinition
 from tests.support.ern.constants import CANONICAL_DATA_DIR
+from tests.support.yaml import load_yaml
 
 type Cell = tuple[Decimal, Decimal, int, Decimal]
 
@@ -42,9 +42,9 @@ def open_success_study(name: str) -> OpenStudy:
         "part2": "ern_part2_2016.yaml",
         "part3": "ern_part3_replication.yaml",
     }
-    config = StudyConfiguration.from_yaml(load_yaml(STUDIES / filenames[name]))
+    config = StudyConfiguration.from_mapping(load_yaml(STUDIES / filenames[name]))
     if name == "part3":
-        grid_config = StudyConfiguration.from_yaml(
+        grid_config = StudyConfiguration.from_mapping(
             load_yaml(STUDIES / filenames["grid"])
         )
         config = replace(config, projection_config=grid_config.projection_config)

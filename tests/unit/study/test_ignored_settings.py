@@ -132,7 +132,7 @@ def test_unknown_yaml_keys_are_refused(
     _add_unknown(data, path, key)
     message = rf"^{re.escape(section)} has unknown keys: {re.escape(key)}$"
     with pytest.raises(ValueError, match=message):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_unknown_explicit_configuration_keys_are_refused() -> None:
@@ -143,7 +143,7 @@ def test_unknown_explicit_configuration_keys_are_refused() -> None:
         ValueError,
         match=r"^allocation_policy\.configurations\[0\] has unknown keys: extra$",
     ):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_unknown_experiment_keys_are_refused() -> None:
@@ -160,20 +160,20 @@ def test_unknown_experiment_keys_are_refused() -> None:
     with pytest.raises(
         ValueError, match=r"^experiments\[0\] has unknown keys: extra$"
     ):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_unknown_loan_keys_are_refused() -> None:
     data = _base_study()
     data["loans"] = [{"amount": 1, "extra": 1}]
     with pytest.raises(ValueError, match=r"^loans\[0\] has unknown keys: extra$"):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_unknown_on_track_keys_keep_the_existing_message() -> None:
     data = _study(debt={"on_track": {"extra": 1}})
     with pytest.raises(ValueError, match=r"^Unknown debt\.on_track keys: extra$"):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_unknown_non_string_explicit_entry_key_is_refused() -> None:
@@ -193,7 +193,7 @@ def test_allocation_policy_refuses_parameters_of_another_type() -> None:
     with pytest.raises(
         ValueError, match=r"^allocation_policy has unknown keys: start_equity$"
     ):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 @pytest.mark.parametrize("mode", ["configurations", "experiments"])
@@ -221,7 +221,7 @@ def test_debt_lists_are_refused_with_explicit_modes(
         mode_name = "experiments"
     expected = f"debt.{field} cannot be lists with {mode_name}"
     with pytest.raises(ValueError, match=re.escape(expected)):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 @pytest.mark.parametrize(
@@ -241,7 +241,7 @@ def test_part49_refuses_unused_debt_settings(
     data = _study(withdrawal="Part49WithdrawalPolicy", debt=debt)
     expected = f"Part49WithdrawalPolicy does not use {name}"
     with pytest.raises(ValueError, match=re.escape(expected)):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 @pytest.mark.parametrize(
@@ -260,7 +260,7 @@ def test_part49_refuses_unused_debt_entry_settings(
         f"allocation_policy.configurations[0].{name}"
     )
     with pytest.raises(ValueError, match=re.escape(expected)):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_part52_refuses_loan_draw_rate() -> None:
@@ -272,7 +272,7 @@ def test_part52_refuses_loan_draw_rate() -> None:
         ValueError,
         match=re.escape("Part52WithdrawalPolicy does not use debt.loan_draw_rate"),
     ):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 _DEBT_SETTINGS: list[tuple[dict[str, Any], str]] = [
@@ -321,7 +321,7 @@ def test_other_policies_refuse_debt_or_ffr_settings(
         ValueError,
         match=re.escape(f"{policy} does not use debt or FFR settings: "),
     ) as exc:
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
     assert name in str(exc.value)
 
 
@@ -348,7 +348,7 @@ def test_other_policies_refuse_debt_entry_settings(
         f"allocation_policy.configurations[0].{name}"
     )
     with pytest.raises(ValueError, match=re.escape(expected)):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 @pytest.mark.parametrize(
@@ -374,7 +374,7 @@ def test_variable_rate_refuses_fixed_rate_settings(
     )
     expected = f"debt.variable_rate cannot be combined with {field}"
     with pytest.raises(ValueError, match=re.escape(expected)):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_variable_rate_refuses_fixed_rate_in_configuration_entry() -> None:
@@ -388,7 +388,7 @@ def test_variable_rate_refuses_fixed_rate_in_configuration_entry() -> None:
         "allocation_policy.configurations[0].interest_rate"
     )
     with pytest.raises(ValueError, match=re.escape(expected)):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_inflation_adjustment_without_variable_rate_is_refused() -> None:
@@ -410,7 +410,7 @@ def test_part49_accepts_variable_rate_with_loan_draw_rate() -> None:
             "variable_rate": {"reference": "federal_funds", "spread": 0.005},
         },
     )
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     assert config.debt_loan_draw_rate == Decimal("0.01")
     assert config.ffr_spread == Decimal("0.005")
 
@@ -425,7 +425,7 @@ def test_explicit_configuration_accepts_debt_parameters() -> None:
             "interest_rate": 0.03,
         },
     )
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     assert config.explicit_configurations is not None
 
 
@@ -443,7 +443,7 @@ def test_glidepath_configuration_entry_accepts_glidepath_parameters() -> None:
             }
         ],
     }
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     assert config.explicit_configurations is not None
 
 
@@ -467,7 +467,7 @@ def test_explicit_configuration_refuses_overwritten_axis_keys(
         "by the study axes"
     )
     with pytest.raises(ValueError, match=re.escape(expected)):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 def test_a_stored_definition_with_an_ignored_setting_is_refused() -> None:

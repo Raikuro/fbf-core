@@ -16,14 +16,14 @@ _PART20_YAML = Path("examples/studies/ern_part20.yaml")
 
 
 def _load_part20_config() -> StudyConfiguration:
-    from fbf.core.study.builder import load_yaml
+    from tests.support.yaml import load_yaml
 
     data = load_yaml(_PART20_YAML)
-    return StudyConfiguration.from_yaml(data)
+    return StudyConfiguration.from_mapping(data)
 
 
 def _load_part20_raw() -> dict[str, Any]:
-    from fbf.core.study.builder import load_yaml
+    from tests.support.yaml import load_yaml
 
     return load_yaml(_PART20_YAML)
 

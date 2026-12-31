@@ -70,7 +70,7 @@ INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 ANCHOR_TOLERANCE = Decimal("0.01")
 
 _CANONICAL_CONFIG = load_packaged_part3_configuration()
-_HISTORICAL_2016_CONFIG = load_packaged_part3_configuration("part3_2016.yaml")
+_HISTORICAL_2016_CONFIG = load_packaged_part3_configuration("part3_2016.json")
 
 
 def _experiment_pairs(config: Any) -> dict[str, tuple[Decimal, Decimal]]:

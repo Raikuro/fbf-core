@@ -121,7 +121,7 @@ def canonical_execution(data_dir: Path) -> GridResult:
     """Execute the full production SWR grid through the public application boundary."""
     t_exec_start = time.perf_counter()
     result = run_study(
-        config=StudyConfiguration.from_yaml(
+        config=StudyConfiguration.from_mapping(
             yaml.safe_load(GRID_YAML.read_text(encoding="utf-8"))
         ),
         data_dir=str(data_dir),
@@ -285,7 +285,7 @@ expense_ratio: 0.0005
 """
 
     result = run_study(
-        config=StudyConfiguration.from_yaml(yaml.safe_load(smoke_yaml)),
+        config=StudyConfiguration.from_mapping(yaml.safe_load(smoke_yaml)),
         data_dir=str(data_dir),
         initial_wealth=INITIAL_WEALTH,
         options=ExecutionOptions(

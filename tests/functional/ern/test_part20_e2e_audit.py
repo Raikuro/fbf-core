@@ -59,6 +59,7 @@ from fbf.core.research.part20_pipeline import (
 from fbf.core.research.part20_planner import Part20ExecutionContext
 from fbf.core.research.part20_strategies import Part20Strategy, part20_strategy_universe
 from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.yaml import load_yaml
 
 DATA_DIR = Path("data/inputs/ern")
 MANIFEST_PATH = verified_manifest_path()
@@ -694,7 +695,7 @@ def _expected_execution_counts(state: T21AuditState) -> tuple[int, int]:
 
 
 def _build_state() -> T21AuditState:
-    spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+    spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
     trajectory = load_canonical_dataset(DATA_DIR)
     ctx = Part20ExecutionContext.create(MANIFEST_PATH, trajectory)
     strategies = part20_strategy_universe()
@@ -809,7 +810,7 @@ class TestPart20T21BaselineAudit:
     def _spec_anchors(self, exp_id: str) -> int:
         from fbf.core.research.part20_audit_spec import load_part20_audit_spec
 
-        spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+        spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         return sum(1 for a in spec.anchors if a.experiment == exp_id)
 
     # --- Experiment B ---
@@ -1075,7 +1076,7 @@ class TestPart20T21BaselineAudit:
 
 def _experiment_e_only_state(*, collect: bool) -> T21AuditState:
     """Build a canonical state without A–D for focused E integration checks."""
-    spec = load_part20_audit_spec(AUDIT_SPEC_PATH)
+    spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
     populations = SimpleNamespace(
         high_dates=(),
         low_dates=(),

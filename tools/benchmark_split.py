@@ -24,6 +24,8 @@ from pathlib import Path
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
+import yaml
+
 if TYPE_CHECKING:
     from fbf.core.execution.pipeline.simulation import SimulationResult
     from fbf.core.research.part20_strategies import Part20Strategy
@@ -163,11 +165,14 @@ def _chunks[T](items: Sequence[T], split: str) -> Iterator[Sequence[T]]:
 def _case_configuration(case: str) -> StudyConfiguration:
     """Return a shipped study with more values, so that every split has work to reuse."""
     from fbf.core.study import StudyConfiguration
-    from fbf.core.study.configuration import load_yaml
 
     def shipped(name: str, **changes: Any) -> StudyConfiguration:
-        study = StudyConfiguration.from_yaml(
-            load_yaml(_REPO_ROOT / "examples" / "studies" / name)
+        study = StudyConfiguration.from_mapping(
+            yaml.safe_load(
+                (_REPO_ROOT / "examples" / "studies" / name).read_text(
+                    encoding="utf-8"
+                )
+            )
         )
         # A shorter horizon alone would have more cohorts than the whole study.
         return replace(study, cohort_horizon_years=_COHORT_HORIZON_YEARS, **changes)

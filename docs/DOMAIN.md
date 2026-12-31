@@ -29,10 +29,10 @@ This separation ensures the engine is reusable for any retirement research.
 A complete study specification: metadata, allocation and withdrawal policy
 axes, horizon axes, optional cohort bounds and final-value targets, and the
 sections for debt, loans, and other kinds of study. `StudyConfiguration` is the
-normalized YAML interpretation layer and is immutable once constructed. It
+normalized mapping interpretation layer and is immutable once constructed. It
 contains no results, portfolio state, or statistics.
 
-`StudyConfiguration.from_yaml` refuses unknown keys in every section, and
+`StudyConfiguration.from_mapping` refuses unknown keys in every section, and
 construction refuses settings that the chosen parameterization mode or
 withdrawal policy would ignore. The error names the setting and why it is
 refused; for example, debt list axes are refused with
@@ -138,7 +138,7 @@ Defines the target allocation (which percentage of wealth should be in each
 asset class).
 
 Current implementations are `ConstantAllocationPolicy`,
-`GlidepathAllocationPolicy`, and `BuyAndHoldAllocationPolicy`. The YAML-visible
+`GlidepathAllocationPolicy`, and `BuyAndHoldAllocationPolicy`. The
 `AllocationPolicyType` enum exposes `CONSTANT`, `GLIDEPATH`, and
 `BUY_AND_HOLD`.
 
@@ -169,7 +169,7 @@ and is not wealth.
 ### Leverage and Withdrawal Parameter Validation
 
 Financial parameters are validated as finite `Decimal` values at the earliest
-public boundary, including YAML normalization, policy construction, study
+public boundary, including the study mapping, policy construction, study
 configuration, planning, execution context, deterministic trajectories, and
 Part 52 evaluation.
 

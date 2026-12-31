@@ -19,10 +19,11 @@ from fbf.core.research.part42_pipeline import (
     get_experiment_configs,
 )
 from fbf.core.research.part42_plan import build_part42_study_plan
-from fbf.core.study.builder import StudyConfiguration, load_yaml
+from fbf.core.study.builder import StudyConfiguration
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.plan import PlannedSimulationUnit
 from tests.support.ern.constants import CANONICAL_DATA_DIR
+from tests.support.yaml import load_yaml
 from tools.ern import compare_published_tables as comparison
 
 INITIAL_WEALTH = Decimal(2000000)
@@ -42,7 +43,7 @@ SCENARIO_IDS = (
 
 def _article_dataset() -> Dataset:
     study = load_yaml(CANONICAL_DATA_DIR.parents[2] / "examples/studies/ern_part42_2020.yaml")
-    projection = StudyConfiguration.from_yaml(study).projection_config
+    projection = StudyConfiguration.from_mapping(study).projection_config
     return prepare_ern_dataset(
         CANONICAL_DATA_DIR,
         config=projection,

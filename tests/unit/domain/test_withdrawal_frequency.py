@@ -289,7 +289,7 @@ class TestYAMLFrequencyParsing:
             },
             "cohorts": {"horizon_years": [30]},
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         assert config.withdrawal_policy_type == "FixedRealWithdrawalPolicy"
         assert config.withdrawal_frequency is WithdrawalFrequency.MONTHLY
 
@@ -310,7 +310,7 @@ class TestYAMLFrequencyParsing:
             },
             "cohorts": {"horizon_years": [30]},
         }
-        config = StudyConfiguration.from_yaml(data)
+        config = StudyConfiguration.from_mapping(data)
         assert config.withdrawal_policy_type == "FixedRealWithdrawalPolicy"
         assert config.withdrawal_frequency is WithdrawalFrequency.ANNUAL
 
@@ -332,7 +332,7 @@ class TestYAMLFrequencyParsing:
             "cohorts": {"horizon_years": [30]},
         }
         with pytest.raises(ValueError, match=r"withdrawal_policy.frequency"):
-            StudyConfiguration.from_yaml(data)
+            StudyConfiguration.from_mapping(data)
 
 
 # ---------------------------------------------------------------------------

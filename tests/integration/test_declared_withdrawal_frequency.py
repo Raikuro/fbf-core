@@ -20,10 +20,11 @@ from fbf.core.research.part3_study import (
 )
 from fbf.core.research.part42_pipeline import Part42ExperimentConfig
 from fbf.core.research.part42_plan import build_part42_study_plan
-from fbf.core.study.builder import BuiltStudy, StudyConfiguration, build_study_plan, load_yaml
+from fbf.core.study.builder import BuiltStudy, StudyConfiguration, build_study_plan
 from fbf.core.study.definition import StudyDefinition
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from tests.fixtures.accumulation import _snapshot
+from tests.support.yaml import load_yaml
 
 DATA_DIR = "data/inputs/ern"
 STUDIES = Path("examples/studies")
@@ -49,7 +50,7 @@ def _build_declared_study(
         raw["withdrawal_policy"].pop("frequency", None)
     else:
         raw["withdrawal_policy"]["frequency"] = frequency
-    config = StudyConfiguration.from_yaml(raw)
+    config = StudyConfiguration.from_mapping(raw)
     selected: list[CohortSpecification] = []
 
     def keep_one(cohort: CohortSpecification) -> bool:
@@ -96,13 +97,13 @@ def test_annual_frequency_is_preserved_when_a_study_is_opened() -> None:
     annual_raw = load_yaml(STUDIES / "ern_part2.yaml")
     annual_raw["withdrawal_policy"]["frequency"] = "annual"
     annual_definition = StudyDefinition(
-        StudyConfiguration.from_yaml(annual_raw),
+        StudyConfiguration.from_mapping(annual_raw),
         WEALTH,
     )
     monthly_raw = load_yaml(STUDIES / "ern_part2.yaml")
     monthly_raw["withdrawal_policy"].pop("frequency", None)
     monthly_definition = StudyDefinition(
-        StudyConfiguration.from_yaml(monthly_raw),
+        StudyConfiguration.from_mapping(monthly_raw),
         WEALTH,
     )
 

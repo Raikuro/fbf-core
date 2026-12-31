@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -24,26 +25,20 @@ __all__ = [
 
 
 def load_packaged_part3_configuration(
-    config_name: str = "part3_canonical.yaml",
+    config_name: str = "part3_canonical.json",
 ) -> StudyConfiguration:
-    """Load a packaged Part 3 YAML configuration."""
+    """Load a packaged Part 3 JSON configuration."""
     from importlib import resources
 
-    try:
-        import yaml
-    except ImportError as err:
-        raise RuntimeError(
-            "PyYAML is required to load the packaged Part 3 configuration"
-        ) from err
     text = (
         resources.files("fbf.core.research.config")
         .joinpath(config_name)
         .read_text(encoding="utf-8")
     )
-    raw: Any = yaml.safe_load(text)
+    raw: Any = json.loads(text)
     if not isinstance(raw, dict):
-        raise ValueError("Packaged Part 3 configuration must be a YAML mapping")
-    return StudyConfiguration.from_yaml(raw)
+        raise ValueError("Packaged Part 3 configuration must be a JSON mapping")
+    return StudyConfiguration.from_mapping(raw)
 
 
 def build_part3_plan_from_configuration(
@@ -57,7 +52,7 @@ def build_part3_plan_from_configuration(
     config = configuration or load_packaged_part3_configuration()
     if config.experiments is None:
         raise ValueError(
-            "Part 3 requires explicit experiments; provide A-D pairs in YAML"
+            "Part 3 requires explicit experiments; provide A-D pairs in the configuration"
         )
     if config.cohort_start_date is None or config.cohort_end_date is None:
         raise ValueError(

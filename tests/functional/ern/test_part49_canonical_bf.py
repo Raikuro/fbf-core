@@ -65,7 +65,7 @@ def _config(
         raw["debt"]["ltv_limit"] = ltv_limit
     raw["cohorts"]["horizon_years"] = [30]
     raw["cohorts"]["cohort_horizon_years"] = 60
-    return StudyConfiguration.from_yaml(raw)
+    return StudyConfiguration.from_mapping(raw)
 
 
 def _run(

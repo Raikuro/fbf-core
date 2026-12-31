@@ -54,20 +54,20 @@ def test_public_signatures_have_no_legacy_mode_parameter() -> None:
         assert "legacy_mode" not in inspect.signature(function).parameters
 
 
-def test_from_yaml_rejects_legacy_mode_key() -> None:
+def test_from_mapping_rejects_legacy_mode_key() -> None:
     raw = _raw_config()
     raw["legacy_mode"] = True
 
     with pytest.raises(ValueError, match="legacy_mode is no longer supported"):
-        StudyConfiguration.from_yaml(raw)
+        StudyConfiguration.from_mapping(raw)
 
 
-def test_from_yaml_rejects_compatibility_mapping() -> None:
+def test_from_mapping_rejects_compatibility_mapping() -> None:
     raw = _raw_config()
     raw["compatibility"] = {"mode": "legacy"}
 
     with pytest.raises(ValueError, match="compatibility is no longer supported"):
-        StudyConfiguration.from_yaml(raw)
+        StudyConfiguration.from_mapping(raw)
 
 
 def test_ffr_policy_fail_is_not_overridden() -> None:

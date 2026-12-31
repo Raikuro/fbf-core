@@ -53,9 +53,9 @@ the measurements are in [`DECISIONS.md`](./DECISIONS.md#multi-horizon-execution)
 The split between Core and its consumers exists because:
 
 * The simulation engine is independently reusable — it has no inherent
-  coupling to terminal UI, argument parsing, or YAML file formats.
-* Zero third-party runtime dependencies for Core means it can be embedded
-  in any Python environment without conflict.
+  coupling to terminal UI, argument parsing, or study-file formats.
+* Core's runtime dependencies are limited to NumPy and Numba for the single
+  production engine; adding another needs the owner's approval.
 * Independent release control: CLI can release without requiring Core
   changes, and Core can be consumed by alternative front-ends.
 * The dependency direction is strictly one-way: external consumers depend on

@@ -16,8 +16,9 @@ import pytest
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import ExecutionOptions, execute_study_plan
 from fbf.core.study import StudyConfiguration
-from fbf.core.study.builder import build_study_plan, load_yaml
+from fbf.core.study.builder import build_study_plan
 from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
+from tests.support.yaml import load_yaml
 from tools.ern import compare_published_tables as comparison
 
 STUDIES = CANONICAL_DATA_DIR.parents[2] / "examples" / "studies"
@@ -40,7 +41,7 @@ def _failures[Key](
 ) -> dict[Key, tuple[int, int]]:
     """Failures and cohorts of every cell of a study."""
     built = build_study_plan(
-        StudyConfiguration.from_yaml(load_yaml(STUDIES / study)),
+        StudyConfiguration.from_mapping(load_yaml(STUDIES / study)),
         str(CANONICAL_DATA_DIR),
         Money(Decimal(1000000), Currency.EUR),
         cohort_filter=lambda cohort: included(cohort.start_date),

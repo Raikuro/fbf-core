@@ -17,8 +17,9 @@ from pathlib import Path
 import pytest
 
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.study import StudyConfiguration, build_study_plan, load_yaml
+from fbf.core.study import StudyConfiguration, build_study_plan
 from tests.support.prepared import prepared_dataset
+from tests.support.yaml import load_yaml
 
 from .helpers import make_dataset
 
@@ -62,7 +63,7 @@ class TestCanonicalDatasetLoading:
             lambda *_args, **_kwargs: prepared_dataset(dataset),
         )
 
-        study = StudyConfiguration.from_yaml(load_yaml(_simple_study(tmp_path)))
+        study = StudyConfiguration.from_mapping(load_yaml(_simple_study(tmp_path)))
         built = build_study_plan(
             study, data_dir="data/inputs/ern", initial_wealth=_capital()
         )
@@ -81,7 +82,7 @@ class TestCanonicalDatasetLoading:
             lambda *_args, **_kwargs: prepared_dataset(dataset),
         )
 
-        study = StudyConfiguration.from_yaml(load_yaml(_simple_study(tmp_path)))
+        study = StudyConfiguration.from_mapping(load_yaml(_simple_study(tmp_path)))
         first = build_study_plan(study, data_dir="data/inputs/ern", initial_wealth=_capital())
         second = build_study_plan(study, data_dir="data/inputs/ern", initial_wealth=_capital())
 

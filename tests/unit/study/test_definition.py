@@ -19,13 +19,13 @@ from fbf.core.study.builder import (
     StudyExperiment,
     _build_unified_parameter_configs,
     count_configurations,
-    load_yaml,
 )
 from fbf.core.study.definition import StudyDefinition
+from tests.support.yaml import load_yaml
 
 
 def _config(name: str = "ern_part52.yaml") -> StudyConfiguration:
-    return StudyConfiguration.from_yaml(
+    return StudyConfiguration.from_mapping(
         load_yaml(Path("examples/studies") / name)
     )
 
@@ -603,7 +603,7 @@ def test_invalid_horizons_are_rejected_in_text_and_yaml(field: str, value: Any) 
     data = load_yaml(Path("examples/studies/ern_part52.yaml"))
     data["cohorts"][field] = value
     with pytest.raises(ValueError, match=message):
-        StudyConfiguration.from_yaml(data)
+        StudyConfiguration.from_mapping(data)
 
 
 @pytest.mark.parametrize(

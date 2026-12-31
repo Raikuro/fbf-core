@@ -68,6 +68,16 @@ def test_core_has_zero_cli_imports() -> None:
             )
 
 
+def test_core_has_no_yaml_imports() -> None:
+    """Core does not read study files; consumers own YAML parsing."""
+    for p in _iter_py_files(_SRC_DIR):
+        for mod in _import_targets(p):
+            assert mod != "yaml", f"YAML import in Core source {p}: {mod}"
+            assert not mod.startswith("yaml."), (
+                f"YAML import in Core source {p}: {mod}"
+            )
+
+
 def test_core_has_no_cli_or_legacy_imports() -> None:
     """Asserts that neither the package nor its tests have CLI or legacy-namespace imports.
 

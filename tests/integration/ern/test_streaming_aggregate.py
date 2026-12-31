@@ -12,8 +12,6 @@ from collections.abc import Sequence
 from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
-import pytest
-
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import (
     ExecutionOptions,
@@ -108,7 +106,6 @@ def _assert_matches_oracle(
 
 
 def test_streaming_aggregate_matches_independent_oracle() -> None:
-    pytest.importorskip("numba")
 
     built = _build_subset_plan()
     oracle = load_oracle_table(SWR_GRID_ORACLE_CSV)

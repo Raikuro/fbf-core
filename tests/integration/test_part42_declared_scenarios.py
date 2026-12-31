@@ -76,7 +76,7 @@ def test_declared_part42_scenario_matches_research_plan(
         CohortSpecification(date(1920, 3, 1)),
     )
     data = _yaml_like(experiment)
-    config = StudyConfiguration.from_yaml(data)
+    config = StudyConfiguration.from_mapping(data)
     definition = StudyDefinition(config, INITIAL_WEALTH)
     # Build from the stored text, so the scenario is proved to be repeatable.
     restored = StudyDefinition.from_text(definition.to_text())

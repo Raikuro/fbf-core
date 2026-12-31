@@ -15,8 +15,9 @@ from fbf.core.execution import (
     execute_study_plan,
     iter_execute_study_plan,
 )
-from fbf.core.study.builder import StudyConfiguration, build_study_plan, load_yaml
+from fbf.core.study.builder import StudyConfiguration, build_study_plan
 from fbf.core.study.definition import StudyDefinition
+from tests.support.yaml import load_yaml
 
 STUDY_FILES = tuple(sorted(Path("examples/studies").glob("*.yaml")))
 DATA_DIR = Path("data/inputs/ern")
@@ -95,7 +96,7 @@ def _bounded_config(config: StudyConfiguration) -> StudyConfiguration:
 
 def test_every_example_study_definition_round_trips_and_rebuilds() -> None:
     for path in STUDY_FILES:
-        config = _bounded_config(StudyConfiguration.from_yaml(load_yaml(path)))
+        config = _bounded_config(StudyConfiguration.from_mapping(load_yaml(path)))
         definition = StudyDefinition(config, WEALTH)
         restored = StudyDefinition.from_text(definition.to_text())
         original = build_study_plan(config, str(DATA_DIR), WEALTH)
@@ -119,7 +120,7 @@ def _copy_source_csvs(destination: Path) -> None:
 
 def test_source_file_changes_affect_only_data_hash(tmp_path: Path) -> None:
     config = _bounded_config(
-        StudyConfiguration.from_yaml(load_yaml(Path("examples/studies/ern_part2.yaml")))
+        StudyConfiguration.from_mapping(load_yaml(Path("examples/studies/ern_part2.yaml")))
     )
     definition = StudyDefinition(config, WEALTH)
     original = definition.build(str(DATA_DIR))
@@ -149,7 +150,7 @@ def test_source_file_changes_affect_only_data_hash(tmp_path: Path) -> None:
 
 def test_execution_results_and_slices_carry_study_provenance() -> None:
     config = replace(
-        StudyConfiguration.from_yaml(load_yaml(Path("examples/studies/ern_part2.yaml"))),
+        StudyConfiguration.from_mapping(load_yaml(Path("examples/studies/ern_part2.yaml"))),
         horizon_years=(1,),
         cohort_horizon_years=1,
         cohort_start_date=date(1871, 1, 1),

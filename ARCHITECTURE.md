@@ -80,8 +80,8 @@ and no monorepo layer. Research data is in a separate repository
 
 * Any import from any CLI package or external-consumer package.
 * Argument parsing, `argparse`, `sys.argv` access, or presentation logic.
-* `pyyaml` at runtime (YAML is an optional, lazily imported convenience; the
-  caller is expected to own the YAML dependency).
+* `yaml` imports or YAML parsing at runtime. Consumers own their study-file
+  formats; Core receives a mapping through `StudyConfiguration.from_mapping`.
 * UI progress display, formatting utilities, or console escape sequences.
 * Storage of studies or results. It belongs to the consumer; see
   [`docs/DESIGN.md`](./docs/DESIGN.md#storage-belongs-to-the-consumer).
@@ -136,22 +136,20 @@ by `fbf.core.research.__all__` are stable Tier 2 API; every submodule below it
 ```
 fbf-cli, fbf-ui, fbf-api ──► fbf-core
 
-fbf-core (base)        ──► Python stdlib
-fbf-core[numba] extra  ──► NumPy + Numba (production execution)
+fbf-core ──► Python stdlib, NumPy, Numba
 ```
 
-The base package, with no required third-party dependencies, imports and plans
-studies with the Python 3.13 standard library. Executing them needs the `numba`
-extra.
+The single production engine needs NumPy and Numba. The consumers read the YAML study
+files and pass a mapping to Core.
 
 ### 6.1 Import Law
 
 | Importer | May import |
 |----------|-----------|
-| `fbf.core.*` | Python stdlib; other `fbf.core.*` submodules (no upward domain violations); optional NumPy/Numba in modules that require the `numba` extra |
+| `fbf.core.*` | Python stdlib; other `fbf.core.*` submodules (no upward domain violations); NumPy and Numba |
 | External consumers | Python stdlib; `fbf.core` Tier 1 & Tier 2; consumer-owned dependencies |
 | Consumer tests | Same as external consumers |
-| Core tests | Python stdlib; all of `fbf.core.*` including Tier 3; optional NumPy/Numba for execution tests |
+| Core tests | Python stdlib; all of `fbf.core.*` including Tier 3; NumPy and Numba; test-only PyYAML from the `dev` extra |
 
 ---
 
@@ -177,9 +175,8 @@ These rules are enforced by automated AST contract tests in each repository's
 install it from a checkout:
 
 ```bash
-pip install .              # base package: domain and planning
-pip install ".[numba]"     # adds the production execution engine
-pip install -e ".[numba]"  # the same, editable
+pip install .    # Core with NumPy and Numba
+pip install -e . # the same, editable
 ```
 
 Consumers declare their own dependency on `fbf-core`. It has no version constraint until the
@@ -199,8 +196,7 @@ validation, and release builds are documented in
 ## 10. Key Invariants
 
 1. `fbf-core` is usable without any specific consumer installed.
-2. `fbf-core` has no required third-party runtime dependencies. Production
-   execution requires the optional `numba` extra.
+2. `fbf-core` requires NumPy and Numba, and no other third-party package.
 3. Monetary values use `decimal.Decimal` — no `float` for `Money` objects or
    monetary domain operations. Derived statistical metrics may use other numeric
    representations where explicitly appropriate.
@@ -312,7 +308,7 @@ The signatures and contracts are in the docstrings.
 * **Deterministic execution** — `execute_deterministic_trajectory()`,
   `DeterministicTrajectory`, and `DeterministicResult` evaluate one trajectory with
   `Decimal` inputs and results. A dedicated Numba kernel
-  (`deterministic_kernel.py`) calculates it, so it needs the `numba` extra.
+  (`deterministic_kernel.py`) calculates it.
 * **Cohort batches** — `open_study(definition, data_dir)` loads the data of a
   `StudyDefinition` once and refuses a study that no executor supports;
   `split_cohorts()` divides its cohorts into ranges; `run_cohort_batch()` builds and
