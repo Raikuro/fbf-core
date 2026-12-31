@@ -27,8 +27,11 @@ to require both.
   rule 2 forbids these dependencies. The new rule: no other runtime dependency without the approval of the owner.
 - Say in one place, for each repository, which Python, packages, and external programs it needs, and for what. `README.md` has
   the installation, and `pyproject.toml` the versions.
-- Decide what to do with PyYAML. `load_yaml` and `research/part3_study.py` need it, but only the `dev` extra has it.
-  Recommended: require it too, because the package includes YAML studies and reads them.
+- Take YAML out of Core. It is the format in which the user writes a study, so reading it belongs to `fbf-cli` and `fbf-ui`, which
+  already require PyYAML (owner, 2026-12-31). `StudyConfiguration.from_yaml` already receives a mapping, not text: rename it,
+  for example to `from_mapping`. Move `load_yaml` to `fbf-cli`, its only consumer. The packaged Part 3 studies become JSON, and
+  `load_part20_audit_spec` receives a mapping. PyYAML stays in the `dev` extra, for the tests and tools that read
+  `examples/studies/`.
 
 ## Risks
 
@@ -46,4 +49,5 @@ small study. The shared `.venv` has every package, so it cannot find this defect
 - [ ] The three consumers install and pass their gates without the extra
 - [ ] No document or message mentions the extra, or promises zero dependencies
 - [ ] The time of `import fbf.core` is measured before and after
-- [ ] The decision about PyYAML is recorded
+- [ ] No module in `src/` of Core imports `yaml`, and a contract test checks it
+- [ ] `fbf-cli` and `fbf-ui` still read the same YAML studies, with equal definitions

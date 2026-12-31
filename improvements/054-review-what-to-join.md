@@ -27,6 +27,16 @@ Look also between repositories. Places to start, which are not confirmed defects
 - Four executors now call one kernel. Check how much of their code is still different.
 - `research/` has 5,300 lines, a quarter of the package, and only Part 3 is public. Check what a normal study already does.
 
+One question is about the repositories (owner, 2026-12-31): should `fbf-core` and `fbf-api` be one? Today `fbf-cli` and `fbf-ui`
+import Core too, to check a study, write its definition, and, in the CLI, rank strategies. Joined as one package, both would install
+the server and the PostgreSQL driver. Evaluate in this order:
+
+1. **Clients without Core.** The client reads the YAML and sends its content as JSON; `fbf-api` checks it, writes the definition, and
+   ranks. The clients would no longer install NumPy and Numba. The form of `fbf-ui` uses Core to edit a study, and is the difficult part.
+2. **One repository, two packages.** Only if the first is done, because `fbf-api` is then the only user of Core. One change
+   would no longer need two repositories, and the tests of Core would still run without Docker or PostgreSQL.
+3. **One package.** It adds nothing to the second, and loses the boundary that keeps the engine free of the database.
+
 D053 already rejected joining the two engines, splitting the package, and splitting functions only for their size. Do not
 propose them again without new evidence.
 
@@ -44,4 +54,5 @@ coordinator then compares the findings with D053.
 - [ ] Every module of the four repositories appears in the review, with its answer
 - [ ] Each finding has the files, the lines, and what a change would save
 - [ ] Each confirmed finding has a card, and each rejected one that could return has a decision
+- [ ] A decision says whether the clients use Core, and whether Core and the service share a repository
 - [ ] The cycle between `study` and `execution` is removed or justified
