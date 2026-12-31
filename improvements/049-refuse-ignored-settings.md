@@ -1,6 +1,6 @@
 # 049 - Refuse the Settings That a Study Would Ignore
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
@@ -35,7 +35,13 @@ Definitions already stored in `fbf-api` that have such a setting can no longer b
 
 ## Acceptance criteria
 
-- [ ] Each case above is refused, with a message that names the setting
-- [ ] Part 49 with only a variable rate is accepted
-- [ ] The outcomes of every shipped study are equal before and after
-- [ ] Automated test
+- [x] Each case above is refused, with a message that names the setting
+- [x] Part 49 with only a variable rate is accepted
+- [x] The outcomes of every shipped study are equal before and after
+- [x] Automated test
+
+## Resolution
+
+Done on 2026-12-31, only with validation. The 19 studies of Core and the CLI keep their hash, so their results do not change.
+A study with a fixed real or constant policy and any debt setting is refused too. `fbf-api` says which setting Core refuses when the
+study of a stored run cannot be opened.
