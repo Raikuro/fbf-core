@@ -16,7 +16,6 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 38 | `fbf-ui` 013: the owner tries the UI | | deferred |
 | 39 | `fbf-core` [038](../improvements/038-break-down-unexplained-differences.md): break down the unexplained differences | | deferred to the end |
-| 45 | `fbf-api` 009: say when there is no supervisor | | approved |
 | 46 | `fbf-cli` 012 and `fbf-ui` 017: delete runs | | approved |
 | 47 | `fbf-ui` 015: serve without the development mode | | approved |
 | 49 | `fbf-core` [051](../improvements/051-delete-unused-public-code.md): delete public code that nothing uses | | approved |

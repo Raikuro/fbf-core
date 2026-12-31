@@ -3,13 +3,13 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** card 049: a study refuses the settings that it would ignore, and unknown names.
-- **In progress:** step 45 (`fbf-api` 009).
+- **Done last:** step 45 (`fbf-api` 009): the service and its clients say when there is no supervisor.
+- **In progress:** step 46 (`fbf-cli` 012 and `fbf-ui` 017).
 - **Waiting for the owner:** nothing.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 45 of the [order of work](docs/ROADMAP.md#order-of-work). Steps 45 to 47 and 49 to 52 are approved.
+- **Next step:** step 46 of the [order of work](docs/ROADMAP.md#order-of-work). Steps 46, 47, and 49 to 52 are approved.
 
 ## Known test failures
 
