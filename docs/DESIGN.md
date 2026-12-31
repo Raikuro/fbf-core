@@ -15,8 +15,7 @@ All design decisions are evaluated against this ordering:
 4. **Extensibility** — clean seams for new policies and strategies.
 5. **Performance** — never at the cost of the above.
 
-Performance is explicitly last. Optimisations are empirically validated and
-never change simulation results.
+Performance is explicitly last.
 
 ---
 
@@ -42,36 +41,16 @@ explicitly; they never fall back to a legacy or `Decimal` engine.
 
 ## Multi-Horizon Execution
 
-Multi-horizon study grids have prefix-consistent datasets: shorter horizons
-are prefix subsets of the longest horizon. The generic executor runs only the
-longest horizon of each path, then derives the shorter ones and their drawdown
-by truncation. The debt executors run each horizon, because its last month has
-no withdrawal or loan draw, and share only the prepared market data and rates.
-
-Slices are cohort-aligned to preserve horizon families, and merging keeps
-plan order, so sliced execution is equivalent to whole-plan execution. The cost and
-memory figures behind this choice are in
-[`DECISIONS.md`](./DECISIONS.md#multi-horizon-execution).
-
----
-
-## Plan Execution Orchestration
-
-`execute_plan()` is the per-slice execution primitive: it takes a resolved
-`SimulationExecutor`, translates units through `ResearchExecutor`, and
-optionally strips per-month timelines for summary-only callers. It is not an
-execution-mode selector.
-
-`iter_execute_study_plan()` is the public slice-based streaming orchestration
-path. It slices the plan into cohort-aligned chunks and calls `execute_plan()`
-once per slice. Slices preserve horizon families and result order, so sliced
-execution is equivalent to whole-plan execution.
+In the generic families a shorter horizon is a prefix of the longest one, so only
+the longest is simulated. Sliced execution is equivalent to whole-plan execution
+because slices never split a cohort and keep plan order. The debt families and
+the measurements are in [`DECISIONS.md`](./DECISIONS.md#multi-horizon-execution).
 
 ---
 
 ## Repository Separation
 
-The core/CLI split exists because:
+The split between Core and its consumers exists because:
 
 * The simulation engine is independently reusable — it has no inherent
   coupling to terminal UI, argument parsing, or YAML file formats.
@@ -121,21 +100,6 @@ once at simulation end and never modified.
 
 ---
 
-## Two-Domain Split
-
-The system is split into two conceptually distinct domains:
-
-* **Engine** — executes simulations using generic financial concepts
-  (Portfolio, Allocation, Withdrawal, Dataset, Simulation). It never knows
-  about specific studies or experiments.
-* **Research** — defines scientific studies. It describes which simulations
-  must be executed, never implements simulation logic, and expresses everything
-  through configuration using only Engine capabilities.
-
-See [`docs/DOMAIN.md`](./DOMAIN.md) for model definitions and lifecycle contracts.
-
----
-
 ## Error Isolation
 
 A failure in one simulation must never cause the failure of other simulations
@@ -151,24 +115,10 @@ others.
 
 ## Policy Abstraction
 
-Policies are immutable configuration and validation objects. Production
-executors read their parameters and compute the amounts. Policies
-never modify state, never perform I/O, and never depend on execution or
-infrastructure.
-
-The same dataset, configuration, and policy parameters produce identical
-production decisions and results. This keeps strategies swappable without
-touching execution logic and lets policy validation be tested in isolation. See
-[`docs/DOMAIN.md`](./DOMAIN.md#policies).
-
----
-
-## Withdrawal Timing Semantics
-
-Withdrawal timing is part of a strategy definition because it changes the
-simulated outcome. The normative timing rules, failure boundary, and Numba
-encoding are specified in
-[`ARCHITECTURE.md#122-withdrawal-timing-semantics`](../ARCHITECTURE.md#122-withdrawal-timing-semantics).
+Policies are configuration and validation only, and the executors compute the
+amounts. This keeps strategies swappable without touching execution logic and
+lets policy validation be tested in isolation. The contract is in
+[`DOMAIN.md`](./DOMAIN.md#policies).
 
 ---
 
@@ -236,7 +186,7 @@ The following are explicitly excluded from the framework:
 * Behavioral finance modelling
 * Tax optimization
 * Monte Carlo stochastic simulation
-* Interactive UI or web dashboards
+* Interactive UI or web dashboards in Core (`fbf-ui` is the web interface)
 * Machine learning predictions
 * High-frequency data
 

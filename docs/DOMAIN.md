@@ -15,7 +15,8 @@ The system contains two conceptually distinct domains:
   (Portfolio, Allocation, Withdrawal, Dataset, Simulation). It never knows
   about specific studies or experiments.
 * **Research** — defines scientific studies describing which simulations
-  must be executed. It never implements simulation logic.
+  must be executed. It never implements simulation logic, and expresses a study
+  as configuration of Engine capabilities.
 
 This separation ensures the engine is reusable for any retirement research.
 
@@ -26,10 +27,10 @@ This separation ensures the engine is reusable for any retirement research.
 ### Study Configuration (`StudyConfiguration`)
 
 A complete study specification: metadata, allocation and withdrawal policy
-axes, horizon axes, optional cohort bounds, and optional final-value targets.
-`StudyConfiguration` is the normalized YAML interpretation layer and is
-immutable once constructed. It contains no results, portfolio state, or
-statistics.
+axes, horizon axes, optional cohort bounds and final-value targets, and the
+sections for debt, loans, and other kinds of study. `StudyConfiguration` is the
+normalized YAML interpretation layer and is immutable once constructed. It
+contains no results, portfolio state, or statistics.
 
 Planning materializes the configuration into a `ResearchPlan` of
 `PlannedSimulationUnit` values. Execution consumes a pipeline
@@ -110,7 +111,7 @@ each month's amounts in a `WithdrawalDecision`.
 ### What Policies Must Not Do
 
 * Hold mutable simulation state
-* Read or write a database
+* Perform I/O, such as reading or writing a database
 * Perform portfolio operations
 * Depend on execution or infrastructure
 
@@ -144,20 +145,18 @@ represents the resolved amount as a `WithdrawalDecision`.
 
 Current implementations are `FixedRealWithdrawalPolicy`,
 `ConstantWithdrawalPolicy`, `Part49WithdrawalPolicy`,
-`Part52WithdrawalPolicy`, and `EscalatingWithdrawalPolicy`. The YAML-visible
-`WithdrawalPolicyType` enum exposes `FIXED_REAL`, `CONSTANT`, `PART49`,
-`PART52`, and `ESCALATING`.
+`Part52WithdrawalPolicy`, and `EscalatingWithdrawalPolicy`, with the types
+`FIXED_REAL`, `CONSTANT`, `PART49`, `PART52`, and `ESCALATING` in the
+`WithdrawalPolicyType` enum. A study cannot declare `EscalatingWithdrawalPolicy`:
+only the deterministic engine of Part 20 runs it.
 
 A study declares how often it withdraws in `withdrawal_policy.frequency`: `monthly`, the default, or
-`annual`. Every policy accepts both, but the executors run annual withdrawals with `FixedRealWithdrawalPolicy`
-for a `ConstantAllocationPolicy`, a `GlidepathAllocationPolicy`, or a `BuyAndHoldAllocationPolicy`. A study
-cannot build `EscalatingWithdrawalPolicy`: only the deterministic engine of Part 20 runs it. An annual study with a fixed real rate takes the
-spending of 12 months at once, at the start of each year
+`annual`. The executors run annual withdrawals only with `FixedRealWithdrawalPolicy`, for a
+`ConstantAllocationPolicy`, a `GlidepathAllocationPolicy`, or a `BuyAndHoldAllocationPolicy`. Any other annual
+study is refused with `UnsupportedConfigurationError`. An annual study with a fixed real rate takes the spending
+of 12 months at once, at the start of each year
 ([timing](../ARCHITECTURE.md#122-withdrawal-timing-semantics)). That money counts as spent: it earns nothing
 and is not wealth.
-
-Any other annual study, such as one with `ConstantWithdrawalPolicy`, is refused with
-`UnsupportedConfigurationError` when it is opened.
 
 ### Leverage and Withdrawal Parameter Validation
 
@@ -230,26 +229,22 @@ the limits of their data, see [D052](DECISIONS.md#d052-loans-with-a-variable-rat
 
 ---
 
-## Simulation Execution Contracts
+## Rate Series
 
-The execution pipeline owns simulation execution context, mutable working state
-inside the Numba executors, and the simulation result contracts in
-`fbf.core.execution.pipeline.simulation`: `MonthlyResult`, `DebtSnapshot`,
-`SimulationTimeline`, `SimulationStatistics`, `SimulationResult`,
-`ExperimentDefinition`, and `ExperimentRun`. `SimulationContext` is defined in
-`fbf.core.execution.pipeline.simulation_context`.
-
-The domain layer defines immutable value objects, policy parameters, and
-validation. It does not define mutable simulation state or
-parallel simulation result contracts.
+A `RateSeries` is a tuple of annual rates greater than `-1`, one for each month,
+validated when it is built. A `ReferenceRateSeries` also refuses negative rates.
+Thousands of simulations share one series, so the type saves validating it again
+([`rate_series.py`](../src/fbf/core/domain/model/rate_series.py)).
 
 ---
 
-## Timeline and Results
+## Simulation Results
 
-The simulation timeline, result, statistics, and experiment contracts are
-defined by the execution pipeline in
-`fbf.core.execution.pipeline.simulation`.
+The domain layer defines immutable value objects, policy parameters, and
+validation. It defines no mutable simulation state and no simulation result.
+Those belong to the execution pipeline: the contracts are in
+[`simulation.py`](../src/fbf/core/execution/pipeline/simulation.py) and
+[`simulation_context.py`](../src/fbf/core/execution/pipeline/simulation_context.py).
 
 ### SimulationTimeline
 
@@ -299,5 +294,3 @@ representations where explicitly appropriate.
 
 Given the same code, Dataset, configuration, and execution definition, results
 must be identical. Execution order of simulations never affects results.
-Production execution uses the single Numba plan executor. The database never modifies a result — it only
-stores information.

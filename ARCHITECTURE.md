@@ -33,8 +33,9 @@ The FBF ecosystem is split into four standalone Git repositories that are
 
 `fbf-cli`, `fbf-ui`, and `fbf-api` depend directly on `fbf-core`, and none imports
 another. `fbf-api` runs studies in the background and stores them in PostgreSQL.
-`fbf-cli` sends studies to it over HTTP. There is **no umbrella `fbf/.git`**
-and no monorepo layer.
+`fbf-cli` and `fbf-ui` are its clients over HTTP. There is **no umbrella `fbf/.git`**
+and no monorepo layer. Research data is in a separate repository
+([D049](./docs/DECISIONS.md#d049-research-data-lives-in-its-own-repository)).
 
 ---
 
@@ -44,8 +45,8 @@ and no monorepo layer.
 
 `fbf-core` is the computation and research library. It owns:
 
-* **Domain model** — value objects (`Money`, `Portfolio`, `Asset`, `Dataset`,
-  market snapshots, decision contexts) with deterministic `Decimal` arithmetic.
+* **Domain model** — value objects (`Money`, `Portfolio`, `AssetClass`, `Dataset`,
+  market snapshots, loans, rate series) with `Decimal` arithmetic.
 * **Policy interfaces** — abstract protocols for withdrawal and allocation
   decisions; concrete built-in implementations (`FixedRealWithdrawalPolicy`,
   etc.).
@@ -69,10 +70,13 @@ and no monorepo layer.
 * **Study planning** — cohort generation, parameter sweeps, experiment
   definitions. The plan of a call, a whole study or one batch of cohorts, is fully
   materialized before its execution; no plan construction during execution.
-* **SWR optimisation** — binary-search solver for maximum safe withdrawal rates.
-  Domain-agnostic optimizer; architecture permits alternative solvers without
-  modifying the engine.
-* **ERN oracle** — canonical Decimal truth table for regression testing.
+* **Withdrawal-rate search** — the highest rate of a study that ran a grid of
+  rates ([D048](./docs/DECISIONS.md#d048-one-rate-for-every-cohort-is-a-study)) and
+  the Part 52 optimizer of one cohort
+  ([D044](./docs/DECISIONS.md#d044-part-52-optimizer-of-one-cohort)).
+  `optimize_study_swr`, a binary search, is also still public.
+* **Research workflows** — the pipelines of the ERN articles (`research/`). Their
+  independent oracles are in `tests/` and `tools/ern/`, not in the package.
 
 ### 3.2 What fbf-core must NOT contain
 
@@ -88,23 +92,9 @@ and no monorepo layer.
 
 ## 4. External Consumers
 
-`fbf-core` is independently usable and may be consumed by any application
-that needs FIRE simulation capabilities. External consumers include CLI
-front-ends, web applications, notebooks, and other Python libraries.
-
-The dependency direction is strictly one-way:
-
-```
-External consumers (fbf-cli, fbf-ui, fbf-api, notebooks, libraries)
-       │
-       ▼
-   fbf-core
-       ├──► Python stdlib (base package)
-       └──► optional NumPy + Numba extra (production execution)
-```
-
-Core never imports from any consumer. Consumers import through Tier 1 or
-Tier 2 only.
+`fbf-core` is usable on its own, by front-ends, web applications, notebooks, and
+other libraries. The dependency direction is one-way: consumers import Core,
+through Tier 1 or Tier 2 only, and Core never imports from a consumer.
 
 ---
 
@@ -146,21 +136,15 @@ by `fbf.core.research.__all__` are stable Tier 2 API; every submodule below it
 ## 6. Dependency Direction
 
 ```
-fbf-cli ──depends on──► fbf-core
-fbf-ui  ──depends on──► fbf-core
-fbf-api ──depends on──► fbf-core
+fbf-cli, fbf-ui, fbf-api ──► fbf-core
 
 fbf-core (base)        ──► Python stdlib
 fbf-core[numba] extra  ──► NumPy + Numba (production execution)
 ```
 
-* `fbf-core` has **no required third-party dependencies** in its package
-  metadata. The base domain, planning, and oracle APIs are
-  importable using the Python 3.13 standard library.
-* Production study execution requires the optional `numba` extra, which
-  provides NumPy and Numba: `pip install "fbf-core[numba]"`.
-* The dependency arrow is **strictly one-directional**. Core never imports
-  from any consumer.
+The base package, with no required third-party dependencies, imports and plans
+studies with the Python 3.13 standard library. Executing them needs the `numba`
+extra.
 
 ### 6.1 Import Law
 
@@ -191,17 +175,13 @@ These rules are enforced by automated AST contract tests in each repository's
 
 ## 8. Repository Interaction
 
-`fbf-core` is an independently installable Python package:
+`fbf-core` is an independently installable Python package. It is not published, so
+install it from a checkout:
 
 ```bash
-pip install fbf-core            # base package: planning, domain, oracles
-pip install "fbf-core[numba]"   # adds the production execution engine
-```
-
-For local development:
-
-```bash
-pip install -e ".[numba]"
+pip install .              # base package: domain and planning
+pip install ".[numba]"     # adds the production execution engine
+pip install -e ".[numba]"  # the same, editable
 ```
 
 Consumers declare their own dependency on `fbf-core` with an appropriate
@@ -248,8 +228,8 @@ Datasets are not shipped in the wheel. They are external local artifacts. The
 study builder loads the canonical ERN CSV series through
 `prepare_ern_dataset(Path(data_dir), ...)`, or accepts an already-loaded `Dataset`
 from its caller. There is no generic JSON dataset resolver, identifier/version
-lookup, or process-local dataset cache. `fbf-api` and
-`fbf-ui` resolve their configured dataset directory. See
+lookup, or process-local dataset cache. `fbf-api` resolves
+its configured dataset directory. See
 [DATASETS.md](./DATASETS.md) for canonical sources, filenames, and provenance.
 
 ---
@@ -257,9 +237,6 @@ lookup, or process-local dataset cache. `fbf-api` and
 ## 12. Execution Flow and Semantics
 
 ### 12.1 Data Flow
-
-Simulation execution operates on materialized, immutable dataset data prepared
-before task execution.
 
 Each planned simulation consumes the materialized dataset slice and portfolio
 supplied by the planning boundary; execution does not independently resolve or
@@ -320,75 +297,53 @@ not a generic Numba policy.
 
 These rules are encoded by the Numba kernels (`numba_kernel.py`) and pinned by
 hand-calculated and independent-recurrence tests. Changing them changes
-results and is a semantic change, not a refactor. See
-[`docs/DESIGN.md`](./docs/DESIGN.md#withdrawal-timing-semantics) for rationale.
+results and is a semantic change, not a refactor.
 
 ### 12.3 Public Execution API
 
-The execution layer exposes the following public symbols:
+The signatures and contracts are in the docstrings.
 
 **Tier 1 (`fbf.core`):**
-* **`execute_study_plan(plan, options)`** — executes a complete `BuiltStudy`
-  plan through a single selected Numba executor and returns a
-  `ResearchExecutionResult`.
-* **`ExecutionOptions`** — execution configuration with fields including
-  `profiler` (default `NoOpProfiler`), `summary_only`, `materialize_timeline`
-  (opt-in full per-month timeline reconstruction; mutually exclusive with
-  `summary_only`), `max_materialized_units` (safety guard, default `1_000`),
-  and `glidepath_gf_cache` (optional shared glidepath growth-factor cache
-  across bisection searches).
-* **Deterministic execution** — `execute_deterministic_trajectory()`,
-  `DeterministicResult`, and `DeterministicTrajectory` provide a
-  Decimal-based deterministic trajectory evaluation path independent of the
-  Numba kernels.
 
+* **`execute_study_plan(plan, options)`** — runs a complete `BuiltStudy` with one
+  Numba executor and returns a `ResearchExecutionResult`.
+* **`ExecutionOptions`** — `profiler`, `summary_only`, `materialize_timeline` (every
+  month of every simulation, limited by `max_materialized_units`; not with
+  `summary_only`), `progress_callback`, and `glidepath_gf_cache`.
+* **Deterministic execution** — `execute_deterministic_trajectory()`,
+  `DeterministicTrajectory`, and `DeterministicResult` evaluate one trajectory with
+  `Decimal` inputs and results. A dedicated Numba kernel
+  (`deterministic_kernel.py`) calculates it, so it needs the `numba` extra.
 * **Cohort batches** — `open_study(definition, data_dir)` loads the data of a
-  `StudyDefinition` once; `split_cohorts()` divides its cohorts into ranges;
-  `run_cohort_batch()` builds and runs one range, without the rest of the plan;
-  and `combine_cohort_batches()` joins the batches, in any order, into the result
-  of the whole study. `run_trajectories()` recalculates the monthly values of one
-  configuration over a range of cohorts, building only that configuration, and
-  returns the same outcomes as `run_cohort_batch()`. Outcomes are compact and
-  carry the provenance of the whole study. Core knows nothing of queues or
-  databases: whoever owns the run decides where each batch runs and is stored.
-  `open_study` refuses a study that no executor supports. See
-  [D045](./docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
-* **Memory of a run** — `estimate_memory(study, mode)` returns the simulations of an
-  open study and the peak memory of the whole run and of one batch, without building
-  the plan; `plan_workers(study, mode, memory_limit_bytes=...)` returns the batch size
-  and the workers that fit in a limit given by the caller. See
+  `StudyDefinition` once and refuses a study that no executor supports;
+  `split_cohorts()` divides its cohorts into ranges; `run_cohort_batch()` builds and
+  runs one range; `combine_cohort_batches()` joins the batches, in any order, into
+  the result of the whole study. `run_trajectories()` recalculates the monthly
+  values of one configuration over a range of cohorts. Core knows nothing of queues
+  or databases: whoever owns the run decides where each batch runs and is stored.
+  See [D045](./docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
+* **Memory of a run** — `estimate_memory()` and `plan_workers()`, see
   [D046](./docs/DECISIONS.md#d046-estimate-memory-from-fitted-costs).
 
 **Tier 2 (`fbf.core.execution`):**
-* **`execute_plan(plan, simulation_executor, ...)`** — the per-slice execution
-  primitive; takes a resolved `SimulationExecutor` and runs the plan through
-  `ResearchExecutor`, optionally stripping per-month timelines when
-  `summary_only` is set. Returns a `ResearchExecutionResult`. Executor
-  selection is performed by `execute_study_plan`.
-* **`iter_execute_study_plan(plan, options, *, max_units_per_slice)`** — the
-  public slice-based streaming orchestration path. Slices the plan into
-  cohort-aligned chunks and calls `execute_plan()` once per slice, yielding
-  `ExecutionSlice` values. Cohorts are never split; callers should release the
-  previous slice before advancing to keep memory bounded.
-* **`ExecutionSlice(start_index, result)`** — one contiguous slice of a
-  streamed execution; `start_index` is the global index of the first unit in
-  the complete plan.
-* **`ProgressCallback` / `ProgressEvent`** — `ProgressCallback` is
-  `Callable[[int, int], None]` receiving `(completed_units, total_units)`;
-  `ProgressEvent` is a frozen dataclass carrying `completed_units` and
-  `total_units`.
 
-See [`docs/DESIGN.md`](./docs/DESIGN.md#plan-execution-orchestration) for the
-execution orchestration rationale and
-[`docs/PROFILING.md`](./docs/PROFILING.md) for profiling instrumentation.
+* **`execute_plan(plan, simulation_executor, ...)`** — runs one slice with a given
+  `SimulationExecutor`. It does not select the executor.
+* **`iter_execute_study_plan(plan, options, *, max_units_per_slice)`** — streams a
+  built plan as cohort-aligned `ExecutionSlice(start_index, result)` values, calling
+  `execute_plan()` once per slice. Cohorts are never split; release a slice before
+  advancing to keep memory bounded.
+* **`ProgressCallback`** (`(completed_units, total_units)`) and **`ProgressEvent`**.
+
+Profiling is described in [`docs/PROFILING.md`](./docs/PROFILING.md).
 
 ---
 
 ## 13. Architectural Principles
 
-The normative architecture is defined by the layers, API tiers, invariants, and
-execution semantics above. The rationale and rejected alternatives for these
-principles are in [`docs/DESIGN.md`](./docs/DESIGN.md); domain contracts are in
+The layers, API tiers, invariants, and execution semantics above are normative.
+Their rationale is in [`docs/DESIGN.md`](./docs/DESIGN.md), and the domain
+contracts, such as immutability and policies, in
 [`docs/DOMAIN.md`](./docs/DOMAIN.md).
 
 ### Specification-Driven Development
@@ -396,20 +351,6 @@ principles are in [`docs/DESIGN.md`](./docs/DESIGN.md); domain contracts are in
 Intended contracts are documented; code implements them and tests validate them.
 A divergence between code and documented intent is a finding to resolve
 explicitly, never permission to silently redefine intended behaviour.
-
-### Immutability by Default
-
-Value objects are frozen dataclasses. State transitions are explicit, and hidden
-mutation is avoided. Simulation execution contracts belong to the execution
-pipeline; see
-[`docs/DOMAIN.md`](./docs/DOMAIN.md#simulation-execution-contracts).
-
-### Policy Abstraction
-
-Policies are immutable configuration and validation objects; production
-executors compute and apply decisions. The policy contract and determinism
-requirements are defined in
-[`docs/DOMAIN.md`](./docs/DOMAIN.md#policies).
 
 ### Deterministic Execution
 

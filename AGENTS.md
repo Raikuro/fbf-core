@@ -50,7 +50,7 @@ library, and ERN oracle. See [`README.md`](README.md) for project overview and
 | Tier | Modules | Who may import |
 |------|---------|----------------|
 | Tier 1 | `fbf.core` (root `__init__`) | All consumers |
-| Tier 2 | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization`, `fbf.core.research` | CLI and Core |
+| Tier 2 | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization`, `fbf.core.research` | Consumers with explicit need, and Core |
 | Tier 3 | All other submodules | Core tests only — never consumer production code. Consumer tests may use an explicitly documented allow-list. |
 
 ---
