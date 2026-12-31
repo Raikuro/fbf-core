@@ -33,6 +33,7 @@ _FAMILIES: tuple[tuple[str, int, dict[str, Any]], ...] = (
         "ern_part2.yaml",
         20_000,
         {
+            "withdrawal_policy_type": "Part52WithdrawalPolicy",
             "ffr_spread": Decimal("0.005"),
             "horizon_years": (60,),
             "allocation_policy_values": (Decimal("0.75"),),
@@ -43,7 +44,10 @@ _FAMILIES: tuple[tuple[str, int, dict[str, Any]], ...] = (
     (
         "ern_part52.yaml",
         10_000,
-        {"debt_interest_rate_values": (Decimal(0), Decimal("0.015"), Decimal("0.03"))},
+        {
+            "ffr_spread": None,
+            "debt_interest_rate_values": (Decimal(0), Decimal("0.015"), Decimal("0.03")),
+        },
     ),
     (
         "ern_part52.yaml",

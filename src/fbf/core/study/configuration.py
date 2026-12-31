@@ -53,6 +53,16 @@ def load_yaml(path: Path) -> dict[str, Any]:
     return data
 
 
+def _ensure_known_keys(
+    mapping: Mapping[str, Any], allowed: set[str], section: str
+) -> None:
+    """Refuse names that the study syntax does not read in *section*."""
+    unknown = set(mapping) - allowed
+    if unknown:
+        names = ", ".join(sorted(str(key) for key in unknown))
+        raise ValueError(f"{section} has unknown keys: {names}")
+
+
 def _parse_optional_date(
     mapping: Mapping[str, Any], key: str, *, prefix: str = "cohorts"
 ) -> date | None:
@@ -112,6 +122,11 @@ def _parse_experiments(data: Mapping[str, Any]) -> tuple[StudyExperiment, ...] |
     for index, entry in enumerate(raw):
         if not isinstance(entry, Mapping):
             raise ValueError(f"experiments[{index}] must be a mapping")
+        _ensure_known_keys(
+            entry,
+            {"id", "withdrawal_rate", "final_value_target"},
+            f"experiments[{index}]",
+        )
         experiment_id = entry.get("id")
         if not isinstance(experiment_id, str) or not experiment_id:
             raise ValueError(f"experiments[{index}].id must be a non-empty string")
@@ -148,6 +163,11 @@ def _parse_dataset_configuration(
         return None
     if not isinstance(raw_dataset, Mapping):
         raise ValueError("dataset must be a mapping")
+    _ensure_known_keys(
+        raw_dataset,
+        {"identifier", "historical_data_cutoff", "projection"},
+        "dataset",
+    )
 
     identifier = raw_dataset.get("identifier")
     if identifier is not None and not isinstance(identifier, str):
@@ -161,6 +181,11 @@ def _parse_dataset_configuration(
         raw_projection = {}
     if not isinstance(raw_projection, Mapping):
         raise ValueError("dataset.projection must be a mapping")
+    _ensure_known_keys(
+        raw_projection,
+        {"end_date", "phase_months", "equity", "bonds", "inflation", "ffr"},
+        "dataset.projection",
+    )
 
     end_date = _parse_optional_date(
         raw_projection, "end_date", prefix="dataset.projection"
@@ -181,12 +206,27 @@ def _parse_dataset_configuration(
     raw_bonds = raw_projection.get("bonds", {})
     if not isinstance(raw_equity, Mapping):
         raise ValueError("dataset.projection.equity must be a mapping")
+    _ensure_known_keys(
+        raw_equity,
+        {"annual_real_return", "annual_real_return_after"},
+        "dataset.projection.equity",
+    )
     if not isinstance(raw_bonds, Mapping):
         raise ValueError("dataset.projection.bonds must be a mapping")
+    _ensure_known_keys(
+        raw_bonds,
+        {"annual_real_return", "annual_real_return_after"},
+        "dataset.projection.bonds",
+    )
 
     raw_inflation = raw_projection.get("inflation", {})
     if not isinstance(raw_inflation, Mapping):
         raise ValueError("dataset.projection.inflation must be a mapping")
+    _ensure_known_keys(
+        raw_inflation,
+        {"mode", "annual_rate"},
+        "dataset.projection.inflation",
+    )
     inflation_mode = raw_inflation.get("mode", "zero")
     if inflation_mode not in ("zero", "constant"):
         raise ValueError("dataset.projection.inflation.mode must be 'zero' or 'constant'")
@@ -203,6 +243,11 @@ def _parse_dataset_configuration(
     raw_ffr = raw_projection.get("ffr", {})
     if not isinstance(raw_ffr, Mapping):
         raise ValueError("dataset.projection.ffr must be a mapping")
+    _ensure_known_keys(
+        raw_ffr,
+        {"policy", "mode", "constant_rate", "rate"},
+        "dataset.projection.ffr",
+    )
     ffr_mode = raw_ffr.get("policy", raw_ffr.get("mode", "last_observed_at_cutoff"))
     if ffr_mode not in ("fail", "constant_rate", "last_observed_at_cutoff"):
         raise ValueError(
@@ -404,9 +449,7 @@ def _parse_variable_rate(raw: object, path: str, *optional: str) -> VariableRate
     """Parse a reference rate and its spread; *optional* names other keys the caller reads."""
     if not isinstance(raw, Mapping):
         raise ValueError(f"{path} must be a mapping")
-    unknown = set(raw) - {"reference", "spread", *optional}
-    if unknown:
-        raise ValueError(f"{path} has unknown keys: " + ", ".join(sorted(map(str, unknown))))
+    _ensure_known_keys(raw, {"reference", "spread", *optional}, path)
     for key in ("reference", "spread"):
         if raw.get(key) is None:
             raise ValueError(f"{path}.{key} is required")
@@ -434,9 +477,7 @@ def _parse_loans(data: Mapping[str, Any]) -> tuple[InvestmentLoan, ...]:
         path = f"loans[{index}]"
         if not isinstance(entry, Mapping):
             raise ValueError(f"{path} must be a mapping")
-        unknown = set(entry) - _LOAN_KEYS
-        if unknown:
-            raise ValueError(f"{path} has unknown keys: " + ", ".join(sorted(map(str, unknown))))
+        _ensure_known_keys(entry, _LOAN_KEYS, path)
         for key in ("amount", "repayment"):
             if entry.get(key) is None:
                 raise ValueError(f"{path}.{key} is required")
@@ -503,7 +544,7 @@ def _validate_parameter_sizes(config: StudyConfiguration) -> None:
                 f"more than {_MAX_EXPLICIT_PARAMETERS}"
             )
         for name, value in entry.items():
-            texts.extend((name, str(value)))
+            texts.extend((str(name), str(value)))
     if any(len(text) > _MAX_PARAMETER_TEXT for text in texts):
         raise ValueError(
             "a parameter name, a parameter value, or an experiment id has more than "
@@ -513,6 +554,39 @@ def _validate_parameter_sizes(config: StudyConfiguration) -> None:
 
 def _is_positive_integer(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _given_debt_or_ffr_settings(config: StudyConfiguration) -> list[str]:
+    """Name the debt settings of a study that differ from their defaults."""
+    given: list[str] = []
+    if config.debt_interest_rate is not None or config.debt_interest_rate_values is not None:
+        given.append("debt.interest_rate")
+    if config.debt_ltv_limit is not None:
+        given.append("debt.ltv_limit")
+    if config.debt_loan_draw_rate is not None:
+        given.append("debt.loan_draw_rate")
+    if config.debt_borrow_pct is not None or config.debt_borrow_pct_values is not None:
+        given.append("debt.borrow_pct")
+    if (
+        config.debt_drawdown_threshold is not None
+        or config.debt_drawdown_threshold_values is not None
+    ):
+        given.append("debt.drawdown_threshold")
+    if config.debt_on_track is not None:
+        given.append("debt.on_track")
+    if config.ffr_spread is not None:
+        given.append("debt.variable_rate")
+    if config.ffr_inflation_adjustment is not None:
+        given.append("debt.variable_rate.inflation_adjustment")
+    if config.debt_interest_rate_is_real:
+        given.append("debt.interest_rate_is_real")
+    if not config.debt_repays:
+        given.append("debt.repays")
+    if not config.debt_ltv_enforcement:
+        given.append("debt.ltv_enforcement")
+    if not config.debt_ltv_is_failure:
+        given.append("debt.ltv_is_failure")
+    return given
 
 
 @dataclass(frozen=True)
@@ -766,12 +840,15 @@ class StudyConfiguration:
             self.debt_loan_draw_rate is not None
             and self.debt_interest_rate is None
             and self.debt_interest_rate_values is None
+            and self.ffr_spread is None
         ):
             raise ValueError(
                 "debt.interest_rate is required when debt.loan_draw_rate "
-                "is set; the loan draw step requires a non-zero interest "
-                "rate to activate"
+                "is set unless debt.variable_rate supplies a rate; the loan "
+                "draw step requires an interest rate to activate"
             )
+        self._validate_debt_and_policy_settings()
+        self._validate_explicit_configuration_entries()
 
     @property
     def weight_total(self) -> Decimal:
@@ -789,23 +866,128 @@ class StudyConfiguration:
 
     @property
     def _has_debt_or_ffr_settings(self) -> bool:
-        return (
-            self.debt_interest_rate is not None
-            or self.debt_interest_rate_values is not None
-            or self.debt_ltv_limit is not None
-            or self.debt_loan_draw_rate is not None
-            or self.debt_borrow_pct is not None
-            or self.debt_borrow_pct_values is not None
-            or self.debt_drawdown_threshold is not None
-            or self.debt_drawdown_threshold_values is not None
-            or self.debt_on_track is not None
-            or self.ffr_spread is not None
-            or self.ffr_inflation_adjustment is not None
-            or self.debt_interest_rate_is_real
-            or not self.debt_repays
-            or not self.debt_ltv_enforcement
-            or not self.debt_ltv_is_failure
-        )
+        return bool(_given_debt_or_ffr_settings(self))
+
+    def _validate_debt_and_policy_settings(self) -> None:
+        """Refuse the debt settings that the mode or the policy of the study would ignore."""
+        modes: list[str] = []
+        if self.explicit_configurations is not None:
+            modes.append("allocation_policy.configurations")
+        if self.experiments is not None:
+            modes.append("experiments")
+        if modes:
+            ignored: list[str] = []
+            if self.debt_interest_rate_values is not None:
+                ignored.append("debt.interest_rate")
+            if self.debt_borrow_pct_values is not None:
+                ignored.append("debt.borrow_pct")
+            if self.debt_drawdown_threshold_values is not None:
+                ignored.append("debt.drawdown_threshold")
+            if ignored:
+                raise ValueError(
+                    f"{', '.join(ignored)} cannot be lists with "
+                    f"{' or '.join(modes)}; a list is ignored there. "
+                    "Use a single value instead."
+                )
+
+        entries = self.explicit_configurations or ()
+        if self.withdrawal_policy_type == "Part49WithdrawalPolicy":
+            ignored = []
+            if self.debt_borrow_pct is not None or self.debt_borrow_pct_values is not None:
+                ignored.append("debt.borrow_pct")
+            if (
+                self.debt_drawdown_threshold is not None
+                or self.debt_drawdown_threshold_values is not None
+            ):
+                ignored.append("debt.drawdown_threshold")
+            if not self.debt_repays:
+                ignored.append("debt.repays")
+            if self.debt_on_track is not None:
+                ignored.append("debt.on_track")
+            for index, entry in enumerate(entries):
+                if entry.get("borrow_pct") is not None:
+                    ignored.append(f"allocation_policy.configurations[{index}].borrow_pct")
+                if entry.get("drawdown_threshold") is not None:
+                    ignored.append(
+                        f"allocation_policy.configurations[{index}].drawdown_threshold"
+                    )
+            if ignored:
+                raise ValueError(
+                    "Part49WithdrawalPolicy does not use "
+                    + ", ".join(ignored)
+                    + ("; remove it." if len(ignored) == 1 else "; remove them.")
+                )
+        elif self.withdrawal_policy_type == "Part52WithdrawalPolicy":
+            if self.debt_loan_draw_rate is not None:
+                raise ValueError(
+                    "Part52WithdrawalPolicy does not use debt.loan_draw_rate; remove it."
+                )
+        else:
+            ignored = _given_debt_or_ffr_settings(self)
+            for index, entry in enumerate(entries):
+                for name in ("borrow_pct", "drawdown_threshold", "interest_rate"):
+                    if entry.get(name) is not None:
+                        ignored.append(
+                            f"allocation_policy.configurations[{index}].{name}"
+                        )
+            if ignored:
+                raise ValueError(
+                    f"{self.withdrawal_policy_type} does not use debt or FFR "
+                    "settings: "
+                    + ", ".join(ignored)
+                    + ("; remove it." if len(ignored) == 1 else "; remove them.")
+                )
+
+        if self.ffr_spread is not None:
+            conflicts: list[str] = []
+            if (
+                self.debt_interest_rate is not None
+                or self.debt_interest_rate_values is not None
+            ):
+                conflicts.append("debt.interest_rate")
+            if self.debt_interest_rate_is_real:
+                conflicts.append("debt.interest_rate_is_real")
+            for index, entry in enumerate(entries):
+                if entry.get("interest_rate") is not None:
+                    conflicts.append(
+                        f"allocation_policy.configurations[{index}].interest_rate"
+                    )
+            if conflicts:
+                raise ValueError(
+                    "debt.variable_rate cannot be combined with "
+                    + ", ".join(conflicts)
+                    + "; a variable rate is always nominal and replaces "
+                    "fixed interest rates."
+                )
+        elif self.ffr_inflation_adjustment is not None:
+            raise ValueError(
+                "debt.variable_rate.inflation_adjustment is ignored without "
+                "debt.variable_rate; declare it inside debt.variable_rate "
+                "with a reference and spread."
+            )
+
+    def _validate_explicit_configuration_entries(self) -> None:
+        """Refuse the names that nothing reads from an explicit configuration."""
+        for index, entry in enumerate(self.explicit_configurations or ()):
+            path = f"allocation_policy.configurations[{index}]"
+            for name in ("withdrawal_rate", "horizon_years", "final_value_target"):
+                if name in entry:
+                    raise ValueError(
+                        f"{path}.{name} is overwritten by the study axes; "
+                        "remove it from the explicit configuration."
+                    )
+            raw_type = entry.get("type", self.allocation_policy_type)
+            allowed = {
+                "type",
+                "borrow_pct",
+                "drawdown_threshold",
+                "interest_rate",
+            }
+            if raw_type == "GlidepathAllocationPolicy":
+                allowed.update({"start_equity", "end_equity", "slope", "mode"})
+            else:
+                allowed.add("equity_allocation")
+            _ensure_known_keys(entry, allowed, path)
 
     def _validate_loans_combination(self) -> None:
         unsupported: list[str] = []
@@ -916,6 +1098,7 @@ class StudyConfiguration:
         metadata = data.get("metadata", {})
         if not isinstance(metadata, dict):
             raise ValueError("metadata must be a mapping")
+        _ensure_known_keys(metadata, {"name", "description", "version"}, "metadata")
 
         removed_keys = tuple(
             key for key in ("legacy_mode", "compatibility") if key in data
@@ -934,6 +1117,24 @@ class StudyConfiguration:
                 "allocation_policy.equity_allocation, withdrawal_policy.withdrawal_rate, "
                 "and cohorts.horizon_years"
             )
+        _ensure_known_keys(
+            data,
+            {
+                "metadata",
+                "dataset",
+                "cohorts",
+                "allocation_policy",
+                "withdrawal_policy",
+                "experiments",
+                "final_value_target",
+                "expense_ratio",
+                "omy",
+                "social_security",
+                "debt",
+                "loans",
+            },
+            "the study",
+        )
 
         # Section order fixes which error is reported when several apply.
         cohorts = _parse_cohorts_section(data)
@@ -985,6 +1186,11 @@ def _parse_cohorts_section(data: dict[str, Any]) -> _CohortsSection:
         raise ValueError(
             "cohorts.window_years is no longer supported; declare cohorts.horizon_years"
         )
+    _ensure_known_keys(
+        cohorts,
+        {"horizon_years", "cohort_horizon_years", "start_date", "end_date"},
+        "cohorts",
+    )
     horizon_years = _parse_horizon_years(cohorts)
 
     # Parse optional cohort_horizon_years (for studies like Part 49 that use
@@ -1063,6 +1269,22 @@ def _parse_allocation_section(data: dict[str, Any]) -> _AllocationSection:
     if not isinstance(allocation_policy_type, str):
         raise ValueError("allocation_policy.type must be a string")
     allocation_policy_enum = AllocationPolicyType.from_yaml_name(allocation_policy_type)
+    if (
+        allocation_policy_enum is AllocationPolicyType.GLIDEPATH
+        and "allocations" in allocation_policy
+    ):
+        raise ValueError(
+            "allocation_policy.allocations is only supported for "
+            "ConstantAllocationPolicy"
+        )
+    allowed_allocation_keys = {"type", "configurations"}
+    if allocation_policy_enum is AllocationPolicyType.GLIDEPATH:
+        allowed_allocation_keys.update(
+            {"start_equity", "end_equity", "slope", "mode"}
+        )
+    else:
+        allowed_allocation_keys.update({"equity_allocation", "allocations"})
+    _ensure_known_keys(allocation_policy, allowed_allocation_keys, "allocation_policy")
 
     allocation_policy_values: tuple[Decimal, ...] = ()
     allocation_weights: tuple[tuple[str, Decimal], ...] | None = None
@@ -1076,11 +1298,6 @@ def _parse_allocation_section(data: dict[str, Any]) -> _AllocationSection:
     has_axis_arrays = False
 
     if allocation_policy_enum is AllocationPolicyType.GLIDEPATH:
-        if "allocations" in allocation_policy:
-            raise ValueError(
-                "allocation_policy.allocations is only supported for "
-                "ConstantAllocationPolicy"
-            )
         glidepath_start_values = _parse_optional_decimal_array(
             allocation_policy,
             "start_equity",
@@ -1205,6 +1422,11 @@ def _parse_withdrawal_section(data: dict[str, Any]) -> _WithdrawalSection:
     if not isinstance(withdrawal_policy_type, str):
         raise ValueError("withdrawal_policy.type must be a string")
     WithdrawalPolicyType.from_yaml_name(withdrawal_policy_type)
+    _ensure_known_keys(
+        withdrawal_policy,
+        {"type", "withdrawal_rate", "frequency"},
+        "withdrawal_policy",
+    )
     experiments = _parse_experiments(data)
     if experiments is None:
         withdrawal_policy_values = _parse_decimal_values(
@@ -1270,17 +1492,17 @@ def _parse_omy_section(data: dict[str, Any]) -> _OmySection:
     if omy_data is not None:
         if not isinstance(omy_data, dict):
             raise ValueError("omy must be a mapping")
-        unknown = set(omy_data) - {
-            "contribution_amount",
-            "equity_weight",
-            "bond_weight",
-            "original_initial_wealth",
-            "duration_months",
-        }
-        if unknown:
-            raise ValueError(
-                "omy has unknown keys: " + ", ".join(sorted(unknown))
-            )
+        _ensure_known_keys(
+            omy_data,
+            {
+                "contribution_amount",
+                "equity_weight",
+                "bond_weight",
+                "original_initial_wealth",
+                "duration_months",
+            },
+            "omy",
+        )
         if "duration_months" in omy_data:
             raw_duration = omy_data["duration_months"]
             if (
@@ -1355,11 +1577,9 @@ def _parse_social_security_section(
         )
     if not isinstance(raw, dict):
         raise ValueError("social_security must be a mapping")
-    unknown = set(raw) - {"monthly_amount", "start_year"}
-    if unknown:
-        raise ValueError(
-            "social_security has unknown keys: " + ", ".join(sorted(unknown))
-        )
+    _ensure_known_keys(
+        raw, {"monthly_amount", "start_year"}, "social_security"
+    )
     if "monthly_amount" not in raw or "start_year" not in raw:
         raise ValueError(
             "social_security.monthly_amount and social_security.start_year "
@@ -1433,6 +1653,24 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
     if debt_data is not None:
         if not isinstance(debt_data, dict):
             raise ValueError("debt must be a mapping")
+        _ensure_known_keys(
+            debt_data,
+            {
+                "interest_rate",
+                "ltv_limit",
+                "ltv_enforcement",
+                "ltv_is_failure",
+                "loan_draw_rate",
+                "interest_rate_is_real",
+                "borrow_pct",
+                "drawdown_threshold",
+                "repays",
+                "on_track",
+                "variable_rate",
+                "ffr",
+            },
+            "debt",
+        )
         (
             debt_interest_rate,
             debt_interest_rate_values,
@@ -1484,9 +1722,16 @@ def _parse_debt_section(data: dict[str, Any]) -> _DebtSection:
         if raw_on_track is not None:
             if not isinstance(raw_on_track, dict):
                 raise ValueError("debt.on_track must be a mapping")
-            unknown = set(raw_on_track) - {"portfolio_return", "loan_rate", "final_value_target"}
+            unknown = set(raw_on_track) - {
+                "portfolio_return",
+                "loan_rate",
+                "final_value_target",
+            }
             if unknown:
-                raise ValueError("Unknown debt.on_track keys: " + ", ".join(sorted(unknown)))
+                raise ValueError(
+                    "Unknown debt.on_track keys: "
+                    + ", ".join(sorted(str(key) for key in unknown))
+                )
             values = {
                 key: _to_decimal(value, f"debt.on_track.{key} must be a valid decimal number")
                 for key, value in raw_on_track.items()

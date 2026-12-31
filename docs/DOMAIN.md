@@ -32,6 +32,14 @@ sections for debt, loans, and other kinds of study. `StudyConfiguration` is the
 normalized YAML interpretation layer and is immutable once constructed. It
 contains no results, portfolio state, or statistics.
 
+`StudyConfiguration.from_yaml` refuses unknown keys in every section, and
+construction refuses settings that the chosen parameterization mode or
+withdrawal policy would ignore. The error names the setting and why it is
+refused; for example, debt list axes are refused with
+`allocation_policy.configurations` or `experiments`, Part 49 refuses Part 52
+settings, Part 52 refuses `loan_draw_rate`, and fixed-real or constant policies
+refuse debt and FFR settings.
+
 Planning materializes the configuration into a `ResearchPlan` of
 `PlannedSimulationUnit` values. Execution consumes a pipeline
 `ExperimentDefinition`, which carries an ordered tuple of simulation contexts

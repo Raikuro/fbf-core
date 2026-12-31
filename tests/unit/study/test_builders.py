@@ -689,14 +689,15 @@ class TestPart52ParameterAxes:
                 "withdrawal_rate": [0.04],
             },
         )
+        data.pop("debt")
         config = StudyConfiguration.from_yaml(data)
         configs = _build_unified_parameter_configs(config)
         assert all("borrow_pct" not in pc.values for pc in configs)
         assert all("drawdown_threshold" not in pc.values for pc in configs)
 
-    def test_non_part52_policy_ignores_borrow_pct_axis(self) -> None:
-        """When borrow_pct axis exists but policy is not Part52, axis is harmless."""
-        from fbf.core.study.builder import StudyConfiguration, _build_unified_parameter_configs
+    def test_non_part52_policy_refuses_borrow_pct_axis(self) -> None:
+        """A policy that does not use borrow_pct refuses the setting instead of ignoring it."""
+        from fbf.core.study.builder import StudyConfiguration
 
         data = self._yaml(
             withdrawal_policy={
@@ -705,10 +706,10 @@ class TestPart52ParameterAxes:
             },
             debt={"interest_rate": 0.015, "ltv_limit": 0.50, "borrow_pct": [0.1, 0.4]},
         )
-        config = StudyConfiguration.from_yaml(data)
-        configs = _build_unified_parameter_configs(config)
-        assert len(configs) == 2
-        assert all("borrow_pct" in pc.values for pc in configs)
+        with pytest.raises(
+            ValueError, match=r"FixedRealWithdrawalPolicy.*debt\.borrow_pct"
+        ):
+            StudyConfiguration.from_yaml(data)
 
     def test_policy_resolver_uses_axis_values(self) -> None:
         """Resolver reads borrow_pct from ParameterConfiguration, not closure."""
@@ -1644,7 +1645,7 @@ class TestInjectedDatasetCutoff:
             version="1.0",
             allocation_policy_type="ConstantAllocationPolicy",
             allocation_policy_values=(Decimal("0.5"),),
-            withdrawal_policy_type="FixedRealWithdrawalPolicy",
+            withdrawal_policy_type="Part52WithdrawalPolicy",
             withdrawal_policy_values=(Decimal("0.04"),),
             horizon_years=(5,),
             cohort_horizon_years=5,

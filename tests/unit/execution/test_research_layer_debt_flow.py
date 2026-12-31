@@ -180,7 +180,7 @@ class TestStudyConfigurationDebtParsing:
                 "equity_allocation": [0.75],
             },
             "withdrawal_policy": {
-                "type": "FixedRealWithdrawalPolicy",
+                "type": "Part49WithdrawalPolicy",
                 "withdrawal_rate": [0.04],
             },
             "debt": {
@@ -223,7 +223,7 @@ class TestStudyConfigurationDebtParsing:
                 "equity_allocation": [0.75],
             },
             "withdrawal_policy": {
-                "type": "FixedRealWithdrawalPolicy",
+                "type": "Part49WithdrawalPolicy",
                 "withdrawal_rate": [0.04],
             },
             "debt": {
@@ -285,7 +285,7 @@ class TestStudyConfigurationDebtParsing:
                 "equity_allocation": [0.75],
             },
             "withdrawal_policy": {
-                "type": "FixedRealWithdrawalPolicy",
+                "type": "Part49WithdrawalPolicy",
                 "withdrawal_rate": [0.04],
             },
             "debt": {

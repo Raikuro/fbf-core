@@ -426,10 +426,13 @@ def test_definition_refuses_leveraged_weights_without_loans() -> None:
         ("ern_part49.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
         ("ern_part52.yaml", {"withdrawal_frequency": WithdrawalFrequency.ANNUAL}),
         ("ern_grid.yaml", {"withdrawal_policy_type": "Part49WithdrawalPolicy"}),
-        ("ern_grid.yaml", {"debt_ltv_limit": Decimal("0.5")}),
+        ("ern_grid.yaml", {"withdrawal_policy_type": "Part52WithdrawalPolicy"}),
         (
-            "ern_part49.yaml",
-            {"withdrawal_policy_type": "ConstantWithdrawalPolicy"},
+            "ern_grid.yaml",
+            {
+                "withdrawal_policy_type": "ConstantWithdrawalPolicy",
+                "withdrawal_frequency": WithdrawalFrequency.ANNUAL,
+            },
         ),
         (
             "ern_part52.yaml",
@@ -444,8 +447,8 @@ def test_definition_refuses_leveraged_weights_without_loans() -> None:
         "part49-annual",
         "part52-annual",
         "grid-part49-policy",
-        "grid-ltv",
-        "part49-constant",
+        "grid-part52-policy",
+        "grid-constant-annual",
         "part52-buy-and-hold",
         "part42-buy-and-hold",
     ),

@@ -67,6 +67,7 @@ def test_an_initial_wealth_that_is_not_above_0_is_refused(amount: str) -> None:
 def test_version_1_serialized_field_names_are_pinned() -> None:
     rich_config = replace(
         _config("ern_part2.yaml"),
+        withdrawal_policy_type="Part52WithdrawalPolicy",
         projection_config=ProjectionConfig(),
         experiments=(StudyExperiment("case", Decimal("0.04"), Decimal("0.5")),),
         debt_on_track=OnTrackRule(),
@@ -157,35 +158,64 @@ def test_version_1_serialized_field_names_are_pinned() -> None:
 
 
 def test_round_trip_covers_optional_configuration_fields() -> None:
-    config = replace(
-        _config("ern_part2.yaml"),
-        allocation_weights=(("equity", Decimal("0.6")), ("bond", Decimal("0.4"))),
-        cohort_horizon_years=20,
-        cohort_start_date=date(1920, 1, 1),
-        cohort_end_date=date(2020, 1, 1),
-        projection_config=ProjectionConfig(),
-        experiments=(StudyExperiment("case", Decimal("0.04"), Decimal("0.5")),),
-        final_value_target_values=(Decimal("0.5"),),
-        glidepath_start_values=(Decimal("0.8"),),
-        glidepath_end_values=(Decimal("0.4"),),
-        glidepath_slope_values=(Decimal("0.5"),),
-        glidepath_mode_values=("linear",),
-        explicit_configurations=({"equity_allocation": 0.6},),
-        debt_interest_rate=Decimal("0.01"),
-        debt_interest_rate_values=(Decimal("0.01"),),
-        debt_ltv_limit=Decimal("0.5"),
-        debt_loan_draw_rate=Decimal("0.01"),
-        debt_borrow_pct=Decimal("0.5"),
-        debt_borrow_pct_values=(Decimal("0.5"),),
-        debt_drawdown_threshold=Decimal("0.2"),
-        debt_drawdown_threshold_values=(Decimal("0.2"),),
-        ffr_spread=Decimal("0.005"),
-        ffr_inflation_adjustment=Decimal("0.02"),
-        expense_ratio=Decimal("0.001"),
+    base = _config("ern_part2.yaml")
+    common: dict[str, Any] = {
+        "allocation_weights": (("equity", Decimal("0.6")), ("bond", Decimal("0.4"))),
+        "cohort_horizon_years": 20,
+        "cohort_start_date": date(1920, 1, 1),
+        "cohort_end_date": date(2020, 1, 1),
+        "projection_config": ProjectionConfig(),
+        "final_value_target_values": (Decimal("0.5"),),
+        "glidepath_start_values": (Decimal("0.8"),),
+        "glidepath_end_values": (Decimal("0.4"),),
+        "glidepath_slope_values": (Decimal("0.5"),),
+        "glidepath_mode_values": ("linear",),
+        "expense_ratio": Decimal("0.001"),
+    }
+    configs = (
+        replace(
+            base,
+            **common,
+            experiments=(StudyExperiment("case", Decimal("0.04"), Decimal("0.5")),),
+        ),
+        replace(
+            base,
+            **common,
+            explicit_configurations=({"equity_allocation": 0.6},),
+        ),
+        replace(
+            base,
+            **common,
+            withdrawal_policy_type="Part52WithdrawalPolicy",
+            debt_interest_rate=Decimal("0.01"),
+            debt_interest_rate_values=(Decimal("0.01"),),
+            debt_ltv_limit=Decimal("0.5"),
+            debt_borrow_pct=Decimal("0.5"),
+            debt_borrow_pct_values=(Decimal("0.5"),),
+            debt_drawdown_threshold=Decimal("0.2"),
+            debt_drawdown_threshold_values=(Decimal("0.2"),),
+        ),
+        replace(
+            base,
+            **common,
+            withdrawal_policy_type="Part52WithdrawalPolicy",
+            ffr_spread=Decimal("0.005"),
+            ffr_inflation_adjustment=Decimal("0.02"),
+        ),
+        replace(
+            base,
+            **common,
+            withdrawal_policy_type="Part49WithdrawalPolicy",
+            debt_interest_rate=Decimal("0.01"),
+            debt_interest_rate_values=(Decimal("0.01"),),
+            debt_ltv_limit=Decimal("0.5"),
+            debt_loan_draw_rate=Decimal("0.01"),
+        ),
     )
 
-    definition = _definition(config)
-    assert StudyDefinition.from_text(definition.to_text()) == definition
+    for config in configs:
+        definition = _definition(config)
+        assert StudyDefinition.from_text(definition.to_text()) == definition
 
 
 def test_annual_frequency_survives_definition_round_trip() -> None:
@@ -203,6 +233,7 @@ def test_annual_frequency_survives_definition_round_trip() -> None:
 def test_on_track_rule_round_trips_without_drawdown_threshold() -> None:
     config = replace(
         _config("ern_part2.yaml"),
+        withdrawal_policy_type="Part52WithdrawalPolicy",
         debt_on_track=OnTrackRule(),
     )
     definition = _definition(config)
@@ -312,11 +343,15 @@ def test_wrong_json_value_types_are_rejected() -> None:
 
 
 def test_refuses_unrepresentable_values_at_construction() -> None:
-    base = _config()
+    base = replace(
+        _config("ern_part52.yaml"),
+        debt_borrow_pct_values=None,
+        debt_drawdown_threshold_values=None,
+    )
     for invalid in (Decimal("NaN"), Decimal("Infinity"), Decimal("-Infinity")):
         with pytest.raises(ValueError, match="finite"):
             StudyDefinition(
-                replace(base, explicit_configurations=({"custom": invalid},)),
+                replace(base, explicit_configurations=({"borrow_pct": invalid},)),
                 Money(Decimal(1), Currency.EUR),
             )
 
@@ -327,7 +362,7 @@ def test_refuses_unrepresentable_values_at_construction() -> None:
         )
     with pytest.raises(ValueError, match="unsupported explicit configuration value"):
         StudyDefinition(
-            replace(base, explicit_configurations=({"custom": object()},)),
+            replace(base, explicit_configurations=({"borrow_pct": object()},)),
             Money(Decimal(1), Currency.EUR),
         )
     with pytest.raises(ValueError, match="represented exactly as a float"):
@@ -335,7 +370,7 @@ def test_refuses_unrepresentable_values_at_construction() -> None:
             replace(
                 base,
                 explicit_configurations=(
-                    {"custom": Decimal("0.1234567890123456789")},
+                    {"borrow_pct": Decimal("0.1234567890123456789")},
                 ),
             ),
             Money(Decimal(1), Currency.EUR),
@@ -343,17 +378,17 @@ def test_refuses_unrepresentable_values_at_construction() -> None:
     for invalid_float in (float("nan"), float("inf"), float("-inf")):
         with pytest.raises(ValueError, match="float must be finite"):
             StudyDefinition(
-                replace(base, explicit_configurations=({"custom": invalid_float},)),
+                replace(base, explicit_configurations=({"borrow_pct": invalid_float},)),
                 Money(Decimal(1), Currency.EUR),
             )
 
     exact_decimal = StudyDefinition(
-        replace(base, explicit_configurations=({"custom": Decimal("0.6")},)),
+        replace(base, explicit_configurations=({"borrow_pct": Decimal("0.6")},)),
         Money(Decimal(1), Currency.EUR),
     )
     explicit_value = json.loads(exact_decimal.to_text())["config"][
         "explicit_configurations"
-    ][0]["custom"]
+    ][0]["borrow_pct"]
     assert type(explicit_value) is float
     assert explicit_value == 0.6
 
@@ -379,10 +414,18 @@ def _changed_weights(
 
 
 def test_hash_changes_when_any_configuration_field_changes() -> None:
-    config = replace(
-        _config("ern_part42_2020.yaml"),
+    omy_config = _config("ern_part42_2020.yaml")
+    plain = _config("ern_part2.yaml")
+    part49 = replace(
+        plain,
+        withdrawal_policy_type="Part49WithdrawalPolicy",
         debt_interest_rate=Decimal("0.01"),
     )
+    part52 = replace(
+        plain,
+        withdrawal_policy_type="Part52WithdrawalPolicy",
+    )
+    part52_variable = replace(part52, ffr_spread=Decimal("0.005"))
     changes: dict[str, Any] = {
         "name": lambda value: value + "-changed",
         "description": lambda value: value + "-changed",
@@ -420,7 +463,7 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
         "explicit_configurations": lambda value: (
             ({"equity_allocation": 0.6},)
             if value is None
-            else ({"changed": True}, *value[1:])
+            else ({"equity_allocation": 0.6}, *value[1:])
         ),
         "omy_contribution_amount": lambda value: (
             Decimal(1) if value is None else value + Decimal(1)
@@ -492,22 +535,38 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
     assert set(changes) == field_names, (
         "Add a hash-change case for every configuration field."
     )
-    # Social Security cannot be combined with debt, so its fields have their own base.
     with_income = replace(
-        config,
-        debt_interest_rate=None,
+        omy_config,
         social_security_monthly_amount=Decimal(3000),
         social_security_start_year=31,
     )
-    # Investment loans cannot be combined with debt or FFR settings.
-    with_loans = _config("ern_part2.yaml")
+    with_loans = plain
+    debt_bases = {
+        "debt_interest_rate": part52,
+        "debt_interest_rate_values": part52,
+        "debt_ltv_limit": part52,
+        "debt_ltv_enforcement": part52,
+        "debt_loan_draw_rate": part49,
+        "debt_interest_rate_is_real": part49,
+        "debt_borrow_pct": part52,
+        "debt_borrow_pct_values": part52,
+        "debt_drawdown_threshold": part52,
+        "debt_drawdown_threshold_values": part52,
+        "debt_repays": part52,
+        "debt_on_track": part52,
+        "ffr_spread": part52,
+        "ffr_inflation_adjustment": part52_variable,
+        "debt_ltv_is_failure": part52,
+    }
     for field_name, change in changes.items():
         if field_name.startswith("social_security_"):
             base = with_income
         elif field_name == "loans":
             base = with_loans
+        elif field_name in debt_bases:
+            base = debt_bases[field_name]
         else:
-            base = config
+            base = omy_config
         changed = replace(base, **{field_name: change(getattr(base, field_name))})
         assert (
             _definition(changed).definition_hash != _definition(base).definition_hash

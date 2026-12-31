@@ -284,6 +284,7 @@ def test_debt_variable_rate_refuses_invalid_values(
 
 def test_debt_variable_rate_parses_reference_and_inflation_adjustment() -> None:
     data = _data()
+    data["withdrawal_policy"]["type"] = "Part52WithdrawalPolicy"
     data["debt"] = {
         "variable_rate": {
             "reference": "federal_funds",
@@ -299,6 +300,7 @@ def test_debt_variable_rate_parses_reference_and_inflation_adjustment() -> None:
 
 def test_debt_variable_rate_accepts_negative_spread() -> None:
     data = _data()
+    data["withdrawal_policy"]["type"] = "Part52WithdrawalPolicy"
     data["debt"] = {"variable_rate": {"reference": "federal_funds", "spread": "-0.01"}}
     config = StudyConfiguration.from_yaml(data)
     assert config.ffr_spread == Decimal("-0.01")
@@ -542,6 +544,7 @@ def test_spending_ltv_failure_flag_is_refused_by_social_security_and_omy() -> No
         StudyConfiguration.from_yaml(data)
 
     data = _data()
+    data["withdrawal_policy"]["type"] = "Part49WithdrawalPolicy"
     data["omy"] = {
         "contribution_amount": "0.1",
         "equity_weight": "0.5",
@@ -561,7 +564,13 @@ def test_definition_version_round_trips_loans_and_flag() -> None:
     assert json.loads(plain.to_text())["format_version"] == 1
     assert "loans" not in json.loads(plain.to_text())["config"]
 
-    flag = _definition(replace(_config(), debt_ltv_is_failure=False))
+    flag = _definition(
+        replace(
+            _config(),
+            withdrawal_policy_type="Part52WithdrawalPolicy",
+            debt_ltv_is_failure=False,
+        )
+    )
     flag_payload = json.loads(flag.to_text())
     assert flag_payload["format_version"] == 2
     assert flag_payload["config"]["debt_ltv_is_failure"] is False

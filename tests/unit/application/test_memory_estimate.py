@@ -212,7 +212,7 @@ def test_the_federal_funds_schedule_counts_once_per_horizon_in_any_study() -> No
         )
         return estimate_memory(study).batch_bytes
 
-    for policy in ("FixedRealWithdrawalPolicy", "Part52WithdrawalPolicy"):
+    for policy in ("Part49WithdrawalPolicy", "Part52WithdrawalPolicy"):
         assert (
             bytes_of(policy, Decimal("0.005")) - bytes_of(policy, None) == 144 * 13 * 1100
         )
