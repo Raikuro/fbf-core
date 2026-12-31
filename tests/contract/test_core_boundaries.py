@@ -68,8 +68,8 @@ def test_core_has_zero_cli_imports() -> None:
             )
 
 
-def test_core_tests_have_no_cli_or_legacy_imports() -> None:
-    """Asserts the test surface has no CLI or legacy-namespace imports.
+def test_core_has_no_cli_or_legacy_imports() -> None:
+    """Asserts that neither the package nor its tests have CLI or legacy-namespace imports.
 
     The Phase 2 remediation removed the historical ``cli.*`` imports from
     ``tests/integration`` and the legacy ``research.orchestration.*`` patch
@@ -77,13 +77,13 @@ def test_core_tests_have_no_cli_or_legacy_imports() -> None:
     future ``from cli.main import ...`` or ``patch("research.orchestration...")``
     in Core tests fails collection of the suite in the first place.
     """
-    for p in _iter_py_files(_TESTS_DIR):
+    for p in [*_iter_py_files(_SRC_DIR), *_iter_py_files(_TESTS_DIR)]:
         for mod in _import_targets(p):
             assert not mod.startswith(("cli", "fbf.cli")), (
-                f"Forbidden CLI import in test file {p}: {mod}"
+                f"Forbidden CLI import in {p}: {mod}"
             )
             assert mod.split(".")[0] not in _LEGACY_TOP_LEVEL, (
-                f"Forbidden legacy import in test file {p}: {mod}"
+                f"Forbidden legacy import in {p}: {mod}"
             )
 
 

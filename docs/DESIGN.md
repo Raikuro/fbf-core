@@ -100,16 +100,14 @@ once at simulation end and never modified.
 
 ---
 
-## Error Isolation
+## Errors End the Execution
 
-A failure in one simulation must never cause the failure of other simulations
-in the same experiment run. Errors are logged. Recoverable errors (invalid
-dataset, wrong configuration, nonexistent cohort) are reported via validation
-results. Non-recoverable errors terminate only the corresponding execution.
+An error in one simulation ends the whole call, with an exception. Core does
+not return a result without some of its simulations. A wrong configuration or a missing
+cohort is refused before anything runs.
 
-**Why:** Research grids may contain thousands of simulation units. A single
-bad configuration in one unit should not destroy hours of computation in
-others.
+**Why:** A success rate over fewer simulations than the study has would look like a correct
+one. To lose little work, a caller runs the study in batches and keeps those that ended.
 
 ---
 

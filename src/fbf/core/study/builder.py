@@ -524,7 +524,7 @@ def build_study_plan(
 
     Every unit is sliced from the single canonical ``dataset``; per-unit
     horizons and policies come from the study's declared value arrays.  This
-    is the only plan construction path for every CLI consumer.
+    is the only plan construction path for every consumer.
 
     When ``dataset`` is supplied, it is used directly instead of loading CSV
     data from ``data_dir``.  ``data_dir`` is still required for auxiliary

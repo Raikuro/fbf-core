@@ -73,7 +73,7 @@ together and do not time each one. The field does not take part in equality.
 
 `CpuProfiler` wraps Python's `cProfile.Profile`. When enabled via
 `CompositeProfiler(cpu_profiling=True)`, it profiles the entire execution
-and produces a top-N hotspot report.
+and the enhanced report gives the functions that took most time as `cpu_hotspots`.
 
 ### Memory Profiling
 
@@ -117,12 +117,11 @@ The results and how to read them are in
 `get_enhanced_report()` of a `CompositeProfiler` a tree, `EnhancedProfileReport`.
 Both have `format()`, and the second one `to_dict()` for JSON. This is the tree and
 the metrics of `ern_part2.yaml` limited to the cohorts of 1966 (5,400 simulations,
-kernels already compiled), without the header, the environment, and the share of the
-root:
+kernels already compiled), without the header and the environment:
 
 ```text
 Phase Tree:
-total                                   0.1134s
+total                                   0.1134s (100.0%)
   ├── executor_selection                      0.0219s ( 19.3%)
   ├── execution_dispatch                      0.0915s ( 80.7%)
     ├── execution_setup                         0.0000s (  0.0%)

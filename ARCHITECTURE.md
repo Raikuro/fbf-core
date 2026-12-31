@@ -166,7 +166,7 @@ extra.
 3. **Consumer→Core direction:** External consumers may only import Core via
    Tier 1 or Tier 2.
 4. **No legacy imports:** No `engine.*`, `research.*`, `infrastructure.*`, or
-   old `cli.*` imports may appear in any production source file.
+   old `cli.*` imports may appear in the package or its tests.
 
 These rules are enforced by automated AST contract tests in each repository's
 `tests/contract/` directory.
@@ -184,8 +184,8 @@ pip install ".[numba]"     # adds the production execution engine
 pip install -e ".[numba]"  # the same, editable
 ```
 
-Consumers declare their own dependency on `fbf-core` with an appropriate
-version constraint. Breaking Core API changes (during 0.x development)
+Consumers declare their own dependency on `fbf-core`. It has no version constraint until the
+first release. Breaking Core API changes (during 0.x development)
 require a Core minor version increment.
 
 ---
