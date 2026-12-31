@@ -16,7 +16,7 @@ reused.
 | [049 - Refuse the Settings That a Study Would Ignore](049-refuse-ignored-settings.md) | approved | high |
 | [050 - Use One Kernel for Every Study That Spends](050-one-spending-kernel.md) | approved | medium |
 | [051 - Delete Public Code That Nothing Uses](051-delete-unused-public-code.md) | approved | low |
-| [052 - Correct the Profiler and the Rules That the Code Does Not Follow](052-code-that-differs-from-the-documents.md) | proposed | low |
+| [052 - Correct the Profiler and the Rules That the Code Does Not Follow](052-code-that-differs-from-the-documents.md) | approved | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
