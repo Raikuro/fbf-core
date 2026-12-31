@@ -1,6 +1,6 @@
 # 052 - Correct the Profiler and the Rules That the Code Does Not Follow
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-31
@@ -36,8 +36,13 @@ release. Add `src/` to the contract test of legacy imports.
 
 None known. Results do not change.
 
+## Resolution
+
+Corrected as proposed. A report no longer stops the CPU profile, and a run that failed leaves no open phases for the next
+one. The contract test of legacy imports reads `src/` too. The results of the 14 studies are equal.
+
 ## Acceptance criteria
 
-- [ ] The CPU report covers the whole execution and can be printed
-- [ ] The root of the tree is 100 %, and the flat total is the real time
-- [ ] The five rules agree with the code
+- [x] The CPU report covers the whole execution and can be printed
+- [x] The root of the tree is 100 %, and the flat total is the real time
+- [x] The five rules agree with the code

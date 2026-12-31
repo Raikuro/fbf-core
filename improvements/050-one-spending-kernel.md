@@ -1,6 +1,6 @@
 # 050 - Use One Kernel for Every Study That Spends
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31

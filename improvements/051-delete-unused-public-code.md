@@ -1,6 +1,6 @@
 # 051 - Delete Public Code That Nothing Uses
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-31
@@ -52,8 +52,13 @@ experiments 52.2 to 52.4.
 Nothing will find that the two pairs of the article with the on-track rule are not the best ones. The methodology keeps that
 finding, with its date.
 
+## Resolution
+
+Deleted as proposed. The published pairs of Part 52 are checked with `tests/support/ern/part52_conditions.py`, with the step
+of the author's solver, and the rate grid has a reference in its own test. The results of the 14 studies are equal.
+
 ## Acceptance criteria
 
-- [ ] None of the code of the table is left, and no test covers only that code
-- [ ] The 16 published pairs of Part 52 are checked without an optimizer
-- [ ] The checks of the rate grid still have an independent reference
+- [x] None of the code of the table is left, and no test covers only that code
+- [x] The 16 published pairs of Part 52 are checked without an optimizer
+- [x] The checks of the rate grid still have an independent reference
