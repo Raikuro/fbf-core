@@ -16,9 +16,6 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 38 | `fbf-ui` 013: the owner tries the UI | | deferred |
 | 39 | `fbf-core` [038](../improvements/038-break-down-unexplained-differences.md): break down the unexplained differences | | deferred to the end |
-| 49 | `fbf-core` [051](../improvements/051-delete-unused-public-code.md): delete public code that nothing uses | | approved |
-| 50 | `fbf-core` [050](../improvements/050-one-spending-kernel.md): use one kernel for every study that spends | 49 | approved |
-| 52 | `fbf-core` [052](../improvements/052-code-that-differs-from-the-documents.md): correct the profiler and the rules that the code does not follow | | approved |
 
 The owner has decided not to publish 0.1 for now.
 

@@ -13,9 +13,6 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
-| [050 - Use One Kernel for Every Study That Spends](050-one-spending-kernel.md) | done | medium |
-| [051 - Delete Public Code That Nothing Uses](051-delete-unused-public-code.md) | done | low |
-| [052 - Correct the Profiler and the Rules That the Code Does Not Follow](052-code-that-differs-from-the-documents.md) | done | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 

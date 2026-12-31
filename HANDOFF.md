@@ -3,13 +3,13 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** steps 46, 47, and 51: the clients delete runs, the UI needs no internet, and the supervisor ends cleanly.
-- **In progress:** step 50, in the worktree `one-kernel`. Steps 49 and 52 are reviewed in the worktrees `unused-code` and `profiler`, and wait to be merged.
+- **Done last:** steps 49, 50, and 52: unused public code deleted, one kernel for every study that spends, and the profiler corrected.
+- **In progress:** nothing.
 - **Waiting for the owner:** nothing.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 50 of the [order of work](docs/ROADMAP.md#order-of-work). Steps 49, 50, and 52 are approved.
+- **Next step:** no approved card is left. The two in the [order of work](docs/ROADMAP.md#order-of-work) are deferred: `fbf-ui` 013 and `fbf-core` 038.
 
 ## Known test failures
 
