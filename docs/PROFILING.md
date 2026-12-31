@@ -74,6 +74,7 @@ together and do not time each one. The field does not take part in equality.
 `CpuProfiler` wraps Python's `cProfile.Profile`. When enabled via
 `CompositeProfiler(cpu_profiling=True)`, it profiles the entire execution
 and the enhanced report gives the functions that took most time as `cpu_hotspots`.
+With `iter_execute_study_plan()`, that includes what the caller does between two slices.
 
 ### Memory Profiling
 

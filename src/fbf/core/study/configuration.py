@@ -593,8 +593,8 @@ def _given_debt_or_ffr_settings(config: StudyConfiguration) -> list[str]:
 class StudyConfiguration:
     """The normalized study configuration — the single YAML interpretation layer.
 
-    Every plan is built from this object. The clients read the YAML with it, and ``fbf-api``
-    runs it.
+    Every plan of a study is built from this object. The clients read the YAML with it, and
+    ``fbf-api`` runs it.
 
     The study YAML is the sole source of study-definition parameters.  Two
     parameterization modes are supported:

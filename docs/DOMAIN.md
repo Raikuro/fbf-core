@@ -292,7 +292,7 @@ preserve this distinction rather than substituting zero.
 ## Numerical Precision
 
 All monetary values use `decimal.Decimal`. Never float. There is no
-rounding policy: the few places that round, such as a published table, say how. All comparisons between monetary
+rounding policy: the few places that round, such as a published table, do it for themselves. All comparisons between monetary
 values use Decimal. Derived statistical metrics may use other numeric
 representations where explicitly appropriate.
 

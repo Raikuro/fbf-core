@@ -245,6 +245,17 @@ class TestCpuProfiler:
         assert isinstance(output, str)
         assert len(output) > 0
 
+    def test_reading_the_profile_does_not_end_it(self) -> None:
+        def late() -> None: ...
+
+        profiler = CpuProfiler(enabled=True)
+        profiler.enable()
+        profiler.get_stats()
+        profiler.format_stats()
+        late()
+        profiler.disable()
+        assert "(late)" in profiler.format_stats(top_n=500)
+
 
 # ---------------------------------------------------------------------------
 # MemoryProfiler
@@ -338,6 +349,20 @@ class TestCompositeProfiler:
         assert hotspots is not None
         assert all(f"({name})" in hotspots for name in ("first", "inner", "after_inner"))
         assert "(outside)" not in hotspots
+
+    def test_a_run_after_one_that_failed_has_its_own_total(self) -> None:
+        profiler = CompositeProfiler(cpu_profiling=True)
+        profiler.start("total")
+        profiler.start("inner")  # an error leaves both open
+        for phase in ("total", "inner"):
+            profiler.start(phase)
+        time.sleep(0.01)
+        for phase in ("inner", "total"):
+            profiler.stop(phase)
+
+        flat, tree = profiler.get_report(), profiler.get_enhanced_report()
+        assert flat.total_seconds == tree.total_seconds >= 0.01
+        assert [phase.phase for phase in tree.root_phases] == ["total"]
 
     def test_without_cpu_profiling_there_are_no_hotspots(self) -> None:
         report = CompositeProfiler().get_enhanced_report()

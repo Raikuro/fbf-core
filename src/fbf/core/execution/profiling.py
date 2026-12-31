@@ -306,6 +306,19 @@ def _nested_to_dict(t: NestedPhaseTiming) -> dict[str, Any]:
     return d
 
 
+def _forget_unfinished(open_phases: list[str], phase: str) -> list[str]:
+    """Remove the phases that an error left open, and return them, when *phase* starts again.
+
+    A phase never contains itself.
+    """
+    if phase not in open_phases:
+        return []
+    first = open_phases.index(phase)
+    unfinished = open_phases[first:]
+    del open_phases[first:]
+    return unfinished
+
+
 class ExecutionProfiler:
     """Profiler that collects wall-clock timings, nested phases, and scalar metrics.
 
@@ -350,6 +363,9 @@ class ExecutionProfiler:
 
     def start(self, phase: str) -> None:
         """Begin timing a named phase."""
+        for unfinished in _forget_unfinished(self._open_phases, phase):
+            self._starts.pop(unfinished, None)
+            self._children_map.pop(unfinished, None)
         self._starts[phase] = time.perf_counter()
         self._open_phases.append(phase)
 
@@ -462,15 +478,23 @@ class CpuProfiler:
         """Return pstats.Stats for the profiled sections, or None if disabled."""
         if self._profile is None:
             return None
-        stream = io.StringIO()
-        return pstats.Stats(self._profile, stream=stream)
+        return self._read_stats(self._profile, io.StringIO())
+
+    def _read_stats(self, profile: cProfile.Profile, stream: io.StringIO) -> pstats.Stats:
+        """Read the profile, which stops it, and continue it if it was running."""
+        was_running = self._is_running
+        self.disable()
+        stats = pstats.Stats(profile, stream=stream)
+        if was_running:
+            self.enable()
+        return stats
 
     def format_stats(self, top_n: int = 20) -> str:
         """Format the top N CPU hotspots as a human-readable string."""
         if self._profile is None:
             return "CPU profiling not active"
         stream = io.StringIO()
-        stats = pstats.Stats(self._profile, stream=stream)
+        stats = self._read_stats(self._profile, stream)
         stats.sort_stats("cumulative")
         stats.print_stats(top_n)
         return stream.getvalue()
@@ -610,6 +634,7 @@ class CompositeProfiler:
         """Begin timing a named phase."""
         if self._wall_clock is not None:
             self._wall_clock.start(phase)
+        _forget_unfinished(self._open_phases, phase)
         self._open_phases.append(phase)
         self._cpu.enable()
         if self._memory_enabled:
