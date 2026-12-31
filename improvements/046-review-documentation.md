@@ -1,6 +1,6 @@
 # 046 - Review the Documentation of Every Repository
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31
@@ -25,6 +25,12 @@ to 2 %.
 
 ## Acceptance criteria
 
-- [ ] Every document of the five repositories has been compared with the code
-- [ ] The commands and examples of the documents have been run
-- [ ] No relative link is broken
+- [x] Every document of the five repositories has been compared with the code
+- [x] The commands and examples of the documents have been run
+- [x] No relative link is broken
+
+## Resolution
+
+Done on 2026-12-31. The texts that disagreed with the code were corrected, and what was repeated became a link. The README of
+Core was followed in a new clone with a new environment: install, download the data, and run its example. That of `fbf-api`
+was followed with its own database.
