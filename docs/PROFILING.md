@@ -1,8 +1,8 @@
 # Profiling Infrastructure
 
-This document describes the profiling and timing instrumentation available
-in `fbf-core`. All profiling is **opt-in** and has zero overhead when
-disabled.
+Profiling and timing instrumentation of `fbf-core`. It is **opt-in**: the default
+`NoOpProfiler` does nothing. The classes are documented in
+[`profiling.py`](../src/fbf/core/execution/profiling.py).
 
 ## Quick Start
 
@@ -11,7 +11,7 @@ disabled.
 ```python
 from fbf.core import ExecutionOptions, ExecutionProfiler, execute_study_plan
 
-options = ExecutionOptions.with_profiling()
+options = ExecutionOptions.with_profiling()  # built_study: from build_study_plan()
 result = execute_study_plan(built_study, options)
 print(options.profiler.get_report().format())
 ```
@@ -31,101 +31,43 @@ result = execute_study_plan(built_study, options)
 print(profiler.get_enhanced_report().format())
 ```
 
-## Architecture
-
-### Design Principles
-
-1. **Zero overhead when disabled**: `NoOpProfiler` is the default; all
-   method calls are no-ops that the Python interpreter inlines.
-
-2. **Opt-in**: Profiling is activated only when an `ExecutionProfiler` or
-   `CompositeProfiler` is explicitly passed via `ExecutionOptions`.
-
-3. **No invasive conditionals**: The production code never contains
-   `if profiling_enabled:` checks. The profiler is injected once at the
-   execution boundary and propagated through the call chain.
-
-4. **Hierarchical**: Nested `start`/`stop` calls automatically produce a
-   timing tree.
-
-### Class Hierarchy
-
-```
-Profiler (Protocol)
-├── NoOpProfiler          # Zero overhead (default)
-├── ExecutionProfiler     # Wall-clock timing with nested phases
-└── CompositeProfiler     # Orchestrates ExecutionProfiler + CpuProfiler + MemoryProfiler
-    ├── CpuProfiler       # Optional cProfile integration
-    └── MemoryProfiler    # Optional RSS tracking via resource.getrusage()
-```
-
-### Data Flow
-
-```
-CLI / Consumer
-     │
-     └── ExecutionOptions(profiler=...)
-           │
-           ▼
-     execute_study_plan()
-           │
-           ├── executor_selection
-           └── execution_dispatch
-                 │
-                 └── execute_plan()
-                       ├── execution_setup
-                       ├── execution
-                       │     └── ResearchExecutor
-                       │           ├── context_translation
-                       │           └── engine_execution
-                       │                 └── Numba executor
-                       │                       ├── *_grouping
-                       │                       ├── *_growth_factors
-                       │                       ├── *_kernel_execution
-                       │                       └── *_assembly
-                       └── execution_strip_timelines
-```
-
 ## What Is Measured
 
-### Execution Layer
+### Phases
 
-| Phase | Granularity | Source |
-|-------|-------------|--------|
+| Phase | What | Source |
+|-------|------|--------|
 | `total` | Full execution | `execute_study_plan()` |
 | `executor_selection` | Numba executor selection | `execute_study_plan()` |
 | `execution_dispatch` | Full execution dispatch | `execute_study_plan()` |
 | `execution_setup` | Executor setup | `execute_plan()` |
 | `execution` | Research executor | `execute_plan()` |
 | `execution_strip_timelines` | Summary-only result filtering | `execute_plan()` |
-| `context_translation` | Unit→Context | `ResearchExecutor` |
-| `engine_execution` | Executor dispatch | `ResearchExecutor` |
-| `numba_grouping` | Generic Numba grouping | `NumbaSimulationExecutor` |
-| `numba_growth_factors_static` | Static GF computation | `NumbaSimulationExecutor` |
-| `numba_growth_factors_glidepath` | Glidepath GF computation | `NumbaSimulationExecutor` |
-| `numba_kernel_execution` | Numba kernels | `NumbaSimulationExecutor` |
-| `numba_assembly` | Numba assembly | `NumbaSimulationExecutor` |
-| `part52_grouping`, `part52_growth_factors`, `part52_kernel_execution`, `part52_assembly` | Part 52 phases | `Part52NumbaExecutor` |
-| `part49_grouping` | Part 49 grouping phase | `Part49NumbaExecutor` |
-| `part49_bh_grouping` | Part 49 buy-and-hold grouping phase | `Part49BuyAndHoldNumbaExecutor` |
+| `context_translation` | Unit to context | `ResearchExecutor` |
+| `engine_execution` | Executor | `ResearchExecutor` |
+| `numba_grouping`, `numba_growth_factors_static`, `numba_growth_factors_glidepath`, `numba_kernel_execution`, `numba_assembly` | Phases of the generic executor | `NumbaSimulationExecutor` |
+| `<family>_grouping`, `<family>_growth_factors`, `<family>_kernel_execution`, `<family>_assembly` | Phases of the other executors | `loans`, `part49`, `part49_bh`, `part52` |
+
+A `*_kernel_execution` phase also includes the Python that prepares the kernel inputs and
+stores the results. The compiled kernels themselves take a few percent of a run or less.
+
+`iter_execute_study_plan()` records `total`, `executor_selection`, `context_translation`,
+and the phases of each slice, without `execution_dispatch` or `total_units`.
 
 ### Scalar Metrics
 
+`<family>` is `numba`, `loans`, `part49`, `part49_bh`, or `part52`.
+
 | Key | Description |
 |-----|-------------|
-| `total_units` | Total simulation units |
-| `numba_groups`, `part49_groups`, `part49_bh_groups`, `part52_groups` | Executor context groups |
-| `numba_derived`, `part49_derived`, `part49_bh_derived`, `part52_derived` | Derived results (horizon-prefix shortcut) |
-| `numba_independent`, `part49_independent`, `part49_bh_independent`, `part52_independent` | Independent evaluations |
-| `numba_month_work`, `part49_month_work`, `part49_bh_month_work`, `part52_month_work` | Total month-work units |
-| `numba_gf_cache_hits`, `part49_gf_cache_hits`, `part49_bh_gf_cache_hits`, `part52_gf_cache_hits` | Growth-factor cache hits |
-| `numba_gf_cache_misses`, `part49_gf_cache_misses`, `part49_bh_gf_cache_misses`, `part52_gf_cache_misses` | Growth-factor cache misses |
+| `total_units`, `execution_units` | Simulations of the plan, and of the last slice |
+| `<family>_groups` | Groups of contexts that share a path |
+| `<family>_derived`, `<family>_independent` | Results stored from those paths; independent evaluations, always 0 |
+| `<family>_month_work` | Months simulated |
+| `<family>_gf_cache_hits`, `<family>_gf_cache_misses` | Growth-factor cache |
 
-### Per-Unit Timing
-
-`execution_time_seconds` is set for every `SimulationResult` by the production
-executors. This field is excluded from dataclass equality comparisons
-(`compare=False`) to avoid flaky test comparisons.
+`SimulationStatistics.execution_time_seconds` is 0.0: the executors run the simulations
+together and do not time each one. The field does not take part in equality.
 
 ### CPU Profiling
 
@@ -136,9 +78,9 @@ and produces a top-N hotspot report.
 ### Memory Profiling
 
 `MemoryProfiler` uses `resource.getrusage(RUSAGE_SELF)` for peak RSS
-and `/proc/self/status` for current RSS (Linux). When enabled via
-`CompositeProfiler(memory_profiling=True)`, it captures RSS at phase
-start/end boundaries.
+and `/proc/self/status` for current RSS (Linux). With
+`CompositeProfiler(memory_profiling=True)`, the peak is read at the start and end of
+each phase, and the enhanced report gives it as `peak_rss_bytes` and `peak_rss_mib`.
 
 ## Comparing Ways to Split a Study
 
@@ -171,74 +113,51 @@ The results and how to read them are in
 
 ## Output Formats
 
-### Flat Report
+`profiler.get_report()` returns a flat `ProfileReport`, and
+`get_enhanced_report()` of a `CompositeProfiler` a tree, `EnhancedProfileReport`.
+Both have `format()`, and the second one `to_dict()` for JSON. This is the tree and
+the metrics of `ern_part2.yaml` limited to the cohorts of 1966 (5,400 simulations,
+kernels already compiled), without the header, the environment, and the share of the
+root:
 
-```python
-report = profiler.get_report()  # ProfileReport
-print(report.format())
-#EXECUTION PROFILE
-#============================================================
-#Phase Timings:
-#  total               155.1234s
-#  context_translation   0.0234s
-#  engine_execution    154.8000s
-#  TOTAL               155.1234s
-#
-#Metrics:
-#  total_units            1,000
-#============================================================
+```text
+Phase Tree:
+total                                   0.1134s
+  ├── executor_selection                      0.0219s ( 19.3%)
+  ├── execution_dispatch                      0.0915s ( 80.7%)
+    ├── execution_setup                         0.0000s (  0.0%)
+    ├── execution                               0.0915s (100.0%)
+      ├── context_translation                     0.0152s ( 16.6%)
+      ├── engine_execution                        0.0757s ( 82.8%)
+        ├── numba_grouping                          0.0366s ( 48.3%)
+        ├── numba_growth_factors_static             0.0054s (  7.2%)
+        ├── numba_growth_factors_glidepath          0.0000s (  0.0%)
+        ├── numba_kernel_execution                  0.0301s ( 39.7%)
+        ├── numba_assembly                          0.0004s (  0.5%)
+
+  TOTAL                                    0.1134s
+
+Metrics:
+  numba_groups                  540
+  numba_derived               5,400
+  numba_independent               0
+  numba_month_work          389,340
+  numba_gf_cache_hits           480
+  numba_gf_cache_misses          60
+  execution_units             5,400
+  total_units                 5,400
 ```
 
-### Hierarchical Report
-
-```python
-enhanced = profiler.get_enhanced_report()  # EnhancedProfileReport
-print(enhanced.format())
-#EXECUTION PROFILE (HIERARCHICAL)
-#========================================================================
-#
-#Environment:
-#  python: 3.13.0
-#  platform: Linux-...
-#
-#Phase Tree:
-#  total                                 155.1234s (100.0%)
-#  ├── executor_selection                  0.0012s   (0.0%)
-#  └── execution_dispatch                155.1200s  (99.9%)
-#      ├── execution_setup                0.0005s   (0.0%)
-#      └── execution                    155.1195s  (99.9%)
-#          ├── context_translation         0.0234s   (0.0%)
-#          └── engine_execution           154.8000s  (99.7%)
-#              └── numba_kernel_execution 154.5000s  (99.5%)
-#
-#  TOTAL                                 155.1234s
-#
-#Metrics:
-#  total_units            1,000
-#  numba_groups             100
-#  numba_derived            900
-#========================================================================
-```
-
-### JSON Serialization
-
-```python
-import json
-d = enhanced.to_dict()
-print(json.dumps(d, indent=2))
-```
+Each share is of the parent phase.
 
 ## Limitations
 
 1. **Wall-clock timing includes OS scheduling delays** — a phase may
    appear slower than actual computation due to context switches.
 
-2. **CPU profiling (`cProfile`) adds ~10-20% overhead** — use only for
+2. **CPU profiling (`cProfile`) adds overhead** — use only for
    diagnostic profiling, not production monitoring.
 
 3. **Memory profiling captures peak RSS** — it does not track individual
    allocations or per-object sizes. Use `tracemalloc` or external tools
    for allocation profiling.
-
-4. **`execution_time_seconds` is excluded from equality** — this field
-   is a runtime measurement and does not affect simulation semantics.

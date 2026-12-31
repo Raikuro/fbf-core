@@ -4,8 +4,8 @@ Deterministic FIRE simulation and safe-withdrawal-rate research engine.
 
 `fbf-core` is a pure Python library with **zero required third-party runtime
 dependencies**. It provides a Decimal domain model, a Numba-backed simulation
-engine (optional `numba` extra), study planning, SWR optimization, and ERN oracle
-tooling.
+engine (optional `numba` extra), study planning, withdrawal-rate search, and the
+research workflows of the articles.
 
 Its studies reproduce eight articles of the Safe Withdrawal Rate Series by Karsten Jeske
 ("Big ERN"), of [Early Retirement Now](https://earlyretirementnow.com/). The articles are listed in
@@ -15,8 +15,10 @@ Its studies reproduce eight articles of the Safe Withdrawal Rate Series by Karst
 
 ## Installation
 
+The package is not published. Install it from a checkout:
+
 ```bash
-pip install "fbf-core[numba]"
+pip install ".[numba]"
 ```
 
 Requires Python ≥ 3.13. Numba is optional for installation but required to
@@ -48,17 +50,18 @@ study_data = {
 config = fbf.core.StudyConfiguration.from_yaml(study_data)
 result = fbf.core.run_study(
     config,
-    data_dir="/path/to/datasets",
+    data_dir="data/inputs/ern",
     initial_wealth=Money(Decimal("1000000"), Currency.EUR),
 )
 ```
 
 `StudyConfiguration.from_yaml()` accepts an already-parsed mapping; it does not
-parse YAML itself. Complete study configuration files are available in
+parse YAML itself. Complete study configuration files are in
 [`examples/studies/`](./examples/studies/), such as
-[`ern_part2.yaml`](./examples/studies/ern_part2.yaml). Replace `data_dir` with a
-directory containing the canonical CSV sources documented in
-[`DATASETS.md`](./DATASETS.md); the snippet is then executable.
+[`ern_part2.yaml`](./examples/studies/ern_part2.yaml). Datasets are not in the
+wheel: `data_dir` is a directory with the canonical CSV files of
+[`DATASETS.md`](./DATASETS.md). In a checkout, `python tools/fetch_data.py` puts
+them in `data/inputs/ern`, and the snippet runs as written.
 
 Monetary domain values use `decimal.Decimal`. The Numba kernel converts inputs
 to `float64` for execution and reconstructs reported monetary values as
@@ -106,14 +109,8 @@ Full setup, regeneration, and validation workflows are in
 Documentation describes the current state of the project only; the rules that keep it
 that way are in [`AGENTS.md`](./AGENTS.md#documentation).
 
-Datasets are external to the wheel. Point `--data-dir` (CLI) or the `data_dir`
-Core API parameter at a directory containing the canonical CSV sources. The ERN
-loader reads the fixed filenames documented in [`DATASETS.md`](./DATASETS.md)
-and reconstructs an immutable `Dataset`; there is no generic JSON dataset
-resolver or cache.
-
 ---
 
 ## License
 
-MIT — see `pyproject.toml`.
+MIT — see [`LICENSE`](./LICENSE).

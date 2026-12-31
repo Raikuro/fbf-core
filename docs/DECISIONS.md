@@ -128,14 +128,13 @@ There is no base/fallback configuration or `parameters` section.
 **Why:** Part 19/20 glidepaths require constrained `(start, end, slope, mode)`
 tuples so each slope matches its spread.
 
-**Consequence:** Single-value axes use one-element arrays; `optimize` requires
-exactly one value per axis.
+**Consequence:** Single-value axes use one-element arrays.
 
 **Public API:** The parameter-configuration and sweep surface exposed at Tier 1
 is `StudyConfiguration`, `ParameterConfiguration`, `ParameterAxis`, and
 `ParameterSweepEngine` (all re-exported from `fbf.core.study`). Study YAML is
-the sole source of study-definition parameters; no command parses study YAML
-directly — `build_study_plan` normalizes it into a `ResearchPlan` of
+the sole source of study-definition parameters: `StudyConfiguration` interprets it,
+and `build_study_plan` turns that into a `ResearchPlan` of
 `PlannedSimulationUnit` values.
 
 ---
@@ -379,7 +378,7 @@ raises a `ModuleNotFoundError` with installation guidance.
 ## D040. CI Trigger and Development Version
 
 **Decision:** `.github/workflows/ci.yml` runs on `v*` tags and by manual start, not on
-pushes or pull requests. The three FBF packages stay at `0.1.0.dev0` until the owner
+pushes or pull requests. The FBF packages stay at `0.1.0.dev0` until the owner
 releases 0.1.0.
 
 **Why:** The shared way of working (H003 in `superagente-web`) runs CI only for releases,
@@ -577,7 +576,8 @@ preservation, with targets of 95 % and 100 %, the rates of the 11 cases differ b
 | 75 %, 30 years, 0.0001 | 2,101,099 | 147 s | 19 s |
 
 **Consequence:** The rate is a multiple of the step, such as 0.043 instead of 0.042969. The searches that find
-a rate for each cohort (D044 and D045) are others, and do not change.
+a rate for each cohort, that of Part 52 (D044) and the percentile search of Parts 19 and 20, are others, and do
+not change.
 
 **Alternatives rejected:** A definition, an estimate, and results only for searches. A second study with
 steps of 0.0001 around the answer: the owner decided that 0.001 is enough.

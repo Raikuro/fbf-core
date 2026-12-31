@@ -3,9 +3,8 @@
 Contains ``PlannedSimulationUnit`` and ``ResearchPlan`` — the immutable Public Research
 Domain Contracts that represent a fully materialised study ready for execution.
 
-These are pure value objects. Construction belongs exclusively to a dedicated planning
-component (to be introduced in a future milestone). ``ResearchExecutor`` consumes these
-objects but never builds, modifies, or reorders them.
+These are pure value objects. The planners, such as ``build_study_plan``, build them.
+``ResearchExecutor`` consumes these objects but never builds, modifies, or reorders them.
 """
 
 from __future__ import annotations
