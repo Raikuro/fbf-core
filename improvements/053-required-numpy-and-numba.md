@@ -1,0 +1,49 @@
+# 053 - Require NumPy and Numba, and Make the Dependencies Clear
+
+- **Status:** approved
+- **Version:** unassigned
+- **Priority:** high
+- **Created:** 2026-12-31
+- **Related:** D036, 054, 055
+
+## Motivation
+
+The documents promise a package without third-party dependencies, which can import and plan studies without the `numba`
+extra. It cannot. In a new environment without packages, on 2026-12-31, `import fbf.core`, `import fbf.core.domain`, and
+`import fbf.core.study` fail with `No module named 'numpy'`. `execution/strategies/drawdown.py` imports NumPy when it loads,
+since commit `8ff9e5a` of 2026-11-22, and the root package imports it. With NumPy but without Numba, a study can be planned
+but not run.
+
+Numba is the only engine (D036), and the three consumers already install `fbf-core[numba]`. The owner decided on 2026-12-31
+to require both.
+
+## Proposal
+
+- Move `numpy` and `numba` to `[project] dependencies`, and delete the `numba` extra. Change `fbf-core[numba]` to `fbf-core`
+  in the three consumers, and in every document and command.
+- Delete what exists only for a missing Numba: the check in `execution/__init__.py`, its tests, and imports inside
+  functions that have no other reason. Keep a late import if it makes `import fbf.core` clearly faster, and measure it.
+- Correct the promise in `README.md`, `ARCHITECTURE.md` (sections 3.2, 6, 8, and 10), `docs/DESIGN.md`, and `AGENTS.md`, whose
+  rule 2 forbids these dependencies. The new rule: no other runtime dependency without the approval of the owner.
+- Say in one place, for each repository, which Python, packages, and external programs it needs, and for what. `README.md` has
+  the installation, and `pyproject.toml` the versions.
+- Decide what to do with PyYAML. `load_yaml` and `research/part3_study.py` need it, but only the `dev` extra has it.
+  Recommended: require it too, because the package includes YAML studies and reads them.
+
+## Risks
+
+- The first import may be slower for `fbf-cli` and `fbf-ui`, which do not simulate.
+- Numba supports a new version of Python some time after its release, so it limits which one can be used.
+
+## Tests
+
+One test installs the built package in a new environment, without the `dev` extra, imports every public module, and runs a
+small study. The shared `.venv` has every package, so it cannot find this defect.
+
+## Acceptance criteria
+
+- [ ] `pip install .` in a new environment is enough to import Core and run a study
+- [ ] The three consumers install and pass their gates without the extra
+- [ ] No document or message mentions the extra, or promises zero dependencies
+- [ ] The time of `import fbf.core` is measured before and after
+- [ ] The decision about PyYAML is recorded
