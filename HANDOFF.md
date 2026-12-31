@@ -5,7 +5,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 
 - **Done last:** step 53: NumPy and Numba are required, and the clients read the YAML. `fbf-api` 013: the database can be in a directory.
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing.
+- **Waiting for the owner:** which cards of the review 054 to do, and in which order: 056 to 059, `fbf-api` 014 and 015, `fbf-cli` 013, `fbf-ui` 019 and 020.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.

@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D054, with the heading
+Cite decisions by number. A new decision takes the next number, D055, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -48,6 +48,7 @@ Cite decisions by number. A new decision takes the next number, D054, with the h
 | D051 | [Loans to Invest](#d051-loans-to-invest) |
 | D052 | [Loans with a Variable Rate](#d052-loans-with-a-variable-rate) |
 | D053 | [Separate Engines, One Package](#d053-separate-engines-one-package) |
+| D054 | [What Stays Repeated](#d054-what-stays-repeated) |
 
 ---
 
@@ -667,3 +668,22 @@ imports `research/`, and importing `fbf.core` does not load it, so another packa
   the order of the operations changes the last digits.
 - Splitting `study/configuration.py`, `compare`, and `_encode` for their size. They are one sequence of sections or
   cases, without a defect that the split would prevent.
+
+---
+
+## D054. What Stays Repeated
+
+**Decision:** This code is similar, or looks unused, and stays as it is:
+
+- **The HTTP clients of `fbf-cli` and `fbf-ui`,** with their types and their readers of settings. Joining them would save about 250
+  lines, and needs one more package with its own version. Their errors, retries, and checks of the address differ.
+- **The recurrences of `tools/ern/compare_published_tables.py` and `swr_grid_oracle.py`.** They check the engine, so they must not use it.
+- **The amount of a fixed withdrawal, for loans and for the generic kernel.** `own * rate * 12 / 12` and `base * rate` differ in the
+  last digit.
+- **`_simulate_loans` and `_sell_to_ltv_limit`** next to those of spending, for the reasons of
+  [D053](#d053-separate-engines-one-package).
+- **A CAPE of exactly 20,** which is high in Part 3 and low in Part 20, because the articles define it so.
+- **The policies with equal constructors** (`FixedReal`, `Constant`, and `Part49`). Their type chooses the executor.
+
+**Why:** A review of every module of the four repositories, on 2026-12-31, found them. In each one, the copies change for different
+reasons, or joining them changes a result.

@@ -1,6 +1,6 @@
 # 054 - Review What to Join and What to Keep Abstract
 
-- **Status:** approved
+- **Status:** in progress
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
@@ -51,8 +51,13 @@ coordinator then compares the findings with D053.
 
 ## Acceptance criteria
 
-- [ ] Every module of the four repositories appears in the review, with its answer
-- [ ] Each finding has the files, the lines, and what a change would save
-- [ ] Each confirmed finding has a card, and each rejected one that could return has a decision
+- [x] Every module of the four repositories appears in the review, with its answer
+- [x] Each finding has the files, the lines, and what a change would save
+- [x] Each confirmed finding has a card, and each rejected one that could return has a decision
 - [ ] A decision says whether the clients use Core, and whether Core and the service share a repository
-- [ ] The cycle between `study` and `execution` is removed or justified
+- [x] The cycle between `study` and `execution` is removed or justified
+
+## Notes
+
+The review is done. Its findings are cards 056 to 059 here, `fbf-api` 014 and 015, `fbf-cli` 013, and `fbf-ui` 019 and 020, and D054 has those that
+were rejected. The decision about the clients and the repositories waits for the owner: `fbf-api` 014 has the proposal.
