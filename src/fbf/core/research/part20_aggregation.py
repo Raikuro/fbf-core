@@ -171,9 +171,8 @@ def _ath_evidence() -> str:
 
 def _cohort_evidence() -> str:
     return (
-        "ERN 1,740 vs FBF 1,739 executable cohorts "
-        "(article universe vs canonical FBF universe; "
-        "docs/ERN_METHODOLOGY.md §1 'Cohort window')"
+        "ERN and FBF both have 1,739 cohorts "
+        "(docs/ERN_METHODOLOGY.md §1 'Cohort window')"
     )
 
 
