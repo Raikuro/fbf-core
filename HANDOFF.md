@@ -5,11 +5,11 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 
 - **Done last:** cards 046 to 048: the review of the documents and of the architecture, and faster debt studies.
 - **In progress:** nothing.
-- **Waiting for the owner:** approval of step 50 (card 050, one spending kernel) and step 52 of the order of work.
+- **Waiting for the owner:** approval of step 52 (card 052) of the order of work.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 44 of the [order of work](docs/ROADMAP.md#order-of-work). Steps 44 to 47, 49, and 51 are approved.
+- **Next step:** step 44 of the [order of work](docs/ROADMAP.md#order-of-work). Steps 44 to 47 and 49 to 51 are approved.
 
 ## Known test failures
 
