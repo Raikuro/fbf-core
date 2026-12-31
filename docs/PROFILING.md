@@ -86,7 +86,7 @@ each phase, and the enhanced report gives it as `peak_rss_bytes` and `peak_rss_m
 
 `tools/benchmark_split.py` runs one study for each executor family, whole and split by cohorts
 and by each parameter. It checks that the results are equal, and reports time, peak memory,
-repeated work, and the fixed cost of a worker. All cases take about 8 minutes with 60 cohorts:
+repeated work, and the fixed cost of a worker. All cases take about 4 minutes with 60 cohorts:
 
 ```bash
 .venv/bin/python tools/benchmark_split.py --cohorts 60
@@ -100,7 +100,7 @@ Do not run it next to another heavy process. The conclusions are in
 
 `tools/measure_memory.py` runs one batch of each shipped study in its own process, without and with
 monthly values, and prints the estimate, the measured peak, and the error. It needs Linux and takes
-about 3 minutes, and as long again with `--whole`, which runs the complete studies:
+about 2.5 minutes. With `--whole` it runs the complete studies instead, which takes about 14 minutes and up to 9.3 GB:
 
 ```bash
 .venv/bin/python tools/measure_memory.py
