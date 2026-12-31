@@ -595,7 +595,10 @@ divides the annual rate by 12, as in every other loan, so the equal annual rate 
 The article maximizes the withdrawal rate over the rate and the share of the budget that is
 borrowed. The conditions are a net worth of at least $1,000 in every month, a final net worth
 of at least $250,000, and a loan of at most 50 % of the portfolio.
-[`optimize_part52`](DECISIONS.md#d044-part-52-optimizer-of-one-cohort) solves the same problem.
+The values of "ours" are those that an optimizer of one cohort, which no longer exists, found on
+2026-12-31. `test_part52_published_pairs.py` checks that, with the author's data, each of his pairs meets
+the conditions and a rate 0.01 points higher with the same share does not. With our data, it checks the same
+for the pairs of "ours" that stay valid with the decimals of this table.
 The author's results are in
 [`part52_author_scenarios.json`](https://github.com/Raikuro/fbf-data/blob/v1/tests/fixtures/ern/part52_author_scenarios.json).
 
@@ -616,7 +619,7 @@ equal the article's two decimals, except the two on track.
 
 - **Explained difference:** the equity returns. The author's data for Part 52 has other values
   in some months from 1968-08 on, usually corrected in the next month; its bonds and inflation
-  are ours. With the author's returns, production gives the author's rates and shares, and there is
+  are ours. With the author's returns, the optimizer gave the author's rates and shares, and there is
   no difference for 1929-09.
 - **Monthly order:** production gives the author's balances for every month of the 20 % trigger of
   1965-11, and of both cohorts with a 4 % rate and a 25 % share. This is evidence, independent of
@@ -849,9 +852,9 @@ limit 50 %. The author's own results for each scenario, with more decimals than 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 52.1 Loan spreads (charts 01 and 02) | 3 % and 1 % loan, 1965-11 and 1929-09, spreads of 0.5, 1.25, and 2.75 %, and a real 1.5 % | ≈ | Part 52 kernel | `test_part52_author_trajectory.py`, every month of the balances behind the charts |
-| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | `optimize_part52` | `test_part52_optimizer.py`, rates and shares; `test_part52_replication.py`, balances |
-| 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | `optimize_part52` | `test_part52_optimizer.py` |
-| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | `optimize_part52` | Same as 52.2 |
+| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | Part 52 kernel | `test_part52_published_pairs.py`, rates and shares; `test_part52_replication.py`, balances |
+| 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | Part 52 kernel | `test_part52_published_pairs.py` |
+| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | Part 52 kernel | Same as 52.2 |
 
 ### Left out
 

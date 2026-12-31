@@ -25,7 +25,6 @@ def _run(*, threshold: float, repays: bool = True, on_track: bool = False) -> tu
         loans,
         None,
         None,
-        None,
         repays,
         on_track,
         0.0,

@@ -415,7 +415,6 @@ def _simulate_part52(
     out_loan: NDArray[np.float64] | None = None,
     out_repay: NDArray[np.bool_] | None = None,
     out_draw: NDArray[np.float64] | None = None,
-    out_metrics: NDArray[np.float64] | None = None,
     repays: bool = True,
     on_track_enabled: bool = False,
     on_track_portfolio_return: float = 0.04,
@@ -479,20 +478,12 @@ def _simulate_part52(
     post-liquidation portfolio value and reason is
     ``_PART52_MARGIN_CALL_TERMINAL``.  On
     success, reason is ``_PART52_SUCCESS`` and failure_month is -1.
-
-    ``out_metrics``, when provided, receives:
-        [0] minimum beginning-of-month net worth
-        [1] maximum post-withdrawal loan/gross-portfolio ratio
-        [2] final net worth
-        [3] 1.0 on gross survival, 0.0 otherwise
     """
     # --- Initial state (month 0) ---
     V = initial_value
     Y = 0.0
     cDD = 0.0
     eq_prev = equity_prices[0]
-    min_nw = 1e300
-    max_lp = 0.0
     if out_repay is not None:
         out_repay[0] = False
     if out_draw is not None:
@@ -510,11 +501,6 @@ def _simulate_part52(
             out_values[m] = V
         if out_loan is not None:
             out_loan[m] = Y
-
-        # Beginning-of-month net worth (portfolio minus loan), before the
-        # cash-flow decision.
-        nw_pre = V - Y
-        min_nw = min(min_nw, nw_pre)
 
         # The final row is a terminal valuation, not a withdrawal month.
         is_terminal = m == horizon - 1
@@ -563,11 +549,6 @@ def _simulate_part52(
             portfolio_sale = withdrawal_monthly - cash_consumed
 
             if portfolio_sale > V:
-                if out_metrics is not None:
-                    out_metrics[0] = min_nw
-                    out_metrics[1] = max(max_lp, 1.01)
-                    out_metrics[2] = -Y
-                    out_metrics[3] = 0.0
                 return 0.0, False, m + 1, Y, _PART52_DEPLETED
 
             if portfolio_sale > 0.0:
@@ -580,11 +561,6 @@ def _simulate_part52(
                 repayment = withdrawal_monthly
                 repayment = min(repayment, Y)
                 if repayment > V:
-                    if out_metrics is not None:
-                        out_metrics[0] = min_nw
-                        out_metrics[1] = max(max_lp, 1.01)
-                        out_metrics[2] = -Y
-                        out_metrics[3] = 0.0
                     return 0.0, False, m + 1, Y, _PART52_DEPLETED
                 V -= repayment
                 Y -= repayment
@@ -595,10 +571,9 @@ def _simulate_part52(
                 out_draw[m + 1] = draw
 
         # Post-withdrawal loan / gross portfolio, or 1.01 when no portfolio is
-        # left to cover a loan.  Record it before any optional LTV liquidation so the
-        # observed feasibility metric is not hidden by enforcement.
+        # left to cover a loan.  Record it before any optional LTV liquidation so
+        # enforcement does not hide it.
         lp = Y / V if V > 0.0 else (1.01 if Y > 0.0 else 0.0)
-        max_lp = max(max_lp, lp)
         if out_ltv is not None:
             out_ltv[m] = lp
 
@@ -626,11 +601,6 @@ def _simulate_part52(
                         Y -= liq
                         if ltv_is_failure:
                             # A satisfiable margin-call liquidation is terminal.
-                            if out_metrics is not None:
-                                out_metrics[0] = min_nw
-                                out_metrics[1] = max_lp
-                                out_metrics[2] = V - Y
-                                out_metrics[3] = 0.0
                             return (
                                 V,
                                 False,
@@ -644,11 +614,6 @@ def _simulate_part52(
         # payment; the next due withdrawal will fail.  With debt it is a
         # failure, as D023 requires.
         if V == 0.0 and Y > 0.0:
-            if out_metrics is not None:
-                out_metrics[0] = min_nw
-                out_metrics[1] = max_lp
-                out_metrics[2] = -Y
-                out_metrics[3] = 0.0
             return 0.0, False, min(m + 1, horizon - 1), Y, _PART52_DEPLETED
 
         # --- Growth (implicit in price change) ---
@@ -668,16 +633,6 @@ def _simulate_part52(
             else:
                 cDD = 0.0
             eq_prev = eq_curr
-
-    final_nw = V - Y
-    min_nw = min(min_nw, final_nw)
-    lp = Y / V if V > 0.0 else 1.01
-    max_lp = max(max_lp, lp)
-    if out_metrics is not None:
-        out_metrics[0] = min_nw
-        out_metrics[1] = max_lp
-        out_metrics[2] = final_nw
-        out_metrics[3] = 1.0
 
     return V, True, -1, Y, _PART52_SUCCESS
 

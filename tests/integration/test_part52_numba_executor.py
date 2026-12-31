@@ -31,9 +31,9 @@ from fbf.core.execution.pipeline.simulation import (
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.part52_numba_executor import (
     Part52NumbaExecutor,
-    evaluate_part52_feasibility,
     is_part52_eligible,
 )
+from tests.support.ern.part52_conditions import part52_conditions
 from tests.unit.execution.debt_recurrence_reference import (
     DebtReferenceResult,
     compute_monthly_rates,
@@ -1247,49 +1247,6 @@ def _independent_result(ctx: SimulationContext) -> DebtReferenceResult:
     )
 
 
-def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
-    """Terminal loan balance for the production Part 52 Numba kernel path.
-
-    The kernel inputs are produced by the executor's own precompute helpers, so
-    this is the balance the production ``Part52NumbaExecutor`` carries.  It is
-    always compared against the independent Decimal reference, never against a
-    value derived from these helpers.
-    """
-    import numpy as np
-
-    from fbf.core.execution.strategies.numba_kernel import _simulate_part52
-    from fbf.core.execution.strategies.part52_numba_executor import (
-        _compute_growth_factors_for_part52,
-        _compute_monthly_rates,
-        _extract_equity_prices,
-    )
-
-    initial_snapshot = ctx.dataset[0]
-    v0 = float(
-        sum(
-            holding.units * initial_snapshot.index_levels[holding.asset_class]
-            for holding in ctx.initial_portfolio.holdings
-        )
-    )
-    withdrawal = ctx.withdrawal_policy
-    assert isinstance(withdrawal, Part52WithdrawalPolicy)
-    c = v0 * float(withdrawal.withdrawal_rate) / 12.0
-
-    final_loan = _simulate_part52(
-        _compute_growth_factors_for_part52(ctx, horizon),
-        np.array([float(rate) for rate in _compute_monthly_rates(ctx, horizon)]),
-        _extract_equity_prices(ctx, horizon),
-        v0,
-        c,
-        float(withdrawal.drawdown_threshold),
-        float(withdrawal.borrow_pct),
-        float(ctx.ltv_limit) if ctx.ltv_limit is not None else 1.0,
-        horizon,
-        ctx.ltv_enforcement,
-    )[3]
-    return Decimal(str(final_loan))
-
-
 class TestPart52IndependentDebtReference:
     """Differential against the independent Decimal Part 52 debt recurrence.
 
@@ -1328,7 +1285,7 @@ class TestPart52IndependentDebtReference:
     def _assert_terminal_loan_matches(
         ctx: SimulationContext, reference: DebtReferenceResult
     ) -> None:
-        kernel_loan = _kernel_terminal_loan(ctx, ctx.horizon_months)
+        kernel_loan = part52_conditions(ctx).final_loan_balance
         diff = abs(kernel_loan - reference.final_loan)
         assert diff < _WEALTH_TOLERANCE, (
             f"terminal loan diff {diff} exceeds tolerance {_WEALTH_TOLERANCE}: "
@@ -1354,7 +1311,7 @@ class TestPart52IndependentDebtReference:
             _create_decline_dataset(horizon), horizon, interest_rate_schedule=None
         )
         reference = _independent_result(ctx)
-        metrics = evaluate_part52_feasibility(ctx)
+        metrics = part52_conditions(ctx)
 
         assert reference.min_net_worth is not None
         assert reference.final_net_worth is not None
@@ -1367,7 +1324,7 @@ class TestPart52IndependentDebtReference:
             < Decimal("1e-12")
         )
         assert metrics.withdrawal_months == reference.withdrawal_months
-        assert metrics.gross_survival is reference.success
+        assert metrics.survived is reference.success
 
     def test_early_depletion_metrics_match_independent_reference(self) -> None:
         """Failure metrics use beginning-of-month NW and count the unpaid withdrawal.
@@ -1387,7 +1344,7 @@ class TestPart52IndependentDebtReference:
             ),
         )
         reference = _independent_result(ctx)
-        metrics = evaluate_part52_feasibility(ctx)
+        metrics = part52_conditions(ctx)
 
         assert reference.success is False
         assert reference.failure_month is not None
@@ -1395,7 +1352,7 @@ class TestPart52IndependentDebtReference:
         assert reference.final_net_worth is not None
         assert reference.max_loan_to_portfolio is not None
         assert reference.withdrawal_months is not None
-        assert metrics.gross_survival is False
+        assert metrics.survived is False
         assert metrics.withdrawal_months == 3
         assert metrics.withdrawal_months == reference.withdrawal_months
         assert abs(metrics.min_net_worth - reference.min_net_worth) < _WEALTH_TOLERANCE

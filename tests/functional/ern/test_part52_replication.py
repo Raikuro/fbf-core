@@ -1,6 +1,6 @@
 """Every scenario of the author for Part 52, run for all cohorts with our data.
 
-``tests/integration/ern/test_part52_optimizer.py`` compares the published rates.
+``tests/integration/ern/test_part52_published_pairs.py`` checks the published rates.
 """
 
 from __future__ import annotations
@@ -17,23 +17,20 @@ import pytest
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
 from fbf.core.execution import ExecutionOptions, _extract_simulation_contexts, execute_study_plan
-from fbf.core.execution.strategies.part52_numba_executor import evaluate_part52_feasibility
 from fbf.core.study import StudyConfiguration, build_study_plan
+from tests.support.ern.part52_conditions import part52_conditions
 
 DATA_DIR = "data/inputs/ern"
 FIXTURE = Path("tests/fixtures/ern/part52_author_scenarios.json")
 INITIAL = Money(Decimal(1000000), Currency.EUR)
 EXPECTED_UNITS = 1739
-MIN_NET_WORTH = Decimal(1000)
-FINAL_NET_WORTH = Decimal(250000)
-MAX_LTV = Decimal("0.5")
 # Largest differences in dollars (portfolio and loan, net worth) and in loan to portfolio. The
 # author's index of 1965 to 1968 is not ours, which moves the month of some repayments.
 TOLERANCES = {
     "1965": (Decimal(3400), Decimal(750), Decimal("0.005")),
     "1929": (Decimal("0.1"), Decimal("0.1"), Decimal("0.000001")),
 }
-# Cohorts that survive with the optimum of one of them. The article only looks at that one.
+# Cohorts that survive with the best pair of one of them. The article only looks at that one.
 SURVIVORS = {
     "1965_no_loan": 1739,
     "1929_no_loan": 1739,
@@ -97,12 +94,7 @@ def _run(row: dict[str, Any]) -> ScenarioSummary:
         for context in contexts
         if context.start_date == date.fromisoformat(row["first_withdrawal"])
     )
-    metrics = evaluate_part52_feasibility(
-        anchor,
-        min_net_worth_target=MIN_NET_WORTH,
-        final_net_worth_target=FINAL_NET_WORTH,
-        max_loan_to_portfolio_limit=MAX_LTV,
-    )
+    metrics = part52_conditions(anchor)
     executed = execute_study_plan(
         built, options=ExecutionOptions(summary_only=True)
     )

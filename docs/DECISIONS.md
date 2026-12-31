@@ -39,7 +39,6 @@ Cite decisions by number. A new decision takes the next number, D054, with the h
 | D036 | [Execution Engine: Numba-only](#execution-engine-numba-only) |
 | D040 | [CI Trigger and Development Version](#d040-ci-trigger-and-development-version) |
 | D043 | [One Public Builder for Every Study](#d043-one-public-builder-for-every-study) |
-| D044 | [Part 52: Optimizer of One Cohort](#d044-part-52-optimizer-of-one-cohort) |
 | D045 | [Split a Study by Cohorts, in Batches of 20,000 Simulations](#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations) |
 | D046 | [Estimate Memory from Fitted Costs](#d046-estimate-memory-from-fitted-costs) |
 | D047 | [One Success Grid for Parts 1, 2, and 3](#d047-one-success-grid-for-parts-1-2-and-3) |
@@ -305,8 +304,8 @@ margin loan does, and neither of them says if the study must count it as a failu
 **Consequence:** The failure month of `ltv_exceeded` can be earlier than the last calculated month, even if the
 portfolio recovers later. With a maximum of 100%, a sale leaves nothing, so the path ends as `depleted`. Without
 `ltv_is_failure`, a debt above the portfolio at the end is still a failure, `debt_not_covered`. In the shipped
-studies, 39 of the 10,434 runs of Part 49 fail, and none of Part 52. The 50% bound of the Part 52 optimizer is a
-separate setting.
+studies, 39 of the 10,434 runs of Part 49 fail, and none of Part 52. The 50% loan limit of the article of Part 52 is
+a condition on its results, not this setting.
 
 ---
 
@@ -404,29 +403,6 @@ market data; CAPE regime metadata does not change windows, portfolios, or result
 **Consequence:** An `omy` study uses its own original wealth, also as the withdrawal
 base, instead of the `initial_wealth` argument. A setting that an `omy` study does not
 support, such as debt, raises `ValueError`.
-
----
-
-## D044. Part 52: Optimizer of One Cohort
-
-**Decision:** `optimize_part52` finds, for one cohort, the highest withdrawal rate and its
-share of borrowing that meet the three conditions of the article: lowest net worth, final net
-worth, and loan limit. It uses the production kernel without forced sales. For each share, it
-finds the highest valid rate by bisection. It tries 1,001 shares from 0 to 100 % and refines
-every local maximum.
-
-**Why:** With a fixed share, sales and loan grow with the rate, so there is one limit between
-valid and invalid rates. With a fixed rate, the valid shares can form separate intervals, so
-a search that follows one direction can stop at the wrong one.
-
-**Alternatives rejected:** An exact proof of the global maximum. The article gives two
-decimals, and a proof for one cohort says nothing about the others. Requiring every cohort to
-succeed, because the article optimizes one cohort at a time.
-
-**Consequence:** With the on-track rule, it finds better pairs than the article, which stops at a
-local maximum. A maximum narrower than the step of 0.1 points could be missed. The returned
-rate is rounded down to 8 decimals, so it always meets the conditions. There is one optimizer,
-in production; tests must not add another.
 
 ---
 
@@ -566,7 +542,7 @@ lower one reach the target. A client sends the rates from 0 to 10 % in steps of 
 
 **Why:** Each attempt of a search needs every cohort, so it cannot be split by cohorts. The study can, and
 it has a definition, a memory estimate, and batches, which a search has not. One study answers every target
-and also gives the whole curve. Compared on 2026-12-29 with `SWROptimizer`, in one process, for depletion and
+and also gives the whole curve. Compared on 2026-12-29 with a binary search, in one process, for depletion and
 preservation, with targets of 95 % and 100 %, the rates of the 11 cases differ by less than the precision:
 
 | Portfolio, horizon, step | Simulations | Study | One search |
@@ -575,9 +551,9 @@ preservation, with targets of 95 % and 100 %, the rates of the 11 cases differ b
 | 50 %, 60 years, 0.001 | 175,639 | 14 s | 21 s |
 | 75 %, 30 years, 0.0001 | 2,101,099 | 147 s | 19 s |
 
-**Consequence:** The rate is a multiple of the step, such as 0.043 instead of 0.042969. The searches that find
-a rate for each cohort, that of Part 52 (D044) and the percentile search of Parts 19 and 20, are others, and do
-not change.
+**Consequence:** The rate is a multiple of the step, such as 0.043 instead of 0.042969. The best rate and
+borrowed share of one cohort of Part 52 are also read from a study, with a grid of both. The percentile search of
+Parts 19 and 20, which finds a rate for each cohort, is another.
 
 **Alternatives rejected:** A definition, an estimate, and results only for searches. A second study with
 steps of 0.0001 around the answer: the owner decided that 0.001 is enough.

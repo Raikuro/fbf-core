@@ -17,7 +17,6 @@ from fbf.core import (
     run_cohort_batch,
 )
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.optimization import EvaluationOutcome, SWROptimizer
 
 _DATA_DIR = "data/inputs/ern"
 _WEALTH = Money(Decimal(1000000), Currency.EUR)
@@ -105,7 +104,9 @@ def _config(rates: list[Decimal]) -> StudyConfiguration:
 
 
 @pytest.mark.parametrize("target", [Decimal("0.5"), Decimal("0.95"), Decimal(1)])
-def test_a_grid_gives_the_rate_of_the_optimizer(target: Decimal) -> None:
+def test_the_rate_of_a_grid_reaches_the_target_and_the_next_one_does_not(
+    target: Decimal,
+) -> None:
     step = Decimal("0.001")
     study = open_study(
         StudyDefinition(_config([step * index for index in range(101)]), _WEALTH), _DATA_DIR
@@ -120,16 +121,15 @@ def test_a_grid_gives_the_rate_of_the_optimizer(target: Decimal) -> None:
         target,
     )
 
-    class Evaluator:
-        def evaluate(self, candidate: Decimal) -> EvaluationOutcome:
-            results = execute_study_plan(
-                build_study_plan(_config([candidate]), _DATA_DIR, _WEALTH)
-            ).results
-            survived = sum(result.statistics.success for result in results)
-            return EvaluationOutcome(Decimal(survived) / len(results) >= target, {})
+    def reaches_the_target(rate: Decimal) -> bool:
+        results = execute_study_plan(
+            build_study_plan(_config([rate]), _DATA_DIR, _WEALTH)
+        ).results
+        survived = sum(result.statistics.success for result in results)
+        return Decimal(survived) / len(results) >= target
 
-    searched = SWROptimizer().optimize(Evaluator(), Decimal(0), Decimal("0.1"), step)
     assert found.withdrawal_rate is not None
-    assert searched.candidate_value is not None
     assert 0 < found.withdrawal_rate < Decimal("0.1")
-    assert abs(found.withdrawal_rate - searched.candidate_value) <= step
+    assert found.next_rate == found.withdrawal_rate + step
+    assert reaches_the_target(found.withdrawal_rate)
+    assert not reaches_the_target(found.next_rate)

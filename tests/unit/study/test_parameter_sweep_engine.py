@@ -2,7 +2,6 @@
 
 import pickle
 from dataclasses import FrozenInstanceError
-from math import inf, nan
 from types import MappingProxyType
 from typing import Any
 
@@ -106,47 +105,7 @@ class TestParameterAxis:
 
 
 class TestParameterSweepEngine:
-    """Tests for factories, products, validation, and deterministic order."""
-
-    def test_axis_from_values_preserves_order(self) -> None:
-        assert ParameterSweepEngine.axis_from_values("family", ["z", "a"]) == ParameterAxis(
-            "family", ("z", "a")
-        )
-
-    def test_integer_range_is_closed_and_integral(self) -> None:
-        axis = ParameterSweepEngine.axis_from_range("months", 0, 10, 2)
-
-        assert axis.values == (0, 2, 4, 6, 8, 10)
-        assert all(type(value) is int for value in axis.values)
-
-    @pytest.mark.parametrize(
-        ("name", "start", "stop", "step"),
-        [("equity", 0.0, 1.0, 0.05), ("withdrawal", 0.030, 0.050, 0.001)],
-    )
-    def test_float_research_grids_include_expected_endpoint(
-        self, name: str, start: float, stop: float, step: float
-    ) -> None:
-        axis = ParameterSweepEngine.axis_from_range(name, start, stop, step)
-
-        assert len(axis.values) == 21
-        assert axis.values[0] == pytest.approx(start, abs=1e-12)
-        assert axis.values[-1] == pytest.approx(stop, abs=1e-12)
-        assert axis.values[10] == pytest.approx(start + 10 * step, abs=1e-12)
-        assert all(type(value) is float for value in axis.values)
-
-    def test_singleton_and_descending_ranges(self) -> None:
-        assert ParameterSweepEngine.axis_from_range("singleton", 5, 5, -1).values == (5,)
-        assert ParameterSweepEngine.axis_from_range("descending", 5, -1, -2).values == (5, 3, 1, -1)
-
-    @pytest.mark.parametrize(
-        ("start", "stop", "step"),
-        [(0, 1, 0), (1, 0, 1), (0, 1, -1), (0, 1, True), (nan, 1, 1), (0, inf, 1)],
-    )
-    def test_rejects_invalid_ranges(
-        self, start: int | float, stop: int | float, step: int | float
-    ) -> None:
-        with pytest.raises(ValueError):
-            ParameterSweepEngine.axis_from_range("range", start, stop, step)
+    """Tests for products, validation, and deterministic order."""
 
     def test_single_axis_product_preserves_axis_order(self) -> None:
         axis = ParameterAxis("family", ("static", "glide"))
@@ -173,8 +132,9 @@ class TestParameterSweepEngine:
         )
 
     def test_three_axis_glidepath_surface_is_complete_and_deterministic(self) -> None:
-        start = ParameterSweepEngine.axis_from_range("glide_start", 0.0, 1.0, 0.1)
-        end = ParameterSweepEngine.axis_from_range("glide_end", 0.0, 1.0, 0.1)
+        steps = tuple(index / 10 for index in range(11))
+        start = ParameterAxis("glide_start", steps)
+        end = ParameterAxis("glide_end", steps)
         months = ParameterAxis("glide_months", (60, 120, 180))
 
         first = ParameterSweepEngine.generate([start, end, months])

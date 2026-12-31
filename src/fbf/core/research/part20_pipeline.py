@@ -3,9 +3,7 @@
 Bisection is strictly per ``(strategy, cohort)`` pair: each active pair
 evaluates its own midpoint, brackets update as ``low = max(success)``,
 ``high = min(fail)``, ``best = max(success)``, and every active pair in a
-step shares one multi-strategy plan execution.  The loop is driven
-directly (not via ``SWROptimizer``) because a single-interval optimizer
-cannot batch independent pair brackets.
+step shares one multi-strategy plan execution.
 
 No new domain behavior.  Part 19/20 shared abstraction: DEFERRED (T2.1).
 

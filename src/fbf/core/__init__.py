@@ -42,10 +42,7 @@ from fbf.core.execution import (
 )
 from fbf.core.optimization import (
     HighestRate,
-    Part52Optimum,
     highest_withdrawal_rates,
-    optimize_part52,
-    optimize_study_swr,
 )
 from fbf.core.study import (
     BuiltStudy,
@@ -94,7 +91,6 @@ __all__ = [
     "ParameterAxis",
     "ParameterConfiguration",
     "ParameterSweepEngine",
-    "Part52Optimum",
     "PlannedSimulationUnit",
     "ProfileReport",
     "Profiler",
@@ -117,8 +113,6 @@ __all__ = [
     "highest_withdrawal_rates",
     "load_canonical_dataset",
     "open_study",
-    "optimize_part52",
-    "optimize_study_swr",
     "plan_workers",
     "run_cohort_batch",
     "run_study",

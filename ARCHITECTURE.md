@@ -71,10 +71,8 @@ and no monorepo layer. Research data is in a separate repository
   definitions. The plan of a call, a whole study or one batch of cohorts, is fully
   materialized before its execution; no plan construction during execution.
 * **Withdrawal-rate search** — the highest rate of a study that ran a grid of
-  rates ([D048](./docs/DECISIONS.md#d048-one-rate-for-every-cohort-is-a-study)) and
-  the Part 52 optimizer of one cohort
-  ([D044](./docs/DECISIONS.md#d044-part-52-optimizer-of-one-cohort)).
-  `optimize_study_swr`, a binary search, is also still public.
+  rates, for all cohorts or for one
+  ([D048](./docs/DECISIONS.md#d048-one-rate-for-every-cohort-is-a-study)).
 * **Research workflows** — the pipelines of the ERN articles (`research/`). Their
   independent oracles are in `tests/` and `tools/ern/`, not in the package.
 
