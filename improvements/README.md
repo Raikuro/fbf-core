@@ -13,7 +13,6 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
-| [053 - Require NumPy and Numba, and make the dependencies clear](053-required-numpy-and-numba.md) | approved | high |
 | [054 - Review what to join and what to keep abstract](054-review-what-to-join.md) | approved | high |
 | [055 - Check every statement of the documents](055-review-every-statement.md) | approved | high |
 

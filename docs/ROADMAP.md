@@ -16,9 +16,8 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 38 | `fbf-ui` 013: the owner tries the UI | | deferred |
 | 39 | `fbf-core` [038](../improvements/038-break-down-unexplained-differences.md): break down the unexplained differences | | deferred to the end |
-| 53 | `fbf-core` [053](../improvements/053-required-numpy-and-numba.md): require NumPy and Numba, and make the dependencies clear | | approved |
-| 54 | `fbf-core` [054](../improvements/054-review-what-to-join.md): review what to join and what to keep abstract, in every repository | 53 | approved |
-| 55 | `fbf-api` 012: evaluate running the application in Docker | 53 | approved |
+| 54 | `fbf-core` [054](../improvements/054-review-what-to-join.md): review what to join and what to keep abstract, in every repository |  | approved |
+| 55 | `fbf-api` 012: evaluate running the application in Docker |  | approved |
 | 56 | `fbf-core` [055](../improvements/055-review-every-statement.md): check every statement of the documents | 54 and its approved changes, 55 | approved |
 
 The owner has decided not to publish 0.1 for now.

@@ -3,14 +3,14 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** steps 49, 50, and 52: unused public code deleted, one kernel for every study that spends, and the profiler corrected.
+- **Done last:** step 53: NumPy and Numba are required, and the clients read the YAML. `fbf-api` 013: the database can be in a directory.
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** step 53 of the [order of work](docs/ROADMAP.md#order-of-work): without NumPy, `import fbf.core` fails, against what
-  the documents say. Then steps 54 to 56. Steps 38 and 39 are deferred.
+- **Next step:** steps 54 and 55 of the [order of work](docs/ROADMAP.md#order-of-work), which can run at the same time, and then 56.
+  Steps 38 and 39 are deferred.
 
 ## Known test failures
 
