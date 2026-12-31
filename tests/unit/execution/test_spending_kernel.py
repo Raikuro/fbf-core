@@ -80,6 +80,38 @@ def test_the_loan_is_repaid_only_when_the_index_is_back_at_its_high() -> None:
     assert loans.tolist() == [0.0, 0.0, 10.0, 10.0, 0.0]
 
 
+def test_a_loan_that_is_never_repaid_stays_at_a_new_high() -> None:
+    """The same path as above, for a study that does not repay."""
+    loans = np.empty(5)
+    simulate_spending(
+        np.ones(5),
+        5,
+        withdrawal=10.0,
+        monthly_rates=np.zeros(5),
+        loan_draw=10.0,
+        out_loan=loans,
+        equity_prices=np.array([100.0, 75.0, 90.0, 101.0, 101.0]),
+        drawdown_threshold=0.2,
+        repays=False,
+    )
+    assert loans.tolist() == [0.0, 0.0, 10.0, 10.0, 10.0]
+
+
+def test_a_repayment_that_the_portfolio_cannot_pay_is_a_failure() -> None:
+    """In month 3, 15 pays the spending of 10, and the 5 left do not pay the 10 of the loan."""
+    result = simulate_spending(
+        np.ones(5),
+        5,
+        initial_value=35.0,
+        withdrawal=10.0,
+        monthly_rates=np.zeros(5),
+        loan_draw=10.0,
+        equity_prices=np.array([100.0, 75.0, 90.0, 101.0, 101.0]),
+        drawdown_threshold=0.2,
+    )
+    assert result == (0.0, False, 4, 10.0, _SPENDING_DEPLETED)
+
+
 def test_no_argument_has_a_default() -> None:
     """Numba takes about 80 microseconds more to start a call that omits an argument."""
     parameters = inspect.signature(_simulate_spending.py_func).parameters.values()
