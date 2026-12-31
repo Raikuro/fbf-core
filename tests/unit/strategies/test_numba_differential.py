@@ -18,7 +18,6 @@ from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution.strategies.numba_kernel import (
     _compute_growth_factors_numpy,
-    _materialize_price_float,
     _simulate_trajectory_fixed_real,
 )
 from fbf.core.study.builder import build_initial_portfolio
@@ -189,7 +188,7 @@ def _run_differential(
     weights = np.array(
         [float(target_weights[asset]) for asset in asset_classes], dtype=np.float64
     )
-    prices = _materialize_price_float(asset_classes, price_series)
+    prices = np.array([price_series[asset] for asset in asset_classes], dtype=np.float64)
     gf = _compute_growth_factors_numpy(weights, prices, horizon)
     numba_value, numba_ok, failure_month, _ = _simulate_trajectory_fixed_real(
         gf,

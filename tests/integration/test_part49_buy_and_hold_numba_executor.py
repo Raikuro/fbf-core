@@ -719,13 +719,12 @@ class TestPart49BuyAndHoldIndependentReference:
 
         from fbf.core.execution.strategies.eligibility import _index_series
         from fbf.core.execution.strategies.numba_kernel import (
-            _materialize_price_float,
             _simulate_part49_buy_and_hold,
         )
 
         series = _index_series(ctx)
         asset_classes = tuple(series.keys())
-        prices = _materialize_price_float(asset_classes, series)
+        prices = np.array([series[asset] for asset in asset_classes], dtype=np.float64)
         equity_row = next(
             i for i, ac in enumerate(asset_classes) if cast(AssetClass, ac).id == "equity"
         )

@@ -28,8 +28,6 @@ Limitations
 
 from __future__ import annotations
 
-from decimal import Decimal
-
 import numba
 import numpy as np
 from numpy.typing import NDArray
@@ -297,33 +295,6 @@ def _simulate_trajectory_buy_and_hold(
             out_weights[m + 1] = weight
 
     return value, True, -1, value
-
-
-def _materialize_price_float(
-    asset_classes: tuple[object, ...],
-    price_series: dict[object, tuple[Decimal, ...]],
-) -> NDArray[np.float64]:
-    """Convert Decimal price series to a float64 array.
-
-    This is the dataset-level materialization: prices depend only on the
-    market trajectory, not on allocation weights.  Cache by
-    ``(start_date, n_prices)``.
-
-    Returns
-    -------
-    NDArray of float64, shape ``(n_assets, n_prices)``.
-    """
-    n_assets = len(asset_classes)
-    n_prices = len(price_series[asset_classes[0]])
-
-    prices_float = np.empty((n_assets, n_prices), dtype=np.float64)
-
-    for j, asset_class in enumerate(asset_classes):
-        series = price_series[asset_class]
-        for m in range(n_prices):
-            prices_float[j, m] = float(series[m])
-
-    return prices_float
 
 
 def _compute_growth_factors_numpy(

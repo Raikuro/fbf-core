@@ -41,7 +41,6 @@ from fbf.core.execution.strategies.eligibility import (
     _weights_by_class,
 )
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
-from fbf.core.execution.strategies.numba_kernel import _materialize_price_float
 from fbf.core.study.builder import build_initial_portfolio
 from tests.unit.strategies.fixed_real_oracle_test_helper import (
     FixedRealOracleResult,
@@ -879,7 +878,7 @@ class TestPriceRows:
             series = _index_series(ctx)
             np.testing.assert_array_equal(
                 executor._market.prices[id(ctx.dataset)],
-                _materialize_price_float(tuple(series), series),
+                np.array(list(series.values()), dtype=np.float64),
             )
 
     def test_asset_order_belongs_to_each_dataset(self) -> None:

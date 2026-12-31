@@ -260,14 +260,13 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
     )
     from fbf.core.execution.strategies.numba_kernel import (
         _compute_growth_factors_numpy,
-        _materialize_price_float,
         _simulate_part49,
     )
 
     weights = _weights_by_class(ctx)
     series = _index_series(ctx)
     asset_classes = tuple(series.keys())
-    prices_f = _materialize_price_float(asset_classes, series)
+    prices_f = np.array([series[asset] for asset in asset_classes], dtype=np.float64)
     weights_f = np.array([float(weights[ac]) for ac in asset_classes], dtype=np.float64)
     gf = _compute_growth_factors_numpy(
         weights_f, prices_f, horizon, float(ctx.expense_ratio or Decimal(0))

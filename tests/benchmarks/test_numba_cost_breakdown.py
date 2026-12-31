@@ -169,7 +169,6 @@ def run_cost_breakdown() -> None:
     )
     from fbf.core.execution.strategies.numba_kernel import (
         _compute_growth_factors_numpy,
-        _materialize_price_float,
     )
 
     t0 = time.perf_counter()
@@ -197,7 +196,7 @@ def run_cost_breakdown() -> None:
         weights_float = np.array(
             [float(weights[asset]) for asset in asset_classes], dtype=np.float64
         )
-        prices_float = _materialize_price_float(asset_classes, series)
+        prices_float = np.array([series[asset] for asset in asset_classes], dtype=np.float64)
         _compute_growth_factors_numpy(weights_float, prices_float, longest.horizon_months)
     t1 = time.perf_counter()
     gf_ms = (t1 - t0) * 1000
