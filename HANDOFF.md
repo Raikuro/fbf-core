@@ -10,7 +10,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
 - **Next step:** step 53 of the [order of work](docs/ROADMAP.md#order-of-work): without NumPy, `import fbf.core` fails, against what
-  the documents say. Then steps 54 to 56. Steps 38 and 39 are deferred.
+  the documents say. Step 57, the disk of the database, can run at the same time. Then steps 54 to 56. Steps 38 and 39 are deferred.
 
 ## Known test failures
 
