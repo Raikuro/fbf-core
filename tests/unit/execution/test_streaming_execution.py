@@ -12,14 +12,14 @@ import pytest
 
 import fbf.core.execution as execution_api
 from fbf.core.domain.policies import BuyAndHoldAllocationPolicy
+from fbf.core.errors import (
+    InvalidResearchPlanError,
+    UnsupportedConfigurationError,
+)
 from fbf.core.execution import (
     ExecutionOptions,
     execute_study_plan,
     iter_execute_study_plan,
-)
-from fbf.core.execution.errors import (
-    InvalidResearchPlanError,
-    UnsupportedConfigurationError,
 )
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.study.builder import BuiltStudy

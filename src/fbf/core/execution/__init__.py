@@ -6,12 +6,12 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution.deterministic import (
     DeterministicResult,
     DeterministicTrajectory,
     execute_deterministic_trajectory,
 )
-from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.pipeline.simulation import MonthlyResult
 from fbf.core.execution.plan_executor import execute_plan

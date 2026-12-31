@@ -31,7 +31,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
-from fbf.core.execution.errors import InvalidResearchPlanError, ResearchExecutionError
+from fbf.core.errors import InvalidResearchPlanError, ResearchExecutionError
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,

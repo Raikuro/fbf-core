@@ -88,11 +88,11 @@ from fbf.core.domain.policies.glidepath import (
     GlidepathAllocationPolicy,
     GlidepathCadence,
 )
+from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution._glidepath import (
     active_glidepath_underwater_flags,
     equity_weight_sequence,
 )
-from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.executor import SimulationExecutor
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,

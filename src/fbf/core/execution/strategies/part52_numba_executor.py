@@ -24,7 +24,7 @@ from numpy.typing import NDArray
 
 from fbf.core.domain.policies import ConstantAllocationPolicy, WithdrawalFrequency
 from fbf.core.domain.policies.part52_withdrawal import Part52WithdrawalPolicy
-from fbf.core.execution.errors import UnsupportedConfigurationError
+from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.executor import SimulationExecutor
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,

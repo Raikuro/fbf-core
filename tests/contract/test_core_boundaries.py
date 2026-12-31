@@ -229,6 +229,13 @@ def test_domain_downward_layering() -> None:
                         )
 
 
+def test_study_does_not_import_execution() -> None:
+    """Execution runs what a study plans, so the opposite import would be a cycle."""
+    for p in _iter_py_files(_SRC_DIR / "fbf" / "core" / "study"):
+        for mod in _import_targets(p):
+            assert not mod.startswith("fbf.core.execution"), f"{p}: {mod}"
+
+
 def test_execution_optimization_isolation() -> None:
     """Asserts that execution layer never imports optimization."""
     exec_dir = os.path.abspath(

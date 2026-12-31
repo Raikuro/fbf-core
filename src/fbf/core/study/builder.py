@@ -38,6 +38,7 @@ from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.omy_timeline import OmyTimeline, resolve_omy_timeline
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
+from fbf.core.study.internal.social_security import build_social_security_schedule
 from fbf.core.study.parameter_grid import _build_unified_parameter_configs, count_configurations
 from fbf.core.study.plan import ResearchPlan, materialize_research_plan
 from fbf.core.study.policy_resolution import (
@@ -390,10 +391,6 @@ def _build_standard_cohort_plan(
         config.social_security_monthly_amount is not None
         and config.social_security_start_year is not None
     ):
-        from fbf.core.study.internal.social_security import (
-            build_social_security_schedule,
-        )
-
         schedule_amount = Money(
             config.social_security_monthly_amount, initial_wealth.currency
         )
@@ -715,10 +712,6 @@ def _build_omy_retirement_plan(
         config.base_config.social_security_monthly_amount is not None
         and config.base_config.social_security_start_year is not None
     ):
-        from fbf.core.study.internal.social_security import (
-            build_social_security_schedule,
-        )
-
         start_year = config.base_config.social_security_start_year
         social_security_schedule = build_social_security_schedule(
             total_horizon_months=config.base_config.horizon_years[0] * 12,

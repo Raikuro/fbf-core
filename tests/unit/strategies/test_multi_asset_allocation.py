@@ -23,7 +23,7 @@ from fbf.core.domain.policies import (
     WithdrawalFrequency,
 )
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
-from fbf.core.execution.errors import UnsupportedConfigurationError
+from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.executor import SimulationExecutor
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,

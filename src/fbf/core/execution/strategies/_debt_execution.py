@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from fbf.core.execution.errors import UnsupportedConfigurationError
+from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition,
     ExperimentRun,

@@ -14,7 +14,7 @@ from decimal import Decimal
 import pytest
 
 from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
-from fbf.core.execution.errors import UnsupportedConfigurationError
+from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.simulation import ExperimentDefinition
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.part52_numba_executor import (

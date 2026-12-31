@@ -25,12 +25,12 @@ from fbf.core.domain.policies import (
     WithdrawalFrequency,
     WithdrawalPolicy,
 )
+from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution import (
     ExecutionOptions,
     _select_numba_executor,
     execute_study_plan,
 )
-from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
     SimulationResult,

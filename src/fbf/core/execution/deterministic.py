@@ -38,11 +38,11 @@ from fbf.core.domain.policies.escalating_withdrawal import EscalatingWithdrawalP
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
 from fbf.core.domain.validation import validate_non_negative_decimal
+from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution._glidepath import (
     active_glidepath_underwater_flags,
     equity_weight_sequence,
 )
-from fbf.core.execution.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.schedule import ExecutionSchedule, StepCadence
 from fbf.core.execution.pipeline.simulation import MonthlyResult
 from fbf.core.execution.pipeline.simulation_context import SimulationContext

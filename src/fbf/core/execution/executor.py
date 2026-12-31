@@ -19,8 +19,8 @@ Ownership Boundaries (Frozen)
 
 from __future__ import annotations
 
+from fbf.core.errors import InvalidResearchPlanError, ResearchExecutionError
 from fbf.core.execution._unit_context import simulation_context_for_unit
-from fbf.core.execution.errors import InvalidResearchPlanError, ResearchExecutionError
 from fbf.core.execution.pipeline.executor import SimulationExecutor
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,

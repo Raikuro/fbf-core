@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.money import Money
-from fbf.core.execution.errors import UnsupportedConfigurationError
+from fbf.core.errors import UnsupportedConfigurationError
 
 
 def build_social_security_schedule(
