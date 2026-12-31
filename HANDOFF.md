@@ -3,13 +3,13 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** step 53: NumPy and Numba are required, and the clients read the YAML. `fbf-api` 013: the database can be in a directory.
+- **Done last:** step 53: NumPy and Numba are required, and the clients read the YAML. Step 55: only PostgreSQL runs in Docker. The review of step 54.
 - **In progress:** nothing.
-- **Waiting for the owner:** which cards of the review 054 to do, and in which order: 056 to 059, `fbf-api` 014 and 015, `fbf-cli` 013, `fbf-ui` 019 and 020.
+- **Waiting for the owner:** which cards of the review 054 to do, and in which order: 056 to 059, `fbf-api` 014 to 016, `fbf-cli` 013, `fbf-ui` 019 and 020.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** steps 54 and 55 of the [order of work](docs/ROADMAP.md#order-of-work), which can run at the same time, and then 56.
+- **Next step:** the cards that the owner chooses, and then step 56 of the [order of work](docs/ROADMAP.md#order-of-work).
   Steps 38 and 39 are deferred.
 
 ## Known test failures

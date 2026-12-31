@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
-- **Related:** 054, `fbf-api` 012
+- **Related:** 054, `fbf-api` D010
 
 ## Motivation
 
