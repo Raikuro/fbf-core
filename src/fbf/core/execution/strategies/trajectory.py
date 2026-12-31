@@ -166,7 +166,7 @@ def build_simulation_timeline(
     withdrawal_amounts: Sequence[Decimal] | None = None,
     net_cash_flows: Sequence[Money | None] | None = None,
     loan_draw_amount: Decimal = Decimal(0),
-    loan_draw_amounts: Sequence[Decimal] | None = None,
+    loan_draws: NDArray[np.float64] | None = None,
     is_repayment_default: bool = False,
     actual_equity_weights: NDArray[np.float64] | Sequence[float] | None = None,
     target_equity_weights: Sequence[Decimal] | None = None,
@@ -218,8 +218,8 @@ def build_simulation_timeline(
         if withdrawal_amounts is not None:
             nominal = withdrawal_amounts[m]
             draw_amount = (
-                loan_draw_amounts[m]
-                if loan_draw_amounts is not None
+                _float_to_decimal(float(loan_draws[m]))
+                if loan_draws is not None
                 else loan_draw_amount
             )
             withdrawal_decision = WithdrawalDecision(

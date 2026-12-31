@@ -151,35 +151,25 @@ def _compute_monthly_rates(
                 "Part 52 real interest rates do not support an interest rate schedule"
             )
         annual_rate = context.interest_rate or Decimal(0)
-        return tuple(annual_rate / Decimal(12) for _ in range(horizon))
+        return (annual_rate / Decimal(12),) * horizon
 
+    # The fixed scalar rate applies when the schedule is absent or shorter than the horizon.
+    annual_rates = (schedule or ())[:horizon]
+    fixed = context.interest_rate or Decimal(0)
+    annual_rates += (fixed,) * (horizon - len(annual_rates))
+
+    months = Decimal(12)
+    snapshots = context.dataset.snapshots
     rates: list[Decimal] = []
-    for m in range(horizon):
-        # Annual rate from the schedule, or the fixed scalar rate when the
-        # schedule is absent or shorter than the horizon.
-        if schedule is not None and m < len(schedule):
-            annual_rate = schedule[m]
+    cpi_prev = Decimal(0)
+    for m, annual_rate in enumerate(annual_rates):
+        nominal_monthly = annual_rate / months
+        cpi_curr = snapshots[m].inflation_cumulative if m < len(snapshots) else Decimal(0)
+        if cpi_curr and cpi_prev:
+            rates.append((1 + nominal_monthly) * (cpi_prev / cpi_curr) - 1)
         else:
-            annual_rate = context.interest_rate or Decimal(0)
-
-        # CPI ratio
-        snapshot_curr = context.dataset[m] if m < len(context.dataset) else None
-        snapshot_prev = context.dataset[m - 1] if m > 0 and m - 1 < len(context.dataset) else None
-
-        if snapshot_curr is None or snapshot_prev is None:
-            rates.append(annual_rate / Decimal(12))
-            continue
-
-        cpi_curr = snapshot_curr.inflation_cumulative
-        cpi_prev = snapshot_prev.inflation_cumulative
-
-        if cpi_curr == 0 or cpi_prev == 0:
-            rates.append(annual_rate / Decimal(12))
-        else:
-            cpi_ratio = cpi_prev / cpi_curr
-            nominal_monthly = annual_rate / Decimal(12)
-            real_monthly = (Decimal(1) + nominal_monthly) * cpi_ratio - Decimal(1)
-            rates.append(real_monthly)
+            rates.append(nominal_monthly)
+        cpi_prev = cpi_curr
 
     return tuple(rates)
 

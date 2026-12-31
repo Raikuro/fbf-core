@@ -17,7 +17,6 @@ from fbf.core.domain.policies import ConstantAllocationPolicy, allocation_identi
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.eligibility import (
     _dataset_token,
-    _index_series,
     _weights_by_class,
 )
 
@@ -50,7 +49,12 @@ class MarketCache:
     """Mutable market data cache scoped to one executor."""
 
     dataset_refs: dict[int, Dataset] = field(default_factory=dict)
-    index_series: dict[int, dict[object, tuple[Decimal, ...]]] = field(default_factory=dict)
+    asset_classes: dict[int, tuple[AssetClass, ...]] = field(default_factory=dict)
+    # The cohorts of a study share their snapshots, so each one is converted once.  The
+    # keys are identities, which the retained datasets keep unique.
+    price_rows: dict[tuple[AssetClass, ...], dict[int, tuple[float, ...]]] = field(
+        default_factory=dict
+    )
     prices: dict[int, NDArray[np.float64]] = field(default_factory=dict)
     static_growth: dict[GFKey, NDArray[np.float64]] = field(default_factory=dict)
     asset_growth: dict[int, BHGrowth] = field(default_factory=dict)
@@ -65,20 +69,26 @@ class MarketCache:
 
     def price_matrix(
         self, context: SimulationContext
-    ) -> tuple[tuple[object, ...], NDArray[np.float64]]:
+    ) -> tuple[tuple[AssetClass, ...], NDArray[np.float64]]:
         """Return asset-class order and the corresponding float64 price matrix."""
         dataset_key = _dataset_token(context)
-        series = self.index_series.get(dataset_key)
-        if series is None:
-            series = _index_series(context)
-            self.index_series[dataset_key] = series
         prices = self.prices.get(dataset_key)
         if prices is None:
-            from fbf.core.execution.strategies.numba_kernel import _materialize_price_float
-
-            prices = _materialize_price_float(tuple(series), series)
+            asset_classes = tuple(
+                holding.asset_class for holding in context.initial_portfolio.holdings
+            )
+            rows = self.price_rows.setdefault(asset_classes, {})
+            month_prices = []
+            for snapshot in context.dataset.snapshots:
+                row = rows.get(id(snapshot))
+                if row is None:
+                    row = tuple(float(snapshot.index_levels[asset]) for asset in asset_classes)
+                    rows[id(snapshot)] = row
+                month_prices.append(row)
+            prices = np.array(month_prices, dtype=np.float64).T.copy()
+            self.asset_classes[dataset_key] = asset_classes
             self.prices[dataset_key] = prices
-        return tuple(series), prices
+        return self.asset_classes[dataset_key], prices
 
     def ensure_static_growth(self, context: SimulationContext, months: int) -> bool:
         """Ensure static allocation growth factors exist; return whether cached."""
@@ -100,7 +110,7 @@ class MarketCache:
     ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         """Return the equity and bond price rows of a two-asset context."""
         asset_classes, prices = self.price_matrix(context)
-        ids = [cast(AssetClass, asset).id for asset in asset_classes]
+        ids = [asset.id for asset in asset_classes]
         return prices[ids.index("equity")], prices[ids.index("bond")]
 
     def buy_and_hold_growth(self, context: SimulationContext) -> BHGrowth:

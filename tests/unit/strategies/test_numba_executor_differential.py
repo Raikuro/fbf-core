@@ -22,6 +22,7 @@ from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
+from fbf.core.domain.model.portfolio import Portfolio
 from fbf.core.domain.policies import (
     ConstantAllocationPolicy,
     ConstantWithdrawalPolicy,
@@ -34,11 +35,13 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies._market_cache import MarketCache
 from fbf.core.execution.strategies.eligibility import (
     _index_series,
     _weights_by_class,
 )
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
+from fbf.core.execution.strategies.numba_kernel import _materialize_price_float
 from fbf.core.study.builder import build_initial_portfolio
 from tests.unit.strategies.fixed_real_oracle_test_helper import (
     FixedRealOracleResult,
@@ -857,126 +860,41 @@ class TestPriceFloatCache:
         np.testing.assert_array_equal(gf_snapshots, gf_cached)
 
 
-class TestIndexSeriesCache:
-    """Tests for the dataset-level _index_series cache (R7.10)."""
+class TestPriceRows:
+    """Overlapping cohorts convert each shared snapshot once."""
 
-    def test_same_key_reuses_series(self) -> None:
+    def test_overlapping_slices_share_rows_and_keep_their_prices(self) -> None:
         executor = NumbaSimulationExecutor()
         ds = _make_dataset(241)
-        sliced = ds.slice(ds[0].date, 120)
-        ctx1 = _make_context_on_dataset(sliced, horizon=120, w=0.5, r=0.04)
-        ctx2 = _make_context_on_dataset(sliced, horizon=120, w=0.75, r=0.04)
-        defn = EngineExperimentDefinition(
-            name="t", description="t", simulation_contexts=(ctx1, ctx2),
+        contexts = tuple(
+            _make_context_on_dataset(ds.slice(ds[start].date, 121), horizon=120, w=0.5, r=0.04)
+            for start in (0, 60)
         )
-        executor.execute(defn)
-        # Same dataset object → one index-series cache entry, shared across
-        # allocations.
-        assert len(executor._market.index_series) == 1
-
-    def test_different_start_dates_separate_entries(self) -> None:
-        executor = NumbaSimulationExecutor()
-        ds1 = _make_dataset(241)
-        ctx1 = _make_context(ds1, horizon=120, w=0.5, r=0.04)
-        from datetime import timedelta
-        ds2_shifted = _make_dataset(241)
-        shifted_snaps = [
-            MarketSnapshot(
-                date=s.date + timedelta(days=365),
-                index_levels=s.index_levels,
-                inflation=s.inflation,
-                inflation_cumulative=s.inflation_cumulative,
-                is_ath=s.is_ath,
-                is_underwater=s.is_underwater,
-                running_ath=s.running_ath,
+        executor.execute(
+            EngineExperimentDefinition(name="t", description="t", simulation_contexts=contexts)
+        )
+        (rows,) = executor._market.price_rows.values()
+        assert len(rows) == 181
+        for ctx in contexts:
+            series = _index_series(ctx)
+            np.testing.assert_array_equal(
+                executor._market.prices[id(ctx.dataset)],
+                _materialize_price_float(tuple(series), series),
             )
-            for s in ds2_shifted.snapshots
-        ]
-        ds2_shifted = Dataset(snapshots=shifted_snaps, frequency="monthly")
-        ctx2 = _make_context(ds2_shifted, horizon=120, w=0.5, r=0.04)
-        defn = EngineExperimentDefinition(
-            name="t", description="t", simulation_contexts=(ctx1, ctx2),
+
+    def test_asset_order_belongs_to_each_dataset(self) -> None:
+        ds = _make_dataset(121)
+        first = _make_context_on_dataset(ds.slice(ds[0].date, 61), horizon=60, w=0.5, r=0.04)
+        second = _make_context_on_dataset(ds.slice(ds[0].date, 121), horizon=120, w=0.5, r=0.04)
+        second = replace(
+            second,
+            initial_portfolio=Portfolio(tuple(reversed(second.initial_portfolio.holdings))),
         )
-        executor.execute(defn)
-        # Different start_dates → two cache entries
-        assert len(executor._market.index_series) == 2
-
-    def test_different_n_prices_separate_entries(self) -> None:
-        executor = NumbaSimulationExecutor()
-        # Two datasets with different start dates AND different lengths
-        ds_short = _make_dataset(121)
-        ds_long = _make_dataset(241)
-        ctx1 = _make_context(ds_short, horizon=120, w=0.5, r=0.04)
-        from datetime import timedelta
-        long_snaps = [
-            MarketSnapshot(
-                date=s.date + timedelta(days=365),
-                index_levels=s.index_levels,
-                inflation=s.inflation,
-                inflation_cumulative=s.inflation_cumulative,
-                is_ath=s.is_ath,
-                is_underwater=s.is_underwater,
-                running_ath=s.running_ath,
-            )
-            for s in ds_long.snapshots
-        ]
-        ds_long_shifted = Dataset(snapshots=long_snaps, frequency="monthly")
-        ctx2 = _make_context(ds_long_shifted, horizon=240, w=0.5, r=0.04)
-        defn = EngineExperimentDefinition(
-            name="t", description="t", simulation_contexts=(ctx1, ctx2),
-        )
-        executor.execute(defn)
-        # Different start_dates + different n_prices → two cache entries
-        assert len(executor._market.index_series) == 2
-
-    def test_cached_series_not_mutated(self) -> None:
-        executor = NumbaSimulationExecutor()
-        ds = _make_dataset(241)
-        ctx = _make_context(ds, horizon=120, w=0.5, r=0.04)
-        defn = EngineExperimentDefinition(
-            name="t", description="t", simulation_contexts=(ctx,),
-        )
-        executor.execute(defn)
-        key = id(ctx.dataset)
-        series1 = executor._market.index_series[key]
-        # Make a copy of the first value
-        first_vals = dict(series1.items())
-        executor.execute(defn)
-        series2 = executor._market.index_series[key]
-        for ac, value in first_vals.items():
-            assert value == series2[ac]
-
-    def test_executor_instances_isolated(self) -> None:
-        exec_a = NumbaSimulationExecutor()
-        exec_b = NumbaSimulationExecutor()
-        ds = _make_dataset(241)
-        ctx = _make_context(ds, horizon=120, w=0.5, r=0.04)
-        defn = EngineExperimentDefinition(
-            name="t", description="t", simulation_contexts=(ctx,),
-        )
-        exec_a.execute(defn)
-        assert len(exec_a._market.index_series) == 1
-        assert len(exec_b._market.index_series) == 0
-
-    def test_numerical_equivalence_with_uncached(self) -> None:
-        """Cached _index_series produces same values as uncached."""
-        executor = NumbaSimulationExecutor()
-        ds = _make_dataset(241)
-        ctx = _make_context(ds, horizon=120, w=0.5, r=0.04)
-        defn = EngineExperimentDefinition(
-            name="t", description="t", simulation_contexts=(ctx,),
-        )
-        executor.execute(defn)
-
-        # Get cached series
-        key = id(ctx.dataset)
-        cached_series = executor._market.index_series[key]
-
-        # Compute uncached
-        uncached_series = _index_series(ctx)
-
-        for ac in cached_series:
-            assert cached_series[ac] == uncached_series[ac]
+        market = MarketCache()
+        classes, prices = market.price_matrix(first)
+        reversed_classes, reversed_prices = market.price_matrix(second)
+        assert reversed_classes == tuple(reversed(classes))
+        np.testing.assert_array_equal(reversed_prices[:, :61], prices[::-1])
 
 
 class TestDatasetIdentityIsolation:

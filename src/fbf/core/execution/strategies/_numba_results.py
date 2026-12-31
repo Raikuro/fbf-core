@@ -63,7 +63,7 @@ class SimulatedPath:
     net_cash_flows: Sequence[Money | None] | None = None
     loan_balances: NDArray[np.float64] | None = None
     loan_draw_amount: Decimal = Decimal(0)
-    loan_draw_amounts: Sequence[Decimal] | None = None
+    loan_draws: NDArray[np.float64] | None = None
     is_repayments: NDArray[np.bool_] | None = None
     actual_equity_weights: NDArray[np.float64] | None = None
     target_equity_weights: Sequence[Decimal] | None = None
@@ -194,7 +194,7 @@ def store_results(
             net_cash_flows=path.net_cash_flows,
             loan_draw_amount=path.loan_draw_amount,
             loan_balances=path.loan_balances,
-            loan_draw_amounts=path.loan_draw_amounts,
+            loan_draws=path.loan_draws,
             is_repayments=path.is_repayments,
             actual_equity_weights=path.actual_equity_weights,
             target_equity_weights=path.target_equity_weights,

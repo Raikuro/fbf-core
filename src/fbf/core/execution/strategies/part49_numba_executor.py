@@ -125,14 +125,9 @@ def _compute_part49_monthly_rates(
     """
     if context.debt_interest_rate_is_real:
         schedule = context.interest_rate_schedule
-        rates: list[Decimal] = []
-        for m in range(horizon):
-            if schedule is not None and m < len(schedule):
-                annual_rate = schedule[m]
-            else:
-                annual_rate = context.interest_rate or Decimal(0)
-            rates.append(annual_rate / Decimal(12))
-        return tuple(rates)
+        scheduled = tuple(rate / Decimal(12) for rate in (schedule or ())[:horizon])
+        fixed = (context.interest_rate or Decimal(0)) / Decimal(12)
+        return scheduled + (fixed,) * (horizon - len(scheduled))
     return _compute_monthly_rates(context, horizon)
 
 

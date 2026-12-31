@@ -14,11 +14,13 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.loan import InvestmentLoan
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import Portfolio
+from fbf.core.domain.model.rate_series import (
+    validate_interest_rate_schedule,
+    validate_reference_rates,
+)
 from fbf.core.domain.policies import AllocationPolicy, WithdrawalPolicy
 from fbf.core.domain.validation import (
-    validate_decimal_greater_than_minus_one_sequence,
     validate_non_negative_decimal,
-    validate_non_negative_decimal_sequence,
     validate_unit_interval_decimal,
 )
 
@@ -57,14 +59,8 @@ class SimulationContext:
             validate_non_negative_decimal(
                 self.final_value_target, field="final_value_target"
             )
-        if self.interest_rate_schedule is not None:
-            validate_decimal_greater_than_minus_one_sequence(
-                self.interest_rate_schedule, field="interest_rate_schedule"
-            )
-        if self.reference_rates is not None:
-            validate_non_negative_decimal_sequence(
-                self.reference_rates, field="reference_rates"
-            )
+        validate_interest_rate_schedule(self.interest_rate_schedule)
+        validate_reference_rates(self.reference_rates)
         if self.ltv_limit is not None:
             validate_unit_interval_decimal(
                 self.ltv_limit,

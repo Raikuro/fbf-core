@@ -140,11 +140,7 @@ def simulated_debt_path(
         final_loan=final_loan,
         loan_balances=loan_balances,
         loan_draw_amount=loan_draw_amount,
-        loan_draw_amounts=(
-            None
-            if loan_draws is None
-            else [Decimal(str(float(draw))) for draw in loan_draws[:months]]
-        ),
+        loan_draws=loan_draws,
         is_repayments=is_repayments,
         actual_equity_weights=actual_equity_weights,
     )

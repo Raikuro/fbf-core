@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import calendar
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 from fbf.core.datasets._monthly import add_months, normalize_dd_mm_yyyy
 from fbf.core.datasets.ern import FfrFuturePolicy
+from fbf.core.domain.model.rate_series import RateSeries
 
 
 def load_ffr_rates(
@@ -59,6 +61,13 @@ def load_ffr_rates(
     return tuple(rates)
 
 
+def _same_day(start: date, months: int) -> date:
+    """Return *start* moved by *months*, on the last day if the month is shorter."""
+    first = add_months(start, months)
+    last_day = calendar.monthrange(first.year, first.month)[1]
+    return first.replace(day=min(start.day, last_day))
+
+
 def build_interest_rate_schedule(
     ffr_rates: tuple[tuple[date, Decimal], ...],
     spread: Decimal,
@@ -69,7 +78,7 @@ def build_interest_rate_schedule(
     inflation_adjustment: Decimal | None = None,
     forward_fill: bool = True,
     forward_rate: Decimal | None = None,
-) -> tuple[Decimal, ...]:
+) -> RateSeries:
     """Build an interest rate schedule from FFR data + spread.
 
     Maps FFR rates to simulation periods by date alignment. When lag_months=1
@@ -106,7 +115,7 @@ def build_interest_rate_schedule(
 
     Returns
     -------
-    tuple[Decimal, ...]
+    RateSeries
         Per-period annual interest rates (FFR + spread) for the simulation.
 
     Raises
@@ -122,26 +131,16 @@ def build_interest_rate_schedule(
     latest = available_dates[-1] if available_dates else None
 
     schedule: list[Decimal] = []
-    import calendar
-
+    # Counting months is several times faster than building a date for each one.
+    monthly_rates = {
+        when.year * 12 + when.month: rate for when, rate in ffr_rates if when.day == 1
+    }
+    first_month = start_date.year * 12 + start_date.month - lag_months
     for month_idx in range(horizon_months):
-        total_months = start_date.year * 12 + start_date.month - 1 + month_idx
-        year, month_index = divmod(total_months, 12)
-        month = month_index + 1
-        day = min(start_date.day, calendar.monthrange(year, month)[1])
-        period_date = date(year, month, day)
-        observation_month = add_months(start_date, month_idx - lag_months)
-        observation_day = min(
-            start_date.day,
-            calendar.monthrange(
-                observation_month.year, observation_month.month
-            )[1],
-        )
-        observation_date = date(
-            observation_month.year, observation_month.month, observation_day
-        )
-        rate = rate_map.get(observation_month)
+        rate = monthly_rates.get(first_month + month_idx)
         if rate is None:
+            period_date = _same_day(start_date, month_idx)
+            observation_date = _same_day(start_date, month_idx - lag_months)
             if latest is not None and observation_date > latest:
                 if forward_rate is not None:
                     rate = forward_rate
@@ -183,7 +182,7 @@ def build_interest_rate_schedule(
         else:
             schedule.append(rate + spread)
 
-    return tuple(schedule)
+    return RateSeries(schedule)
 
 
 def _prepare_ffr_rates(

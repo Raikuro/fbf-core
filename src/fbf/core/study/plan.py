@@ -21,12 +21,15 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.loan import InvestmentLoan
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import Portfolio
+from fbf.core.domain.model.rate_series import (
+    ReferenceRateSeries,
+    validate_interest_rate_schedule,
+    validate_reference_rates,
+)
 from fbf.core.domain.policies.allocation_policy import AllocationPolicy
 from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 from fbf.core.domain.validation import (
-    validate_decimal_greater_than_minus_one_sequence,
     validate_non_negative_decimal,
-    validate_non_negative_decimal_sequence,
     validate_unit_interval_decimal,
 )
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -123,14 +126,8 @@ class PlannedSimulationUnit:
             validate_non_negative_decimal(
                 self.final_value_target, field="final_value_target"
             )
-        if self.interest_rate_schedule is not None:
-            validate_decimal_greater_than_minus_one_sequence(
-                self.interest_rate_schedule, field="interest_rate_schedule"
-            )
-        if self.reference_rates is not None:
-            validate_non_negative_decimal_sequence(
-                self.reference_rates, field="reference_rates"
-            )
+        validate_interest_rate_schedule(self.interest_rate_schedule)
+        validate_reference_rates(self.reference_rates)
         if self.ltv_limit is not None:
             validate_unit_interval_decimal(
                 self.ltv_limit,
@@ -400,18 +397,20 @@ def materialize_research_plan(
                         forward_fill=ffr_forward_fill,
                         forward_rate=ffr_forward_rate,
                     )
-                reference_rates = None
+                reference_rates: tuple[Decimal, ...] | None = None
                 if ffr_rates is not None and any(
                     loan.variable_rate is not None for loan in loans
                 ):
-                    reference_rates = build_interest_rate_schedule(
-                        ffr_rates=ffr_rates,
-                        spread=Decimal(0),
-                        start_date=cohort.start_date,
-                        horizon_months=horizon_months,
-                        lag_months=1,
-                        forward_fill=ffr_forward_fill,
-                        forward_rate=ffr_forward_rate,
+                    reference_rates = ReferenceRateSeries(
+                        build_interest_rate_schedule(
+                            ffr_rates=ffr_rates,
+                            spread=Decimal(0),
+                            start_date=cohort.start_date,
+                            horizon_months=horizon_months,
+                            lag_months=1,
+                            forward_fill=ffr_forward_fill,
+                            forward_rate=ffr_forward_rate,
+                        )
                     )
                 materialization_cache[cache_key] = (
                     cohort_dataset,
