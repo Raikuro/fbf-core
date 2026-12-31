@@ -1,6 +1,6 @@
 # 047 - Remove the Work Outside the Kernels
 
-- **Status:** in progress
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
@@ -47,6 +47,24 @@ The current suite, which compares the results with the reference engine, and a c
 
 ## Acceptance criteria
 
-- [ ] The outcomes of every shipped study are equal before and after
-- [ ] Both studies improve at least as much as in the prototype
-- [ ] The remaining time is measured again and recorded here or in a new card
+- [x] The outcomes of every shipped study are equal before and after
+- [x] Both studies improve at least as much as in the prototype
+- [x] The remaining time is measured again and recorded here or in a new card
+
+## Resolution
+
+Done on 2026-12-31. The loan draws are not converted at all in a normal run: they stay floats, and only the timeline makes
+them `Decimal`. The type `RateSeries` proves that a series was validated. Each price is converted once for all the
+cohorts that share it, and a fixed rate is divided once.
+
+The 10,832,780 outcomes of the 14 shipped studies are equal before and after, and so are the monthly values of 12
+paths or fewer of each study. The memory estimate stays at least 24 % above the measured peak.
+
+| Study | Plan before | Plan now | Execution before | Execution now |
+|---|---:|---:|---:|---:|
+| `ern_grid` | 0.34 s | 0.34 s | 0.86 s | 0.80 s |
+| `ern_part49` | 0.40 s | 0.40 s | 4.16 s | 1.21 s |
+| `ern_part52` | 2.76 s | 1.29 s | 3.95 s | 1.53 s |
+
+What is left is spread over many small steps. The largest are building the schedule and the monthly rates of Part 52,
+and validating each slice of the data again. Each unit keeps its own portfolio, which is an invariant of the plan.

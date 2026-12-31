@@ -1,6 +1,6 @@
 # 048 - Review the Architecture and Its Weak Points
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31
@@ -24,6 +24,12 @@ Review the engine against its priorities and its layers. Each confirmed weak poi
 
 ## Acceptance criteria
 
-- [ ] Each point above is confirmed with evidence, or discarded with the reason
-- [ ] The review looked for other weak points in the boundaries, the layers, and the public API
-- [ ] Each confirmed one has a card or a decision
+- [x] Each point above is confirmed with evidence, or discarded with the reason
+- [x] The review looked for other weak points in the boundaries, the layers, and the public API
+- [x] Each confirmed one has a card or a decision
+
+## Resolution
+
+Reviewed on 2026-12-31. Confirmed: settings that a study ignores (card 049), a rule copied in three kernels (050), and public
+code without use (051). Discarded, with the reasons in D053: joining the engines, splitting the package, and splitting the
+long or complex functions. Card 047 removed the repeated validation that cost most.

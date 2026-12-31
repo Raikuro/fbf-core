@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D053, with the heading
+Cite decisions by number. A new decision takes the next number, D054, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -48,6 +48,7 @@ Cite decisions by number. A new decision takes the next number, D053, with the h
 | D050 | [Two Percentile Rules: One for Studies, One to Compare with the Articles](#d050-two-percentile-rules-one-for-studies-one-to-compare-with-the-articles) |
 | D051 | [Loans to Invest](#d051-loans-to-invest) |
 | D052 | [Loans with a Variable Rate](#d052-loans-with-a-variable-rate) |
+| D053 | [Separate Engines, One Package](#d053-separate-engines-one-package) |
 
 ---
 
@@ -669,3 +670,16 @@ contract that the study states. A spread of -100 % or less is a mistake, such as
 same definition: its field, `ffr_spread`, already names the reference.
 
 **Limit:** Before July 1954, `ffr.csv` is not the federal funds rate but a short-term yield whose source is not documented.
+
+## D053. Separate Engines, One Package
+
+**Decision:** The engine for loans does not replace those of Parts 49 and 52, and the code of the articles (`research/`)
+stays in this package.
+
+**Why:** The engine for loans takes all the debt at the start and invests it. It has no monthly draw, no borrowing during a
+fall, no repayment at a peak, no on-track rule, and no weights that drift, and its final wealth is the net worth (D051).
+Adding them would join two models, not remove one. Nothing in the engine imports `research/`, and importing `fbf.core`
+does not load it, so another package would add work and remove none.
+
+**Alternatives rejected:** Splitting `study/configuration.py`, `compare`, and `_encode` for their size. They are one
+sequence of sections or cases, without a defect that the split would prevent.
