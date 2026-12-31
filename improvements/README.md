@@ -13,9 +13,9 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
-| [046 - Review the documentation of every repository](046-review-documentation.md) | proposed | medium |
-| [047 - Remove the work outside the kernels](047-remove-work-outside-the-kernels.md) | proposed | high |
-| [048 - Review the architecture and its weak points](048-review-architecture.md) | proposed | medium |
+| [046 - Review the documentation of every repository](046-review-documentation.md) | approved | medium |
+| [047 - Remove the work outside the kernels](047-remove-work-outside-the-kernels.md) | in progress | high |
+| [048 - Review the architecture and its weak points](048-review-architecture.md) | approved | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 

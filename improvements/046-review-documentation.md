@@ -1,6 +1,6 @@
 # 046 - Review the Documentation of Every Repository
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31

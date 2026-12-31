@@ -1,6 +1,6 @@
 # 047 - Remove the Work Outside the Kernels
 
-- **Status:** proposed
+- **Status:** in progress
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
