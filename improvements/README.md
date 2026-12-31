@@ -14,9 +14,9 @@ reused.
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
 | [046 - Review the documentation of every repository](046-review-documentation.md) | approved | medium |
-| [049 - Refuse the Settings That a Study Would Ignore](049-refuse-ignored-settings.md) | proposed | high |
-| [050 - Use One Kernel for Part 49 and Part 52 with Constant Weights](050-one-kernel-for-constant-weights.md) | proposed | low |
-| [051 - Delete Public Code That Nothing Uses](051-delete-unused-public-code.md) | proposed | low |
+| [049 - Refuse the Settings That a Study Would Ignore](049-refuse-ignored-settings.md) | approved | high |
+| [050 - Use One Kernel for Every Study That Spends](050-one-spending-kernel.md) | proposed | medium |
+| [051 - Delete Public Code That Nothing Uses](051-delete-unused-public-code.md) | approved | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 

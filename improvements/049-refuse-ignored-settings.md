@@ -1,6 +1,6 @@
 # 049 - Refuse the Settings That a Study Would Ignore
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
