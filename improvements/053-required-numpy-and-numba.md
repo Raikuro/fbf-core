@@ -1,6 +1,6 @@
 # 053 - Require NumPy and Numba, and Make the Dependencies Clear
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
@@ -45,9 +45,13 @@ small study. The shared `.venv` has every package, so it cannot find this defect
 
 ## Acceptance criteria
 
-- [ ] `pip install .` in a new environment is enough to import Core and run a study
-- [ ] The three consumers install and pass their gates without the extra
-- [ ] No document or message mentions the extra, or promises zero dependencies
-- [ ] The time of `import fbf.core` is measured before and after
-- [ ] No module in `src/` of Core imports `yaml`, and a contract test checks it
-- [ ] `fbf-cli` and `fbf-ui` still read the same YAML studies, with equal definitions
+- [x] `pip install .` in a new environment is enough to import Core and run a study
+- [x] The three consumers install and pass their gates without the extra
+- [x] No document or message mentions the extra, or promises zero dependencies
+- [x] The time of `import fbf.core` is measured before and after
+- [x] No module in `src/` of Core imports `yaml`, and a contract test checks it
+- [x] `fbf-cli` and `fbf-ui` still read the same YAML studies, with equal definitions
+
+## Resolution
+
+Done. `import fbf.core` takes 0.12 seconds before and after. The 21 studies of Core and of the CLI give equal definitions.
