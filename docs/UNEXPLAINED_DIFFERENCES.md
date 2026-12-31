@@ -40,7 +40,7 @@ author had on each date could confirm it, and we do not have it.
   returns, which do not fit clearly better.
 - **Possible causes, not confirmed:** the future returns of bonds in the first ten years, which no
   article states, and later revisions of the return data. The author's returns of 2022 change the withdrawal rates
-  by up to 0.03 points and the failure rates by up to 1 point.
+  by up to 0.04 points and the failure rates by up to 1 point.
 
 ## 3. Part 42: one number, the level at the end of 2020
 
