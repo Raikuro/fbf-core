@@ -597,8 +597,8 @@ borrowed. The conditions are a net worth of at least $1,000 in every month, a fi
 of at least $250,000, and a loan of at most 50 % of the portfolio.
 The values of "ours" are those that an optimizer of one cohort, which no longer exists, found on
 2026-12-31. `test_part52_published_pairs.py` checks that, with the author's data, each of his pairs meets
-the conditions and a rate 0.01 points higher with the same share does not. With our data, it checks the same
-for the pairs of "ours" that stay valid with the decimals of this table.
+the conditions and a rate 0.0001 points higher with the same share does not. With our data, it checks the
+pairs of "ours" that stay valid with the decimals of this table, with 0.01 points.
 The author's results are in
 [`part52_author_scenarios.json`](https://github.com/Raikuro/fbf-data/blob/v1/tests/fixtures/ern/part52_author_scenarios.json).
 

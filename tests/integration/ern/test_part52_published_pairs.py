@@ -19,8 +19,9 @@ from tests.support.ern.part52_author_data import author_context, optimized_scena
 from tests.support.ern.part52_conditions import part52_conditions
 
 SCENARIOS = optimized_scenarios()
-# 0.01 points of the withdrawal rate.
-_HIGHER = Decimal("0.0001")
+# Steps of the withdrawal rate. Our pairs have fewer decimals than those of the author.
+_AUTHOR_STEP = Decimal("0.000001")
+_OUR_STEP = Decimal("0.0001")
 # The pairs of "ours" in the methodology that our data keeps valid with their few decimals:
 # first withdrawal, trigger (None is the test of whether it is on track), spread, rate, share.
 CANONICAL_PAIRS = (
@@ -86,7 +87,7 @@ def test_author_pair_is_valid_and_a_higher_rate_is_not(scenario: dict[str, Any])
     rate = Decimal(scenario["withdrawal_rate"])
 
     assert part52_conditions(_author(scenario, rate)).meets_the_article()
-    assert not part52_conditions(_author(scenario, rate + _HIGHER)).meets_the_article()
+    assert not part52_conditions(_author(scenario, rate + _AUTHOR_STEP)).meets_the_article()
 
 
 @pytest.mark.parametrize(
@@ -98,7 +99,7 @@ def test_our_pair_is_valid_with_canonical_data_and_a_higher_rate_is_not(
     first_withdrawal, threshold, spread, rate, share = pair
     low, high = (
         part52_conditions(_canonical(first_withdrawal, threshold, spread, value, share))
-        for value in (Decimal(rate), Decimal(rate) + _HIGHER)
+        for value in (Decimal(rate), Decimal(rate) + _OUR_STEP)
     )
 
     assert low.meets_the_article()
