@@ -245,6 +245,17 @@ class TestCpuProfiler:
         assert isinstance(output, str)
         assert len(output) > 0
 
+    def test_reading_the_profile_does_not_end_it(self) -> None:
+        def late() -> None: ...
+
+        profiler = CpuProfiler(enabled=True)
+        profiler.enable()
+        profiler.get_stats()
+        profiler.format_stats()
+        late()
+        profiler.disable()
+        assert "(late)" in profiler.format_stats(top_n=500)
+
 
 # ---------------------------------------------------------------------------
 # MemoryProfiler
@@ -312,6 +323,51 @@ class TestCompositeProfiler:
         profiler.stop("work")
         enhanced = profiler.get_enhanced_report()
         assert enhanced.total_seconds >= 0
+        assert enhanced.cpu_hotspots is not None
+        assert enhanced.cpu_hotspots.strip() in enhanced.format()
+        assert enhanced.to_dict()["cpu_hotspots"] == enhanced.cpu_hotspots
+
+    def test_the_cpu_profile_covers_every_phase_and_what_is_between_them(self) -> None:
+        def first() -> None: ...
+        def inner() -> None: ...
+        def after_inner() -> None: ...
+        def outside() -> None: ...
+
+        profiler = CompositeProfiler(cpu_profiling=True)
+        profiler.start("one")
+        first()
+        profiler.stop("one")
+        outside()
+        profiler.start("two")
+        profiler.start("inside")
+        inner()
+        profiler.stop("inside")
+        after_inner()
+        profiler.stop("two")
+
+        hotspots = profiler.get_enhanced_report().cpu_hotspots
+        assert hotspots is not None
+        assert all(f"({name})" in hotspots for name in ("first", "inner", "after_inner"))
+        assert "(outside)" not in hotspots
+
+    def test_a_run_after_one_that_failed_has_its_own_total(self) -> None:
+        profiler = CompositeProfiler(cpu_profiling=True)
+        profiler.start("total")
+        profiler.start("inner")  # an error leaves both open
+        for phase in ("total", "inner"):
+            profiler.start(phase)
+        time.sleep(0.01)
+        for phase in ("inner", "total"):
+            profiler.stop(phase)
+
+        flat, tree = profiler.get_report(), profiler.get_enhanced_report()
+        assert flat.total_seconds == tree.total_seconds >= 0.01
+        assert [phase.phase for phase in tree.root_phases] == ["total"]
+
+    def test_without_cpu_profiling_there_are_no_hotspots(self) -> None:
+        report = CompositeProfiler().get_enhanced_report()
+        assert report.cpu_hotspots is None
+        assert "CPU" not in report.format()
 
     def test_composite_with_memory(self) -> None:
         profiler = CompositeProfiler(memory_profiling=True)
@@ -320,6 +376,19 @@ class TestCompositeProfiler:
         profiler.stop("alloc")
         enhanced = profiler.get_enhanced_report()
         assert "peak_rss_bytes" in enhanced.metrics
+
+    def test_a_nested_phase_counts_once_and_the_root_is_the_whole(self) -> None:
+        profiler = CompositeProfiler()
+        profiler.start("total")
+        profiler.start("inner")
+        time.sleep(0.01)
+        profiler.stop("inner")
+        profiler.stop("total")
+
+        flat, tree = profiler.get_report(), profiler.get_enhanced_report()
+        assert flat.total_seconds == flat.phase_seconds("total") == tree.total_seconds
+        (root,) = [line for line in tree.format().splitlines() if line.startswith("total ")]
+        assert root.endswith("(100.0%)")
 
     def test_composite_records_metrics(self) -> None:
         profiler = CompositeProfiler()

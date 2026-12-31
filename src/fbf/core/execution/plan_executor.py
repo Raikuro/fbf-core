@@ -80,7 +80,7 @@ def _to_summary_result(result: SimulationResult) -> SimulationResult:
     """Return a copy of a SimulationResult carrying only its aggregate statistics.
 
     The per-month timeline is dropped so a result can be retained by a caller
-    that only needs aggregate statistics, e.g. the CLI completion summary,
+    that only needs aggregate statistics, such as a summary,
     without retaining hundreds of megabytes of monthly payloads. Simulation
     semantics are unchanged; this only discards the detailed timeline of an
     already-completed run.

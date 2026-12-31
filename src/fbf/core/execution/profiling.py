@@ -95,10 +95,14 @@ class NoOpProfiler:
 
 @dataclass(frozen=True)
 class PhaseTiming:
-    """Wall-clock timing for a single execution phase."""
+    """Wall-clock timing for a single execution phase.
+
+    ``depth`` is the number of phases that contain this one.
+    """
 
     phase: str
     elapsed_seconds: float
+    depth: int = 0
 
 
 @dataclass(frozen=True)
@@ -148,8 +152,8 @@ class ProfileReport:
 
     @property
     def total_seconds(self) -> float:
-        """Total wall-clock time across all recorded phases."""
-        return sum(t.elapsed_seconds for t in self.phase_timings)
+        """Total wall-clock time, in which a phase already includes those inside it."""
+        return sum(t.elapsed_seconds for t in self.phase_timings if t.depth == 0)
 
     def phase_seconds(self, phase: str) -> float:
         """Return wall-clock seconds for a specific phase, or 0.0 if not found."""
@@ -188,14 +192,14 @@ class ProfileReport:
 def _format_nested_tree(
     timings: tuple[NestedPhaseTiming, ...],
     lines: list[str],
+    parent_seconds: float,
     indent: int = 0,
-    parent_fraction: float = 1.0,
 ) -> None:
-    """Recursively format nested phase timings as an indented tree."""
+    """Recursively format nested phase timings as an indented tree, with shares of the parent."""
     prefix = "  " * indent
     connector = "├── " if indent > 0 else ""
     for t in timings:
-        fraction = (t.elapsed_seconds / parent_fraction * 100) if parent_fraction > 0 else 0
+        fraction = (t.elapsed_seconds / parent_seconds * 100) if parent_seconds > 0 else 0
         rss_info = ""
         if t.peak_rss_bytes is not None:
             rss_mib = t.peak_rss_bytes / (1024 * 1024)
@@ -211,7 +215,7 @@ def _format_nested_tree(
             f"({fraction:>5.1f}%){cpu_info}{rss_info}{count_info}"
         )
         if t.children:
-            _format_nested_tree(t.children, lines, indent + 1, t.elapsed_seconds)
+            _format_nested_tree(t.children, lines, t.elapsed_seconds, indent + 1)
 
 
 @dataclass
@@ -226,11 +230,14 @@ class EnhancedProfileReport:
         Scalar metrics keyed by name.
     environment:
         Metadata about the profiling environment (Python version, platform, etc.).
+    cpu_hotspots:
+        Text with the functions that took most time, or ``None`` without CPU profiling.
     """
 
     root_phases: tuple[NestedPhaseTiming, ...] = ()
     metrics: dict[str, int | float] = field(default_factory=dict)
     environment: dict[str, str] = field(default_factory=dict)
+    cpu_hotspots: str | None = None
 
     @property
     def total_seconds(self) -> float:
@@ -251,7 +258,7 @@ class EnhancedProfileReport:
 
         if self.root_phases:
             lines.append("\nPhase Tree:")
-            _format_nested_tree(self.root_phases, lines)
+            _format_nested_tree(self.root_phases, lines, self.total_seconds)
             lines.append(f"\n  {'TOTAL':<35s}  {self.total_seconds:>10.4f}s")
 
         if self.metrics:
@@ -263,17 +270,24 @@ class EnhancedProfileReport:
                 else:
                     lines.append(f"  {metric_name:<{max_key}}  {metric_value:>10,}")
 
+        if self.cpu_hotspots is not None:
+            lines.append("\nCPU Hotspots:")
+            lines.append(self.cpu_hotspots.strip())
+
         lines.append("=" * 72)
         return "\n".join(lines)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the report to a JSON-compatible dictionary."""
-        return {
+        document = {
             "total_seconds": self.total_seconds,
             "environment": self.environment,
             "metrics": self.metrics,
             "phases": [_nested_to_dict(t) for t in self.root_phases],
         }
+        if self.cpu_hotspots is not None:
+            document["cpu_hotspots"] = self.cpu_hotspots
+        return document
 
 
 def _nested_to_dict(t: NestedPhaseTiming) -> dict[str, Any]:
@@ -292,15 +306,17 @@ def _nested_to_dict(t: NestedPhaseTiming) -> dict[str, Any]:
     return d
 
 
-def _collect_phase_timings_flat(
-    timings: tuple[NestedPhaseTiming, ...],
-) -> list[PhaseTiming]:
-    """Flatten nested phase timings to a list of PhaseTiming."""
-    flat: list[PhaseTiming] = []
-    for t in timings:
-        flat.append(PhaseTiming(phase=t.phase, elapsed_seconds=t.elapsed_seconds))
-        flat.extend(_collect_phase_timings_flat(t.children))
-    return flat
+def _forget_unfinished(open_phases: list[str], phase: str) -> list[str]:
+    """Remove the phases that an error left open, and return them, when *phase* starts again.
+
+    A phase never contains itself.
+    """
+    if phase not in open_phases:
+        return []
+    first = open_phases.index(phase)
+    unfinished = open_phases[first:]
+    del open_phases[first:]
+    return unfinished
 
 
 class ExecutionProfiler:
@@ -347,6 +363,9 @@ class ExecutionProfiler:
 
     def start(self, phase: str) -> None:
         """Begin timing a named phase."""
+        for unfinished in _forget_unfinished(self._open_phases, phase):
+            self._starts.pop(unfinished, None)
+            self._children_map.pop(unfinished, None)
         self._starts[phase] = time.perf_counter()
         self._open_phases.append(phase)
 
@@ -355,13 +374,13 @@ class ExecutionProfiler:
         start = self._starts.pop(phase, None)
         if start is not None:
             elapsed = time.perf_counter() - start
-            self._timings.append(PhaseTiming(phase=phase, elapsed_seconds=elapsed))
 
             # Remove phase from the open stack
             for i in range(len(self._open_phases) - 1, -1, -1):
                 if self._open_phases[i] == phase:
                     self._open_phases.pop(i)
                     break
+            self._timings.append(PhaseTiming(phase, elapsed, depth=len(self._open_phases)))
 
             # Collect any children that were completed between this phase's
             # start and stop.  Children are phases that were opened and closed
@@ -442,9 +461,10 @@ class CpuProfiler:
         return self._enabled
 
     def enable(self) -> None:
-        """Start CPU profiling."""
+        """Start CPU profiling, or continue it: every section goes to the same profile."""
         if self._enabled and not self._is_running:
-            self._profile = cProfile.Profile()
+            if self._profile is None:
+                self._profile = cProfile.Profile()
             self._profile.enable()
             self._is_running = True
 
@@ -455,18 +475,26 @@ class CpuProfiler:
             self._is_running = False
 
     def get_stats(self) -> pstats.Stats | None:
-        """Return pstats.Stats for the profiled section, or None if disabled."""
+        """Return pstats.Stats for the profiled sections, or None if disabled."""
         if self._profile is None:
             return None
-        stream = io.StringIO()
-        return pstats.Stats(self._profile, stream=stream)
+        return self._read_stats(self._profile, io.StringIO())
+
+    def _read_stats(self, profile: cProfile.Profile, stream: io.StringIO) -> pstats.Stats:
+        """Read the profile, which stops it, and continue it if it was running."""
+        was_running = self._is_running
+        self.disable()
+        stats = pstats.Stats(profile, stream=stream)
+        if was_running:
+            self.enable()
+        return stats
 
     def format_stats(self, top_n: int = 20) -> str:
         """Format the top N CPU hotspots as a human-readable string."""
         if self._profile is None:
             return "CPU profiling not active"
         stream = io.StringIO()
-        stats = pstats.Stats(self._profile, stream=stream)
+        stats = self._read_stats(self._profile, stream)
         stats.sort_stats("cumulative")
         stats.print_stats(top_n)
         return stream.getvalue()
@@ -584,6 +612,7 @@ class CompositeProfiler:
         "_cpu_enabled",
         "_memory",
         "_memory_enabled",
+        "_open_phases",
         "_wall_clock",
     )
 
@@ -598,13 +627,16 @@ class CompositeProfiler:
         self._memory = MemoryProfiler(enabled=memory_profiling)
         self._cpu_enabled = cpu_profiling
         self._memory_enabled = memory_profiling
+        # The CPU profile runs while one is open, whatever the phases inside it do.
+        self._open_phases: list[str] = []
 
     def start(self, phase: str) -> None:
         """Begin timing a named phase."""
         if self._wall_clock is not None:
             self._wall_clock.start(phase)
-        if self._cpu_enabled:
-            self._cpu.enable()
+        _forget_unfinished(self._open_phases, phase)
+        self._open_phases.append(phase)
+        self._cpu.enable()
         if self._memory_enabled:
             self._memory.snapshot(f"{phase}_start")
 
@@ -612,7 +644,9 @@ class CompositeProfiler:
         """End timing a named phase."""
         if self._memory_enabled:
             self._memory.snapshot(f"{phase}_end")
-        if self._cpu_enabled:
+        if phase in self._open_phases:
+            self._open_phases.remove(phase)
+        if not self._open_phases:
             self._cpu.disable()
         if self._wall_clock is not None:
             self._wall_clock.stop(phase)
@@ -636,12 +670,9 @@ class CompositeProfiler:
             else EnhancedProfileReport()
         )
         # Enrich with CPU and memory data
-        cpu_stats = self._cpu.format_stats() if self._cpu_enabled else None
         memory_data = self._memory.get_report() if self._memory_enabled else None
 
         metrics = dict(wall_report.metrics)
-        if cpu_stats is not None:
-            metrics["cpu_profiling"] = 1
         if memory_data is not None:
             peak = memory_data.get("peak_rss_bytes")
             if peak is not None:
@@ -652,4 +683,5 @@ class CompositeProfiler:
             root_phases=wall_report.root_phases,
             metrics=metrics,
             environment=wall_report.environment,
+            cpu_hotspots=self._cpu.format_stats() if self._cpu_enabled else None,
         )
