@@ -682,6 +682,9 @@ imports `research/`, and importing `fbf.core` does not load it, so another packa
   last digit.
 - **`_simulate_loans` and `_sell_to_ltv_limit`** next to those of spending, for the reasons of
   [D053](#d053-separate-engines-one-package).
+- **The percentile search of the articles (`run_percentile_search`),** next to `highest_withdrawal_rates`. It finds the
+  largest rate of each cohort to 0.001 points. Through `open_study`, a grid with that step takes about a minute for each
+  strategy and 0.5 points of rates, and the whole check of the 45 strategies of Part 19 takes under three minutes.
 - **A CAPE of exactly 20,** which is high in Part 3 and low in Part 20, because the articles define it so.
 - **The policies with equal constructors** (`FixedReal`, `Constant`, and `Part49`). Their type chooses the executor.
 
