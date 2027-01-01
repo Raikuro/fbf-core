@@ -28,13 +28,10 @@ from fbf.core.domain.policies import AllocationPolicyType, WithdrawalPolicyType
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
 from fbf.core.errors import CoreError
 from fbf.core.execution import (
-    CompositeProfiler,
-    CpuProfiler,
     DeterministicResult,
     DeterministicTrajectory,
     EnhancedProfileReport,
     ExecutionProfiler,
-    MemoryProfiler,
     NestedPhaseTiming,
     NoOpProfiler,
     Profiler,
@@ -73,9 +70,7 @@ __all__ = [
     "CohortSpecification",
     "CohortStartState",
     "CohortTrajectory",
-    "CompositeProfiler",
     "CoreError",
-    "CpuProfiler",
     "DeterministicResult",
     "DeterministicTrajectory",
     "EnhancedProfileReport",
@@ -86,7 +81,6 @@ __all__ = [
     "GlidepathCadence",
     "HighestRate",
     "MemoryEstimate",
-    "MemoryProfiler",
     "NestedPhaseTiming",
     "NoOpProfiler",
     "OpenStudy",

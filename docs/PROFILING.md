@@ -11,24 +11,10 @@ Profiling and timing instrumentation of `fbf-core`. It is **opt-in**: the defaul
 ```python
 from fbf.core import ExecutionOptions, ExecutionProfiler, execute_study_plan
 
-options = ExecutionOptions.with_profiling()  # built_study: from build_study_plan()
-result = execute_study_plan(built_study, options)
-print(options.profiler.get_report().format())
-```
-
-### Enable nested profiling with CPU and memory
-
-```python
-from fbf.core import CompositeProfiler, ExecutionOptions, execute_study_plan
-
-profiler = CompositeProfiler(
-    wall_clock=True,
-    cpu_profiling=True,
-    memory_profiling=True,
-)
-options = ExecutionOptions(profiler=profiler)
-result = execute_study_plan(built_study, options)
-print(profiler.get_enhanced_report().format())
+profiler = ExecutionProfiler()
+result = execute_study_plan(built_study, ExecutionOptions(profiler=profiler))  # from build_study_plan()
+print(profiler.get_report().format())   # flat
+print(profiler.nested_report.format())  # tree
 ```
 
 ## What Is Measured
@@ -69,19 +55,6 @@ and the phases of each slice, without `execution_dispatch` or `total_units`.
 `SimulationStatistics.execution_time_seconds` is 0.0: the executors run the simulations
 together and do not time each one. The field does not take part in equality.
 
-### CPU Profiling
-
-`CpuProfiler` wraps Python's `cProfile.Profile`. When enabled via
-`CompositeProfiler(cpu_profiling=True)`, it profiles the entire execution
-and the enhanced report gives the functions that took most time as `cpu_hotspots`.
-With `iter_execute_study_plan()`, that includes what the caller does between two slices.
-
-### Memory Profiling
-
-`MemoryProfiler` uses `resource.getrusage(RUSAGE_SELF)` for peak RSS. With
-`CompositeProfiler(memory_profiling=True)`, the peak is read at the start and end of
-each phase, and the enhanced report gives it as `peak_rss_bytes` and `peak_rss_mib`.
-
 ## Comparing Ways to Split a Study
 
 `tools/benchmark_split.py` runs studies of the generic, Part 49, and Part 52 executors, whole
@@ -113,8 +86,8 @@ The results and how to read them are in
 
 ## Output Formats
 
-`profiler.get_report()` returns a flat `ProfileReport`, and
-`get_enhanced_report()` of a `CompositeProfiler` a tree, `EnhancedProfileReport`.
+`get_report()` of an `ExecutionProfiler` returns a flat `ProfileReport`, and its
+`nested_report` a tree, `EnhancedProfileReport`.
 Both have `format()`, and the second one `to_dict()` for JSON. This is the tree and
 the metrics of `ern_part2.yaml` limited to the cohorts of 1966 (5,400 simulations,
 kernels already compiled), without the header and the environment:
@@ -150,12 +123,5 @@ Each share is of the parent phase.
 
 ## Limitations
 
-1. **Wall-clock timing includes OS scheduling delays** — a phase may
-   appear slower than actual computation due to context switches.
-
-2. **CPU profiling (`cProfile`) adds overhead** — use only for
-   diagnostic profiling, not production monitoring.
-
-3. **Memory profiling captures peak RSS** — it does not track individual
-   allocations or per-object sizes. Use `tracemalloc` or external tools
-   for allocation profiling.
+Only wall-clock time is measured, and it includes the scheduling delays of the system. For the CPU time of each
+function use `cProfile`, and for memory `tracemalloc` or `tools/measure_memory.py`.

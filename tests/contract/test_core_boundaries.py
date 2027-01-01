@@ -313,9 +313,6 @@ def test_public_facade_symbols() -> None:
         "ProfileReport",
         "NestedPhaseTiming",
         "EnhancedProfileReport",
-        "CpuProfiler",
-        "MemoryProfiler",
-        "CompositeProfiler",
         "DeterministicTrajectory",
         "DeterministicResult",
     }
