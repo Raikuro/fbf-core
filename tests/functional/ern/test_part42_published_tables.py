@@ -71,7 +71,8 @@ def cohorts(dataset: Dataset) -> tuple[date, ...]:
 @pytest.fixture(scope="module")
 def returns() -> tuple[float, ...]:
     months = len(comparison.COHORTS) + 600
-    return tuple(comparison.Market.of_article(comparison.PART42).returns(0.75, comparison.PART42, months))
+    market = comparison.Market.of_article(comparison.PART42)
+    return tuple(market.returns(0.75, comparison.PART42, months))
 
 
 def _failures(execution: ResearchExecutionResult) -> list[tuple[date, Decimal]]:

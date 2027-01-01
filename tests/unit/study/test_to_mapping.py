@@ -12,6 +12,7 @@ import yaml
 
 from fbf.core.domain import Currency, Money
 from fbf.core.study import StudyConfiguration, StudyDefinition
+from tests.support.yaml import load_yaml
 
 _SHIPPED = sorted((Path(__file__).resolve().parents[3] / "examples" / "studies").glob("*.yaml"))
 
@@ -152,4 +153,4 @@ def test_there_are_shipped_studies() -> None:
 
 @pytest.mark.parametrize("path", _SHIPPED, ids=lambda path: path.stem)
 def test_shipped_study_survives_the_round_trip(path: Path) -> None:
-    _assert_round_trip(_parse(path.read_text()))
+    _assert_round_trip(StudyConfiguration.from_mapping(load_yaml(path)))
