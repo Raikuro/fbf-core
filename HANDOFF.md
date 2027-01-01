@@ -3,7 +3,7 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** `fbf-ui` 019, `fbf-api` 015 and 016, and `fbf-cli` 013. The cards that were not approved were checked against the eight articles: 056, 057, and 058 are corrected, and 060 is new.
+- **Done last:** 060, results by the CAPE and the distance from the peak at the start, in the four repositories; `fbf-ui` 019 and 020, `fbf-api` 015 and 016, and `fbf-cli` 013.
 - **In progress:** 056, steps 1 to 3, in `fbf-core_wt_core-056`, by a Claude Sonnet agent. Steps 4 and 5 remain.
 - **Waiting for the owner:** nothing.
 - **Approved, in this order:** 056, 058, 057, 059, and `fbf-api` 014, after the other cards: the clients stop using Core, and then Core and the service may share a repository, as two packages.

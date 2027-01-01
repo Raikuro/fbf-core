@@ -1,10 +1,10 @@
 # 056 - Keep in the Package Only What a Study Uses
 
-- **Status:** approved
+- **Status:** in progress
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
-- **Related:** D053, 054, 060
+- **Related:** D053, 054
 
 ## Motivation
 
@@ -31,7 +31,7 @@ In this order, each one in its own change:
 1. Delete `part49_aggregation.py`, the wrapper of Part 19, and the trip of the manifest through a file. Move `part49_preliminary.py` to the
    tests, with its 18 values.
 2. Delete the path of Part 42, after comparing all its cohorts with `build_study_plan`. The ten scenarios become studies.
-3. Delete the public path of Part 3, after 060: its groups by CAPE are what a normal study lacks, so they become a result of any study.
+3. Delete the public path of Part 3: `cohort_start_states` gives its groups by CAPE for any study. Compare the published figures of each group of Parts 3, 19, 20, and 42 with normal studies.
 4. Move what remains, which checks the articles (Part 20 and Experiment E), to `tests/support/ern/`.
 5. Consider deleting `run_percentile_search`: production offers `highest_withdrawal_rates`, and `test_article_rates.py` checks more
    strictly. First check that it covers the same horizons, targets, and populations.
