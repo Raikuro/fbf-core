@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from fbf.core.datasets.ern import ProjectionConfig
+from fbf.core.datasets.ern import DataFiles, ProjectionConfig
 from fbf.core.domain.model.loan import InvestmentLoan, LoanRepayment
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
@@ -299,7 +299,7 @@ def test_invalid_json_has_a_path() -> None:
 
 def test_unknown_version_and_keys_are_rejected() -> None:
     payload = json.loads(_definition().to_text())
-    payload["format_version"] = 4
+    payload["format_version"] = 5
     with pytest.raises(ValueError, match=r"\$\.format_version: unsupported"):
         StudyDefinition.from_text(json.dumps(payload))
 
@@ -393,6 +393,47 @@ def test_refuses_unrepresentable_values_at_construction() -> None:
     assert explicit_value == 0.6
 
 
+def test_data_files_use_format_version_4_and_round_trip() -> None:
+    config = replace(
+        _config("ern_part52.yaml"),
+        data_files=DataFiles(
+            equity="a" * 64,
+            cpi="b" * 64,
+        ),
+    )
+    definition = _definition(config)
+    payload = json.loads(definition.to_text())
+
+    assert payload["format_version"] == 4
+    assert payload["config"]["data_files"]["equity"] == "a" * 64
+    assert payload["config"]["data_files"]["cpi"] == "b" * 64
+    assert StudyDefinition.from_text(definition.to_text()) == definition
+
+
+def test_old_versions_reject_data_files_and_v4_requires_them() -> None:
+    definition = _definition()
+    for version in (1, 2, 3):
+        payload = json.loads(definition.to_text())
+        payload["format_version"] = version
+        payload["config"]["data_files"] = None
+        with pytest.raises(ValueError, match=r"\$\.config\.data_files: unknown key"):
+            StudyDefinition.from_text(json.dumps(payload))
+
+    with_files = _definition(
+        replace(_config("ern_part2.yaml"), data_files=DataFiles(equity="a" * 64))
+    )
+    payload = json.loads(with_files.to_text())
+    payload["config"]["data_files"] = None
+    with pytest.raises(ValueError, match=r"\$\.config\.data_files"):
+        StudyDefinition.from_text(json.dumps(payload))
+
+
+def test_studies_without_files_keep_old_format_versions() -> None:
+    part52 = _config("ern_part52.yaml")
+    assert json.loads(_definition(part52).to_text())["format_version"] in (1, 2, 3)
+    assert "data_files" not in json.loads(_definition(part52).to_text())["config"]
+
+
 def _changed_decimal_axis(values: tuple[Decimal, ...] | None) -> tuple[Decimal, ...]:
     if not values:
         return (Decimal("0.001"),)
@@ -447,6 +488,11 @@ def test_hash_changes_when_any_configuration_field_changes() -> None:
             ProjectionConfig()
             if value is None
             else replace(value, phase_months=value.phase_months + 1)
+        ),
+        "data_files": lambda value: (
+            DataFiles(equity="a" * 64)
+            if value is None
+            else DataFiles(cpi="b" * 64)
         ),
         "experiments": lambda value: (
             (StudyExperiment("changed", Decimal("0.04"), Decimal("0.5")),)

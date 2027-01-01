@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import types
+from collections.abc import Mapping
 from dataclasses import dataclass, fields, is_dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -23,7 +24,7 @@ from fbf.core.domain.model.money import Money
 from fbf.core.study.builder import BuiltStudy, build_study_plan
 from fbf.core.study.configuration import StudyConfiguration
 
-_FORMAT_VERSION = 3
+_FORMAT_VERSION = 4
 # Encoded defaults of the settings that version 1 does not have, and of those of a loan that
 # version 2 does not have.  A study without them is still written in the older version, so its
 # hash does not change.
@@ -340,15 +341,21 @@ class StudyDefinition:
         }
         payload["format_version"] = _FORMAT_VERSION
         config = payload["config"]
-        if all(loan["variable_rate"] is None for loan in config["loans"]):
-            payload["format_version"] = 2
-            for loan in config["loans"]:
-                for name in _LOAN_NOT_IN_VERSION_2:
-                    del loan[name]
-        if all(config[name] == default for name, default in _NOT_IN_VERSION_1.items()):
-            payload["format_version"] = 1
-            for name in _NOT_IN_VERSION_1:
-                del config[name]
+        if config["data_files"] is None:
+            del config["data_files"]
+            payload["format_version"] = 3
+            if all(loan["variable_rate"] is None for loan in config["loans"]):
+                payload["format_version"] = 2
+                for loan in config["loans"]:
+                    for name in _LOAN_NOT_IN_VERSION_2:
+                        del loan[name]
+            if all(
+                config[name] == default
+                for name, default in _NOT_IN_VERSION_1.items()
+            ):
+                payload["format_version"] = 1
+                for name in _NOT_IN_VERSION_1:
+                    del config[name]
         return json.dumps(
             payload,
             sort_keys=True,
@@ -382,23 +389,37 @@ class StudyDefinition:
         version = payload["format_version"]
         if isinstance(version, bool) or not isinstance(version, int):
             raise ValueError("$.format_version: expected int")
-        if version not in (1, 2, _FORMAT_VERSION):
+        if version not in (1, 2, 3, _FORMAT_VERSION):
             raise ValueError(f"$.format_version: unsupported format version {version}")
         hints = get_type_hints(cls)
         config = payload["config"]
-        if version == 1 and isinstance(config, dict):
-            for name in _NOT_IN_VERSION_1:
-                if name in config:
-                    raise ValueError(f"$.config.{name}: unknown key")
-            payload["config"] = config | _NOT_IN_VERSION_1
-        elif version == 2 and isinstance(config, dict):
-            loans = config.get("loans")
-            for index, loan in enumerate(loans if isinstance(loans, list) else ()):
-                if isinstance(loan, dict):
-                    for name in _LOAN_NOT_IN_VERSION_2:
-                        if name in loan:
-                            raise ValueError(f"$.config.loans[{index}].{name}: unknown key")
-                    loan.update(_LOAN_NOT_IN_VERSION_2)
+        if version in (1, 2, 3) and isinstance(config, dict):
+            if "data_files" in config:
+                raise ValueError("$.config.data_files: unknown key")
+            if version == 1:
+                for name in _NOT_IN_VERSION_1:
+                    if name in config:
+                        raise ValueError(f"$.config.{name}: unknown key")
+                payload["config"] = config | _NOT_IN_VERSION_1
+            elif version == 2:
+                loans = config.get("loans")
+                for index, loan in enumerate(loans if isinstance(loans, list) else ()):
+                    if isinstance(loan, dict):
+                        for name in _LOAN_NOT_IN_VERSION_2:
+                            if name in loan:
+                                raise ValueError(
+                                    f"$.config.loans[{index}].{name}: unknown key"
+                                )
+                        loan.update(_LOAN_NOT_IN_VERSION_2)
+            payload["config"] = payload["config"] | {"data_files": None}
+        elif (
+            version == _FORMAT_VERSION
+            and isinstance(config, dict)
+            and config.get("data_files") is None
+        ):
+            raise ValueError(
+                "$.config.data_files: must be an object in format version 4"
+            )
         decoded = {
             field.name: _decode(
                 payload[field.name],
@@ -417,12 +438,18 @@ class StudyDefinition:
         """SHA-256 hex digest of this definition's canonical UTF-8 JSON."""
         return hashlib.sha256(self.to_text().encode("utf-8")).hexdigest()
 
-    def build(self, data_dir: str) -> BuiltStudy:
+    def build(
+        self,
+        data_dir: str,
+        *,
+        files: Mapping[str, bytes] | None = None,
+    ) -> BuiltStudy:
         """Build this definition against the supplied data directory."""
         return build_study_plan(
             self.config,
             data_dir,
             self.initial_wealth,
+            files=files,
         )
 
 

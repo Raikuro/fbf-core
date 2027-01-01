@@ -85,6 +85,15 @@ cohorts:
 social_security: {monthly_amount: 1000, start_year: 10}
 """,
     """\
+dataset:
+  files:
+    equity: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    cpi: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+allocation_policy: {type: ConstantAllocationPolicy, equity_allocation: [0.5]}
+withdrawal_policy: {type: FixedRealWithdrawalPolicy, withdrawal_rate: [0.04]}
+cohorts: {horizon_years: [30]}
+""",
+    """\
 allocation_policy: {type: ConstantAllocationPolicy, equity_allocation: [1.2, 1.5]}
 withdrawal_policy: {type: FixedRealWithdrawalPolicy, withdrawal_rate: [0.04]}
 cohorts: {horizon_years: [30]}

@@ -15,6 +15,7 @@ from pathlib import Path
 from fbf.core.datasets.ern import (
     PreparedErnDataset,
     ProjectionConfig,
+    check_data_file,
     prepare_ern_dataset,
 )
 from fbf.core.domain.model.dataset import Dataset
@@ -57,6 +58,7 @@ def load_canonical_dataset(
 __all__ = [
     "PreparedErnDataset",
     "ProjectionConfig",
+    "check_data_file",
     "load_canonical_dataset",
     "prepare_ern_dataset",
 ]

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from fbf.core.application.cohort_batches import (
     CohortBatchResult,
@@ -42,6 +42,7 @@ def run_study(
     *,
     dataset: Dataset | None = None,
     cohort_filter: Callable[[CohortSpecification], bool] | None = None,
+    files: Mapping[str, bytes] | None = None,
 ) -> ResearchExecutionResult:
     """Execute a standard study from configuration to results.
 
@@ -77,6 +78,7 @@ def run_study(
         initial_wealth,
         dataset=dataset,
         cohort_filter=cohort_filter,
+        files=files,
     )
     return execute_study_plan(built, options=options)
 
