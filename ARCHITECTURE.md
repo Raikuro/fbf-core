@@ -7,7 +7,7 @@ boundary, the dependency direction, and the key invariants.
 For design rationale and rejected alternatives, see
 [docs/DESIGN.md](./docs/DESIGN.md).
 For durable architectural decisions, see [docs/DECISIONS.md](./docs/DECISIONS.md).
-For environment setup, extraction, and validation workflows, see
+For environment setup, regeneration, and validation workflows, see
 [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
 
 ---
@@ -20,8 +20,8 @@ reproducibility, traceability, extensibility, then performance.
 
 ## 2. Repository Overview
 
-The FBF ecosystem is split into four standalone Git repositories that are
-**peers with no parent Git repository**:
+The code of the FBF ecosystem is in four standalone Git repositories. They are
+**peers**: there is no parent Git repository and no monorepo layer.
 
 ```
 /workspace/
@@ -33,8 +33,8 @@ The FBF ecosystem is split into four standalone Git repositories that are
 
 Only `fbf-api` depends on `fbf-core`. It reads the studies, runs them in the background, and
 stores them in PostgreSQL. `fbf-cli` and `fbf-ui` are its clients over HTTP, and do not install
-Core ([D055](./docs/DECISIONS.md#d055-only-the-service-uses-core)). There is **no umbrella `fbf/.git`**
-and no monorepo layer. Research data is in a separate repository
+Core ([D055](./docs/DECISIONS.md#d055-only-the-service-uses-core)). Research data is in a fifth
+repository, `fbf-data`
 ([D049](./docs/DECISIONS.md#d049-research-data-lives-in-its-own-repository)).
 
 ---
@@ -47,13 +47,12 @@ and no monorepo layer. Research data is in a separate repository
 
 * **Domain model** — value objects (`Money`, `Portfolio`, `AssetClass`, `Dataset`,
   market snapshots, loans, rate series) with `Decimal` arithmetic.
-* **Policy interfaces** — abstract protocols for withdrawal and allocation
-  decisions; concrete built-in implementations (`FixedRealWithdrawalPolicy`,
-  etc.).
+* **Policies** — base classes for withdrawal and allocation policies, and the
+  built-in policies (`FixedRealWithdrawalPolicy`, etc.).
 * **Numba simulation engine** — the single production engine. One
   executor covers the debt studies: Part 52, Part 49 (rebalanced or
   buy-and-hold), and investment loans (fixed or variable rate). Another covers
-  the generic fixed-real, constant-nominal, buy-and-hold, and glidepath policy
+  the generic fixed-real, constant-percentage, buy-and-hold, and glidepath policy
   families.
   The engine is fail-closed: an unsupported configuration raises
   `UnsupportedConfigurationError` rather than falling back to another engine.
@@ -62,11 +61,11 @@ and no monorepo layer. Research data is in a separate repository
   supported kernels define identical semantics.
 * **Sequential execution** — each Core call executes sequentially in one process.
   Consumers may run multiple calls in separate processes.
-* **Simulation executor** — application-layer coordinator only. No financial
-  model and no statistics. One public operation:
+* **Simulation executor** — `SimulationExecutor` is the abstract interface of the
+  Numba executors. It has one operation:
   `execute(definition: ExperimentDefinition) -> ExperimentRun`.
 * **Study identity** — `StudyDefinition` stores a study as text and rebuilds its
-  plan; results carry their provenance
+  plan; the results of a study built from its files carry their provenance
   ([D001](./docs/DECISIONS.md#d001-identity-of-a-study-its-data-and-its-runs)).
 * **Study planning** — cohort generation, parameter sweeps, experiment
   definitions. The plan of a call, a whole study or one batch of cohorts, is fully
@@ -146,7 +145,7 @@ mapping, with the content of a study file.
 |----------|-----------|
 | `fbf.core.*` | Python stdlib; other `fbf.core.*` submodules (no upward domain violations); NumPy and Numba |
 | External consumers | Python stdlib; `fbf.core` Tier 1 & Tier 2; consumer-owned dependencies |
-| Consumer tests | Same as external consumers |
+| Consumer tests | Same as external consumers, plus an allow-list that the consumer documents |
 | Core tests | Python stdlib; all of `fbf.core.*` including Tier 3; NumPy and Numba; test-only PyYAML from the `dev` extra |
 
 ---
@@ -177,7 +176,7 @@ pip install .    # Core with NumPy and Numba
 pip install -e . # the same, editable
 ```
 
-Consumers declare their own dependency on `fbf-core`. It has no version constraint until the
+`fbf-api` declares its own dependency on `fbf-core`. It has no version constraint until the
 first release. Breaking Core API changes (during 0.x development)
 require a Core minor version increment.
 
@@ -185,9 +184,8 @@ require a Core minor version increment.
 
 ## 9. Local Development
 
-Environment setup, quality gates, extraction, regeneration, functional
-validation, and release builds are documented in
-[docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
+Environment setup, quality gates, regeneration, and functional validation are
+documented in [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
 
 ---
 
@@ -200,7 +198,8 @@ validation, and release builds are documented in
    representations where explicitly appropriate.
 4. The Numba engine is the sole production execution engine; unsupported
    workloads fail explicitly and never fall back to a second engine.
-5. ERN oracle acceptance matrix passes with exact `Decimal` equality (no float tolerance).
+5. In every cell of the ERN acceptance matrix, the success rate, rounded to a whole percent,
+   equals that of the independent oracle, without tolerance.
 6. External consumers import exclusively through the public Core API (Tier 1 and Tier 2).
 7. The published Git history of the FBF repositories is not rewritten.
 8. **Execution determinism:** each Core call is deterministic and executes
@@ -210,8 +209,8 @@ validation, and release builds are documented in
    `execute_plan()` is its per-slice primitive.
 9. **Domain purity:** `fbf.core.domain` never imports from execution, study, optimization, or CLI.
 10. **Policy determinism:** The same dataset, configuration, and policy parameters produce identical production decisions and results.
-11. **Portfolio invariant:** Total wealth equals sum of asset holdings; no negative holdings; allocation sums to 100%.
-12. **Executor boundary:** `SimulationExecutor` is an application-layer coordinator only — no financial model, no pipeline steps, no statistics.
+11. **Portfolio and allocation invariants:** see [`docs/DOMAIN.md`](./docs/DOMAIN.md#portfolio).
+12. **Executor boundary:** the `SimulationExecutor` interface imports no domain model, no policy, and no study module.
 13. **Trajectory identity:** A trajectory is defined by (start cohort/date, allocation parameters, withdrawal parameters, initial wealth, initial portfolio, other state-affecting simulation inputs). Evaluation-only dimensions such as `final_value_target` MUST NOT participate in trajectory identity and MUST NOT cause additional trajectory execution. See [docs/DECISIONS.md](./docs/DECISIONS.md#evaluation-dimensions-vs-simulation-dimensions).
 
 ## 11. Dataset Distribution & Ownership
@@ -247,7 +246,7 @@ profiling and timing workflow.
 
 ### 12.2 Withdrawal Timing Semantics
 
-Every policy follows one set of timing rules, with or without a loan:
+Every policy of a study follows one set of timing rules, with or without a loan:
 
 1. A trajectory of `H` monthly rows has `H - 1` withdrawal and growth periods.
    The last row is only a valuation.
@@ -267,9 +266,8 @@ same cases. A new policy must be added to it.
 For fixed-real withdrawals, a monthly withdrawal is
 `withdrawal_base * withdrawal_rate / 12` in every period. An annual withdrawal
 is `withdrawal_base * withdrawal_rate` in periods `m % 12 == 0` (including the
-first period) and zero otherwise. The withdrawal base defaults to the initial
-portfolio value for constant allocations and buy-and-hold, and to
-`initial_wealth` for glidepath; an explicit withdrawal base overrides both. A
+first period) and zero otherwise. The withdrawal base defaults to the value of
+the initial portfolio; an explicit withdrawal base overrides it. A
 buy-and-hold withdrawal sells both assets pro rata, while weights drift with
 the asset returns. `ConstantWithdrawalPolicy` withdraws
 `V_m * withdrawal_rate / 12` in every period and runs only monthly.
@@ -283,9 +281,9 @@ of a nominal rate also falls with inflation. See
 [D051](docs/DECISIONS.md#d051-loans-to-invest) and
 [D052](docs/DECISIONS.md#d052-loans-with-a-variable-rate).
 
-The deterministic Experiment E adapter retains its own contract: each row
-withdraws, including the last row, using the escalating annual schedule. It is
-not a generic Numba policy.
+`execute_deterministic_trajectory()` has its own contract: every row withdraws,
+including the last one, and the fee of a period is taken on the value at its
+start. Only it runs `EscalatingWithdrawalPolicy`.
 
 These rules are encoded by two Numba kernels in `numba_kernel.py`,
 `_simulate_spending` and `_simulate_loans`, and pinned by hand-calculated and
