@@ -214,7 +214,7 @@ class TestFvTargetEvaluation:
 
 
 class TestConstantNominalFvTargetEvaluation:
-    """Constant-nominal FV checks must remain per-context when wealth differs."""
+    """Constant-percentage FV checks must remain per-context when wealth differs."""
 
     def test_initial_wealth_is_an_evaluation_dimension(self) -> None:
         source = _make_dataset()
