@@ -119,7 +119,7 @@ and `build_study_plan` turns that into a `ResearchPlan` of
 ## Multi-Horizon Execution
 
 **Decision:** The generic executor simulates only the longest horizon of each path and cuts
-the shorter ones, with their drawdown, from it. The debt executors (Parts 49 and 52) run the
+the shorter ones, with their drawdown, from it. The debt executor (Parts 49 and 52) runs the
 kernel once for each horizon, but prepare the market data and the interest rates once. A Numba
 kernel calculates the drawdown from flows that each path already holds as floats, and its monthly
 values become Python objects only when the timeline is requested. Work is split into cohort-aligned slices and merged in plan order.
@@ -437,7 +437,7 @@ cohort, which depends on:
 - the simulations, and the distinct paths: a different final target adds no path;
 - the distinct growth series and horizons, for each month; with the on-track rule of Part 52, each
   horizon has its own series;
-- in the debt executors, the distinct interest rates of each horizon, for each month, kept as
+- in the debt executor, the distinct interest rates of each horizon, for each month, kept as
   floats;
 - the federal funds schedule of each horizon, for each month, in any study that asks for it;
 - with monthly values, from 2.3 to 3.1 KB for each month of each path, much more than the rest.
@@ -664,7 +664,7 @@ use the code of the articles, so no consumer installs it, and another package fo
   largest rate of each cohort to 0.001 points. Through `open_study`, a grid with that step takes about a minute for each
   strategy and 0.5 points of rates, and the whole check of the 45 strategies of Part 19 takes under three minutes.
 - **A CAPE of exactly 20,** which is high in Part 3 and low in Part 20, because the articles define it so.
-- **The policies with equal constructors** (`FixedReal`, `Constant`, and `Part49`). Their type chooses the executor.
+- **The policies with equal constructors** (`FixedReal`, `Constant`, and `Part49`). Their type chooses how the study runs.
 
 **Why:** A review of every module of the four repositories, on 2026-12-31, found them. In each one, the copies change for different
 reasons, or joining them changes a result.

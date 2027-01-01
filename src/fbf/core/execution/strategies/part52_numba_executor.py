@@ -1,17 +1,11 @@
-"""Numba-accelerated executor for Part52 timing-leverage studies.
+"""The family of the Part 52 timing-leverage studies, for ``DebtExecutor``.
 
 Runs the spending kernel with the triggers of Part 52: borrow while the index has fallen,
 or while a projection misses its target, and repay at a new high.
 
-The executor groups eligible Part52 contexts by the parameters that drive the
-kernel (see ``_part52_group_key``), splits each group into identity-prefix
-clusters so derived horizons only reuse a trajectory whose snapshots are the
-very same objects, precomputes growth factors keyed by dataset identity and
-per-cohort monthly rates / equity prices, and runs the kernel per unique horizon.
-Interest accrual uses a per-month FFR schedule when present and the fixed scalar
-``interest_rate`` otherwise.  Ineligible contexts raise
-``UnsupportedConfigurationError`` rather than delegating to the reference
-Decimal engine, so the numerical conventions are never silently mixed.
+Eligible contexts are grouped by the parameters that drive the kernel (see
+``_part52_group_key``).  Interest accrual uses a per-month FFR schedule when present
+and the fixed scalar ``interest_rate`` otherwise.
 """
 
 from __future__ import annotations
@@ -24,19 +18,12 @@ from numpy.typing import NDArray
 
 from fbf.core.domain.policies import ConstantAllocationPolicy, WithdrawalFrequency
 from fbf.core.domain.policies.part52_withdrawal import Part52WithdrawalPolicy
-from fbf.core.errors import UnsupportedConfigurationError
-from fbf.core.execution.pipeline.executor import SimulationExecutor
-from fbf.core.execution.pipeline.simulation import (
-    ExperimentDefinition as EngineExperimentDefinition,
-    ExperimentRun,
-)
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.profiling import NoOpProfiler, Profiler
 from fbf.core.execution.strategies._debt_execution import (
     DebtFamily,
-    execute_debt_study,
     initial_value,
     ltv_limit,
+    real_monthly_rates,
     simulated_debt_path,
 )
 from fbf.core.execution.strategies._market_cache import MarketCache, gf_cache_key
@@ -48,7 +35,7 @@ from fbf.core.execution.strategies.eligibility import (
 
 
 def is_part52_eligible(context: SimulationContext) -> bool:
-    """Return True when *context* can use the Part 52 Numba executor.
+    """Return True when *context* can run as a Part 52 study.
 
     Eligibility requires:
     - ConstantAllocationPolicy (constant equity/bond target weights)
@@ -61,6 +48,7 @@ def is_part52_eligible(context: SimulationContext) -> bool:
     - An interest-rate source covering the full horizon: either an FFR
       schedule at least ``horizon_months`` long, or a fixed scalar
       ``interest_rate`` (the schedule-less fixed-rate / pre-1928 path).
+      A real rate (``debt_interest_rate_is_real``) needs the fixed rate.
     - expense_ratio is supported (additive fee embedded in growth factors)
     """
     if context.external_cash_flow_schedule is not None or context.loans:
@@ -125,53 +113,9 @@ def _part52_group_key(context: SimulationContext) -> tuple[object, ...]:
     )
 
 
-def _compute_monthly_rates(
-    context: SimulationContext, horizon: int
-) -> tuple[Decimal, ...]:
-    """Precompute CPI-adjusted real monthly interest rates for the cohort.
-
-    Formula: r_m = (1 + annual_rate_m / 12) * (CPI_{m-1} / CPI_m) - 1
-
-    For real-terms datasets (CPI=0), simplifies to annual_rate_m / 12.
-
-    The annual rate for month *m* is the FFR schedule entry at *m* when a
-    schedule covers that month, otherwise the fixed scalar ``interest_rate``.
-    This keeps schedule-backed and schedule-less (fixed-rate / pre-1928) Part 52
-    workloads on one accrual convention.
-    """
-    schedule = context.interest_rate_schedule
-    if context.debt_interest_rate_is_real:
-        if schedule is not None:
-            raise UnsupportedConfigurationError(
-                "Part 52 real interest rates do not support an interest rate schedule"
-            )
-        annual_rate = context.interest_rate or Decimal(0)
-        return (annual_rate / Decimal(12),) * horizon
-
-    # The fixed scalar rate applies when the schedule is absent or shorter than the horizon.
-    annual_rates = (schedule or ())[:horizon]
-    fixed = context.interest_rate or Decimal(0)
-    annual_rates += (fixed,) * (horizon - len(annual_rates))
-
-    months = Decimal(12)
-    snapshots = context.dataset.snapshots
-    rates: list[Decimal] = []
-    cpi_prev = Decimal(0)
-    for m, annual_rate in enumerate(annual_rates):
-        nominal_monthly = annual_rate / months
-        cpi_curr = snapshots[m].inflation_cumulative if m < len(snapshots) else Decimal(0)
-        if cpi_curr and cpi_prev:
-            rates.append((1 + nominal_monthly) * (cpi_prev / cpi_curr) - 1)
-        else:
-            rates.append(nominal_monthly)
-        cpi_prev = cpi_curr
-
-    return tuple(rates)
-
-
 def _unsupported_message(context: SimulationContext) -> str:
     return (
-        "Part52NumbaExecutor received an unsupported configuration "
+        "A Part 52 study received an unsupported configuration "
         f"(cohort={context.cohort!r}, "
         f"start_date={context.start_date.isoformat()!r}). "
         "Part 52 Numba execution requires a ConstantAllocationPolicy "
@@ -179,7 +123,8 @@ def _unsupported_message(context: SimulationContext) -> str:
         "two-asset (equity + bond) portfolio covered by the dataset, "
         "and an interest-rate source covering the horizon (an FFR "
         "schedule at least horizon_months long, or a fixed scalar "
-        "interest_rate)."
+        "interest_rate). A real interest rate needs a fixed rate, "
+        "without an interest rate schedule."
     )
 
 
@@ -243,35 +188,12 @@ def _simulate(
     )
 
 
-_FAMILY = DebtFamily(
+PART52 = DebtFamily(
     prefix="part52",
     is_eligible=is_part52_eligible,
     unsupported_message=_unsupported_message,
     group_key=_part52_group_key,
-    monthly_rates=_compute_monthly_rates,
+    monthly_rates=real_monthly_rates,
     ensure_growth=MarketCache.ensure_static_growth,
     simulate=_simulate,
 )
-
-
-class Part52NumbaExecutor(SimulationExecutor):
-    """Numba-accelerated executor for Part52 timing-leverage studies.
-
-    Groups eligible Part52 contexts by trajectory key, precomputes growth
-    factors and per-cohort monthly rates, and runs the scalar kernel.
-    Ineligible configurations raise ``UnsupportedConfigurationError``.
-    """
-
-    def __init__(
-        self,
-        profiler: Profiler | None = None,
-        materialize_timeline: bool = False,
-    ) -> None:
-        self._profiler = profiler or NoOpProfiler()
-        self._materialize_timeline = materialize_timeline
-        self._market = MarketCache()
-
-    def execute(self, definition: EngineExperimentDefinition) -> ExperimentRun:
-        return execute_debt_study(
-            _FAMILY, definition, self._market, self._profiler, self._materialize_timeline
-        )

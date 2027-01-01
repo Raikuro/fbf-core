@@ -8,7 +8,12 @@ from decimal import Decimal
 from fbf.core.domain.policies.part52_withdrawal import Part52WithdrawalPolicy
 from fbf.core.execution.pipeline.simulation import ExperimentDefinition, MonthlyResult
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part52_numba_executor import (
+    PART52,
+)
 
 MIN_NET_WORTH = Decimal(1000)
 FINAL_NET_WORTH = Decimal(250000)
@@ -68,7 +73,7 @@ def part52_conditions(context: SimulationContext) -> Part52Conditions:
     assert not context.ltv_enforcement
     policy = context.withdrawal_policy
     assert isinstance(policy, Part52WithdrawalPolicy)
-    run = Part52NumbaExecutor(materialize_timeline=True).execute(
+    run = DebtExecutor(PART52, materialize_timeline=True).execute(
         ExperimentDefinition(
             name="part52-conditions", description="", simulation_contexts=(context,)
         )

@@ -43,7 +43,7 @@ CASES = {
     "constant": "numba",
     "glidepath": "numba",
     "part49": "part49",
-    "part49-buy-and-hold": "part49_bh",
+    "part49-buy-and-hold": "part49",
     "part52": "part52",
     "search": "numba",
 }

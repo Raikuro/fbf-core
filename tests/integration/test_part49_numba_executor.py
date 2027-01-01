@@ -39,9 +39,12 @@ from fbf.core.execution.pipeline.simulation import (
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.profiling import ExecutionProfiler
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+    real_monthly_rates,
+)
 from fbf.core.execution.strategies.part49_numba_executor import (
-    Part49NumbaExecutor,
-    _compute_part49_monthly_rates,
+    PART49,
     is_part49_context,
     is_part49_eligible,
 )
@@ -184,14 +187,14 @@ def _make_context(
 
 
 def _alone_statistics(ctx: SimulationContext) -> SimulationStatistics:
-    run = Part49NumbaExecutor().execute(
+    run = DebtExecutor(PART49).execute(
         EngineExperimentDefinition(name="t", description="t", simulation_contexts=(ctx,))
     )
     return run.simulation_results[0].statistics
 
 
 def _numba_result(ctx: SimulationContext) -> SimulationResult:
-    run = Part49NumbaExecutor().execute(
+    run = DebtExecutor(PART49).execute(
         EngineExperimentDefinition(name="numba", description="numba", simulation_contexts=(ctx,))
     )
     return run.simulation_results[0]
@@ -277,7 +280,7 @@ def _kernel_terminal_loan(ctx: SimulationContext, horizon: int) -> Decimal:
     pw = v0 * float(withdrawal.withdrawal_rate) / 12.0
     ld = v0 * float(ctx.loan_draw_rate or Decimal(0)) / 12.0
     rates = np.array(
-        [float(r) for r in _compute_part49_monthly_rates(ctx, horizon)], dtype=np.float64
+        [float(r) for r in real_monthly_rates(ctx, horizon)], dtype=np.float64
     )
     final_loan = simulate_spending(
         gf,
@@ -371,7 +374,7 @@ class TestPart49NumbaExecutorDirect:
     def test_does_not_invoke_reference_executor(self) -> None:
         dataset = _create_decline_dataset(24)
         ctx = _make_context(dataset, 24)
-        executor = Part49NumbaExecutor()
+        executor = DebtExecutor(PART49)
 
         assert not hasattr(executor, "_reference")
         run = executor.execute(
@@ -386,7 +389,7 @@ class TestPart49NumbaExecutorDirect:
             _make_context(dataset, 24),
         )
         profiler = ExecutionProfiler()
-        executor = Part49NumbaExecutor(profiler=profiler)
+        executor = DebtExecutor(PART49, profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=contexts
@@ -398,7 +401,7 @@ class TestPart49NumbaExecutorDirect:
 
     def test_executor_accepts_expense_ratio(self) -> None:
         ctx = _make_context(_create_flat_dataset(12), 12, expense_ratio=Decimal("0.005"))
-        run = Part49NumbaExecutor().execute(
+        run = DebtExecutor(PART49).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
             )
@@ -458,7 +461,7 @@ class TestPart49TerminalValuation:
 
     def test_361_points_have_360_withdrawals_and_draws(self) -> None:
         ctx = _make_context(_create_flat_dataset(361), 361)
-        run = Part49NumbaExecutor(materialize_timeline=True).execute(
+        run = DebtExecutor(PART49, materialize_timeline=True).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
             )
@@ -494,7 +497,7 @@ class TestPart49TerminalValuation:
             expense_ratio=Decimal("0.0005"),
             debt_interest_rate_is_real=True,
         )
-        result = Part49NumbaExecutor(materialize_timeline=True).execute(
+        result = DebtExecutor(PART49, materialize_timeline=True).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
             )
@@ -792,12 +795,11 @@ class TestPart49DispatchContract:
         dataset = _make_dataset(12)
         unit = _part49_unit(date(1965, 11, 1), 12, dataset)
         built = _built_plan((unit,))
-        assert isinstance(
-            _select_numba_executor(
-                built, ExecutionOptions(profiler=NoOpProfiler())
-            ),
-            Part49NumbaExecutor,
+        executor = _select_numba_executor(
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
         )
+        assert isinstance(executor, DebtExecutor)
+        assert executor.family is PART49
 
     def test_fast_runs_part49_through_study_plan(self) -> None:
         dataset = _create_growth_positive_dataset(12)
@@ -859,13 +861,15 @@ class TestPart49DispatchContract:
         contexts = translate_plan(built.plan)
         assert not all(is_part49_eligible(ctx) for ctx in contexts)
         with pytest.raises(UnsupportedConfigurationError):
-            _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))
+            _select_numba_executor(
+                translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
+            )
 
 
 class TestPart49TimelineSpendingReporting:
     def test_timeline_reports_total_spending_without_changing_cash_flows(self) -> None:
         ctx = _make_context(_create_flat_dataset(12), 12)
-        run = Part49NumbaExecutor(materialize_timeline=True).execute(
+        run = DebtExecutor(PART49, materialize_timeline=True).execute(
             EngineExperimentDefinition(
                 name="timeline", description="timeline", simulation_contexts=(ctx,)
             )
@@ -907,7 +911,7 @@ class TestPart49TimelineSpendingReporting:
         assert month1.debt_snapshot is not None
         assert month1.debt_snapshot.loan_balance > loan_draw
 
-        baseline = Part49NumbaExecutor(materialize_timeline=False).execute(
+        baseline = DebtExecutor(PART49, materialize_timeline=False).execute(
             EngineExperimentDefinition(
                 name="baseline", description="baseline", simulation_contexts=(ctx,)
             )

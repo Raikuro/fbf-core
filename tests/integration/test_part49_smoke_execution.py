@@ -8,7 +8,7 @@ Part 49 grid executes successfully through the real production path:
         -> ResearchPlan / PlannedSimulationUnit
         -> ResearchExecutor
         -> SimulationContext
-        -> Part49NumbaExecutor (materialized timeline)
+        -> DebtExecutor, PART49 (materialized timeline)
         -> MonthlyResult / DebtSnapshot
 
 This is an execution-path validation, not the full research run.
@@ -34,8 +34,13 @@ import pytest
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.result import ResearchExecutionResult
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
-from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
+from fbf.core.execution.strategies.part49_numba_executor import (
+    PART49,
+)
 from fbf.core.study import BuiltStudy, StudyConfiguration, build_study_plan
 
 # ---------------------------------------------------------------------------
@@ -105,7 +110,7 @@ def smoke_execution_result(
 ) -> tuple[BuiltStudy, ResearchExecutionResult]:
     """Execute the smoke study through the Part 49 Numba executor."""
     executor = ResearchExecutor(
-        simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
+        simulation_executor=DebtExecutor(PART49, materialize_timeline=True)
     )
     result = executor.execute(smoke_built_study.plan)
     return smoke_built_study, result

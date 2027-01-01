@@ -20,7 +20,12 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part52_numba_executor import (
+    PART52,
+)
 
 EQUITY_ASSET = AssetClass(id="equity", name="", description="")
 BOND_ASSET = AssetClass(id="bond", name="", description="")
@@ -39,7 +44,7 @@ def _execute(sim_context: SimulationContext) -> SimulationResult:
         description="FFR integration test",
         simulation_contexts=(sim_context,),
     )
-    executor = Part52NumbaExecutor(materialize_timeline=True)
+    executor = DebtExecutor(PART52, materialize_timeline=True)
     return executor.execute(definition).simulation_results[0]
 
 

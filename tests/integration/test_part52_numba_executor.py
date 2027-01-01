@@ -1,6 +1,6 @@
 """Part 52 Numba executor direct tests.
 
-These tests exercise Part52NumbaExecutor directly to verify that eligible
+These tests run the Part 52 family directly to verify that eligible
 configurations execute on the Numba kernel WITHOUT invoking the legacy
 fallback pipeline, and compare the debt path against an independent Decimal
 recurrence.
@@ -30,8 +30,11 @@ from fbf.core.execution.pipeline.simulation import (
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.profiling import ExecutionProfiler
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
 from fbf.core.execution.strategies.part52_numba_executor import (
-    Part52NumbaExecutor,
+    PART52,
     is_part52_eligible,
 )
 from tests.support.ern.part52_conditions import part52_conditions
@@ -273,7 +276,7 @@ def _make_context(
 
 def _alone_statistics(ctx: SimulationContext) -> SimulationStatistics:
     """Execute *ctx* on a fresh executor and return its statistics."""
-    run = Part52NumbaExecutor().execute(
+    run = DebtExecutor(PART52).execute(
         EngineExperimentDefinition(
             name="t", description="t", simulation_contexts=(ctx,)
         )
@@ -400,14 +403,14 @@ class TestPart52Eligibility:
 
 
 class TestPart52NumbaExecutorDirect:
-    """Direct tests of Part52NumbaExecutor to verify Numba path execution."""
+    """Direct tests of the Part 52 family to verify Numba path execution."""
 
     def test_eligible_context_executes_on_numba_no_fallback(self) -> None:
         """Eligible Part 52 context should execute via Numba kernel, not fallback."""
         dataset = _create_ffr_dataset(6, (Decimal("0.015"),) * 6)
         ctx = _make_context(dataset, 6)
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -454,7 +457,7 @@ class TestPart52NumbaExecutorDirect:
             expense_ratio=None,
         )
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -479,7 +482,7 @@ class TestPart52NumbaExecutorDirect:
                 frequency=WithdrawalFrequency.ANNUAL,
             ),
         )
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -495,7 +498,7 @@ class TestPart52NumbaExecutorDirect:
         ctx1 = _make_context(dataset, 6)
         ctx2 = _make_context(dataset, 12)
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -521,7 +524,7 @@ class TestPart52DatasetIdentityIsolation:
 
     @staticmethod
     def _alone(ctx: SimulationContext) -> Decimal:
-        run = Part52NumbaExecutor().execute(
+        run = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
             )
@@ -533,7 +536,7 @@ class TestPart52DatasetIdentityIsolation:
         alone_flat = self._alone(ctx_flat)
         alone_grow = self._alone(ctx_grow)
 
-        results = Part52NumbaExecutor().execute(
+        results = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx_flat, ctx_grow)
             )
@@ -548,7 +551,7 @@ class TestPart52DatasetIdentityIsolation:
         alone_flat = self._alone(ctx_flat)
         alone_grow = self._alone(ctx_grow)
 
-        results = Part52NumbaExecutor().execute(
+        results = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx_grow, ctx_flat)
             )
@@ -563,7 +566,7 @@ class TestPart52DatasetIdentityIsolation:
         alone_flat = self._alone(ctx_flat)
         alone_grow = self._alone(ctx_grow)
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         first = executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx_flat, ctx_grow)
@@ -584,7 +587,7 @@ class TestPart52DatasetIdentityIsolation:
         """The executor retains a strong reference to every dataset it has seen
         so identity tokens cannot be reused by a different dataset."""
         ctx = _make_context(_create_dataset(12), 12)
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
@@ -620,7 +623,7 @@ class TestPart52DerivationGrouping:
 
     @staticmethod
     def _alone(ctx: SimulationContext) -> Decimal:
-        run = Part52NumbaExecutor().execute(
+        run = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
             )
@@ -634,7 +637,7 @@ class TestPart52DerivationGrouping:
         alone_high = self._alone(high)
         assert alone_low != alone_high  # the parameter must matter
 
-        results = Part52NumbaExecutor().execute(
+        results = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(low, high)
             )
@@ -650,7 +653,7 @@ class TestPart52DerivationGrouping:
         alone_deep = self._alone(deep)
         assert alone_shallow != alone_deep  # the parameter must matter
 
-        results = Part52NumbaExecutor().execute(
+        results = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(shallow, deep)
             )
@@ -664,7 +667,7 @@ class TestPart52SchedulePrefixDerivation:
     """Regression: a derived horizon must not reuse the representative's FFR
     schedule when the member's own schedule diverges within its horizon.
 
-    ``_compute_monthly_rates`` is evaluated once per cluster from the
+    ``real_monthly_rates`` is evaluated once per cluster from the
     representative, so two contexts may only share a cluster when their consumed
     monthly-rate prefixes agree over the shorter horizon.
     """
@@ -703,7 +706,7 @@ class TestPart52SchedulePrefixDerivation:
         control = _alone_statistics(self._context(dataset, 12, long_schedule[:12]))
         assert alone_short.final_wealth.amount != control.final_wealth.amount
 
-        results = Part52NumbaExecutor().execute(
+        results = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t",
                 description="t",
@@ -726,7 +729,7 @@ class TestPart52SchedulePrefixDerivation:
 
         alone_short = _alone_statistics(ctx_short)
         profiler = ExecutionProfiler()
-        executor = Part52NumbaExecutor(profiler=profiler)
+        executor = DebtExecutor(PART52, profiler=profiler)
         results = executor.execute(
             EngineExperimentDefinition(
                 name="t",
@@ -754,7 +757,7 @@ class TestPart52HorizonDerivation:
         alone_short = _alone_statistics(ctx_short)
         alone_long = _alone_statistics(ctx_long)
 
-        results = Part52NumbaExecutor().execute(
+        results = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t",
                 description="t",
@@ -790,7 +793,7 @@ class TestPart52FinalValueTargetDerivation:
         assert alone_failer.failure_month is None
         assert alone_failer.failure_state is None
 
-        results = Part52NumbaExecutor().execute(
+        results = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t",
                 description="t",
@@ -835,7 +838,7 @@ class TestPart52InitialWealthEvaluationDimension:
         assert alone_large.failure_month is None
         assert alone_large.failure_state is None
 
-        results = Part52NumbaExecutor().execute(
+        results = DebtExecutor(PART52).execute(
             EngineExperimentDefinition(
                 name="t",
                 description="t",
@@ -862,7 +865,7 @@ class TestPart52NumbaKernelBehavior:
         dataset = _create_ffr_dataset(6, (Decimal("0.015"),) * 6)
         ctx = _make_context(dataset, 6)
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -890,7 +893,7 @@ class TestPart52NumbaKernelBehavior:
         dataset = _create_ffr_dataset(6, ffr_schedule)
         ctx = _make_context(dataset, 6, interest_rate_schedule=ffr_schedule)
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -992,7 +995,7 @@ class TestPart52NumbaExecutorReport:
         ctx2 = _make_context(dataset, 12)
 
         profiler = ExecutionProfiler()
-        executor = Part52NumbaExecutor(profiler=profiler)
+        executor = DebtExecutor(PART52, profiler=profiler)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -1016,7 +1019,7 @@ class TestPart52ExpenseRatioSupport:
         dataset = _create_ffr_dataset(6, (Decimal("0.015"),) * 6)
         ctx = _make_context(dataset, 6, expense_ratio=Decimal(0))
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -1036,7 +1039,7 @@ class TestPart52ExpenseRatioSupport:
         dataset = _create_ffr_dataset(6, (Decimal("0.015"),) * 6)
         ctx = _make_context(dataset, 6, expense_ratio=Decimal("0.0005"))
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -1066,7 +1069,7 @@ class TestPart52ExpenseRatioSupport:
 
         # Zero fee - use fresh executor
         ctx_zero = _make_context(dataset, 12, expense_ratio=Decimal(0))
-        executor_zero = Part52NumbaExecutor()
+        executor_zero = DebtExecutor(PART52)
         defn_zero = EngineExperimentDefinition(
             name="test", description="test", simulation_contexts=(ctx_zero,)
         )
@@ -1075,7 +1078,7 @@ class TestPart52ExpenseRatioSupport:
 
         # Positive fee (0.05%) - use fresh executor to avoid growth factor cache
         ctx_fee = _make_context(dataset, 12, expense_ratio=Decimal("0.0005"))
-        executor_fee = Part52NumbaExecutor()
+        executor_fee = DebtExecutor(PART52)
         defn_fee = EngineExperimentDefinition(
             name="test", description="test", simulation_contexts=(ctx_fee,)
         )
@@ -1092,7 +1095,7 @@ class TestPart52ExpenseRatioSupport:
         dataset = _create_ffr_dataset(6, (Decimal("0.015"),) * 6)
         ctx = _make_context(dataset, 6, expense_ratio=Decimal("0.000001"))  # 0.0001%
 
-        executor = Part52NumbaExecutor()
+        executor = DebtExecutor(PART52)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -1178,7 +1181,7 @@ _WEALTH_TOLERANCE = Decimal("0.01")
 
 def _numba_result(ctx: SimulationContext) -> SimulationResult:
     """Execute *ctx* on the Part 52 Numba executor."""
-    run = Part52NumbaExecutor().execute(
+    run = DebtExecutor(PART52).execute(
         EngineExperimentDefinition(name="numba", description="numba", simulation_contexts=(ctx,))
     )
     return run.simulation_results[0]
@@ -1349,7 +1352,7 @@ class TestPart52IndependentDebtReference:
         dataset = _create_repayment_dataset(draw_months)
         horizon = len(dataset.snapshots) - 1
         ctx = _make_context(dataset, horizon, interest_rate_schedule=None)
-        run = Part52NumbaExecutor(materialize_timeline=True).execute(
+        run = DebtExecutor(PART52, materialize_timeline=True).execute(
             EngineExperimentDefinition(
                 name="repayment",
                 description="repayment",

@@ -50,10 +50,11 @@ and no monorepo layer. Research data is in a separate repository
 * **Policy interfaces** — abstract protocols for withdrawal and allocation
   decisions; concrete built-in implementations (`FixedRealWithdrawalPolicy`,
   etc.).
-* **Numba simulation engine** — the single production engine. Dedicated
-  executors cover Part 52, Part 49, Part 49 buy-and-hold, investment loans
-  (fixed or variable rate), and the generic fixed-real, constant-nominal,
-  buy-and-hold, and glidepath policy families.
+* **Numba simulation engine** — the single production engine. One
+  executor covers the debt studies: Part 52, Part 49 (rebalanced or
+  buy-and-hold), and investment loans (fixed or variable rate). Another covers
+  the generic fixed-real, constant-nominal, buy-and-hold, and glidepath policy
+  families.
   The engine is fail-closed: an unsupported configuration raises
   `UnsupportedConfigurationError` rather than falling back to another engine.
 * **Withdrawal-first recurrence** — withdrawals precede growth, the fee model

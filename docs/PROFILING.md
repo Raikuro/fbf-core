@@ -46,7 +46,7 @@ print(profiler.get_enhanced_report().format())
 | `context_translation` | Unit to context, before the executor selection; inside `execution` when `execute_plan()` is called on its own | `execute_study_plan()`, `ResearchExecutor` |
 | `engine_execution` | Executor | `ResearchExecutor` |
 | `numba_grouping`, `numba_growth_factors_static`, `numba_growth_factors_glidepath`, `numba_kernel_execution`, `numba_assembly` | Phases of the generic executor | `NumbaSimulationExecutor` |
-| `<family>_grouping`, `<family>_growth_factors`, `<family>_kernel_execution`, `<family>_assembly` | Phases of the other executors | `loans`, `part49`, `part49_bh`, `part52` |
+| `<family>_grouping`, `<family>_growth_factors`, `<family>_kernel_execution`, `<family>_assembly` | Phases of the debt executor | `loans`, `part49`, `part52` |
 
 A `*_kernel_execution` phase also includes the Python that prepares the kernel inputs and
 stores the results. The compiled kernels themselves take a few percent of a run or less.
@@ -56,7 +56,7 @@ and the phases of each slice, without `execution_dispatch` or `total_units`.
 
 ### Scalar Metrics
 
-`<family>` is `numba`, `loans`, `part49`, `part49_bh`, or `part52`.
+`<family>` is `numba`, `loans`, `part49`, or `part52`.
 
 | Key | Description |
 |-----|-------------|

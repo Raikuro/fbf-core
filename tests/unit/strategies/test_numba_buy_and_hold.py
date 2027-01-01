@@ -31,6 +31,7 @@ from fbf.core.execution import (
     _select_numba_executor,
     execute_study_plan,
 )
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
     SimulationResult,
@@ -1204,14 +1205,14 @@ class TestBuyAndHoldRouting:
     def test_select_routes_buy_and_hold_to_numba(self) -> None:
         built = self._built_plan()
         executor = _select_numba_executor(
-            built, ExecutionOptions(profiler=NoOpProfiler())
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
         )
         assert isinstance(executor, NumbaSimulationExecutor)
 
     def test_select_routes_non_zero_fee_buy_and_hold_to_numba(self) -> None:
         built = self._built_plan(fee=Decimal("0.0005"))
         executor = _select_numba_executor(
-            built, ExecutionOptions(profiler=NoOpProfiler())
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
         )
         assert isinstance(executor, NumbaSimulationExecutor)
 
@@ -1263,6 +1264,6 @@ class TestBuyAndHoldRouting:
             param_configs=(),
         )
         executor = _select_numba_executor(
-            mixed_built, ExecutionOptions(profiler=NoOpProfiler())
+            translate_plan(mixed_built.plan), ExecutionOptions(profiler=NoOpProfiler())
         )
         assert isinstance(executor, NumbaSimulationExecutor)

@@ -26,7 +26,12 @@ from fbf.core.execution.pipeline.simulation import (
     MonthlyResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part49_numba_executor import (
+    PART49,
+)
 
 EQUITY = AssetClass(id="equity", name="", description="")
 BOND = AssetClass(id="bond", name="", description="")
@@ -77,7 +82,7 @@ def _run_debt_simulation(
         ltv_limit=ltv_limit,
     )
 
-    executor = Part49NumbaExecutor(materialize_timeline=True)
+    executor = DebtExecutor(PART49, materialize_timeline=True)
 
     engine_def = EngineExperimentDefinition(
         name="part49-test",

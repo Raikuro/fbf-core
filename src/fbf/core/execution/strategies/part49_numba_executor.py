@@ -1,20 +1,12 @@
-"""Numba-accelerated executor for Part 49 leverage studies.
+"""The family of the Part 49 leverage studies, for ``DebtExecutor``.
 
-Mirrors :mod:`fbf.core.execution.strategies.part52_numba_executor` but drives
-the Part 49 debt recurrence: a fixed monthly loan draw derived from initial
-wealth (``loan_draw_rate``), no compound-drawdown tracking, and no ATH-triggered
-repayment.
+A fixed monthly loan draw, derived from the initial portfolio value
+(``loan_draw_rate``), adds to the withdrawal.  The equity/bond split is either
+rebalanced every month (``ConstantAllocationPolicy``) or set once and left to drift
+(``BuyAndHoldAllocationPolicy``).
 
-Interest accrual honours ``SimulationContext.debt_interest_rate_is_real``: when
-the flag is set the annual rate is applied as ``annual/12`` with no CPI
-adjustment, otherwise the CPI-adjusted real rate is used.
-
-The kernel consumes only precomputed monthly rates and weighted portfolio growth
-factors, so this executor groups eligible contexts by the parameters that drive
-the recurrence (see ``_part49_group_key``), splits each group into identity-prefix
-clusters, caches growth factors by dataset identity, and runs one kernel per
-unique horizon.  Ineligible contexts raise ``UnsupportedConfigurationError``
-rather than silently delegating to the reference Decimal engine.
+Eligible contexts are grouped by the parameters that drive the recurrence (see
+``_part49_group_key``).
 """
 
 from __future__ import annotations
@@ -25,30 +17,24 @@ from typing import cast
 import numpy as np
 from numpy.typing import NDArray
 
-from fbf.core.domain.policies import ConstantAllocationPolicy
+from fbf.core.domain.policies import BuyAndHoldAllocationPolicy, ConstantAllocationPolicy
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.domain.policies.part49_withdrawal import Part49WithdrawalPolicy
-from fbf.core.execution.pipeline.executor import SimulationExecutor
-from fbf.core.execution.pipeline.simulation import (
-    ExperimentDefinition as EngineExperimentDefinition,
-    ExperimentRun,
-)
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.profiling import NoOpProfiler, Profiler
 from fbf.core.execution.strategies._debt_execution import (
     DebtFamily,
-    execute_debt_study,
     initial_value,
     ltv_limit,
+    real_monthly_rates,
     simulated_debt_path,
 )
 from fbf.core.execution.strategies._market_cache import MarketCache, gf_cache_key
 from fbf.core.execution.strategies._numba_results import SimulatedPath
 from fbf.core.execution.strategies.eligibility import (
+    _dataset_token,
     has_interest_rate_source,
     has_two_asset_coverage,
 )
-from fbf.core.execution.strategies.part52_numba_executor import _compute_monthly_rates
 
 
 def is_part49_context(context: SimulationContext) -> bool:
@@ -57,10 +43,10 @@ def is_part49_context(context: SimulationContext) -> bool:
 
 
 def is_part49_eligible(context: SimulationContext) -> bool:
-    """Return True when *context* can use the Part 49 Numba executor.
+    """Return True when *context* can run as a Part 49 study.
 
     Eligibility requires:
-    - ConstantAllocationPolicy (constant equity/bond target weights)
+    - ConstantAllocationPolicy or BuyAndHoldAllocationPolicy
     - Part49WithdrawalPolicy with MONTHLY frequency
     - horizon_months >= 1
     - Dataset covers the full horizon
@@ -71,16 +57,17 @@ def is_part49_eligible(context: SimulationContext) -> bool:
     """
     if context.external_cash_flow_schedule is not None or context.loans:
         return False
-    if not isinstance(context.allocation_policy, ConstantAllocationPolicy):
-        return False
-    if context.allocation_policy.allocations is not None:
-        # Explicit N-asset allocations are only supported by the fixed-real
-        # fixed-real path; Part 49 uses the generic fixed-real path.
+    allocation = context.allocation_policy
+    if isinstance(allocation, ConstantAllocationPolicy):
+        if allocation.allocations is not None:
+            # Explicit N-asset allocations are only supported by the fixed-real path.
+            return False
+    elif not isinstance(allocation, BuyAndHoldAllocationPolicy):
         return False
     if not isinstance(context.withdrawal_policy, Part49WithdrawalPolicy):
         return False
     if context.withdrawal_policy.frequency is not WithdrawalFrequency.MONTHLY:
-        # ANNUAL is not modelled for Part 49 (see module docstring).
+        # ANNUAL is not modelled for Part 49.
         return False
     return has_two_asset_coverage(context) and has_interest_rate_source(context)
 
@@ -96,10 +83,13 @@ def _part49_group_key(context: SimulationContext) -> tuple[object, ...]:
     dimensions consumed only by the final-value check, so they are excluded.
     ``interest_rate_schedule`` is validated separately during clustering.
     """
-    allocation = cast(ConstantAllocationPolicy, context.allocation_policy)
+    allocation = cast(
+        ConstantAllocationPolicy | BuyAndHoldAllocationPolicy, context.allocation_policy
+    )
     withdrawal = cast(Part49WithdrawalPolicy, context.withdrawal_policy)
     return (
         context.start_date,
+        isinstance(allocation, BuyAndHoldAllocationPolicy),
         allocation.equity_allocation,
         context.expense_ratio,
         context.initial_portfolio,
@@ -114,36 +104,28 @@ def _part49_group_key(context: SimulationContext) -> tuple[object, ...]:
     )
 
 
-def _compute_part49_monthly_rates(
-    context: SimulationContext, horizon: int
-) -> tuple[Decimal, ...]:
-    """Precompute real monthly interest rates, honouring the real-rate flag.
-
-    When ``debt_interest_rate_is_real`` is True the annual rate is applied as
-    ``annual_rate / 12`` with no CPI adjustment.  Otherwise the CPI-adjusted
-    real rate from ``_compute_monthly_rates`` is used unchanged.
-    """
-    if context.debt_interest_rate_is_real:
-        schedule = context.interest_rate_schedule
-        scheduled = tuple(rate / Decimal(12) for rate in (schedule or ())[:horizon])
-        fixed = (context.interest_rate or Decimal(0)) / Decimal(12)
-        return scheduled + (fixed,) * (horizon - len(scheduled))
-    return _compute_monthly_rates(context, horizon)
-
-
 def _unsupported_message(context: SimulationContext) -> str:
     return (
-        "Part49NumbaExecutor received an unsupported configuration "
+        "A Part 49 study received an unsupported configuration "
         f"(cohort={context.cohort!r}, "
         f"start_date={context.start_date.isoformat()!r}). "
         "Part 49 Numba execution requires a ConstantAllocationPolicy "
-        "without explicit allocations, a MONTHLY "
-        "Part49WithdrawalPolicy, a two-asset "
+        "without explicit allocations or a BuyAndHoldAllocationPolicy, "
+        "a MONTHLY Part49WithdrawalPolicy, a two-asset "
         "(equity + bond) portfolio covered by the dataset, and an "
         "interest-rate source covering the horizon (an FFR schedule "
         "at least horizon_months long, or a fixed scalar "
         "interest_rate)."
     )
+
+
+def _ensure_growth(market: MarketCache, context: SimulationContext, months: int) -> bool:
+    """Cache the growth factors; buy-and-hold needs those of each asset."""
+    if not isinstance(context.allocation_policy, BuyAndHoldAllocationPolicy):
+        return market.ensure_static_growth(context, months)
+    cached = _dataset_token(context) in market.asset_growth
+    market.buy_and_hold_growth(context)
+    return cached
 
 
 def _simulate(
@@ -165,9 +147,22 @@ def _simulate(
     ltv_after = np.empty(horizon, dtype=np.float64)
     loan_draws = np.zeros(horizon, dtype=np.float64)
     loan_draws[1:] = loan_draw
+    allocation = context.allocation_policy
+    buy_and_hold = weights = None
+    if isinstance(allocation, BuyAndHoldAllocationPolicy):
+        growth, bond_growth = market.buy_and_hold_growth(context)
+        buy_and_hold = (
+            bond_growth,
+            float(allocation.equity_allocation),
+            float(context.expense_ratio or Decimal(0)) / 12.0,
+        )
+        if materialize_timeline:
+            weights = np.empty(horizon, dtype=np.float64)
+    else:
+        growth = market.static_growth[gf_cache_key(context)]
     output = _simulate_spending(
-        market.static_growth[gf_cache_key(context)],
-        None,  # buy_and_hold
+        growth,
+        buy_and_hold,
         v0,
         portfolio_withdrawal,
         1,  # withdrawal_interval
@@ -175,7 +170,7 @@ def _simulate(
         None,  # external_flow
         horizon,
         values,
-        None,  # out_weights
+        weights,
         (rates, loan_draw, loan_balances),
         (ltv_limit(context), context.ltv_enforcement, context.ltv_is_failure, ltv_after),
         None, None, None,  # triggers, on_track, out_loan_flows
@@ -189,40 +184,17 @@ def _simulate(
         loan_draws=loan_draws,
         max_ltv=ltv_limit(context),
         ltv_after=ltv_after,
+        actual_equity_weights=weights,
         ltv_is_failure=context.ltv_is_failure,
     )
 
 
-_FAMILY = DebtFamily(
+PART49 = DebtFamily(
     prefix="part49",
     is_eligible=is_part49_eligible,
     unsupported_message=_unsupported_message,
     group_key=_part49_group_key,
-    monthly_rates=_compute_part49_monthly_rates,
-    ensure_growth=MarketCache.ensure_static_growth,
+    monthly_rates=real_monthly_rates,
+    ensure_growth=_ensure_growth,
     simulate=_simulate,
 )
-
-
-class Part49NumbaExecutor(SimulationExecutor):
-    """Numba-accelerated executor for Part 49 leverage studies.
-
-    Groups eligible Part 49 contexts by trajectory key, precomputes growth
-    factors and per-cohort monthly rates (honouring the real-rate flag), and runs
-    the scalar kernel.  Ineligible configurations raise
-    ``UnsupportedConfigurationError``.
-    """
-
-    def __init__(
-        self,
-        profiler: Profiler | None = None,
-        materialize_timeline: bool = False,
-    ) -> None:
-        self._profiler = profiler or NoOpProfiler()
-        self._materialize_timeline = materialize_timeline
-        self._market = MarketCache()
-
-    def execute(self, definition: EngineExperimentDefinition) -> ExperimentRun:
-        return execute_debt_study(
-            _FAMILY, definition, self._market, self._profiler, self._materialize_timeline
-        )

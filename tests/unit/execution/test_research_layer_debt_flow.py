@@ -22,7 +22,12 @@ from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 from fbf.core.domain.policies import ConstantAllocationPolicy
 from fbf.core.domain.policies.part49_withdrawal import Part49WithdrawalPolicy
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part49_numba_executor import (
+    PART49,
+)
 from fbf.core.study.builder import BuiltStudy, StudyConfiguration
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
@@ -556,7 +561,7 @@ class TestPart49ResearchLayerEndToEnd:
         )
 
         executor = ResearchExecutor(
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
+            simulation_executor=DebtExecutor(PART49, materialize_timeline=True)
         )
         result = executor.execute(plan)
         assert len(result.experiment_result.simulation_results) == 1
@@ -594,7 +599,7 @@ class TestPart49ResearchLayerEndToEnd:
         )
 
         executor = ResearchExecutor(
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
+            simulation_executor=DebtExecutor(PART49, materialize_timeline=True)
         )
         result = executor.execute(plan)
         sim_result = result.experiment_result.simulation_results[0]

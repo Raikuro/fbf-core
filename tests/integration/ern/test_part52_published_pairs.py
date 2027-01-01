@@ -13,7 +13,12 @@ from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
 from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import ExperimentDefinition
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part52_numba_executor import (
+    PART52,
+)
 from fbf.core.study import StudyConfiguration, build_study_plan
 from tests.support.ern.part52_author_data import author_context, optimized_scenarios
 from tests.support.ern.part52_conditions import part52_conditions
@@ -124,7 +129,7 @@ def test_author_on_track_pair_remains_valid_and_matches_trajectory(
         conditions.max_loan_to_portfolio - Decimal(scenario["max_ltv"])
     ) < Decimal("1e-6")
 
-    run = Part52NumbaExecutor(materialize_timeline=True).execute(
+    run = DebtExecutor(PART52, materialize_timeline=True).execute(
         ExperimentDefinition(
             name="part52-author-on-track", description="", simulation_contexts=(context,)
         )
