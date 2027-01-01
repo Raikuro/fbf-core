@@ -6,12 +6,8 @@ from datetime import date
 
 import pytest
 
-from fbf.core.datasets._monthly import (
-    add_months,
-    next_month,
-    normalize_dd_mm_yyyy,
-    validate_monthly_contiguity,
-)
+from fbf.core.datasets._monthly import add_months, normalize_dd_mm_yyyy
+from tests.support.ern.prescribed import next_month, validate_monthly_contiguity
 
 
 def test_normalize_dd_mm_yyyy() -> None:

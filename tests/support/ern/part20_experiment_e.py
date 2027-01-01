@@ -27,11 +27,9 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from fbf.core.datasets import build_prescribed_dataset
 from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.domain.model.return_sequence import ReturnSequence
 from fbf.core.domain.policies import (
     ConstantAllocationPolicy,
     EscalatingWithdrawalPolicy,
@@ -45,6 +43,7 @@ from fbf.core.execution import (
     execute_deterministic_trajectory,
 )
 from fbf.core.execution.pipeline.schedule import StepCadence
+from tests.support.ern.prescribed import ReturnSequence, build_prescribed_dataset
 
 __all__ = [
     "ExperimentECase",

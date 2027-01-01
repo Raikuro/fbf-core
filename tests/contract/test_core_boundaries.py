@@ -296,7 +296,6 @@ def test_public_facade_symbols() -> None:
         "HighestRate",
         "highest_withdrawal_rates",
         "load_canonical_dataset",
-        "build_prescribed_dataset",
         "CoreError",
         "__version__",
         "BuiltStudy",

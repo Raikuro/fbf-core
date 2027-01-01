@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from fbf.core.domain.model.return_sequence import ReturnSequence
+from tests.support.ern.prescribed import ReturnSequence
 
 
 class TestReturnSequence:

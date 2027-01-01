@@ -16,7 +16,6 @@ from .loan import (
 from .market_snapshot import MarketSnapshot
 from .money import Money
 from .portfolio import AssetHolding, Portfolio
-from .return_sequence import ReturnSequence
 
 __all__ = [
     "Allocation",
@@ -30,6 +29,5 @@ __all__ = [
     "Money",
     "Portfolio",
     "ReferenceRate",
-    "ReturnSequence",
     "VariableRate",
 ]

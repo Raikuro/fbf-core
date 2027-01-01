@@ -12,9 +12,8 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.datasets.prescribed import build_prescribed_dataset
 from fbf.core.domain.model.asset import AssetClass
-from fbf.core.domain.model.return_sequence import ReturnSequence
+from tests.support.ern.prescribed import ReturnSequence, build_prescribed_dataset
 
 _EQ_MONTHLY_10 = Decimal("0.007974140428903741")
 _EQ_MONTHLY_DOWN_20 = Decimal("-0.01842375500732491")
