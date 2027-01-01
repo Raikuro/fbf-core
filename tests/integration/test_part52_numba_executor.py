@@ -29,6 +29,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationStatistics,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.part52_numba_executor import (
     Part52NumbaExecutor,
     is_part52_eligible,
@@ -724,7 +725,8 @@ class TestPart52SchedulePrefixDerivation:
         ctx_short = self._context(dataset, 12, short_schedule)
 
         alone_short = _alone_statistics(ctx_short)
-        executor = Part52NumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part52NumbaExecutor(profiler=profiler)
         results = executor.execute(
             EngineExperimentDefinition(
                 name="t",
@@ -738,8 +740,7 @@ class TestPart52SchedulePrefixDerivation:
             == alone_short.final_wealth.amount
         )
         # Genuinely compatible prefixes remain clustered (derived).
-        assert executor.report is not None
-        assert executor.report.groups == 1
+        assert profiler.get_report().metrics["part52_groups"] == 1
 
 
 class TestPart52HorizonDerivation:
@@ -990,7 +991,8 @@ class TestPart52NumbaExecutorReport:
         ctx1 = _make_context(dataset, 6)
         ctx2 = _make_context(dataset, 12)
 
-        executor = Part52NumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part52NumbaExecutor(profiler=profiler)
         definition = EngineExperimentDefinition(
             name="test",
             description="test",
@@ -998,16 +1000,12 @@ class TestPart52NumbaExecutorReport:
         )
 
         _ = executor.execute(definition)
-        report = executor.report
+        report = profiler.get_report().metrics
 
-        assert report is not None
-        assert report.logical_units == 2
-        assert report.groups == 1  # Same trajectory, different horizons
-        # Current implementation: each unique horizon in a group counts as a longest path evaluation
-        # (The executor evaluates each horizon; derivation across horizons is not yet implemented)
-        assert report.longest_path_evaluations == 2
-        assert report.derived_results == 0  # No cross-horizon derivation yet
-        assert report.month_work == 18  # 6 + 12
+        assert report["part52_groups"] == 1  # Same trajectory, different horizons
+        # The executor runs the kernel for each horizon of a group.
+        assert report["part52_derived"] == 2
+        assert report["part52_month_work"] == 18  # 6 + 12
 
 
 class TestPart52ExpenseRatioSupport:

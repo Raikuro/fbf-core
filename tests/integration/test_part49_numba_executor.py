@@ -38,6 +38,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationStatistics,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.part49_numba_executor import (
     Part49NumbaExecutor,
     _compute_part49_monthly_rates,
@@ -384,17 +385,16 @@ class TestPart49NumbaExecutorDirect:
             _make_context(dataset, 12),
             _make_context(dataset, 24),
         )
-        executor = Part49NumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part49NumbaExecutor(profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=contexts
             )
         )
         assert len(run.simulation_results) == 2
-        report = executor.report
-        assert report is not None
-        assert report.logical_units == 2
-        assert report.month_work == 12 + 24
+        report = profiler.get_report().metrics
+        assert report["part49_month_work"] == 12 + 24
 
     def test_executor_accepts_expense_ratio(self) -> None:
         ctx = _make_context(_create_flat_dataset(12), 12, expense_ratio=Decimal("0.005"))

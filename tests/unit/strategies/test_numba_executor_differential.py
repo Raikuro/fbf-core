@@ -35,6 +35,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies._market_cache import MarketCache
 from fbf.core.execution.strategies.eligibility import (
     _index_series,
@@ -650,14 +651,14 @@ class TestGrowthFactorCache:
             result = NumbaSimulationExecutor().execute(definition).simulation_results[0]
             alone.append(result.statistics.final_wealth.amount)
 
-        executor = NumbaSimulationExecutor()
+        profiler = ExecutionProfiler()
+        executor = NumbaSimulationExecutor(profiler=profiler)
         definition = EngineExperimentDefinition(
             name="t", description="t", simulation_contexts=(no_fee, with_fee)
         )
         run = executor.execute(definition)
 
-        assert executor.report is not None
-        assert executor.report.groups == 2
+        assert profiler.get_report().metrics["numba_groups"] == 2
         assert len(executor.gf_cache) == 2
         assert [result.statistics.final_wealth.amount for result in run.simulation_results] == alone
         assert alone[0] > alone[1]

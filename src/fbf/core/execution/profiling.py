@@ -115,24 +115,13 @@ class NestedPhaseTiming:
         The phase name.
     elapsed_seconds:
         Wall-clock seconds for this phase (inclusive of children).
-    cpu_seconds:
-        CPU seconds for this phase, or ``None`` when CPU profiling is not
-        active.
-    peak_rss_bytes:
-        Peak resident set size in bytes at the end of this phase, or ``None``
-        when memory profiling is not active.
     children:
         Ordered child phases nested within this phase.
-    count:
-        Number of times this phase was entered (for call-count semantics).
     """
 
     phase: str
     elapsed_seconds: float
-    cpu_seconds: float | None = None
-    peak_rss_bytes: int | None = None
     children: tuple[NestedPhaseTiming, ...] = ()
-    count: int = 1
 
 
 @dataclass
@@ -200,19 +189,10 @@ def _format_nested_tree(
     connector = "├── " if indent > 0 else ""
     for t in timings:
         fraction = (t.elapsed_seconds / parent_seconds * 100) if parent_seconds > 0 else 0
-        rss_info = ""
-        if t.peak_rss_bytes is not None:
-            rss_mib = t.peak_rss_bytes / (1024 * 1024)
-            rss_info = f"  [RSS {rss_mib:.1f} MiB]"
-        cpu_info = ""
-        if t.cpu_seconds is not None:
-            cpu_info = f"  [CPU {t.cpu_seconds:.4f}s]"
-        count_info = f"  (×{t.count})" if t.count > 1 else ""
-
         lines.append(
             f"{prefix}{connector}{t.phase:<35s} "
             f"{t.elapsed_seconds:>10.4f}s "
-            f"({fraction:>5.1f}%){cpu_info}{rss_info}{count_info}"
+            f"({fraction:>5.1f}%)"
         )
         if t.children:
             _format_nested_tree(t.children, lines, t.elapsed_seconds, indent + 1)
@@ -295,12 +275,7 @@ def _nested_to_dict(t: NestedPhaseTiming) -> dict[str, Any]:
     d: dict[str, Any] = {
         "phase": t.phase,
         "elapsed_seconds": t.elapsed_seconds,
-        "count": t.count,
     }
-    if t.cpu_seconds is not None:
-        d["cpu_seconds"] = t.cpu_seconds
-    if t.peak_rss_bytes is not None:
-        d["peak_rss_bytes"] = t.peak_rss_bytes
     if t.children:
         d["children"] = [_nested_to_dict(c) for c in t.children]
     return d

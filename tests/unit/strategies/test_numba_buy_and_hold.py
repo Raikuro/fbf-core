@@ -36,7 +36,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.profiling import NoOpProfiler
+from fbf.core.execution.profiling import ExecutionProfiler, NoOpProfiler
 from fbf.core.execution.strategies.numba_executor import (
     NumbaSimulationExecutor,
     _is_buy_and_hold_eligible,
@@ -1056,7 +1056,8 @@ class TestBuyAndHoldGrouping:
         base = _bh_dataset(121)
         long_ctx = _make_context(base, 120)
         short_ctx = _make_context(base, 60)
-        executor = NumbaSimulationExecutor(materialize_timeline=True)
+        profiler = ExecutionProfiler()
+        executor = NumbaSimulationExecutor(materialize_timeline=True, profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="test",
@@ -1064,10 +1065,9 @@ class TestBuyAndHoldGrouping:
                 simulation_contexts=(long_ctx, short_ctx),
             )
         )
-        report = executor.report
-        assert report is not None
-        assert report.groups == 1
-        assert report.derived_results == 1
+        report = profiler.get_report().metrics
+        assert report["numba_groups"] == 1
+        assert report["numba_derived"] == 2
         for ctx, result in zip(
             (long_ctx, short_ctx), run.simulation_results, strict=True
         ):
@@ -1078,7 +1078,8 @@ class TestBuyAndHoldGrouping:
         base = _bh_dataset(61)
         a = _make_context(base, 60, w="0.25")
         b = _make_context(base, 60, w="0.75")
-        executor = NumbaSimulationExecutor()
+        profiler = ExecutionProfiler()
+        executor = NumbaSimulationExecutor(profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="test",
@@ -1086,14 +1087,14 @@ class TestBuyAndHoldGrouping:
                 simulation_contexts=(a, b),
             )
         )
-        assert executor.report is not None
-        assert executor.report.groups == 2
+        assert profiler.get_report().metrics["numba_groups"] == 2
 
     def test_different_fees_are_separate_groups(self) -> None:
         base = _bh_dataset(61)
         no_fee = _make_context(base, 60, fee=None)
         with_fee = _make_context(base, 60, fee=Decimal("0.0005"))
-        executor = NumbaSimulationExecutor(materialize_timeline=True)
+        profiler = ExecutionProfiler()
+        executor = NumbaSimulationExecutor(materialize_timeline=True, profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="test",
@@ -1101,8 +1102,7 @@ class TestBuyAndHoldGrouping:
                 simulation_contexts=(no_fee, with_fee),
             )
         )
-        assert executor.report is not None
-        assert executor.report.groups == 2
+        assert profiler.get_report().metrics["numba_groups"] == 2
         for ctx, result in zip(
             (no_fee, with_fee), run.simulation_results, strict=True
         ):
@@ -1112,7 +1112,8 @@ class TestBuyAndHoldGrouping:
         base = _bh_dataset(61)
         a = _make_context(base, 60, fee=Decimal("0.0005"))
         b = _make_context(base, 60, fee=Decimal("0.0005"))
-        executor = NumbaSimulationExecutor()
+        profiler = ExecutionProfiler()
+        executor = NumbaSimulationExecutor(profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="test",
@@ -1120,8 +1121,7 @@ class TestBuyAndHoldGrouping:
                 simulation_contexts=(a, b),
             )
         )
-        assert executor.report is not None
-        assert executor.report.groups == 1
+        assert profiler.get_report().metrics["numba_groups"] == 1
 
     def test_monthly_and_annual_buy_and_hold_use_distinct_groups(self) -> None:
         base = _bh_dataset(61)
@@ -1129,7 +1129,8 @@ class TestBuyAndHoldGrouping:
             base, 60, frequency=WithdrawalFrequency.MONTHLY
         )
         annual = _make_context(base, 60, frequency=WithdrawalFrequency.ANNUAL)
-        executor = NumbaSimulationExecutor(materialize_timeline=True)
+        profiler = ExecutionProfiler()
+        executor = NumbaSimulationExecutor(materialize_timeline=True, profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="test",
@@ -1137,9 +1138,7 @@ class TestBuyAndHoldGrouping:
                 simulation_contexts=(monthly, annual),
             )
         )
-        assert executor.report is not None
-        assert executor.report.groups == 2
-        assert executor.report.longest_path_evaluations == 2
+        assert profiler.get_report().metrics["numba_groups"] == 2
         monthly_result, annual_result = run.simulation_results
         _assert_matches_value_oracle(monthly_result, _bh_oracle(monthly))
         _assert_matches_value_oracle(annual_result, _bh_oracle(annual))
@@ -1149,7 +1148,8 @@ class TestBuyAndHoldGrouping:
         base = _bh_dataset(61)
         a = _make_context(base, 60)
         b = _make_context(_clone_dataset(base), 60)
-        executor = NumbaSimulationExecutor()
+        profiler = ExecutionProfiler()
+        executor = NumbaSimulationExecutor(profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="test",
@@ -1157,8 +1157,7 @@ class TestBuyAndHoldGrouping:
                 simulation_contexts=(a, b),
             )
         )
-        assert executor.report is not None
-        assert executor.report.groups == 2
+        assert profiler.get_report().metrics["numba_groups"] == 2
 
 
 class TestBuyAndHoldRouting:

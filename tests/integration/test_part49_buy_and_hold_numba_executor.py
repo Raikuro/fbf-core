@@ -42,6 +42,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
     Part49BuyAndHoldNumbaExecutor,
     is_part49_buy_and_hold_eligible,
@@ -776,17 +777,16 @@ class TestPart49BuyAndHoldExecutor:
             _make_context(dataset, 12),
             _make_context(dataset, 24),
         )
-        executor = Part49BuyAndHoldNumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=contexts
             )
         )
         assert len(run.simulation_results) == 2
-        report = executor.report
-        assert report is not None
-        assert report.logical_units == 2
-        assert report.month_work == 12 + 24
+        report = profiler.get_report().metrics
+        assert report["part49_bh_month_work"] == 12 + 24
 
     def test_executor_accepts_expense_ratio(self) -> None:
         ctx = _make_context(
@@ -803,29 +803,29 @@ class TestPart49BuyAndHoldExecutor:
         base = _create_growth_dataset(121, Decimal("0.006"), Decimal("0.002"))
         long_ctx = _make_context(base, 120)
         short_ctx = _make_context(base, 60)
-        executor = Part49BuyAndHoldNumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(long_ctx, short_ctx)
             )
         )
-        report = executor.report
-        assert report is not None
-        assert report.groups == 1
+        report = profiler.get_report().metrics
+        assert report["part49_bh_groups"] == 1
 
     def test_different_allocations_are_separate_groups(self) -> None:
         base = _create_growth_dataset(61, Decimal("0.006"), Decimal("0.002"))
         a = _make_context(base, 60, equity_weight=Decimal("0.25"))
         b = _make_context(base, 60, equity_weight=Decimal("0.75"))
-        executor = Part49BuyAndHoldNumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(a, b)
             )
         )
-        report = executor.report
-        assert report is not None
-        assert report.groups == 2
+        report = profiler.get_report().metrics
+        assert report["part49_bh_groups"] == 2
 
 
 class TestPart49BuyAndHoldEligibility:

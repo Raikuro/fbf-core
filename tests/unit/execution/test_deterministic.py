@@ -23,7 +23,7 @@ from fbf.core.execution import (
     DeterministicTrajectory,
     execute_deterministic_trajectory,
 )
-from fbf.core.execution.pipeline.schedule import ExecutionSchedule, StepCadence
+from fbf.core.execution.pipeline.schedule import StepCadence
 
 _EQUITY = AssetClass(id="equity", name="", description="")
 _BOND = AssetClass(id="bond", name="", description="")
@@ -103,7 +103,6 @@ class TestDeterministicTrajectory:
         assert trajectory.name == "Test"
         assert trajectory.horizon_months == 12
         assert trajectory.expense_ratio == Decimal(0)
-        assert trajectory.schedule is None
 
     def test_with_expense_ratio(self) -> None:
         dataset = _make_flat_dataset(12)
@@ -124,26 +123,6 @@ class TestDeterministicTrajectory:
         )
         assert trajectory.expense_ratio == Decimal("0.0005")
 
-    def test_with_schedule(self) -> None:
-        dataset = _make_flat_dataset(12)
-        schedule = ExecutionSchedule({"allocation": StepCadence.EVERY_PERIOD})
-        trajectory = DeterministicTrajectory(
-            name="Test",
-            initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
-                weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
-            ),
-            dataset=dataset,
-            allocation_policy=ConstantAllocationPolicy(equity_allocation=Decimal("0.6")),
-            withdrawal_policy=EscalatingWithdrawalPolicy(
-                withdrawal_rate=Decimal("0.04"),
-                frequency=WithdrawalFrequency.ANNUAL,
-            ),
-            horizon_months=12,
-            schedule=schedule,
-        )
-        assert trajectory.schedule is schedule
-
     def test_with_rebalance_cadence(self) -> None:
         dataset = _make_flat_dataset(12)
         trajectory = DeterministicTrajectory(
@@ -162,32 +141,6 @@ class TestDeterministicTrajectory:
             rebalance_cadence=StepCadence.ANNUAL,
         )
         assert trajectory.rebalance_cadence is StepCadence.ANNUAL
-        assert trajectory.schedule is None
-
-    def test_conflicting_rebalance_cadence_raises(self) -> None:
-        dataset = _make_flat_dataset(12)
-        schedule = ExecutionSchedule().with_rebalance_cadence(
-            StepCadence.EVERY_PERIOD
-        )
-        with pytest.raises(ValueError, match="conflicts"):
-            DeterministicTrajectory(
-                name="Test",
-                initial_wealth=Money(Decimal(1000000), Currency.EUR),
-                initial_allocation=AllocationTarget(
-                    weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
-                ),
-                dataset=dataset,
-                allocation_policy=ConstantAllocationPolicy(
-                    equity_allocation=Decimal("0.6")
-                ),
-                withdrawal_policy=EscalatingWithdrawalPolicy(
-                    withdrawal_rate=Decimal("0.04"),
-                    frequency=WithdrawalFrequency.ANNUAL,
-                ),
-                horizon_months=12,
-                schedule=schedule,
-                rebalance_cadence=StepCadence.ANNUAL,
-            )
 
     def test_empty_name_raises(self) -> None:
         dataset = _make_flat_dataset(12)
@@ -343,14 +296,7 @@ class TestExecuteDeterministicTrajectory:
 
         result = execute_deterministic_trajectory(trajectory)
 
-        # Checkpoints should be a dict keyed by period_index
-        assert isinstance(result.checkpoints, dict)
-        # Should have entries for all period indices
-        assert len(result.checkpoints) == 120
-
-        # Verify specific period indices exist
-        for pi in [0, 11, 12, 23, 24, 108, 119]:
-            assert pi in result.checkpoints, f"Missing checkpoint at period {pi}"
+        assert [month.period_index for month in result.timeline] == list(range(120))
 
     def test_year_2_checkpoint_is_period_23(self) -> None:
         """Year 2 checkpoint should be at period_index 23 (after 24 months)."""
@@ -373,7 +319,7 @@ class TestExecuteDeterministicTrajectory:
         result = execute_deterministic_trajectory(trajectory)
 
         # Year 2 checkpoint = period_index 23
-        checkpoint_23 = result.checkpoints[23]
+        checkpoint_23 = result.timeline[23]
         assert checkpoint_23.period_index == 23
         assert checkpoint_23.date == date(1931, 8, 1)  # 24 months from 1929-09
 
@@ -398,78 +344,9 @@ class TestExecuteDeterministicTrajectory:
         result = execute_deterministic_trajectory(trajectory)
 
         # Year 10 checkpoint = period_index 119
-        checkpoint_119 = result.checkpoints[119]
+        checkpoint_119 = result.timeline[119]
         assert checkpoint_119.period_index == 119
         assert checkpoint_119.date == date(1939, 8, 1)  # 120 months from 1929-09
-
-    def test_annual_schedule_integration(self) -> None:
-        """Annual rebalance schedule should suppress rebalance at non-annual periods."""
-        dataset = _make_rising_dataset(24)
-        schedule = ExecutionSchedule(
-            {}  # No specific cadence = all steps every period (default)
-        )
-        trajectory = DeterministicTrajectory(
-            name="AnnualSchedule",
-            initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
-                weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
-            ),
-            dataset=dataset,
-            allocation_policy=ConstantAllocationPolicy(equity_allocation=Decimal("0.6")),
-            withdrawal_policy=EscalatingWithdrawalPolicy(
-                withdrawal_rate=Decimal("0.04"),
-                frequency=WithdrawalFrequency.ANNUAL,
-            ),
-            horizon_months=24,
-            schedule=schedule,
-        )
-
-        result = execute_deterministic_trajectory(trajectory)
-
-        # With default schedule, all steps execute every period
-        assert len(result.timeline) == 24
-        assert result.success is True
-
-    def test_annual_rebalance_cadence_matches_schedule_key(self) -> None:
-        """The explicit cadence is equivalent to the schedule helper."""
-        dataset = _make_rising_dataset(36)
-
-        def build(
-            schedule: ExecutionSchedule | None = None,
-            rebalance_cadence: StepCadence | None = None,
-        ) -> DeterministicTrajectory:
-            return DeterministicTrajectory(
-                name="AnnualRebalance",
-                initial_wealth=Money(Decimal(1000000), Currency.EUR),
-                initial_allocation=AllocationTarget(
-                    weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
-                ),
-                dataset=dataset,
-                allocation_policy=ConstantAllocationPolicy(
-                    equity_allocation=Decimal("0.6")
-                ),
-                withdrawal_policy=EscalatingWithdrawalPolicy(
-                    withdrawal_rate=Decimal("0.04"),
-                    frequency=WithdrawalFrequency.ANNUAL,
-                ),
-                horizon_months=36,
-                schedule=schedule,
-                rebalance_cadence=rebalance_cadence,
-            )
-
-        scheduled_result = execute_deterministic_trajectory(
-            build(
-                schedule=ExecutionSchedule().with_rebalance_cadence(
-                    StepCadence.ANNUAL
-                )
-            )
-        )
-        explicit_result = execute_deterministic_trajectory(
-            build(rebalance_cadence=StepCadence.ANNUAL)
-        )
-
-        assert explicit_result.final_wealth == scheduled_result.final_wealth
-        assert explicit_result.timeline == scheduled_result.timeline
 
     def test_annual_glidepath_integration(self) -> None:
         """Deterministic adapter should work with annual glidepath cadence."""
@@ -508,11 +385,11 @@ class TestExecuteDeterministicTrajectory:
         # period 108: 88%
         # period 119: 88%
         # period 120: 90% (capped)
-        checkpoint_0 = result.checkpoints[0]
-        checkpoint_12 = result.checkpoints[12]
-        checkpoint_24 = result.checkpoints[24]
-        checkpoint_108 = result.checkpoints[108]
-        checkpoint_119 = result.checkpoints[119]
+        checkpoint_0 = result.timeline[0]
+        checkpoint_12 = result.timeline[12]
+        checkpoint_24 = result.timeline[24]
+        checkpoint_108 = result.timeline[108]
+        checkpoint_119 = result.timeline[119]
 
         assert checkpoint_0.allocation_target is not None
         assert checkpoint_12.allocation_target is not None
@@ -547,8 +424,8 @@ class TestExecuteDeterministicTrajectory:
         # Check withdrawal decisions at annual boundaries
         # Year 1 (period 0): 35,000
         # Year 2 (period 12): 35,700
-        checkpoint_0 = result.checkpoints[0]
-        checkpoint_12 = result.checkpoints[12]
+        checkpoint_0 = result.timeline[0]
+        checkpoint_12 = result.timeline[12]
 
         assert checkpoint_0.withdrawal_decision is not None
         assert checkpoint_12.withdrawal_decision is not None
@@ -615,7 +492,6 @@ class TestDeterministicResult:
 
         assert result.name == "ResultTest"
         assert isinstance(result.timeline, tuple)
-        assert isinstance(result.checkpoints, dict)
         assert result.final_wealth is not None
         assert isinstance(result.success, bool)
 
@@ -639,7 +515,7 @@ class TestDeterministicResult:
 
         result = execute_deterministic_trajectory(trajectory)
 
-        for pi, mr in result.checkpoints.items():
+        for pi, mr in enumerate(result.timeline):
             assert hasattr(mr, "period_index")
             assert hasattr(mr, "date")
             # MonthlyResult has portfolio, not portfolio_value
@@ -705,8 +581,8 @@ class TestBackwardCompatibility:
         assert result.success is True
 
         # With monthly cadence, equity should advance every period
-        checkpoint_0 = result.checkpoints[0]
-        checkpoint_1 = result.checkpoints[1]
+        checkpoint_0 = result.timeline[0]
+        checkpoint_1 = result.timeline[1]
         assert checkpoint_0.allocation_target is not None
         assert checkpoint_1.allocation_target is not None
         equity_1 = checkpoint_1.allocation_target.weights[_EQUITY]

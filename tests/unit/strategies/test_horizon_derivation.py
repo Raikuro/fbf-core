@@ -38,6 +38,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies import (
     _debt_execution,
     numba_executor,
@@ -251,30 +252,37 @@ def test_generic_family_horizons_match_isolated_runs(family: str) -> None:
     else:
         assert 1 in horizons
         assert 2 in horizons
-    executor = NumbaSimulationExecutor(materialize_timeline=True)
+    profiler = ExecutionProfiler()
+    executor = NumbaSimulationExecutor(materialize_timeline=True, profiler=profiler)
     together = _execute(executor, contexts)
     for index, context in enumerate(contexts):
         alone = _execute(
             NumbaSimulationExecutor(materialize_timeline=True), (context,)
         )
         _assert_equal(together[index], alone[0])
-    report = executor.report
-    assert report is not None
-    assert report.groups == 1
-    assert report.longest_path_evaluations == 1
-    assert report.month_work == max(horizons)
-    assert report.month_work < sum(horizons)
+    report = profiler.get_report().metrics
+    assert report["numba_groups"] == 1
+    assert report["numba_month_work"] == max(horizons)
+    assert report["numba_month_work"] < sum(horizons)
 
 
 def _new_debt_executor(
-    family: str, materialize_timeline: bool = True
+    family: str,
+    materialize_timeline: bool = True,
+    profiler: ExecutionProfiler | None = None,
 ) -> SimulationExecutor:
     if family == "part49":
-        return Part49NumbaExecutor(materialize_timeline=materialize_timeline)
+        return Part49NumbaExecutor(
+            materialize_timeline=materialize_timeline, profiler=profiler
+        )
     if family == "part49-buy-and-hold":
-        return Part49BuyAndHoldNumbaExecutor(materialize_timeline=materialize_timeline)
+        return Part49BuyAndHoldNumbaExecutor(
+            materialize_timeline=materialize_timeline, profiler=profiler
+        )
     if family == "part52":
-        return Part52NumbaExecutor(materialize_timeline=materialize_timeline)
+        return Part52NumbaExecutor(
+            materialize_timeline=materialize_timeline, profiler=profiler
+        )
     raise AssertionError(f"unknown debt family: {family}")
 
 
@@ -365,11 +373,10 @@ def test_debt_rate_clusters_match_kernel_float_precision(
     )
     assert np.array_equal(first_rates, second_rates) is (expected_groups == 1)
 
-    executor = _new_debt_executor(family)
+    profiler = ExecutionProfiler()
+    executor = _new_debt_executor(family, profiler=profiler)
     together = _execute(executor, contexts)
-    assert isinstance(executor, (Part49NumbaExecutor, Part52NumbaExecutor))
-    assert executor.report is not None
-    assert executor.report.groups == expected_groups
+    assert profiler.get_report().metrics[f"{family}_groups"] == expected_groups
     for index, context in enumerate(contexts):
         alone = _execute(_new_debt_executor(family), (context,))
         _assert_equal(together[index], alone[0])

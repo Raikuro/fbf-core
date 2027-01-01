@@ -24,6 +24,7 @@ from fbf.core.execution.pipeline.simulation import (
     ExperimentRun,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
 from fbf.core.study.builder import build_initial_portfolio
 
@@ -102,14 +103,16 @@ def _make_constant_nominal_context(
 
 def _execute(
     contexts: tuple[SimulationContext, ...],
-) -> tuple[NumbaSimulationExecutor, ExperimentRun]:
-    executor = NumbaSimulationExecutor()
+) -> tuple[dict[str, int | float], ExperimentRun]:
+    profiler = ExecutionProfiler()
+    executor = NumbaSimulationExecutor(profiler=profiler)
     definition = EngineExperimentDefinition(
         name="test",
         description="",
         simulation_contexts=contexts,
     )
-    return executor, executor.execute(definition)
+    run = executor.execute(definition)
+    return profiler.get_report().metrics, run
 
 
 class TestFvTargetGrouping:
@@ -122,10 +125,9 @@ class TestFvTargetGrouping:
             _make_context(final_value_target=Decimal(0), dataset=ds),
             _make_context(final_value_target=Decimal(100), dataset=ds),
         )
-        executor, run = _execute(contexts)
+        metrics, run = _execute(contexts)
 
-        assert executor.report is not None
-        assert executor.report.groups == 1
+        assert metrics["numba_groups"] == 1
         assert len(run.simulation_results) == 3
 
     def test_target_order_does_not_change_grouped_results(self) -> None:
@@ -141,10 +143,9 @@ class TestFvTargetGrouping:
         }
 
         for ordered in (contexts, tuple(reversed(contexts))):
-            executor, run = _execute(ordered)
+            metrics, run = _execute(ordered)
 
-            assert executor.report is not None
-            assert executor.report.groups == 1
+            assert metrics["numba_groups"] == 1
             assert len(run.simulation_results) == len(ordered)
             for context, grouped in zip(
                 ordered, run.simulation_results, strict=True
@@ -157,10 +158,9 @@ class TestFvTargetGrouping:
             _make_context(equity_allocation=Decimal("0.6"), dataset=ds),
             _make_context(equity_allocation=Decimal("0.8"), dataset=ds),
         )
-        executor, _ = _execute(contexts)
+        metrics, _ = _execute(contexts)
 
-        assert executor.report is not None
-        assert executor.report.groups == 2
+        assert metrics["numba_groups"] == 2
 
 
 class TestFvTargetEvaluation:
@@ -185,10 +185,9 @@ class TestFvTargetEvaluation:
             _make_context(final_value_target=target, dataset=ds)
             for target in targets
         )
-        executor, run = _execute(contexts)
+        metrics, run = _execute(contexts)
 
-        assert executor.report is not None
-        assert executor.report.groups == 1
+        assert metrics["numba_groups"] == 1
 
         final_wealths = {
             result.statistics.final_wealth.amount
@@ -236,10 +235,9 @@ class TestConstantNominalFvTargetEvaluation:
             dataset,
             cohort="high",
         )
-        executor, run = _execute((low, high))
+        metrics, run = _execute((low, high))
 
-        assert executor.report is not None
-        assert executor.report.groups == 1
+        assert metrics["numba_groups"] == 1
         low_result, high_result = run.simulation_results
         assert low_result.statistics.success is True
         assert high_result.statistics.success is False

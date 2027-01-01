@@ -51,7 +51,6 @@ def simulate_deterministic_two_asset(
     horizon: int,
     out_values: NDArray[np.float64],
     out_actual_equity_weights: NDArray[np.float64],
-    out_target_equity_weights: NDArray[np.float64],
     out_withdrawals: NDArray[np.float64],
 ) -> tuple[float, bool, int, int]:
     """Simulate one deterministic two-asset trajectory.
@@ -105,7 +104,6 @@ def simulate_deterministic_two_asset(
         bond_units *= scale
 
     out_values[0] = value
-    out_target_equity_weights[0] = target_equity_weights[0]
     out_withdrawals[0] = withdrawal
     if value > 0.0:
         actual_weight = equity_units * equity_price_0 / value
@@ -171,7 +169,6 @@ def simulate_deterministic_two_asset(
             bond_units = 0.0
 
         out_values[m] = value
-        out_target_equity_weights[m] = target_equity_weights[m]
         out_withdrawals[m] = withdrawal
         if value > 0.0:
             actual_weight = equity_units * equity_prices[m] / value

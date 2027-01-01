@@ -209,7 +209,7 @@ class TestPassiveGlidepath:
         result = execute_allocation(
             p, dataset=ds, horizon_months=6, initial_equity=Decimal("0.6")
         )
-        target = result.checkpoints[5].allocation_target
+        target = result.timeline[5].allocation_target
         assert target is not None
         total = sum(target.weights.values())
         assert total == Decimal(1)

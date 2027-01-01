@@ -79,16 +79,8 @@ def _equity_weights(
 def target_weights_for(
     context: SimulationContext,
     asset_classes: tuple[AssetClass, ...],
-    *,
-    equity_weight: Decimal | None = None,
 ) -> dict[AssetClass, Decimal]:
-    """Return the policy's target weights aligned to *asset_classes*.
-
-    ``equity_weight`` overrides the policy weight (used for per-month glidepath
-    targets and for buy-and-hold's constant target).
-    """
-    if equity_weight is not None:
-        return _equity_weights(asset_classes, equity_weight)
+    """Return the policy's target weights aligned to *asset_classes*."""
     policy = context.allocation_policy
     if isinstance(policy, ConstantAllocationPolicy):
         weights = resolve_target_weights(policy, asset_classes)
@@ -165,7 +157,6 @@ def build_simulation_timeline(
     net_cash_flows: Sequence[Money | None] | None = None,
     loan_draw_amount: Decimal = Decimal(0),
     loan_draws: NDArray[np.float64] | None = None,
-    is_repayment_default: bool = False,
     actual_equity_weights: NDArray[np.float64] | Sequence[float] | None = None,
     target_equity_weights: Sequence[Decimal] | None = None,
     loan_balances: NDArray[np.float64] | None = None,
@@ -209,9 +200,7 @@ def build_simulation_timeline(
 
         portfolio = _build_portfolio(value, prices, actual_weights, asset_classes)
 
-        is_repayment = is_repayment_default
-        if is_repayments is not None:
-            is_repayment = bool(is_repayments[m])
+        is_repayment = is_repayments is not None and bool(is_repayments[m])
 
         if withdrawal_amounts is not None:
             nominal = withdrawal_amounts[m]

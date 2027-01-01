@@ -159,7 +159,7 @@ class TestAnnualCadence:
         result = execute_allocation(
             p, dataset=ds, horizon_months=13, initial_equity=Decimal("0.70")
         )
-        target = result.checkpoints[12].allocation_target
+        target = result.timeline[12].allocation_target
         assert target is not None
         total = sum(target.weights.values())
         assert total == Decimal(1)

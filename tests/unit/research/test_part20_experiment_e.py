@@ -197,7 +197,6 @@ class TestExperimentETrajectories:
             from fbf.core.execution.pipeline.schedule import StepCadence
 
             assert t.rebalance_cadence == StepCadence.ANNUAL
-            assert t.schedule is None
 
     def test_static_trajectories_use_constant_allocation(self) -> None:
         """Static trajectories use ConstantAllocationPolicy at 80%."""
@@ -289,14 +288,14 @@ class TestExperimentEExecution:
             # Should have 120 monthly results
             assert len(det_result.timeline) == 120
             # Should reach period 119
-            assert 119 in det_result.checkpoints
+            assert len(det_result.timeline) == 120
 
     def test_year_2_checkpoint_at_period_23(self) -> None:
         """Year 2 checkpoint exists at period 23."""
         result = execute_experiment_e()
         for case in result.cases:
             det_result = result.get_result(case)
-            checkpoint_23 = det_result.checkpoints[23]
+            checkpoint_23 = det_result.timeline[23]
             assert checkpoint_23.period_index == 23
 
     def test_year_10_checkpoint_at_period_119(self) -> None:
@@ -304,7 +303,7 @@ class TestExperimentEExecution:
         result = execute_experiment_e()
         for case in result.cases:
             det_result = result.get_result(case)
-            checkpoint_119 = det_result.checkpoints[119]
+            checkpoint_119 = det_result.timeline[119]
             assert checkpoint_119.period_index == 119
 
     def test_checkpoints_have_portfolio_and_allocation(self) -> None:
@@ -313,7 +312,7 @@ class TestExperimentEExecution:
         for case in result.cases:
             det_result = result.get_result(case)
             for pi in [23, 119]:
-                cp = det_result.checkpoints[pi]
+                cp = det_result.timeline[pi]
                 assert cp.portfolio is not None
                 assert cp.allocation is not None
                 assert cp.allocation_target is not None
@@ -358,7 +357,7 @@ class TestGlidepathProgression:
         result = execute_experiment_e()
         case = ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090")
         det_result = result.get_result(case)
-        cp0 = det_result.checkpoints[0]
+        cp0 = det_result.timeline[0]
         assert cp0.allocation_target is not None
         equity = AssetClass(id="equity", name="", description="")
         assert cp0.allocation_target.weights[equity] == Decimal("0.70")
@@ -368,7 +367,7 @@ class TestGlidepathProgression:
         result = execute_experiment_e()
         case = ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090")
         det_result = result.get_result(case)
-        cp12 = det_result.checkpoints[12]
+        cp12 = det_result.timeline[12]
         assert cp12.allocation_target is not None
         equity = AssetClass(id="equity", name="", description="")
         assert cp12.allocation_target.weights[equity] == Decimal("0.72")
@@ -378,7 +377,7 @@ class TestGlidepathProgression:
         result = execute_experiment_e()
         case = ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090")
         det_result = result.get_result(case)
-        cp24 = det_result.checkpoints[24]
+        cp24 = det_result.timeline[24]
         assert cp24.allocation_target is not None
         equity = AssetClass(id="equity", name="", description="")
         assert cp24.allocation_target.weights[equity] == Decimal("0.74")
@@ -388,7 +387,7 @@ class TestGlidepathProgression:
         result = execute_experiment_e()
         case = ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090")
         det_result = result.get_result(case)
-        cp108 = det_result.checkpoints[108]
+        cp108 = det_result.timeline[108]
         assert cp108.allocation_target is not None
         equity = AssetClass(id="equity", name="", description="")
         assert cp108.allocation_target.weights[equity] == Decimal("0.88")
@@ -398,7 +397,7 @@ class TestGlidepathProgression:
         result = execute_experiment_e()
         case = ExperimentECase(sequence="bear_bull", strategy="glidepath_070_090")
         det_result = result.get_result(case)
-        cp119 = det_result.checkpoints[119]
+        cp119 = det_result.timeline[119]
         assert cp119.allocation_target is not None
         equity = AssetClass(id="equity", name="", description="")
         assert cp119.allocation_target.weights[equity] == Decimal("0.88")
@@ -418,7 +417,7 @@ class TestAnnualRebalanceBoundary:
         equity = AssetClass(id="equity", name="", description="")
 
         def actual_equity_weight(period: int) -> Decimal:
-            allocation = det_result.checkpoints[period].allocation
+            allocation = det_result.timeline[period].allocation
             assert allocation is not None
             return allocation.weights[equity]
 
@@ -452,7 +451,7 @@ class TestWithdrawalSchedule:
         case = ExperimentECase(sequence="bear_bull", strategy="static_080")
         det_result = result.get_result(case)
         # Year 1 withdrawal at period 0
-        cp0 = det_result.checkpoints[0]
+        cp0 = det_result.timeline[0]
         assert cp0.withdrawal_decision is not None
         assert cp0.withdrawal_decision.nominal_amount.amount == Decimal(35000)
 
@@ -461,7 +460,7 @@ class TestWithdrawalSchedule:
         result = execute_experiment_e()
         case = ExperimentECase(sequence="bear_bull", strategy="static_080")
         det_result = result.get_result(case)
-        cp12 = det_result.checkpoints[12]
+        cp12 = det_result.timeline[12]
         assert cp12.withdrawal_decision is not None
         assert cp12.withdrawal_decision.nominal_amount.amount == Decimal(35700)
 
@@ -471,7 +470,7 @@ class TestWithdrawalSchedule:
         case = ExperimentECase(sequence="bear_bull", strategy="static_080")
         det_result = result.get_result(case)
         for pi in [1, 11, 13, 23]:
-            cp = det_result.checkpoints[pi]
+            cp = det_result.timeline[pi]
             assert cp.withdrawal_decision is not None
             assert cp.withdrawal_decision.nominal_amount.amount == Decimal(0)
 
@@ -512,7 +511,7 @@ class TestWithdrawalSchedule:
         equity = AssetClass(id="equity", name="", description="")
 
         for period in range(0, 120, 12):
-            checkpoint = det_result.checkpoints[period]
+            checkpoint = det_result.timeline[period]
             assert checkpoint.allocation is not None
             assert checkpoint.allocation_target is not None
             actual = checkpoint.allocation.weights[equity]
@@ -976,8 +975,8 @@ class TestAnnualRealizationExperimentE:
     ) -> None:
         result = annual_realization_experiment_e_result.get_result(case)
         equity = AssetClass(id="equity", name="", description="")
-        checkpoint_23 = result.checkpoints[23]
-        checkpoint_119 = result.checkpoints[119]
+        checkpoint_23 = result.timeline[23]
+        checkpoint_119 = result.timeline[119]
         assert checkpoint_23.allocation is not None
         assert checkpoint_119.allocation is not None
 
@@ -1002,7 +1001,7 @@ class TestAnnualRealizationExperimentE:
         published: Decimal,
     ) -> None:
         result = annual_realization_experiment_e_result.get_result(case)
-        observed_raw = _portfolio_value(result.checkpoints[period])
+        observed_raw = _portfolio_value(result.timeline[period])
         observed = observed_raw.quantize(unit_quantum("usd"), rounding=ROUND_HALF_EVEN)
         classification = classify_displayed_value(
             observed,
@@ -1022,13 +1021,13 @@ class TestAnnualRealizationExperimentE:
     ) -> None:
         case = ExperimentECase(sequence="bear_bull", strategy="static_080")
         result = annual_realization_experiment_e_result.get_result(case)
-        checkpoint = result.checkpoints[108]
+        checkpoint = result.timeline[108]
         assert checkpoint.withdrawal_decision is not None
         assert checkpoint.withdrawal_decision.nominal_amount.amount == (
             Decimal(35000) * (Decimal("1.02") ** 9)
         )
-        assert result.checkpoints[119].withdrawal_decision is not None
-        assert result.checkpoints[119].withdrawal_decision.nominal_amount.amount == Decimal(0)
+        assert result.timeline[119].withdrawal_decision is not None
+        assert result.timeline[119].withdrawal_decision.nominal_amount.amount == Decimal(0)
 
 
 class TestWithdrawalSourceReconstruction:
@@ -1253,7 +1252,7 @@ class TestExperimentEDeterministicExecution:
             for case in baseline.cases:
                 r1 = baseline.get_result(case)
                 r2 = result.get_result(case)
-                cp0 = r1.checkpoints[0]
+                cp0 = r1.timeline[0]
                 assert cp0.allocation_target is not None
                 equity = next(
                     a
@@ -1261,8 +1260,8 @@ class TestExperimentEDeterministicExecution:
                     if a.id == "equity"
                 )
                 for period in (0, 12, 23, 119):
-                    cp1 = r1.checkpoints[period]
-                    cp2 = r2.checkpoints[period]
+                    cp1 = r1.timeline[period]
+                    cp2 = r2.timeline[period]
                     assert cp1.allocation_target is not None
                     assert cp2.allocation_target is not None
                     w1 = cp1.allocation_target.weights[equity]

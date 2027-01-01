@@ -56,7 +56,7 @@ class TestFixedRealWithdrawalFrequency:
         result = execute_withdrawal(
             policy, initial_wealth=Decimal(100000), horizon_months=1
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = Decimal(100000) * Decimal("0.04") / Decimal(12)
@@ -70,7 +70,7 @@ class TestFixedRealWithdrawalFrequency:
         result = execute_withdrawal(
             policy, initial_wealth=Decimal(100000), horizon_months=1
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = Decimal(100000) * Decimal("0.04")
@@ -84,7 +84,7 @@ class TestFixedRealWithdrawalFrequency:
         result = execute_withdrawal(
             policy, initial_wealth=Decimal(100000), horizon_months=2
         )
-        decision = result.checkpoints[1].withdrawal_decision
+        decision = result.timeline[1].withdrawal_decision
         assert decision is not None
 
         assert decision.nominal_amount.amount == Decimal(0)
@@ -98,7 +98,7 @@ class TestFixedRealWithdrawalFrequency:
         result = execute_withdrawal(
             policy, initial_wealth=Decimal(100000), horizon_months=13
         )
-        decision = result.checkpoints[12].withdrawal_decision
+        decision = result.timeline[12].withdrawal_decision
         assert decision is not None
 
         expected = Decimal(100000) * Decimal("0.04")
@@ -112,7 +112,7 @@ class TestFixedRealWithdrawalFrequency:
         result = execute_withdrawal(
             policy, initial_wealth=Decimal(100000), horizon_months=25
         )
-        decision = result.checkpoints[24].withdrawal_decision
+        decision = result.timeline[24].withdrawal_decision
         assert decision is not None
 
         expected = Decimal(100000) * Decimal("0.04")
@@ -137,7 +137,7 @@ class TestFixedRealWithdrawalInvariant:
         result = execute_withdrawal(
             policy, initial_wealth=initial_wealth, horizon_months=1
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = initial_wealth * Decimal("0.04") / Decimal(12)
@@ -159,7 +159,7 @@ class TestFixedRealWithdrawalInvariant:
             horizon_months=1,
             dataset=dataset,
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = initial_wealth * Decimal("0.04") / Decimal(12)
@@ -183,7 +183,7 @@ class TestFixedRealWithdrawalInvariant:
             horizon_months=1,
             dataset=dataset,
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = initial_wealth * Decimal("0.04") / Decimal(12)
@@ -202,7 +202,7 @@ class TestFixedRealWithdrawalInvariant:
             horizon_months=1,
             initial_equity=Decimal(1),
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = initial_wealth * Decimal("0.04") / Decimal(12)
@@ -217,7 +217,7 @@ class TestFixedRealWithdrawalInvariant:
         result = execute_withdrawal(
             policy, initial_wealth=initial_wealth, horizon_months=1
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = initial_wealth * Decimal("0.04")
@@ -233,7 +233,7 @@ class TestConstantWithdrawalFrequency:
         result = execute_withdrawal(
             policy, initial_wealth=Decimal(1000), horizon_months=1
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = Decimal(1000) * Decimal("0.04") / Decimal(12)
@@ -247,7 +247,7 @@ class TestConstantWithdrawalFrequency:
         result = execute_withdrawal(
             policy, initial_wealth=Decimal(1000), horizon_months=1
         )
-        decision = result.checkpoints[0].withdrawal_decision
+        decision = result.timeline[0].withdrawal_decision
         assert decision is not None
 
         expected = Decimal(1000) * Decimal("0.04")
@@ -261,7 +261,7 @@ class TestConstantWithdrawalFrequency:
         result = execute_withdrawal(
             policy, initial_wealth=Decimal(1000), horizon_months=4
         )
-        decision = result.checkpoints[3].withdrawal_decision
+        decision = result.timeline[3].withdrawal_decision
         assert decision is not None
 
         assert decision.nominal_amount.amount == Decimal(0)

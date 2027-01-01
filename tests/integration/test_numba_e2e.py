@@ -21,6 +21,7 @@ from fbf.core.execution import ExecutionOptions, execute_study_plan
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
 from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -220,15 +221,13 @@ class TestNumbaE2EVsOracle:
         """Verify the Numba executor's report matches expected group structure."""
         _, plan = _build_plan()
 
-        numba_exec = NumbaSimulationExecutor()
+        profiler = ExecutionProfiler()
+        numba_exec = NumbaSimulationExecutor(profiler=profiler)
         research_exec = ResearchExecutor(numba_exec)
         research_exec.execute(plan)
 
-        report = numba_exec.report
-        assert report is not None
-        assert report.logical_units == len(plan.units)
-        assert report.groups > 0
+        report = profiler.get_report().metrics
+        assert report["numba_groups"] > 0
         # Each group evaluates its longest horizon once; 2 cohorts x 2 weights x 2
         # rates gives 8 groups, each deriving the shorter horizon from the longest.
-        assert report.longest_path_evaluations == 8
-        assert report.independent_evaluations == 0
+        assert report["numba_groups"] == 8

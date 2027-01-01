@@ -62,7 +62,7 @@ and the phases of each slice, without `execution_dispatch` or `total_units`.
 |-----|-------------|
 | `total_units`, `execution_units` | Simulations of the plan, and of the last slice |
 | `<family>_groups` | Groups of contexts that share a path |
-| `<family>_derived`, `<family>_independent` | Results stored from those paths; independent evaluations, always 0 |
+| `<family>_derived` | Results stored from those paths |
 | `<family>_month_work` | Months simulated |
 | `<family>_gf_cache_hits`, `<family>_gf_cache_misses` | Growth-factor cache |
 
@@ -140,7 +140,6 @@ total                                   0.1134s (100.0%)
 Metrics:
   numba_groups                  540
   numba_derived               5,400
-  numba_independent               0
   numba_month_work          389,340
   numba_gf_cache_hits           480
   numba_gf_cache_misses          60
