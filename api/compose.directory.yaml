@@ -1,0 +1,10 @@
+# Puts the database in a directory of the computer, such as one on another disk. See .env.example.
+services:
+  database:
+    volumes:
+      - type: bind
+        source: ${FBF_API_DB_DIRECTORY:?set it in .env}
+        target: /var/lib/postgresql
+        bind:
+          # If its disk is not mounted, fail instead of starting an empty database on another one.
+          create_host_path: false

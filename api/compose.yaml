@@ -1,0 +1,31 @@
+# PostgreSQL for fbf-api. Only this computer can reach it.
+#   cp .env.example .env    then set the password
+#   docker compose up -d --wait
+# The data is in a volume of Docker. compose.directory.yaml puts it in a directory instead.
+
+# Without this, a directory set alone would be ignored.
+x-directory-needs-its-file: ${FBF_API_DB_DIRECTORY:+${COMPOSE_FILE:?set it too, as in .env.example}}
+
+services:
+  database:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fbf
+      POSTGRES_DB: fbf
+      POSTGRES_PASSWORD: ${FBF_API_DB_PASSWORD:?set it in .env}
+      # By default the image accepts connections from 127.0.0.1 without the password.
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    # The network of the computer, because a VPN can take the route to the ports that Docker publishes.
+    network_mode: host
+    command: ["-c", "listen_addresses=127.0.0.1", "-c", "port=${FBF_API_DB_PORT:-5432}"]
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p ${FBF_API_DB_PORT:-5432} -U fbf -d fbf"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  database:

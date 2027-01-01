@@ -1,0 +1,66 @@
+name: CI
+
+# Tests run locally during development; this workflow is the release check.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fbf-api
+
+      # fbf-core is not on PyPI yet, so CI uses its main branch. The tests read its studies and data.
+      - uses: actions/checkout@v4
+        with:
+          repository: Raikuro/fbf-core
+          path: fbf-core
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        working-directory: fbf-api
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e "../fbf-core" -e ".[dev]"
+
+      - name: Download the research data of Core
+        run: python fbf-core/tools/fetch_data.py
+
+      - name: Quality gate
+        working-directory: fbf-api
+        run: tools/check.sh
+
+  packaging:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install build tools
+        run: pip install build twine
+
+      - name: Build package
+        run: python -m build
+
+      - name: Check distribution metadata
+        run: twine check dist/*
+
+      - name: Install the built wheel in a fresh environment
+        run: |
+          python -m venv /tmp/smoke-test
+          /tmp/smoke-test/bin/pip install "fbf-core @ git+https://github.com/Raikuro/fbf-core@main"
+          /tmp/smoke-test/bin/pip install dist/*.whl
+
+      - name: Verify the entry point
+        run: /tmp/smoke-test/bin/fbf-api --help

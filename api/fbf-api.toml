@@ -1,0 +1,22 @@
+# Configuration of fbf-api. `fbf-api serve` and `fbf-api work` read this file when they start:
+# restart both after changing it.
+#
+# The address of the database is not here, because it holds the password: it is in the
+# environment variable FBF_API_DATABASE_URL.
+
+# Directory with the datasets of Core. A relative path starts at the directory of this file.
+data_dir = "../fbf-core/data/inputs/ern"
+
+# Port of the server, which listens only on 127.0.0.1.
+port = 8765
+
+# Largest number of configurations of a study. A configuration is one combination of its
+# parameters, such as a portfolio, a withdrawal rate, and a horizon. Each one is simulated for
+# every cohort, and the cohorts do not count here. The largest article study has 3,780.
+max_configurations = 10_000
+
+# Memory for all the workers together, in MiB. By default, half of the memory of the computer.
+# memory_limit_mb = 8000
+
+# Workers at one time. By default, the cores that the process may use, each one once even if it has two threads.
+# max_workers = 8
