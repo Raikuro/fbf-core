@@ -979,10 +979,10 @@
     "description": "Sensitivity experiment for the 46 historical Part 19/20 Experiments A-D anchors; not an ERN-published methodology.",
     "market_first_recurrence": "V <- V * g - C",
     "name": "Part 20 market-first counterfactual",
-    "source": "docs/DECISIONS.md Part 19/20 Difference-Attribution Variants Are Internal Audit Hypotheses"
+    "source": "docs/ERN_METHODOLOGY.md, Part 19/20 residual differences"
   },
   "provenance": {
-    "canonical_audit_fixture_sha256": "55bd8b242e5733128403a16ddd23b71244fac5584b31aa58b6f7af249447fd45",
+    "canonical_audit_fixture_sha256": "0f1159b537c84d202935b7b75990a20a347358914db2b7de8233a36d7e27ba49",
     "cape_regime": "HIGH",
     "cohort_population_size": {
       "ALL": 1739,

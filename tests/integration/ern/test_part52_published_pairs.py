@@ -38,6 +38,10 @@ CANONICAL_PAIRS = (
     ("1929-08-01", None, "0.005", "0.045549", "0.6779"),
 )
 
+# The largest rates without a loan that the article prints, by first withdrawal.
+RATES_WITHOUT_LOAN = (("1965-10-01", "0.0358"), ("1929-08-01", "0.0361"))
+_HALF_OF_THE_LAST_DECIMAL = Decimal("0.00005")
+
 
 def _author(scenario: dict[str, Any], rate: Decimal) -> SimulationContext:
     threshold = scenario["drawdown_threshold"]
@@ -109,6 +113,30 @@ def test_our_pair_is_valid_with_canonical_data_and_a_higher_rate_is_not(
 
     assert low.meets_the_article()
     assert not high.meets_the_article()
+
+
+@pytest.mark.parametrize("author_data", [True, False], ids=["author", "canonical"])
+@pytest.mark.parametrize(("first_withdrawal", "published"), RATES_WITHOUT_LOAN)
+def test_largest_rate_without_a_loan_rounds_to_the_published_one(
+    first_withdrawal: str, published: str, author_data: bool
+) -> None:
+    """A rate that rounds to the published one is valid, and the first that rounds above is not."""
+
+    def meets(rate: Decimal) -> bool:
+        if author_data:
+            context = author_context(
+                date.fromisoformat(first_withdrawal),
+                withdrawal_rate=rate,
+                borrow_pct=Decimal(0),
+                drawdown_threshold=None,
+                spread=Decimal("0.005"),
+            )
+        else:
+            context = _canonical(first_withdrawal, "0", "0.005", rate, "0")
+        return part52_conditions(context).meets_the_article()
+
+    assert meets(Decimal(published) - _HALF_OF_THE_LAST_DECIMAL)
+    assert not meets(Decimal(published) + _HALF_OF_THE_LAST_DECIMAL)
 
 
 @pytest.mark.parametrize(

@@ -1,8 +1,9 @@
 """Durable Part 20 market-first counterfactual harness.
 
 This module reproduces the temporary sensitivity experiment recorded in
-``docs/DECISIONS.md``: the same 46 historical Experiments A-D anchors are
-evaluated under the withdrawal-first recurrence and under a market-first recurrence.
+``docs/ERN_METHODOLOGY.md``, "Part 19/20 residual differences": the same 46
+historical Experiments A-D anchors are evaluated under the withdrawal-first
+recurrence and under a market-first recurrence.
 
 The harness is deliberately independent of the production simulation path for
 the recurrence itself:
@@ -520,8 +521,7 @@ def artifact_to_dict(
             "market_first_recurrence": "V <- V * g - C",
             "classification_order": list(_CLASSIFICATION_ORDER),
             "source": (
-                "docs/DECISIONS.md Part 19/20 Difference-Attribution "
-                "Variants Are Internal Audit Hypotheses"
+                "docs/ERN_METHODOLOGY.md, Part 19/20 residual differences"
             ),
         },
         "provenance": artifact.provenance,
