@@ -10,10 +10,10 @@ pass over its returns: withdraw at the start of the month, then apply the blende
 minus one twelfth of the annual fee.
 
 Parts 1, 2, 19, 20, and 42 are compared twice: with the current data and default future
-returns, and with the cutoff and future returns of each article. What changes between both is
+returns, and with the data and future returns of each article. What changes between both is
 the effect of the data; what remains in the second one has another cause.
 
-``classify`` then sorts every value into reproduced, explained, or unexplained. The tests in
+``classify`` then sorts every value into reproduced, explained, fitted, or unexplained. The tests in
 ``tests/functional/ern`` show that the engine gives the same results as this calculation.
 """
 
@@ -35,6 +35,7 @@ from numpy.typing import NDArray
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
+_ARTICLES = _REPO_ROOT / "data" / "inputs" / "articles"
 _FIXTURES = _REPO_ROOT / "tests" / "fixtures" / "ern"
 _PUBLISHED = _FIXTURES / "article_published_tables.json"
 _AUTHOR_RETURNS = _FIXTURES / "author_returns_2022.csv"
@@ -61,15 +62,19 @@ CURRENT = Projection("2026-06", (0.04, 0.055), (0.025, 0.0225))
 # Part 1 states its cutoff and returns. Part 42 shows its returns; its cutoff is assumed.
 PART1 = Projection("2016-09", (0.066, 0.066), (0.0, 0.026))
 PART42 = Projection("2020-12", (0.035, 0.05), (0.0, 0.015))
-# Fitted to the budgets of table 05 only: 0.39 points stands for a level of the portfolio
-# 0.39% higher at the end of 2020; the data cannot tell in which month it arises.
-PART42_EXTRA_RETURN = 0.0039
+# Fitted to the budgets of table 05 only: a level of the portfolio 0.095% higher at the end of
+# 2020; the data cannot tell in which month it arises.
+PART42_EXTRA_RETURN = 0.00095
+# Fitted to the tables. The article would show this return of bonds as the 2.6% of ``PART1``.
+PART1_FITTED = Projection(PART1.cutoff, PART1.equity, (0.0, 0.0255))
 # The table that Part 2 added in 2023 states its cutoff, but not its future returns.
 PART2_UPDATE = Projection("2023-05", CURRENT.equity, CURRENT.bond)
 # Part 19 states the cutoff of Parts 19 and 20, and only calls its returns "conservative". The
 # author published a forecast of 3.75% for equity one month before. The returns after ten years
 # are the ones of Parts 1 and 6. Only the 1.5% of bonds is fitted, with the fixed shares.
 PART19 = Projection("2017-07", (0.0375, 0.066), (0.015, 0.026))
+# Fitted to the tables: no article states the return of equity after ten years.
+PART19_FITTED = Projection(PART19.cutoff, (0.0375, 0.065), PART19.bond)
 # All four returns are fitted to the table, rounded to a quarter of a point.
 PART2_UPDATE_FITTED = Projection(PART2_UPDATE.cutoff, (0.04, 0.07), (0.015, 0.0225))
 PART19_ALTERNATIVES = {
@@ -146,6 +151,28 @@ class Market:
             load_series(_DATA_DIR / "cape_shiller.csv"),
             drawdowns(equity),
             load_series(_DATA_DIR / "extraction" / "spx_tr.csv"),
+        )
+
+    @classmethod
+    def of_article(cls, projection: Projection) -> Market:
+        """The data of the studies of an article, which ends at its cutoff, with the current CAPE.
+
+        The nominal index is the real one by the CPI, as in the engine.
+        """
+        directory = _ARTICLES / projection.cutoff
+        equity = load_series(directory / "equity.csv")
+        cpi = load_series(directory / "cpi.csv")
+        level = 1.0
+        nominal = {month_label(month_index(FIRST_COHORT) - 1): cpi[min(cpi)]}
+        for month in sorted(equity):
+            level *= 1 + equity[month]
+            nominal[month] = level * cpi[month]
+        return cls(
+            equity,
+            load_series(directory / "bonds.csv"),
+            load_series(_DATA_DIR / "cape_shiller.csv"),
+            drawdowns(equity),
+            nominal,
         )
 
     def with_author_returns(self) -> Market:
@@ -551,6 +578,7 @@ def part49_growth(market: Market, tables: dict[str, Any]) -> list[Value]:
 class Outcome(StrEnum):
     REPRODUCED = "reproduced"
     EXPLAINED = "explained"
+    FITTED = "fitted"
     UNEXPLAINED = "unexplained"
 
 
@@ -560,57 +588,67 @@ MISPRINTED = {"1965-11, 2% + 2%, 1.5% interest, month 201"}
 
 @dataclass(frozen=True)
 class Comparison:
-    """A published value with ours, and with what the author's probable data gives."""
+    """A published value with ours, without the mistakes of the article, and with fitted returns."""
 
     value: Value
-    alternative: Value
+    corrected: Value
+    fitted: Value
 
     @property
     def outcome(self) -> Outcome:
         if self.value.is_reproduced:
             return Outcome.REPRODUCED
-        if self.alternative.is_reproduced or self.value.label in MISPRINTED:
+        if self.corrected.is_reproduced or self.value.label in MISPRINTED:
             return Outcome.EXPLAINED
+        if self.fitted.is_reproduced:
+            return Outcome.FITTED
         return Outcome.UNEXPLAINED
 
     @property
     def remaining(self) -> float:
-        """The smallest of both differences."""
-        return min(abs(v.ours - v.published) for v in (self.value, self.alternative))
+        """The smallest difference, with or without the fitted returns."""
+        return min(abs(v.ours - v.published) for v in (self.corrected, self.fitted))
 
 
 def classify(market: Market, tables: dict[str, Any]) -> list[Comparison]:
     """Compare every published value, with the data of its article.
 
-    The probable data of the author is: the returns of 2022 for Parts 42 and 49; the CAPE of
-    2017 for Parts 19 and 20; and the fitted returns with those of 2022 for the update of
-    Part 2. None of it improves the first tables of Parts 1 and 2 as a whole, so no difference
-    of theirs is explained.
+    The update of Part 2 and Part 49 have no data of their date, and use the returns of the author
+    of 2022. Parts 19 and 20 also use the CAPE of 2017. The fitted returns are numbers that no
+    article states, so a value that needs them is not reproduced.
     """
     author = market.with_author_returns()
-    first = [
-        value
-        for name in ("part01_table01", "part02_table01")
-        for value in success_values(market, tables, PART1, name)
+    part1, part19, part42 = (Market.of_article(data) for data in (PART1, PART19, PART42))
+    part19 = part19.with_cape_of_2017()
+
+    def first(projection: Projection) -> list[Value]:
+        names = ("part01_table01", "part02_table01")
+        return [v for name in names for v in success_values(part1, tables, projection, name)]
+
+    def update(projection: Projection) -> list[Value]:
+        return success_values(author, tables, projection, "part02_table01_updated")
+
+    def last(data: Market) -> list[Value]:
+        return [value for table in part42_values(data, tables, PART42) for value in table]
+
+    unfitted = [*first(PART1), *update(PART2_UPDATE)]
+    budgets = last(part42)
+    loans = [*part49_growth(author, tables), *part49_values(author, tables)]
+    ours = [*unfitted, *glidepath_values(part19, tables, PART19), *budgets, *loans]
+    corrected = [
+        *unfitted,
+        *glidepath_values(part19, tables, PART19, correct_slope=True),
+        *budgets,
+        *loans,
     ]
-    update = "part02_table01_updated"
-    ours = [
-        *first,
-        *success_values(market, tables, PART2_UPDATE, update),
-        *glidepath_values(market, tables, PART19),
-        *(value for table in part42_values(market, tables, PART42) for value in table),
-        *part49_growth(market, tables),
-        *part49_values(market, tables),
+    fitted = [
+        *first(PART1_FITTED),
+        *update(PART2_UPDATE_FITTED),
+        *glidepath_values(part19, tables, PART19_FITTED, correct_slope=True),
+        *last(part42.with_extra_return(PART42.cutoff, PART42_EXTRA_RETURN)),
+        *loans,
     ]
-    alternative = [
-        *first,
-        *success_values(author, tables, PART2_UPDATE_FITTED, update),
-        *glidepath_values(market.with_cape_of_2017(), tables, PART19, correct_slope=True),
-        *(value for table in part42_values(author, tables, PART42) for value in table),
-        *part49_growth(author, tables),
-        *part49_values(author, tables),
-    ]
-    return [Comparison(*pair) for pair in zip(ours, alternative, strict=True)]
+    return [Comparison(*values) for values in zip(ours, corrected, fitted, strict=True)]
 
 
 def report_classification(comparisons: Sequence[Comparison]) -> None:
@@ -631,31 +669,44 @@ def load_tables() -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument(
-        "--part42-cutoff",
-        default=PART42.cutoff,
-        metavar="YYYY-MM",
-        help="last historical month for Part 42 (default: %(default)s)",
+        "--unexplained", action="store_true", help="only list the values without an explanation"
     )
-    arguments = parser.parse_args()
+    only_unexplained = parser.parse_args().unexplained
     tables = load_tables()
     market = Market.load()
-    part42 = Projection(arguments.part42_cutoff, PART42.equity, PART42.bond)
-    for projection, data in ((CURRENT, "current data"), (PART1, f"data to {PART1.cutoff}")):
+    if only_unexplained:
+        for item in classify(market, tables):
+            if item.outcome is Outcome.UNEXPLAINED:
+                value = item.corrected
+                print(
+                    f"{value.table}: {value.label}: published {value.published:g}, "
+                    f"ours {value.ours:.6g}, with fitted returns {item.fitted.ours:.6g}"
+                )
+        return 0
+    for data, projection, name_of_data in (
+        (market, CURRENT, "current data"),
+        (market, PART1, f"current data to {PART1.cutoff}"),
+        (Market.of_article(PART1), PART1, "data of the article"),
+    ):
         for name in ("part01_table01", "part02_table01"):
-            values = success_values(market, tables, projection, name)
-            report(f"{name} ({data})", values, projection != CURRENT)
+            values = success_values(data, tables, projection, name)
+            report(f"{name} ({name_of_data})", values, projection != CURRENT)
+    part19 = Market.of_article(PART19)
     compare_glidepaths(market, tables, CURRENT, "current data")
-    compare_glidepaths(market, tables, PART19, f"data to {PART19.cutoff}")
+    compare_glidepaths(market, tables, PART19, f"current data to {PART19.cutoff}")
+    compare_glidepaths(part19, tables, PART19, "data of the article")
     for name, projection in PART19_ALTERNATIVES.items():
-        compare_glidepaths(market, tables, projection, f"data to {projection.cutoff}, {name}")
+        compare_glidepaths(part19, tables, projection, f"data of the article, {name}")
     compare_glidepaths(
-        market, tables, PART19, f"data to {PART19.cutoff}, real peak since 1871", False
+        part19, tables, PART19, "data of the article, real peak since 1871", False
     )
+    part42 = Market.of_article(PART42)
     compare_part42(market, tables, CURRENT, "current data")
-    compare_part42(market, tables, part42, f"data to {part42.cutoff}")
-    compare_part42(market.with_author_returns(), tables, part42, "returns of the author")
-    fitted = market.with_author_returns().with_extra_return(part42.cutoff, PART42_EXTRA_RETURN)
-    compare_part42(fitted, tables, part42, "returns of the author, one fitted month")
+    compare_part42(market, tables, PART42, f"current data to {PART42.cutoff}")
+    compare_part42(market.with_author_returns(), tables, PART42, "returns of the author")
+    compare_part42(part42, tables, PART42, "data of the article")
+    fitted = part42.with_extra_return(PART42.cutoff, PART42_EXTRA_RETURN)
+    compare_part42(fitted, tables, PART42, "data of the article, one fitted month")
     report("part49_loan_ratios", part49_values(market, tables))
     portfolio, loan = loan_path(market, "1929-09", 0, 0.04, 0.03)[238]
     print(

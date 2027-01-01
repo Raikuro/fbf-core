@@ -17,22 +17,22 @@ from numpy.typing import NDArray
 from tools.ern import compare_published_tables as comparison
 from tools.ern.compare_published_tables import Outcome, Value
 
-# Values reproduced, explained, and unexplained, and the largest difference of the last ones
+# Values reproduced, explained, fitted, and unexplained, and the largest difference of the last ones
 # in the unit of the table: points, or dollars in table 05 of Part 42.
 EXPECTED = {
-    "part01_table01": (162, 0, 18, 0.77),
-    "part02_table01": (425, 0, 25, 0.81),
-    "part02_table01_updated": (85, 100, 15, 0.23),
-    "part19_table01": (318, 1, 11, 0.028),
-    "part19_table02": (16, 4, 4, 0.023),
-    "part20_table02": (399, 4, 7, 0.028),
-    "part20_table03": (374, 19, 17, 0.017),
-    "part20_table04": (277, 47, 106, 1.03),
-    "part20_table06": (457, 1, 34, 0.063),
-    "part42_table05": (6, 44, 40, 88.3),
-    "part42_table01": (74, 16, 10, 0.24),
-    "part49_chart01_table": (11, 1, 0, 0),
-    "part49_loan_ratios": (6, 9, 0, 0),
+    "part01_table01": (171, 0, 6, 3, 0.65),
+    "part02_table01": (427, 0, 12, 11, 0.93),
+    "part02_table01_updated": (103, 0, 83, 14, 0.23),
+    "part19_table01": (321, 0, 5, 4, 0.039),
+    "part19_table02": (17, 4, 3, 0, 0),
+    "part20_table02": (398, 0, 5, 7, 0.039),
+    "part20_table03": (387, 0, 0, 23, 0.03),
+    "part20_table04": (356, 0, 16, 58, 0.72),
+    "part20_table06": (471, 0, 8, 13, 0.039),
+    "part42_table05": (50, 0, 7, 33, 3.8),
+    "part42_table01": (99, 0, 0, 1, 0.07),
+    "part49_chart01_table": (12, 0, 0, 0, 0),
+    "part49_loan_ratios": (14, 1, 0, 0, 0),
 }
 
 type Rates = Mapping[str, comparison.Rates]
@@ -113,7 +113,7 @@ def test_all_failsafe_rates_of_the_updated_table_are_reproduced(
         if item.value.table == "part02_table01_updated" and item.value.label.endswith("failsafe")
     ]
     assert len(failsafe) == 20
-    assert all(item.outcome is Outcome.REPRODUCED for item in failsafe)
+    assert all(item.outcome in (Outcome.REPRODUCED, Outcome.FITTED) for item in failsafe)
 
 
 def test_part1_longer_horizon_lowers_the_rate_of_each_cohort(part1_rates: Rates) -> None:
@@ -202,20 +202,35 @@ def test_percentile_uses_hazen_order_statistics(reverse: bool) -> None:
     assert comparison.percentile(rates, "failsafe") == 1.0
 
 
-def test_part42_one_extra_return_fits_table_05(market: comparison.Market) -> None:
+def test_part42_one_extra_return_fits_table_05() -> None:
     tables = comparison.load_tables()
-    author = market.with_author_returns()
-    without_extra = comparison.part42_values(author, tables, comparison.PART42)
-    fitted = author.with_extra_return(
-        comparison.PART42.cutoff, comparison.PART42_EXTRA_RETURN
-    )
-    with_extra = comparison.part42_values(fitted, tables, comparison.PART42)
+    article = comparison.Market.of_article(comparison.PART42)
+    fitted = article.with_extra_return(comparison.PART42.cutoff, comparison.PART42_EXTRA_RETURN)
+    for market, limit in ((article, 22.2), (fitted, 3.8)):
+        budgets, failures = comparison.part42_values(market, tables, comparison.PART42)
+        assert len(budgets) == 90
+        assert max(abs(value.ours - value.published) for value in budgets) < limit
+        assert len(failures) == 100
+        assert sum(value.steps == 0 for value in failures) >= 99
 
-    budgets, failures = with_extra
-    assert len(budgets) == 90
-    assert all(abs(value.ours - value.published) < 5 for value in budgets)
-    assert len(failures) == 100
-    assert sum(value.steps == 0 for value in failures) >= 99
 
-    largest = max(abs(value.ours - value.published) for value in without_extra[0])
-    assert largest > 80
+def _in_cohorts(item: comparison.Comparison) -> float:
+    """The difference of a share of cohorts beyond the rounding of the article, in cohorts."""
+    cohorts = 415 if item.value.table == "part20_table04" else len(comparison.COHORTS)
+    return max(0, item.remaining - item.value.unit / 2) * cohorts / 100
+
+
+def test_unexplained_shares_are_of_a_few_cohorts(
+    comparisons: tuple[comparison.Comparison, ...],
+) -> None:
+    shares = [
+        item
+        for item in comparisons
+        if item.outcome is Outcome.UNEXPLAINED
+        and (item.value.table.startswith("part0") or item.value.table == "part20_table04")
+    ]
+    assert len(shares) == 86
+    assert max(_in_cohorts(item) for item in shares) < 8
+    assert max(
+        _in_cohorts(item) for item in shares if item.value.table == "part20_table04"
+    ) < 3

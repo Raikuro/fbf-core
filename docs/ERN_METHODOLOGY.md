@@ -338,25 +338,27 @@ against a calculation that does not use the engine. One unit is the last digit s
 | Current data and future returns | Fixed | 506 | 226 | 69 | 211 |
 | | Passive | 960 | 571 | 202 | 187 |
 | | Active | 630 | 335 | 105 | 190 |
-| To 2017-07 | Fixed | 506 | 353 | 102 | 51 |
+| Current data to 2017-07 | Fixed | 506 | 353 | 102 | 51 |
 | | Passive | 960 | 714 | 199 | 47 |
 | | Active | 630 | 458 | 120 | 52 |
-| To 2017-07, real peak since 1871 | Active | 630 | 207 | 167 | 256 |
+| [Data of the article](#data-of-each-article) | Fixed | 506 | 404 | 82 | 20 |
+| | Passive | 960 | 794 | 133 | 33 |
+| | Active | 630 | 511 | 80 | 39 |
+| The same, real peak since 1871 | Active | 630 | 209 | 151 | 270 |
 
-- **Fixed and passive:** the data of the time removes about 75 % of the differences of more
-  than one unit. The rest are small: at most 0.05 points in a withdrawal rate and 1 point in a
+- **Fixed and passive:** the data of the article removes 87 % of the differences of more
+  than one unit. The rest are small: under 0.04 points in a withdrawal rate and 1 point in a
   failure rate.
-- **Active:** they agree as well as the passive ones, but only with the nominal peak since the
-  retirement: see [Active-glidepath ATH](#active-glidepath-ath). Of their 504 withdrawal rates in
-  tables 01 of Part 19 and 02, 03, and 06 of Part 20, 91 % are within 0.01 points before rounding.
+- **Active:** they agree almost as well as the passive ones, but only with the nominal peak since the
+  retirement: see [Active-glidepath ATH](#active-glidepath-ath).
 - **Part 19, table 02:** each date is the last day of the first month of retirement. The row "60 to
   100 %, 0.4 %, active" fits a slope of 0.3 % within 0.02 points.
 
 **Percentiles:** the articles do not state the rule. This calculation uses that of `prctile` in Matlab, the
 program of the author: it interpolates between the cohorts, and the one in position `i` of `n` is the
-percentile `(i - 0.5) / n`. With the data to 2017-07, the CAPE of 2017, and the slope of 0.3 % in that row,
-226 values are not reproduced, against 298 with the largest rate that fails in at most that share of the
-cohorts, and 233 to 492 with the other interpolations of NumPy. In the 1 % columns they fall from 79 to 16. The studies of the engine use the
+percentile `(i - 0.5) / n`. With the data of the article, the CAPE of 2017, and the slope of 0.3 % in that row,
+142 values are not reproduced, against 212 with the largest rate that fails in at most that share of the
+cohorts, and 148 to 400 with the other rules of NumPy. In the 1 % columns they fall from 78 to 7. The studies of the engine use the
 largest rate that fails in at most that share
 ([D050](DECISIONS.md#d050-two-percentile-rules-one-for-studies-one-to-compare-with-the-articles)).
 
@@ -383,12 +385,12 @@ The studies of Parts 19 and 20 use 3.75 %, then 6.6 % for equity, and 1.5 %, the
 - **Bonds, first ten years:** no article states the 1.5 %. It is the value that fits the fixed shares
   best, and also the glidepaths, which were not in the fit.
 
-| Future returns, with data to 2017-07 | Values reproduced, of 2,096 |
+| Future returns, with the data of the article | Values reproduced, of 2,096 |
 |---|---:|
-| Those of the studies | 1,841 |
-| Default ones of the project | 1,685 |
-| Part 1 | 1,477 |
-| Part 42 | 1,280 |
+| Those of the studies | 1,913 |
+| Default ones of the project | 1,738 |
+| Part 1 | 1,520 |
+| Part 42 | 1,322 |
 
 **CAPE of 2017:** the published failure rates are multiples of 1/415, the number of cohorts above 20
 with the CAPE that was public then; the current one gives 416. The studies use the current one, and
@@ -472,18 +474,16 @@ this adapter.
 ### Part 42 — One More Year Syndrome
 
 The published tables agree with an independent calculation that uses the return assumptions
-of the article, the 0.05 % fee, and data to 2020-12, which is assumed. The author's own returns of
-2022 differ from ours in 218 months, usually by a value corrected in the next month
-([`author_returns_2022.csv`](https://github.com/Raikuro/fbf-data/blob/v1/tests/fixtures/ern/author_returns_2022.csv)). They explain most of
-the differences:
+of the article, the 0.05 % fee, and data to 2020-12, which is assumed. The
+[data that the author had](#data-of-each-article) explains most of the differences:
 
-| Table | Values | With our returns | With the author's |
-|---|---:|---|---|
-| 05, failsafe budget by decade | 90 | 28 within $5; up to 0.55 % | 63 within $5; up to 0.11 % |
-| 01, failures of the 4 % rule | 100 | 74 equal, 18 over 0.1 points away | 90 equal |
+| Table | Values | Current data to 2020-12 | Author's returns of 2022 | Data of the article |
+|---|---:|---|---|---|
+| 05, failsafe budget by decade | 90 | 28 within $5; up to 0.55 % | 63 within $5; up to 0.11 % | 63 within $5; up to 0.03 % ($22) |
+| 01, failures of the 4 % rule | 100 | 74 equal, 18 over 0.1 points away | 90 equal | 99 equal |
 
-The [rest](UNEXPLAINED_DIFFERENCES.md) is small, and one number removes almost all of it: a portfolio 0.39 %
-higher at the end of 2020. CAPE is that of the month before the first month of
+One number removes the rest: with a portfolio 0.095 % higher at the end of 2020, every budget is within $4. The data
+cannot tell in which month it arises. CAPE is that of the month before the first month of
 retirement, and the distance from the peak uses the real total return index.
 
 The production studies give the budgets of the independent calculation: in the ten scenarios, the
@@ -689,32 +689,36 @@ Values read from a chart without printed numbers are approximate and marked `≈
 
 ### Classification of the published values
 
-A value is **reproduced** if ours is at most 0.01 away before rounding, or half of the last digit
-in a table that shows fewer digits. It is **explained** if it is one of two mistakes of the article, the
-[slope of one row](#parts-19-and-20-with-article-data) of table 02 of Part 19 and
-[one loan ratio](#part-49--using-leverage-in-retirement) of Part 49, or if the probable data of the
-author reproduces it: his [returns of 2022](#part-42--one-more-year-syndrome) for Part 42, Part 49,
-and the updated table of Part 2, and the
-[CAPE of 2017](#parts-19-and-20-with-article-data) for Parts 19 and 20. The updated table
-of Part 2 needs fitted returns too: 4 and 1.5 %, then 7 and 2.25 %. The others are
-[unexplained](UNEXPLAINED_DIFFERENCES.md).
+Each value is compared with the [data of its article](#data-of-each-article):
 
-| Table | Values | Reproduced | Explained | Unexplained | Largest unexplained |
-|---|---:|---:|---:|---:|---:|
-| Part 1, table 01 | 180 | 162 | 0 | 18 | 0.77 points |
-| Part 2, table 01 | 450 | 425 | 0 | 25 | 0.81 points |
-| Part 2, updated table | 200 | 85 | 100 | 15 | 0.23 points |
-| Part 19, table 01 | 330 | 318 | 1 | 11 | 0.03 points |
-| Part 19, table 02 | 24 | 16 | 4 | 4 | 0.02 points |
-| Part 20, table 02 | 410 | 399 | 4 | 7 | 0.03 points |
-| Part 20, table 03 | 410 | 374 | 19 | 17 | 0.02 points |
-| Part 20, table 04 | 430 | 277 | 47 | 106 | 1.0 points |
-| Part 20, table 06 | 492 | 457 | 1 | 34 | 0.06 points |
-| Part 42, table 05 | 90 | 6 | 44 | 40 | $88 |
-| Part 42, table 01 | 100 | 74 | 16 | 10 | 0.23 points |
-| Part 49, chart 01 | 12 | 11 | 1 | 0 | - |
-| Part 49, loan ratios | 15 | 6 | 9 | 0 | - |
-| **Total** | 3,143 | 2,610 | 246 | 287 | |
+- **Reproduced:** ours is at most 0.01 away before rounding, or half of the last digit in a table that shows
+  fewer digits.
+- **Explained:** it is one of two mistakes of the article, the [slope of one row](#parts-19-and-20-with-article-data)
+  of table 02 of Part 19 and [one loan ratio](#part-49--using-leverage-in-retirement) of Part 49.
+- **Fitted:** it is reproduced only with a return that no article states, and that we fitted to its tables. In Parts 1
+  and 2, bonds at 2.55 % after ten years, which the article would show as 2.6 %. In the updated table of Part 2, 4 and 1.5 %,
+  then 7 and 2.25 %. In Parts 19 and 20, equity at 6.5 % after ten years instead of 6.6 %. In Part 42, the 0.095 % of
+  [its section](#part-42--one-more-year-syndrome).
+- **Unexplained:** the rest. Their [probable cause](#what-is-left-and-why) cannot be confirmed.
+
+| Table | Values | Reproduced | Explained | Fitted | Unexplained | Largest unexplained |
+|---|---:|---:|---:|---:|---:|---:|
+| Part 1, table 01 | 180 | 171 | 0 | 6 | 3 | 0.64 points |
+| Part 2, table 01 | 450 | 427 | 0 | 12 | 11 | 0.92 points |
+| Part 2, updated table | 200 | 103 | 0 | 83 | 14 | 0.23 points |
+| Part 19, table 01 | 330 | 321 | 0 | 5 | 4 | 0.04 points |
+| Part 19, table 02 | 24 | 17 | 4 | 3 | 0 | - |
+| Part 20, table 02 | 410 | 398 | 0 | 5 | 7 | 0.04 points |
+| Part 20, table 03 | 410 | 387 | 0 | 0 | 23 | 0.03 points |
+| Part 20, table 04 | 430 | 356 | 0 | 16 | 58 | 0.72 points |
+| Part 20, table 06 | 492 | 471 | 0 | 8 | 13 | 0.04 points |
+| Part 42, table 05 | 90 | 50 | 0 | 7 | 33 | $4 |
+| Part 42, table 01 | 100 | 99 | 0 | 0 | 1 | 0.07 points |
+| Part 49, chart 01 | 12 | 12 | 0 | 0 | 0 | - |
+| Part 49, loan ratios | 15 | 14 | 1 | 0 | 0 | - |
+| **Total** | 3,143 | 2,826 | 5 | 145 | 167 | |
+
+`python tools/ern/compare_published_tables.py --unexplained` lists the unexplained ones.
 
 The values of Part 20, tables 01 and 05, and of Part 52 have their own tests, listed below.
 
@@ -730,10 +734,10 @@ The values of Part 20, tables 01 and 05, and of Part 52 have their own tests, li
 | 49 | Not stated; no effect: the last path ends in 2020-12 | Not needed |
 | 52 | Not stated; no effect: paths end in 1959 and 1995 | Not needed |
 
-### Studies with the data of each article
+### Data of each article
 
-Each one is the study with current data plus the cutoff and future returns of the article. Later
-revisions of the older data remain, so none restores the original data.
+The studies of each article with its data change only the cutoff, the future returns, and the
+[files](../DATASETS.md#data-of-the-articles) of equity, bonds, and CPI.
 
 | Part | Study | Assumed |
 |---|---|---|
@@ -744,18 +748,53 @@ revisions of the older data remain, so none restores the original data.
 | 42 | `ern_part42_2020.yaml` | Cutoff, 2020-12 |
 | 49, 52 | None | The cutoff has no effect on the cohorts of the article |
 
-This is how many published values agree with each set of data, in the calculation that does not use
-the engine. The change from the first column to the second is the effect of the data; what is left
-in the second has another cause:
+The files of the author are not available. These are a reconstruction: his returns of 2022, deflated with the CPI that
+was public when he wrote.
 
-| Table | Values | Current data | Data of the article |
-|---|---:|---:|---:|
-| Part 1, table 01 | 180 | 94 equal, 42 over one point away | 162 equal, the rest one point away |
-| Part 2, table 01 | 450 | 175 equal, 111 over one point away | 425 equal, the rest one point away |
-| Part 19, table 01 | 330 | 121 equal | 252 equal |
-| Part 20, tables 02, 03, 04, and 06 | 1,742 | 1,010 equal | 1,272 equal |
-| Part 42, budgets | 90 | Differences up to 3.67 % | Up to 0.55 % |
-| Part 42, failures | 100 | 70 equal, 24 over 0.1 points away | 74 equal, 18 over 0.1 points away |
+- **Parts 1, 2, 3, 19, and 20:** `CPIAUCNS`, without seasonal adjustment, which is not revised. The evidence is strong for Parts 19
+  and 20 and weak for Parts 1 and 2: of the values that the current data leaves unexplained, the same returns with the
+  adjusted CPI reproduce 37 of 179 in Parts 19 and 20, against 96 with this one, and 16 of 43 in Parts 1 and 2, against 25.
+- **Part 42:** `CPIAUCSL`, adjusted, as published until 2021-01-12. The value of 2020-12 came out on 2021-01-13, the day of the
+  article, so its inflation is zero. With the CPI without adjustment the tables fit worse.
+- **His returns of 2022** use the adjusted CPI: from 2014-01 to 2019-04 they match the one published in February 2019, and from
+  2019-06 to 2020-12 that of February 2021, month by month.
+- **The updated table of Part 2 and Part 49** have no data of their date: the classification compares them
+  with the returns of 2022. In the updated table, the CPI without adjustment fits worse.
+
+How many published values are equal after rounding, in the calculation that does not use the engine. The change from the
+first column to the third is the effect of the data:
+
+| Table | Values | Current data | Current data to the cutoff | Data of the article |
+|---|---:|---:|---:|---:|
+| Part 1, table 01 | 180 | 94 | 162 | 171 |
+| Part 2, table 01 | 450 | 175 | 425 | 427 |
+| Part 19, table 01 | 330 | 121 | 252 | 289 |
+| Part 20, tables 02, 03, 04, and 06 | 1,742 | 1,010 | 1,272 | 1,410 |
+| Part 42, failures | 100 | 70 | 74 | 99 |
+
+### What is left, and why
+
+167 values are unexplained. They are small, and no rule of the calculation is behind them: the engine gives
+the same rate for each cohort as the independent calculation. In the first tables of Parts 1 and 2, 13 of the 14 are
+success rates above those of the article, most of them with little equity, so its returns of bonds were probably slightly lower. In the others
+the differences go both ways.
+
+| Values | Unexplained | Size |
+|---|---:|---|
+| Success rates of Parts 1 and 2 | 28 | At most 8 cohorts of 1,739 beyond the rounding of the article; half of them, 1 or less |
+| Failure rates of Part 20, table 04 | 58 | At most 3 cohorts of 415 |
+| Withdrawal rates of Parts 19 and 20 | 47 | At most 0.04 points |
+| Budgets of Part 42 | 33 | At most $4 in $80,000, after the fitted number |
+| Failure rates of Part 42 | 1 | 0.07 points |
+
+**Probable cause:** what the reconstruction cannot restore, which are the returns that the author had on each date, before his
+own corrections, and the decimals of his future returns. A change of 0.02 or 0.05 points a year in the returns of equity or of bonds
+reproduces 88 of the 167, among them the 14 of the first tables of Parts 1 and 2, and 32 of the 34 of table 01 of Part 19
+and 02 and 03 of Part 20. It shows how sensitive these values are, and is not a correction: each one needs its
+own change, and no single one reproduces them all. Only the files of the author could confirm it.
+
+**Ruled out:** simple instead of compound monthly future returns; the exact historical averages as future returns, 6.64 and
+2.64 %; other cutoffs and cohort ranges; other percentile rules; and, in Part 42, a CAPE without the lag of one month.
 
 For Part 3, see the [decomposition](#controlled-decomposition-of-the-canonical-2026-c-divergence).
 
