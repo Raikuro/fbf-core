@@ -16,7 +16,8 @@ reused.
 | [054 - Review what to join and what to keep abstract](054-review-what-to-join.md) | in progress | high |
 | [055 - Check every statement of the documents](055-review-every-statement.md) | in progress | high |
 | [061 - Part 49, table 01, with the monthly rule](061-part-49-table-with-the-monthly-rule.md) | proposed | low |
+| [062 - A rare SystemError when a Numba kernel receives a tuple](062-rare-systemerror-of-numba.md) | proposed | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
-The next number is 062.
+The next number is 063.

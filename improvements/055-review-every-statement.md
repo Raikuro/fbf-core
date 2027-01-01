@@ -1,6 +1,6 @@
 # 055 - Check Every Statement of the Documents
 
-- **Status:** in progress
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
@@ -35,8 +35,17 @@ Known imprecise statements in `README.md` of Core: "withdrawal-rate search" only
 
 ## Acceptance criteria
 
-- [ ] Every document of the five repositories has its list, and each statement has a proof or was corrected
-- [ ] Each negative or absolute statement was tried
-- [ ] Every command and example was run in a new environment
-- [ ] A final sample of 30 statements, chosen at random and checked by someone else, has no error. If it has one, that document
+- [x] Every document of the five repositories has its list, and each statement has a proof or was corrected
+- [x] Each negative or absolute statement was tried
+- [x] Every command and example was run in a new environment
+- [x] A final sample of 30 statements, chosen at random and checked by someone else, has no error. If it has one, that document
       is reviewed again
+
+## Resolution
+
+Done on 2027-01-01. About 830 rows of statements of the five repositories have a proof, or were corrected, or say why they cannot be
+checked. The eight articles were read with their images: no published value was copied wrongly. GitHub Copilot, from another vendor,
+reviewed `README.md`, `ARCHITECTURE.md`, and `AGENTS.md` of each repository with code, and found about ten false statements that the
+first review had passed. In the sample of 30, one sentence of `docs/DECISIONS.md` of `fbf-api` was ambiguous. That document was reviewed
+again, and four more sentences were corrected. What cannot be checked is mostly past measurements and the reasons of old choices. The
+commands ran on Python 3.14, and those of `fbf-cli` and `fbf-ui` also on 3.13.
