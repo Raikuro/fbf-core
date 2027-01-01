@@ -11,7 +11,7 @@ use Core themselves.
 
 | Needs | For |
 |---|---|
-| Linux, and Python 3.13 or later | |
+| Linux, and Python 3.14 or later | |
 | Docker | PostgreSQL, also in the tests |
 | `fbf-core`, which installs NumPy and Numba, from the root of this repository | Running the studies, and their data |
 | FastAPI and Uvicorn | The HTTP server |

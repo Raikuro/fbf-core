@@ -7,7 +7,7 @@ name = "fbf-core"
 version = "0.1.0.dev0"
 description = "High-performance, deterministic FIRE simulation and safe withdrawal rate research engine."
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
@@ -16,7 +16,6 @@ authors = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Financial and Insurance Industry",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Typing :: Typed",
 ]
@@ -43,7 +42,7 @@ dev = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py313"
+target-version = "py314"
 extend-exclude = ["api"]  # the service has its own settings and gate
 
 [tool.ruff.lint]
@@ -81,7 +80,7 @@ show_missing = true
 skip_covered = false
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.14"
 mypy_path = "src"
 exclude = ["^build/", "^dist/", "^api/"]
 explicit_package_bases = true

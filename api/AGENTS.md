@@ -14,7 +14,7 @@ needs, and wins for it where they differ. See [`README.md`](README.md) to instal
 | Package name | `fbf-api` |
 | Root namespace | `fbf.api` |
 | Runtime dependencies | `fbf-core`, `fastapi`, `uvicorn`, `psycopg[binary]`, `psycopg-pool` |
-| Python requirement | ≥ 3.13, on Linux |
+| Python requirement | ≥ 3.14, on Linux |
 | Console entry point | `fbf-api` |
 
 ---

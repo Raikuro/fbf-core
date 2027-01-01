@@ -16,7 +16,7 @@ guide, virtual environment, and gate. What follows is about Core, except "How Wo
 | Package name | `fbf-core` |
 | Root namespace | `fbf.core` |
 | Third-party runtime dependencies | NumPy, Numba (see `pyproject.toml`) |
-| Python requirement | ≥ 3.13 |
+| Python requirement | ≥ 3.14 |
 
 ---
 

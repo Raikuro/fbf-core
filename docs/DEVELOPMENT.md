@@ -10,7 +10,7 @@ artifacts are in [`DATASETS.md`](../DATASETS.md).
 ## 1. Environment
 
 ```bash
-python3 -m venv .venv   # Python 3.13 or later
+python3 -m venv .venv   # Python 3.14 or later
 source .venv/bin/activate
 pip install -e ".[dev]"
 python tools/fetch_data.py
@@ -25,7 +25,7 @@ pip install --upgrade --upgrade-strategy eager -e ".[dev]"
 
 The service has [its own environment](../api/README.md#install), in `api/.venv`.
 
-The repository uses Python `>= 3.13`, `ruff`, `mypy --strict`, and `pytest`.
+The repository uses Python `>= 3.14`, `ruff`, `mypy --strict`, and `pytest`.
 
 ---
 

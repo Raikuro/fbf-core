@@ -25,7 +25,7 @@ before another run deletes the logs.
 - The gate last passed on 2027-01-01. The full gated suite last passed on 2027-01-01, with the memory benchmark (`RUN_MEMORY_BENCH=1`). Time and memory are in
   [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
 - Ruff and mypy have a fixed version in `pyproject.toml`, the same in every repository. Change it in all of them at once.
-- The `.venv` uses Python 3.14, and CI uses 3.13 and 3.14. CI runs only for releases (D040).
+- The `.venv` and CI use Python 3.14, the only version that is tested. CI runs only for releases (D040).
 - The full suite takes from 40 seconds to 4 minutes with `tools/run-tests.sh -j 6`.
 - When an assertion fails in a test that holds a large study, pytest can print the whole
   study and use more than 9 GB. Run the suite under a memory limit, for example

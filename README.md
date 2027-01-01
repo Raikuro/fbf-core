@@ -6,7 +6,7 @@ results. It provides a Decimal domain model, a Numba-backed simulation engine, a
 planning. To find a rate, a study runs a grid of rates, and the library picks the highest one
 that reaches the target.
 
-It needs Python 3.13 or later, NumPy, Numba, and market data files. It has no command line and
+It needs Python 3.14 or later, NumPy, Numba, and market data files. It has no command line and
 no server, and it does not store results. [`fbf-api`](./api/README.md), an HTTP service in the folder `api` of this repository, imports it. The
 command line (`fbf-cli`) and the web interface (`fbf-ui`) only talk to that service and do not
 install this library ([`ARCHITECTURE.md`](./ARCHITECTURE.md#2-repository-overview)).
@@ -27,7 +27,7 @@ pip install .
 
 | Needs | For |
 |---|---|
-| Python 3.13 or later | |
+| Python 3.14 or later | |
 | NumPy and Numba, which `pip` installs | The simulation engine |
 | The [research data](./DATASETS.md) | Running a study. `python tools/fetch_data.py` downloads it |
 
