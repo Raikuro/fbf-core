@@ -6,16 +6,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import Enum
-from typing import Literal, Protocol
+from typing import Literal
 
 
 class InvalidInputError(ValueError):
     """Raised when input validation fails."""
-
-
-
-class EvaluationError(Exception):
-    """Raised when evaluation execution fails."""
 
 
 
@@ -61,12 +56,6 @@ class EvaluationResult:
     label: str
     metrics: Mapping[str, Decimal | None]
     provenance: Mapping[str, Sequence[str]]
-
-
-class Evaluator(Protocol):
-    """Abstract evaluator to provide evaluation artifacts."""
-
-    def get_evaluations(self, label: str) -> Sequence[EvaluationResult]: ...
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,5 @@
 """Tests for StrategyComparator."""
 
-from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import cast
 
@@ -8,7 +7,6 @@ import pytest
 
 from fbf.core.domain.optimizer import (
     EvaluationResult,
-    Evaluator,
     InvalidInputError,
     MetricAggregation,
     MetricDefinition,
@@ -25,19 +23,6 @@ def _metric(
     aggregation: MetricAggregation = MetricAggregation.MEAN,
 ) -> MetricDefinition:
     return MetricDefinition(name=name, direction=direction, aggregation=aggregation)
-
-
-class MockEvaluator(Evaluator):
-    """Mock evaluator for testing."""
-
-    def __init__(self, results: Mapping[str, EvaluationResult]):
-        self._results = results
-
-    def get_evaluations(self, label: str) -> Sequence[EvaluationResult]:
-        if label not in self._results:
-            raise ValueError(f"Unknown label: {label}")
-        # return a single-item sequence to simulate a single evaluation
-        return [self._results[label]]
 
 
 def test_strategy_comparator_initialization() -> None:
@@ -72,7 +57,7 @@ def test_strategy_comparator_empty_metrics() -> None:
     comparator = StrategyComparator(metrics=[], ranking_rule=ranking_rule)
 
     with pytest.raises(InvalidInputError, match="metrics cannot be empty"):
-        comparator.compare({"strategy1": MockEvaluator({})})
+        comparator.compare({"strategy1": []})
 
 
 def test_strategy_comparator_basic_functionality() -> None:
@@ -95,8 +80,7 @@ def test_strategy_comparator_basic_functionality() -> None:
         ),
     }
 
-    evaluator = MockEvaluator(results)
-    strategy_map = {"strategy1": evaluator, "strategy2": evaluator}
+    strategy_map = {"strategy1": [results["strategy1"]], "strategy2": [results["strategy2"]]}
 
     metrics = [
         _metric("sharpe_ratio", MetricDirection.MAXIMIZE),
@@ -126,8 +110,7 @@ def test_strategy_comparator_deterministic_output() -> None:
         ),
     }
 
-    evaluator = MockEvaluator(results)
-    strategy_map = {"strategy1": evaluator}
+    strategy_map = {"strategy1": [results["strategy1"]]}
 
     metrics = [_metric("sharpe_ratio", MetricDirection.MAXIMIZE)]
     ranking_rule = RankingRule(primary_metric="sharpe_ratio", tie_breakers=[])
@@ -154,8 +137,7 @@ def test_strategy_comparator_invalid_label() -> None:
         ),
     }
 
-    evaluator = MockEvaluator(results)
-    strategy_map = {"strategy1": evaluator}
+    strategy_map = {"strategy1": [results["strategy1"]]}
 
     metrics = [_metric("sharpe_ratio", MetricDirection.MAXIMIZE)]
     ranking_rule = RankingRule(primary_metric="sharpe_ratio", tie_breakers=[])

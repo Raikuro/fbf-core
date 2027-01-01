@@ -6,7 +6,6 @@ sequences from historical Dataset snapshots.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from datetime import date
 
 from fbf.core.domain.model.dataset import Dataset
@@ -165,78 +164,5 @@ class CohortGenerator:
                 f"CohortGenerator no feasible cohorts found in requested range "
                 f"[{start_date}, {end_date}] for horizon_months={horizon_months}."
             )
-
-        return tuple(sorted(cohorts, key=lambda c: c.start_date))
-
-    @staticmethod
-    def from_start_dates(
-        dataset: Dataset,
-        horizon_months: int,
-        start_dates: Sequence[date],
-    ) -> tuple[CohortSpecification, ...]:
-        """Generate CohortSpecifications for an explicit sequence of start dates.
-
-        Every date in start_dates is strictly validated. Fail-fast semantics apply:
-        if any requested date is missing from the dataset or has insufficient
-        remaining history, a ValueError is raised immediately.
-
-        This method is intended for reproducibility and exact-cohort use cases
-        where partial results would corrupt a study's reproducibility contract.
-
-        Duplicate dates in start_dates are deduplicated before validation,
-        preserving the uniqueness output guarantee.
-
-        Args:
-            dataset:        Valid non-null Dataset containing market snapshots.
-            horizon_months: Strictly positive integer simulation horizon (> 0).
-            start_dates:    Non-empty sequence of explicitly requested start dates.
-
-        Returns:
-            Chronologically ordered (ascending start_date) tuple of
-            CohortSpecification instances, one per unique requested date.
-
-        Raises:
-            ValueError: If dataset is None.
-            ValueError: If dataset contains zero snapshots.
-            ValueError: If horizon_months <= 0.
-            ValueError: If len(dataset.snapshots) < horizon_months.
-            ValueError: If start_dates is empty.
-            ValueError: If any requested date does not exist in dataset.snapshots.
-            ValueError: If any requested date exists but has fewer than
-                        horizon_months remaining snapshots to dataset end.
-        """
-        CohortGenerator._validate_common(dataset, horizon_months)
-
-        if not start_dates:
-            raise ValueError("CohortGenerator start_dates cannot be empty.")
-
-        # Build index: date -> position for O(1) lookup and feasibility check
-        date_to_index: dict[date, int] = {
-            snapshot.date: i for i, snapshot in enumerate(dataset.snapshots)
-        }
-        total = len(dataset.snapshots)
-
-        # Deduplicate to satisfy the uniqueness output guarantee.
-        # dict.fromkeys retains first occurrence and preserves insertion order
-        # (Python 3.7+ language guarantee), but that order is irrelevant here:
-        # the final sort unconditionally imposes chronological ordering by
-        # start_date, which takes precedence over any input ordering.
-        unique_dates = dict.fromkeys(start_dates)
-
-        cohorts: list[CohortSpecification] = []
-        for requested_date in unique_dates:
-            if requested_date not in date_to_index:
-                raise ValueError(
-                    f"CohortGenerator requested date {requested_date} not found "
-                    f"in dataset."
-                )
-            idx = date_to_index[requested_date]
-            if not CohortGenerator._is_feasible(idx, total, horizon_months):
-                raise ValueError(
-                    f"CohortGenerator requested date {requested_date} has "
-                    f"insufficient remaining horizon "
-                    f"({total - idx} snapshots remaining, {horizon_months} required)."
-                )
-            cohorts.append(CohortSpecification(start_date=requested_date))
 
         return tuple(sorted(cohorts, key=lambda c: c.start_date))

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
@@ -99,7 +99,7 @@ def _trajectory(
     return DeterministicTrajectory(
         name="test",
         initial_wealth=Money(initial_wealth, Currency.EUR),
-        initial_allocation=AllocationTarget(
+        initial_allocation=Allocation(
             weights={_EQUITY: initial_equity, _BOND: Decimal(1) - initial_equity}
         ),
         dataset=dataset,
@@ -662,7 +662,7 @@ class TestNonRebalanceWithdrawalAccounting:
         trajectory = DeterministicTrajectory(
             name="exact-non-rebalance-depletion",
             initial_wealth=Money(Decimal(2000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.60"), _BOND: Decimal("0.40")}
             ),
             dataset=dataset,
@@ -799,7 +799,7 @@ class TestWithdrawalAndFailureSemantics:
         trajectory = DeterministicTrajectory(
             name="depletion",
             initial_wealth=Money(Decimal(1000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.60"), _BOND: Decimal("0.40")}
             ),
             dataset=dataset,
@@ -828,7 +828,7 @@ class TestWithdrawalAndFailureSemantics:
         trajectory = DeterministicTrajectory(
             name="exact-boundary",
             initial_wealth=Money(Decimal(1000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.60"), _BOND: Decimal("0.40")}
             ),
             dataset=dataset,

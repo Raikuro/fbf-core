@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, MutableMapping, Sequence
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any
 
 from .types import (
-    EvaluationError,
     EvaluationResult,
-    Evaluator,
     GroupingDimension,
     InvalidInputError,
     MetricAggregation,
@@ -26,7 +24,7 @@ class StrategyComparator:
 
     Produces deterministic, auditable comparative analytics between labelled strategies.
     Each strategy is an externally defined label that maps to a set of evaluation
-    artefacts or to an abstract evaluator capable of materialising them.
+    artefacts.
 
     Ranking uses the explicit direction declared by each ``MetricDefinition``;
     the comparator never infers whether a metric is maximized or minimized.
@@ -38,14 +36,14 @@ class StrategyComparator:
 
     def compare(
         self,
-        strategy_map: Mapping[str, Sequence[EvaluationResult] | Evaluator],
+        strategy_map: Mapping[str, Sequence[EvaluationResult]],
         group_by: GroupingDimension = "global",
     ) -> StrategyComparisonReport:
         """
         Produces a deterministic report from the provided strategies.
 
         Args:
-            strategy_map: Mapping from label to evaluator or evaluation results.
+            strategy_map: Mapping from label to evaluation results.
 
         Returns:
             StrategyComparisonReport: Immutable report containing aggregated metrics
@@ -90,24 +88,6 @@ class StrategyComparator:
                     f"ranking metric {metric_name!r} is not declared in metrics"
                 )
 
-        # Helper to materialise evaluations for a strategy label
-        def _materialise(label: str, source: Any) -> Sequence[EvaluationResult]:
-            # Evaluator
-            if hasattr(source, "get_evaluations") and callable(source.get_evaluations):
-                try:
-                    vals: Sequence[EvaluationResult] = source.get_evaluations(label)
-                except Exception as exc:  # wrap any evaluator error
-                    raise EvaluationError(str(exc)) from exc
-                return vals
-
-            # Assume it's an iterable of EvaluationResult
-            if isinstance(source, Sequence):
-                return cast(Sequence[EvaluationResult], source)
-
-            raise InvalidInputError(
-                "strategy source must be an Evaluator or a sequence of EvaluationResult"
-            )
-
         # Aggregation structures (use Decimal for numeric sums)
         aggregated: MutableMapping[
             str, MutableMapping[str, MutableMapping[str, Decimal]]
@@ -116,8 +96,11 @@ class StrategyComparator:
         diagnostics: MutableMapping[str, MutableMapping[str, str]] = {}
         counts: MutableMapping[str, MutableMapping[str, MutableMapping[str, int]]] = {}
 
-        for label, source in strategy_map.items():
-            evaluations = _materialise(label, source)
+        for label, evaluations in strategy_map.items():
+            if not isinstance(evaluations, Sequence):
+                raise InvalidInputError(
+                    "strategy source must be a sequence of EvaluationResult"
+                )
             if not evaluations:
                 raise InvalidInputError(f"no evaluations for label: {label}")
 

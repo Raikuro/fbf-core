@@ -687,13 +687,3 @@ def prepare_ern_dataset(
     )
     _validate_canonical_cpi(dataset, cutoff=cutoff, cpi_levels=cpi_map)
     return PreparedErnDataset(dataset=dataset, metadata=metadata)
-
-
-def load_ern_dataset(data_dir: Path) -> Dataset:
-    """Load the ERN dataset using canonical runtime defaults.
-
-    This is the compatibility loader for callers that only need a ready
-    dataset.  Study planning uses :func:`prepare_ern_dataset` so the projection
-    end can be derived from the study's cohort and horizon requirements.
-    """
-    return prepare_ern_dataset(data_dir).dataset

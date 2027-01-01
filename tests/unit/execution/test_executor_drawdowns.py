@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
@@ -264,7 +264,7 @@ def test_deterministic_drawdowns_are_flow_adjusted() -> None:
     trajectory = DeterministicTrajectory(
         name="deterministic",
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
-        initial_allocation=AllocationTarget(
+        initial_allocation=Allocation(
             weights={EQ: Decimal("0.6"), BD: Decimal("0.4")}
         ),
         dataset=dataset,

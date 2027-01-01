@@ -1,6 +1,6 @@
 """Unit tests for CohortGenerator temporal windowing utility.
 
-Covers all three generation strategies, all validation/fail-fast rules,
+Covers both generation strategies, all validation/fail-fast rules,
 and the frozen output guarantees (ordering, uniqueness, feasibility,
 immutability, determinism).
 """
@@ -64,7 +64,7 @@ def dataset_5() -> Dataset:
 
 
 class TestCommonValidation:
-    """Validation rules shared across all three generation strategies."""
+    """Validation rules shared by both generation strategies."""
 
     def test_none_dataset_rolling(self) -> None:
         with pytest.raises(ValueError, match="dataset cannot be None"):
@@ -74,12 +74,6 @@ class TestCommonValidation:
         with pytest.raises(ValueError, match="dataset cannot be None"):
             CohortGenerator.generate_range(
                 None, 12, date(1871, 1, 1), date(1880, 1, 1)  # type: ignore[arg-type]
-            )
-
-    def test_none_dataset_from_start_dates(self) -> None:
-        with pytest.raises(ValueError, match="dataset cannot be None"):
-            CohortGenerator.from_start_dates(
-                None, 12, [date(1871, 1, 1)]  # type: ignore[arg-type]
             )
 
     def test_zero_horizon_rolling(self, dataset_100: Dataset) -> None:
@@ -92,12 +86,6 @@ class TestCommonValidation:
                 dataset_100, -1, date(1871, 1, 1), date(1880, 1, 1)
             )
 
-    def test_negative_horizon_from_start_dates(self, dataset_100: Dataset) -> None:
-        with pytest.raises(ValueError, match="horizon_months must be positive"):
-            CohortGenerator.from_start_dates(
-                dataset_100, -5, [date(1871, 1, 1)]
-            )
-
     def test_dataset_shorter_than_horizon_rolling(self, dataset_5: Dataset) -> None:
         with pytest.raises(ValueError, match="dataset is shorter than horizon_months"):
             CohortGenerator.generate_rolling_monthly(dataset_5, 10)
@@ -106,12 +94,6 @@ class TestCommonValidation:
         with pytest.raises(ValueError, match="dataset is shorter than horizon_months"):
             CohortGenerator.generate_range(
                 dataset_5, 10, date(1871, 1, 1), date(1880, 1, 1)
-            )
-
-    def test_dataset_shorter_than_horizon_from_start_dates(self, dataset_5: Dataset) -> None:
-        with pytest.raises(ValueError, match="dataset is shorter than horizon_months"):
-            CohortGenerator.from_start_dates(
-                dataset_5, 10, [date(1871, 1, 1)]
             )
 
 
@@ -313,114 +295,6 @@ class TestGenerateRange:
         assert first == second
 
 
-# ---------------------------------------------------------------------------
-# from_start_dates tests
-# ---------------------------------------------------------------------------
-
-
-class TestFromStartDates:
-    """Tests for the explicit date windowing strategy."""
-
-    def test_valid_explicit_dates_produce_cohorts(self, dataset_100: Dataset) -> None:
-        """Valid dates with sufficient horizon produce CohortSpecification objects."""
-        # First two snapshots of dataset_100 are always feasible with horizon=1
-        d1 = dataset_100.snapshots[0].date
-        d2 = dataset_100.snapshots[1].date
-        cohorts = CohortGenerator.from_start_dates(dataset_100, 1, [d1, d2])
-        assert len(cohorts) == 2
-        assert cohorts[0].start_date == d1
-        assert cohorts[1].start_date == d2
-
-    def test_ordering_guarantee_regardless_of_input_order(self, dataset_100: Dataset) -> None:
-        """Result is ordered by start_date ascending even if input is descending."""
-        d1 = dataset_100.snapshots[0].date  # earliest
-        d2 = dataset_100.snapshots[5].date  # later
-        d3 = dataset_100.snapshots[10].date  # latest
-
-        # Supply in reverse order
-        cohorts = CohortGenerator.from_start_dates(dataset_100, 1, [d3, d1, d2])
-        dates = [c.start_date for c in cohorts]
-        assert dates == sorted(dates)
-        assert dates == [d1, d2, d3]
-
-    def test_no_duplicate_start_dates_when_input_has_duplicates(
-        self, dataset_100: Dataset
-    ) -> None:
-        """Duplicate input dates are deduplicated; uniqueness guarantee is preserved."""
-        d = dataset_100.snapshots[0].date
-        cohorts = CohortGenerator.from_start_dates(dataset_100, 1, [d, d, d])
-        assert len(cohorts) == 1
-        assert cohorts[0].start_date == d
-
-    def test_returns_tuple(self, dataset_100: Dataset) -> None:
-        d = dataset_100.snapshots[0].date
-        cohorts = CohortGenerator.from_start_dates(dataset_100, 1, [d])
-        assert isinstance(cohorts, tuple)
-
-    def test_single_valid_date(self, dataset_100: Dataset) -> None:
-        d = dataset_100.snapshots[0].date
-        cohorts = CohortGenerator.from_start_dates(dataset_100, 36, [d])
-        assert len(cohorts) == 1
-        assert cohorts[0].start_date == d
-
-    def test_raises_when_start_dates_empty(self, dataset_100: Dataset) -> None:
-        with pytest.raises(ValueError, match="start_dates cannot be empty"):
-            CohortGenerator.from_start_dates(dataset_100, 12, [])
-
-    def test_raises_when_date_missing_from_dataset(self, dataset_100: Dataset) -> None:
-        """A date not present in the dataset raises ValueError immediately."""
-        missing_date = date(2099, 1, 1)
-        with pytest.raises(ValueError, match="not found in dataset"):
-            CohortGenerator.from_start_dates(dataset_100, 12, [missing_date])
-
-    def test_raises_when_date_has_insufficient_horizon(self, dataset_100: Dataset) -> None:
-        """A date in the infeasible tail raises ValueError."""
-        # The very last snapshot (index 99) cannot satisfy horizon=36
-        # because only 1 snapshot remains.
-        last_date = dataset_100.snapshots[-1].date
-        with pytest.raises(ValueError, match="insufficient remaining horizon"):
-            CohortGenerator.from_start_dates(dataset_100, 36, [last_date])
-
-    def test_fails_fast_on_first_invalid_date(self, dataset_100: Dataset) -> None:
-        """ValueError is raised as soon as an invalid date is encountered."""
-        valid_date = dataset_100.snapshots[0].date
-        missing_date = date(2099, 6, 1)
-        with pytest.raises(ValueError, match="not found in dataset"):
-            CohortGenerator.from_start_dates(
-                dataset_100, 1, [valid_date, missing_date]
-            )
-
-    def test_fails_fast_on_first_infeasible_date(self, dataset_100: Dataset) -> None:
-        """ValueError is raised for the first infeasible date, even if others are valid."""
-        valid_date = dataset_100.snapshots[0].date
-        infeasible_date = dataset_100.snapshots[-1].date  # last snapshot, insufficient horizon
-        with pytest.raises(ValueError, match="insufficient remaining horizon"):
-            CohortGenerator.from_start_dates(
-                dataset_100, 36, [valid_date, infeasible_date]
-            )
-
-    def test_default_id_equals_isoformat(self, dataset_100: Dataset) -> None:
-        """CohortGenerator must not inject custom ids; default isoformat applies."""
-        d = dataset_100.snapshots[0].date
-        cohorts = CohortGenerator.from_start_dates(dataset_100, 1, [d])
-        assert cohorts[0].id == d.isoformat()
-
-    def test_determinism(self, dataset_100: Dataset) -> None:
-        """Two calls with identical inputs must return identical results."""
-        dates = [dataset_100.snapshots[i].date for i in range(5)]
-        first = CohortGenerator.from_start_dates(dataset_100, 1, dates)
-        second = CohortGenerator.from_start_dates(dataset_100, 1, dates)
-        assert first == second
-
-    def test_three_canonical_study_cohorts(self, dataset_100: Dataset) -> None:
-        """Multiple valid explicit cohorts are returned correctly in order."""
-        snapshot_dates = [s.date for s in dataset_100.snapshots]
-        # Pick indices 0, 10, 20 — all feasible with horizon=36
-        d0 = snapshot_dates[0]
-        d10 = snapshot_dates[10]
-        d20 = snapshot_dates[20]
-        cohorts = CohortGenerator.from_start_dates(dataset_100, 36, [d20, d0, d10])
-        assert [c.start_date for c in cohorts] == [d0, d10, d20]
 
 
 # ---------------------------------------------------------------------------
@@ -437,8 +311,7 @@ class TestOutputGuarantees:
         ranged = CohortGenerator.generate_range(
             dataset_100, 12, snap_dates[0], snap_dates[10]
         )
-        explicit = CohortGenerator.from_start_dates(dataset_100, 12, [snap_dates[0]])
-        for result in (rolling, ranged, explicit):
+        for result in (rolling, ranged):
             assert isinstance(result, tuple)
 
     def test_all_strategies_elements_are_frozen_dataclasses(
@@ -463,9 +336,6 @@ class TestOutputGuarantees:
             CohortGenerator.generate_rolling_monthly(dataset_100, horizon),
             CohortGenerator.generate_range(
                 dataset_100, horizon, snap_dates[0], snap_dates[-1]
-            ),
-            CohortGenerator.from_start_dates(
-                dataset_100, horizon, [snap_dates[0], snap_dates[10]]
             ),
         ]:
             for c in cohorts:

@@ -5,9 +5,7 @@ Contains strategy comparison abstractions for safe withdrawal rate analysis.
 
 from .strategy_comparator import StrategyComparator
 from .types import (
-    EvaluationError,
     EvaluationResult,
-    Evaluator,
     InvalidInputError,
     MetricAggregation,
     MetricDefinition,
@@ -17,9 +15,7 @@ from .types import (
 )
 
 __all__ = [
-    "EvaluationError",
     "EvaluationResult",
-    "Evaluator",
     "InvalidInputError",
     "MetricAggregation",
     "MetricDefinition",

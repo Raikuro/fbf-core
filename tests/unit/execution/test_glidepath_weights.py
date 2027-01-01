@@ -7,7 +7,7 @@ from typing import overload
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
@@ -143,7 +143,7 @@ def test_deterministic_target_weights_match_nominal_active_sequence() -> None:
     trajectory = DeterministicTrajectory(
         name="nominal-active",
         initial_wealth=Money(Decimal(100), Currency.EUR),
-        initial_allocation=AllocationTarget(
+        initial_allocation=Allocation(
             {_EQUITY: Decimal("0.5"), _BOND: Decimal("0.5")}
         ),
         dataset=dataset,

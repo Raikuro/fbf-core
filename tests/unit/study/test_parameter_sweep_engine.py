@@ -137,8 +137,8 @@ class TestParameterSweepEngine:
         end = ParameterAxis("glide_end", steps)
         months = ParameterAxis("glide_months", (60, 120, 180))
 
-        first = ParameterSweepEngine.generate([start, end, months])
-        second = ParameterSweepEngine.generate([start, end, months])
+        first = ParameterSweepEngine.cartesian_product([start, end, months])
+        second = ParameterSweepEngine.cartesian_product([start, end, months])
 
         assert len(first) == 363
         assert first == second
@@ -156,9 +156,6 @@ class TestParameterSweepEngine:
 
     def test_rejects_duplicate_axis_names(self) -> None:
         with pytest.raises(ValueError, match="names must be unique"):
-            ParameterSweepEngine.generate([ParameterAxis("x", (1,)), ParameterAxis("x", (2,))])
-
-    def test_generate_is_exact_alias_of_cartesian_product(self) -> None:
-        axes = [ParameterAxis("x", (1, 2)), ParameterAxis("y", ("a", "b"))]
-
-        assert ParameterSweepEngine.generate(axes) == ParameterSweepEngine.cartesian_product(axes)
+            ParameterSweepEngine.cartesian_product(
+                [ParameterAxis("x", (1,)), ParameterAxis("x", (2,))]
+            )

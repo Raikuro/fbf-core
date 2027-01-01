@@ -23,7 +23,7 @@ from decimal import Decimal
 import numpy as np
 from numpy.typing import NDArray
 
-from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
@@ -88,7 +88,7 @@ class DeterministicTrajectory:
 
     name: str
     initial_wealth: Money
-    initial_allocation: AllocationTarget
+    initial_allocation: Allocation
     dataset: Dataset
     allocation_policy: AllocationPolicy
     withdrawal_policy: WithdrawalPolicy
@@ -154,7 +154,7 @@ class _KernelInputs:
 
 def _build_initial_portfolio(
     initial_wealth: Money,
-    initial_allocation: AllocationTarget,
+    initial_allocation: Allocation,
     dataset: Dataset,
 ) -> Portfolio:
     """Build initial portfolio matching the initial_allocation weights.

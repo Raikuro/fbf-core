@@ -25,7 +25,7 @@ import fbf.core.optimization
 import fbf.core.study
 from fbf.core.domain import (
     AssetClass,
-    AllocationTarget,
+    Allocation,
     ConstantAllocationPolicy,
     Currency,
     Dataset,
@@ -62,7 +62,7 @@ result = execute_deterministic_trajectory(
     DeterministicTrajectory(
         name="installed-package-smoke",
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
-        initial_allocation=AllocationTarget(
+        initial_allocation=Allocation(
             weights={equity: Decimal("0.6"), bond: Decimal("0.4")}
         ),
         dataset=dataset,

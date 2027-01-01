@@ -11,7 +11,7 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
@@ -89,7 +89,7 @@ class TestDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="Test",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -109,7 +109,7 @@ class TestDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="Test",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -128,7 +128,7 @@ class TestDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="Test",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -148,7 +148,7 @@ class TestDeterministicTrajectory:
             DeterministicTrajectory(
                 name="",
                 initial_wealth=Money(Decimal(1000000), Currency.EUR),
-                initial_allocation=AllocationTarget(
+                initial_allocation=Allocation(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
                 dataset=dataset,
@@ -166,7 +166,7 @@ class TestDeterministicTrajectory:
             DeterministicTrajectory(
                 name="Test",
                 initial_wealth=Money(Decimal(1000000), Currency.EUR),
-                initial_allocation=AllocationTarget(
+                initial_allocation=Allocation(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
                 dataset=dataset,
@@ -184,7 +184,7 @@ class TestDeterministicTrajectory:
             DeterministicTrajectory(
                 name="Test",
                 initial_wealth=Money(Decimal(1000000), Currency.EUR),
-                initial_allocation=AllocationTarget(
+                initial_allocation=Allocation(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
                 dataset=dataset,
@@ -210,7 +210,7 @@ class TestDeterministicTrajectory:
             DeterministicTrajectory(
                 name="Test",
                 initial_wealth=Money(Decimal(1000000), Currency.EUR),
-                initial_allocation=AllocationTarget(
+                initial_allocation=Allocation(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
                 dataset=dataset,
@@ -235,7 +235,7 @@ class TestExecuteDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="Minimal",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -261,7 +261,7 @@ class TestExecuteDeterministicTrajectory:
             trajectory = DeterministicTrajectory(
                 name=f"Horizon{horizon}",
                 initial_wealth=Money(Decimal(1000000), Currency.EUR),
-                initial_allocation=AllocationTarget(
+                initial_allocation=Allocation(
                     weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
                 ),
                 dataset=dataset,
@@ -282,7 +282,7 @@ class TestExecuteDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="CheckpointTest",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -304,7 +304,7 @@ class TestExecuteDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="Year2Checkpoint",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -329,7 +329,7 @@ class TestExecuteDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="Year10Checkpoint",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -354,7 +354,7 @@ class TestExecuteDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="AnnualGlidepath",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.70"), _BOND: Decimal("0.30")}
             ),
             dataset=dataset,
@@ -403,7 +403,7 @@ class TestExecuteDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="EscalatingWithdrawal",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -445,7 +445,7 @@ class TestExecuteDeterministicTrajectory:
         trajectory = DeterministicTrajectory(
             name="CurrencyTest",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -476,7 +476,7 @@ class TestDeterministicResult:
         trajectory = DeterministicTrajectory(
             name="ResultTest",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -501,7 +501,7 @@ class TestDeterministicResult:
         trajectory = DeterministicTrajectory(
             name="CheckpointType",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -534,7 +534,7 @@ class TestBackwardCompatibility:
         trajectory = DeterministicTrajectory(
             name="Monthly",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.6"), _BOND: Decimal("0.4")}
             ),
             dataset=dataset,
@@ -557,7 +557,7 @@ class TestBackwardCompatibility:
         trajectory = DeterministicTrajectory(
             name="MonthlyGlidepath",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={_EQUITY: Decimal("0.60"), _BOND: Decimal("0.40")}
             ),
             dataset=dataset,

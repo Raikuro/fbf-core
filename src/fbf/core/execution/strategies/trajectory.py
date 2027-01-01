@@ -35,7 +35,7 @@ from decimal import Decimal
 import numpy as np
 from numpy.typing import NDArray
 
-from fbf.core.domain.model.allocation import Allocation, AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
@@ -233,7 +233,7 @@ def build_simulation_timeline(
                 market_snapshot=snapshot,
                 portfolio=portfolio,
                 allocation=Allocation(actual_weights),
-                allocation_target=AllocationTarget(target_weights),
+                allocation_target=Allocation(target_weights),
                 withdrawal_decision=withdrawal_decision,
                 drawdown=drawdowns[m] if drawdowns is not None else None,
                 debt_snapshot=debt_snapshot,

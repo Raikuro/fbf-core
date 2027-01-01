@@ -1,14 +1,11 @@
 """Additional StrategyComparator behavior tests."""
 
-from collections.abc import Mapping, Sequence
 from decimal import Decimal
 
 import pytest
 
 from fbf.core.domain.optimizer import (
-    EvaluationError,
     EvaluationResult,
-    Evaluator,
     InvalidInputError,
     MetricDefinition,
     MetricDirection,
@@ -19,21 +16,6 @@ from fbf.core.domain.optimizer import (
 
 def _metric(name: str, direction: MetricDirection) -> MetricDefinition:
     return MetricDefinition(name=name, direction=direction)
-
-
-class MockEvaluatorSeq(Evaluator):
-    def __init__(self, results: Mapping[str, EvaluationResult]):
-        self._results = results
-
-    def get_evaluations(self, label: str) -> Sequence[EvaluationResult]:
-        if label not in self._results:
-            raise ValueError("unknown label")
-        return [self._results[label]]
-
-
-class RaisingEvaluator(Evaluator):
-    def get_evaluations(self, label: str) -> Sequence[EvaluationResult]:
-        raise ValueError("boom")
 
 
 def test_group_by_cohort() -> None:
@@ -49,14 +31,12 @@ def test_group_by_cohort() -> None:
             provenance={"cohort": ["c2"], "parameter_config": ["p2"]},
         ),
     }
-
-    eval1 = MockEvaluatorSeq(results)
     comparator = StrategyComparator(
         metrics=[_metric("m", MetricDirection.MAXIMIZE)],
         ranking_rule=RankingRule(primary_metric="m", tie_breakers=[]),
     )
 
-    report = comparator.compare({"s1": eval1, "s2": eval1}, group_by="cohort")
+    report = comparator.compare({"s1": [results["s1"]], "s2": [results["s2"]]}, group_by="cohort")
 
     assert "c1" in report.aggregated_metrics
     assert "c2" in report.aggregated_metrics
@@ -75,14 +55,14 @@ def test_group_by_parameter_config() -> None:
             provenance={"cohort": ["c1"], "parameter_config": ["p2"]},
         ),
     }
-
-    eval1 = MockEvaluatorSeq(results)
     comparator = StrategyComparator(
         metrics=[_metric("m", MetricDirection.MAXIMIZE)],
         ranking_rule=RankingRule(primary_metric="m", tie_breakers=[]),
     )
 
-    report = comparator.compare({"s1": eval1, "s2": eval1}, group_by="parameter_config")
+    report = comparator.compare(
+        {"s1": [results["s1"]], "s2": [results["s2"]]}, group_by="parameter_config"
+    )
 
     assert "p1" in report.aggregated_metrics
     assert "p2" in report.aggregated_metrics
@@ -92,15 +72,13 @@ def test_missing_provenance_raises() -> None:
     results = {
         "s1": EvaluationResult(label="s1", metrics={"m": Decimal(1)}, provenance={}),
     }
-
-    eval1 = MockEvaluatorSeq(results)
     comparator = StrategyComparator(
         metrics=[_metric("m", MetricDirection.MAXIMIZE)],
         ranking_rule=RankingRule(primary_metric="m", tie_breakers=[]),
     )
 
     with pytest.raises(InvalidInputError):
-        comparator.compare({"s1": eval1}, group_by="cohort")
+        comparator.compare({"s1": [results["s1"]]}, group_by="cohort")
 
 
 def test_decimal_aggregation_exactness() -> None:
@@ -159,12 +137,3 @@ def test_deterministic_tiebreakers_and_label_tiebreak() -> None:
     ranking = report.ranking["c1"]
     # a should come first (t=2), then b and c tied on p and t, sorted by label ascending -> b then c
     assert ranking == ["a", "b", "c"]
-
-
-def test_evaluator_error_wrapped() -> None:
-    comparator = StrategyComparator(
-        metrics=[_metric("m", MetricDirection.MAXIMIZE)],
-        ranking_rule=RankingRule(primary_metric="m", tie_breakers=[]),
-    )
-    with pytest.raises(EvaluationError):
-        comparator.compare({"s": RaisingEvaluator()}, group_by="global")

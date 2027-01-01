@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from fbf.core.datasets import load_canonical_dataset
 from fbf.core.datasets.ern import (
     _BOND_FORWARD_ANNUAL,
     _BOND_FORWARD_ANNUAL_AFTER,
@@ -27,7 +28,6 @@ from fbf.core.datasets.ern import (
     _EQUITY_FORWARD_ANNUAL_AFTER,
     _FORWARD_PHASE_MONTHS,
     _PROJECTION_END,
-    load_ern_dataset,
     prepare_ern_dataset,
 )
 
@@ -114,7 +114,7 @@ class TestFirstForwardMonth:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
         for s in dataset.snapshots:
@@ -166,7 +166,7 @@ class TestBondPhaseBoundary:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
         for s in dataset.snapshots:
@@ -212,7 +212,7 @@ class TestEquityPhaseBoundary:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
         for s in dataset.snapshots:
@@ -262,7 +262,7 @@ class TestEquityForwardConsistency:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
         for s in dataset.snapshots:
@@ -306,7 +306,7 @@ class TestDatasetStructure:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def test_snapshot_count_covers_60y(self, dataset: Dataset) -> None:
         """2460 snapshots provide full 60-year coverage for 2015-12 cohorts."""
@@ -332,7 +332,7 @@ class TestRealAthRegression:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _eq_level(self, snapshot: MarketSnapshot) -> Decimal:
         return next(
@@ -385,7 +385,7 @@ class TestMarketStateAtTheStart:
 
     def test_base_snapshot_is_the_first_peak(self) -> None:
         # February 1871 fell, so the base level stays the peak.
-        base, first = load_ern_dataset(_DATA_DIR).snapshots[:2]
+        base, first = load_canonical_dataset(_DATA_DIR).snapshots[:2]
         level = next(v for a, v in base.index_levels.items() if a.id == "equity")
         assert level > 100
         assert base.running_ath == level
@@ -394,7 +394,7 @@ class TestMarketStateAtTheStart:
 
     def test_cape_of_each_historical_month(self) -> None:
         snapshots = {
-            (s.date.year, s.date.month): s for s in load_ern_dataset(_DATA_DIR).snapshots
+            (s.date.year, s.date.month): s for s in load_canonical_dataset(_DATA_DIR).snapshots
         }
         # The base snapshot is dated 1871-01-31; its CAPE row is 1871-01-01.
         assert snapshots[(1871, 1)].cape == Decimal("11.09725")
@@ -412,7 +412,7 @@ class TestMarketStateAtTheStart:
             encoding="utf-8",
         )
         snapshots = {
-            (s.date.year, s.date.month): s for s in load_ern_dataset(tmp_path).snapshots
+            (s.date.year, s.date.month): s for s in load_canonical_dataset(tmp_path).snapshots
         }
         assert snapshots[(1900, 1)].cape is None
         assert snapshots[(1900, 2)].cape is not None
@@ -424,7 +424,7 @@ class TestProjectedAthUnits:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _projected(self, dataset: Dataset) -> list[MarketSnapshot]:
         return [
