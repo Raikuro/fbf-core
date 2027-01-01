@@ -2,8 +2,8 @@
 
 This repository has two packages. `fbf-core`, in the root, is the simulation engine, research
 library, and ERN oracle. `fbf-api`, in [`api/`](api/AGENTS.md), is the service that runs its studies, with its own
-guide, virtual environment, and gate. What follows is about Core, except "How Work Is Done", "Documentation", and
-"Engineering Rules", which apply to both. The code that only checks the articles is test support, in
+guide, virtual environment, and gate. What follows is about Core, except "How Work Is Done", "Documentation",
+"Engineering Rules", and "Past Failures", which apply to both. The code that only checks the articles is test support, in
 `tests/support/ern/`. See [`README.md`](README.md) for project overview and
 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for workflows.
 

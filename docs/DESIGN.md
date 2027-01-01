@@ -48,7 +48,7 @@ the measurements are in [`DECISIONS.md`](./DECISIONS.md#multi-horizon-execution)
 
 ---
 
-## Repository Separation
+## Package Separation
 
 The split between Core and its consumers exists because:
 

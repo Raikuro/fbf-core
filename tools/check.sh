@@ -4,7 +4,8 @@
 # api/tools/check.sh runs it for the service, with FBF_PACKAGE=api.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../${FBF_PACKAGE:-.}" && pwd)"
+repository="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$repository/${FBF_PACKAGE:-.}" && pwd)"
 cd "$root"
 
 venv="$root/.venv"
@@ -13,5 +14,10 @@ if [[ ! -x "$venv/bin/python" ]]; then
 fi
 
 "$venv/bin/ruff" check .
-"$venv/bin/mypy" --strict .
+if [[ "$root" == "$repository" ]]; then
+    "$venv/bin/mypy" --strict .
+else
+    # Name the Core of this checkout, or mypy reads that of the editable install.
+    MYPYPATH="$repository/src" "$venv/bin/mypy" --strict . "$repository/src"
+fi
 tools/run-tests.sh "$@"

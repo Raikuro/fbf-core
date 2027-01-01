@@ -81,5 +81,5 @@ if [[ -s "$LOGS/failed.first" ]]; then
     done < <(sort "$LOGS/failed.first")
 fi
 
-echo "files: ${#files[@]}, failed: $failed, flaky: $flaky, logs: build/test-logs/"
+echo "files: ${#files[@]}, failed: $failed, flaky: $flaky, logs: ${LOGS#"$repository/"}/"
 [[ $failed -eq 0 ]]
