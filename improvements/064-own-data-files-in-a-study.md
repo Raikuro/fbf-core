@@ -1,6 +1,6 @@
 # 064 - Own Data Files in a Study
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2027-01-01
@@ -29,9 +29,27 @@ dataset:
 3. **Service:** keeps the files in PostgreSQL, next to the studies, so a run can be resumed, and its study exported with its data.
 4. **Studies of the articles:** those of Parts 1, 2, 3, 19, 20, and 42 with the data of each article name their files.
 
-## To decide
-The stored returns are already real. The engine reads the CPI only for the nominal index of active glidepaths and for loans, so replacing
-only the CPI does not change the real returns. Proposed: a study that replaces the CPI, and not the returns, recalculates them with the new CPI.
+## Decided by the owner on 2027-01-01
+- **Only the CPI is replaced:** the real returns are calculated again with the new CPI. The stored returns are already real, and the
+  engine reads the CPI only for the nominal index of active glidepaths and for loans, so otherwise the change would do almost nothing.
+  Returns that the study brings are used as they are.
+- **The data of the articles is kept in sight,** as files and not only in the database, because the E2E tests use it. The owner suggested `fbf-data`.
+
+## Data of the articles
+Proposed place: `data/inputs/articles/<cutoff>/` in `fbf-data`, with `equity.csv`, `bonds.csv`, `cpi.csv`, and their provenance. It is not a
+folder of tests because the studies in `examples/studies/` also read it. `tools/fetch_data.py` already puts each file in the same path here.
+
+| Folder | Parts | CPI |
+|---|---|---|
+| `2016-09` | 1, 2, and 3 | `CPIAUCNS`, without seasonal adjustment |
+| `2017-07` | 19 and 20 | The same |
+| `2020-12` | 42 | `CPIAUCSL` as published on 2021-01-12 from 2019-05 on, and no inflation in 2020-12 |
+
+The returns are those of the author of 2022, deflated again with that CPI. They are a reconstruction: the original files are not available. The
+evidence, and how to repeat it, is in card 038, in the branch `v0.1-038-unexplained`.
+
+`fetch_data.py` downloads a tag of `fbf-data` and checks every hash, so Core needs a new tag, `v2`, to get these files. Ask the owner
+before publishing it: on 2027-01-01 the owner saw no need for a `v2`, before asking for these files to be kept there.
 
 ## Risks
 - The results of the studies of the articles change ([D007](../docs/DECISIONS.md#changes-in-results-need-approval-and-evidence)).
@@ -42,3 +60,5 @@ only the CPI does not change the real returns. Proposed: a study that replaces t
 - [ ] A study with files gives the same results after the current data changes
 - [ ] `fbf-cli` and `fbf-ui` can run and export a study with files
 - [ ] The studies of the articles use the data of their date
+- [ ] A study that replaces only the CPI gives the returns deflated with it
+- [ ] The files of the articles are in the repository of data, with their origin

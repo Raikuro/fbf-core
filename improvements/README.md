@@ -14,7 +14,7 @@ reused.
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
 | [062 - A rare SystemError when a Numba kernel receives a tuple](062-rare-systemerror-of-numba.md) | deferred | low |
-| [064 - Own data files in a study](064-own-data-files-in-a-study.md) | proposed | high |
+| [064 - Own data files in a study](064-own-data-files-in-a-study.md) | approved | high |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
