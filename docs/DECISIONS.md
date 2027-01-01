@@ -363,7 +363,7 @@ releases 0.1.0.
 **Why:** The shared way of working (H003 in `superagente-web`) runs CI only for releases,
 because the local gate already checks each change.
 
-**Consequence:** Between releases nothing checks Python 3.13 or a clean environment
+**Consequence:** Between releases nothing checks Python 3.13, the oldest supported version, or a clean environment
 automatically. Start the workflow by hand after a risky dependency or packaging change.
 
 ---
