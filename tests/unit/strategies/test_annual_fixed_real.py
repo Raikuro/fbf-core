@@ -460,6 +460,56 @@ def test_annual_external_schedule_matches_oracle(
     _assert_matches_oracle(results[0], expected)
 
 
+@pytest.mark.parametrize("frequency", list(WithdrawalFrequency))
+@pytest.mark.parametrize("rate", [Decimal("0.0437"), Decimal("0.9")])
+@pytest.mark.parametrize(
+    "external_amount", [Decimal(3000), Decimal("-1234.567")]
+)
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [(0, 1), (0, 39), (1, 12), (11, 12), (12, 13), (12, 24), (13, 25), (38, 39)],
+)
+def test_net_cash_flow_is_the_withdrawal_minus_the_external_amount_of_the_month(
+    start: int,
+    end: int,
+    external_amount: Decimal,
+    rate: Decimal,
+    frequency: WithdrawalFrequency,
+) -> None:
+    horizon = 40
+    schedule = ExternalCashFlowSchedule(
+        start_period=start,
+        end_period=end,
+        monthly_amount=Money(external_amount, Currency.EUR),
+        horizon_transitions=horizon - 1,
+    )
+    results, _ = _run((
+        _context(
+            _make_dataset(horizon),
+            horizon,
+            allocation_policy=ConstantAllocationPolicy(Decimal("0.6")),
+            withdrawal_frequency=frequency,
+            withdrawal_rate=rate,
+            external_cash_flow_schedule=schedule,
+        ),
+    ))
+    # The rate of 90 % runs out of money, so its path is shorter than the schedule.
+    assert results[0].statistics.success is (rate < Decimal("0.5"))
+
+    interval = 12 if frequency is WithdrawalFrequency.ANNUAL else 1
+    withdrawal = Decimal(str(float(_WEALTH) * float(rate) / (12 / interval)))
+    monthly_results = results[0].timeline.monthly_results
+    assert len(monthly_results) == results[0].statistics.months_simulated
+    assert [
+        None if monthly.net_cash_flow is None else monthly.net_cash_flow.amount
+        for monthly in monthly_results
+    ] == [Decimal(0)] + [
+        (withdrawal if period % interval == 0 else Decimal(0))
+        - schedule.amount_at(period).amount
+        for period in range(len(monthly_results) - 1)
+    ]
+
+
 @pytest.mark.parametrize(
     ("mode", "cadence"),
     [

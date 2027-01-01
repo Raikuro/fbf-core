@@ -1,6 +1,6 @@
 # 066 - Studies With a Pension Recalculate the Same Amounts for Every Rate
 
-- **Status:** proposed
+- **Status:** done on 2027-01-01
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2027-01-01
@@ -15,11 +15,12 @@ The pension of a month is the same for all the withdrawal rates of a cohort.
 
 ## Proposal
 
-Calculate the monthly amounts of the schedule once for each schedule and length, and subtract them from the withdrawal.
+A month has one of four net amounts: with or without a withdrawal, and with or without the pension. Calculate each once for
+each simulation, in decimals as before, and repeat it.
 
 ## Risks
 
-The subtraction is now of decimals, before the conversion to floating point. Doing it after could change the last digit.
+None for the figures: the subtraction is still of decimals, before the conversion to floating point.
 
 ## Tests
 
@@ -27,5 +28,5 @@ The results of the four studies of Part 42 with a pension, before and after, equ
 
 ## Acceptance criteria
 
-- [ ] Equal results
-- [ ] Time before and after, without the profiler
+- [x] Equal results: the 166,944 simulations of the four studies, and 1,056 whole timelines
+- [x] Time before and after, without the profiler: 2,472 simulations of 50 years take 0.27 seconds instead of 2.73, and 0.19 without a pension

@@ -1,6 +1,6 @@
 # 062 - A Rare SystemError When a Numba Kernel Receives a Tuple
 
-- **Status:** deferred until it happens again
+- **Status:** discarded on 2027-01-01 by the owner: it has not happened again. D053 says what to do if it returns
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2027-01-01

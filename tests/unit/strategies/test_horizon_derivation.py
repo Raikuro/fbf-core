@@ -54,10 +54,7 @@ from fbf.core.execution.strategies._numba_results import (
     derive_shorter_path,
     path_drawdown,
 )
-from fbf.core.execution.strategies.drawdown import (
-    FlowTiming,
-    flows_from_timeline_net_cash_flows,
-)
+from fbf.core.execution.strategies.drawdown import FlowTiming
 from fbf.core.execution.strategies.drawdown_adapter import (
     DrawdownResult,
     withdrawals_as_contribution_flows,
@@ -509,7 +506,11 @@ def test_float_flows_equal_the_decimal_amounts(
         expected = (
             withdrawals_as_contribution_flows(path.withdrawal_amounts[:months])
             if path.net_cash_flows is None
-            else flows_from_timeline_net_cash_flows(path.net_cash_flows[:months])
+            else [
+                -float(flow.amount)
+                for flow in path.net_cash_flows[:months]
+                if flow is not None
+            ]
         )
         assert len(expected) == months
         assert any(expected)

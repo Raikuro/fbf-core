@@ -6,18 +6,15 @@ import inspect
 import random
 import subprocess
 import sys
-from decimal import Decimal
 from typing import Any, cast
 
 import numpy as np
 import pytest
 
-from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution.strategies.drawdown import (
     ContributionPositiveFlow,
     FlowTiming,
     compute_drawdown,
-    flows_from_timeline_net_cash_flows,
 )
 from tests.unit.execution.drawdown_reference import reference_drawdown
 
@@ -285,27 +282,6 @@ def test_exact_recovery_to_previous_peak_resets_drawdown() -> None:
     assert path.investment_index == pytest.approx((1.0, 0.8, 1.0))
     assert path.drawdowns == pytest.approx((0.0, 0.2, 0.0))
     assert path.max_drawdown == pytest.approx(0.2)
-
-
-def test_timeline_cash_flow_conversion_inverts_the_sign() -> None:
-    converted = flows_from_timeline_net_cash_flows(
-        (
-            Money(Decimal(0), Currency.EUR),
-            Money(Decimal(10), Currency.EUR),
-            Money(Decimal(-5), Currency.EUR),
-            None,
-        )
-    )
-
-    assert converted == _flows(0.0, -10.0, 5.0, 0.0)
-
-    path = compute_drawdown(
-        [100.0, 90.0, 95.0, 95.0],
-        converted,
-        flow_timing=FlowTiming.END,
-    )
-    assert path.investment_index == pytest.approx((1.0, 1.0, 1.0, 1.0))
-    assert path.max_drawdown == pytest.approx(0.0)
 
 
 def test_flow_timing_is_required_and_keyword_only() -> None:

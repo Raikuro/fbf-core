@@ -10,8 +10,6 @@ from typing import NewType
 import numpy as np
 from numpy.typing import NDArray
 
-from fbf.core.domain.model.money import Money
-
 FloatSeries = Sequence[float] | NDArray[np.float64]
 ContributionPositiveFlow = NewType("ContributionPositiveFlow", float)
 
@@ -32,24 +30,6 @@ class DrawdownPath:
     max_drawdown: float
 
 
-def flows_from_timeline_net_cash_flows(
-    net_cash_flows: Sequence[Money | None],
-) -> tuple[ContributionPositiveFlow, ...]:
-    """Convert timeline cash flows to the contribution-positive convention.
-
-    ``MonthlyResult.net_cash_flow`` is positive for withdrawals and negative
-    for contributions.  This conversion inverts that sign and represents
-    ``None`` as a zero flow.  Use this boundary before calling
-    :func:`compute_drawdown` with values taken from a simulation timeline.
-    """
-    return tuple(
-        ContributionPositiveFlow(-float(flow.amount))
-        if flow is not None
-        else ContributionPositiveFlow(0.0)
-        for flow in net_cash_flows
-    )
-
-
 def compute_drawdown(
     net_worth: FloatSeries,
     external_cash_flows: (
@@ -64,9 +44,8 @@ def compute_drawdown(
     ``external_cash_flows[t]`` is the signed net external flow assigned to the
     interval ending at observation ``t``.  It uses the contribution-positive
     convention: positive is a contribution and negative is a withdrawal.
-    Timeline values must be converted with
-    :func:`flows_from_timeline_net_cash_flows`.  The first observation
-    establishes the base, so its flow entry is ignored.
+    ``MonthlyResult.net_cash_flow`` has the opposite sign.  The first
+    observation establishes the base, so its flow entry is ignored.
 
     ``FlowTiming.BEGINNING`` applies the flow before the interval return::
 
@@ -163,5 +142,4 @@ __all__ = [
     "DrawdownPath",
     "FlowTiming",
     "compute_drawdown",
-    "flows_from_timeline_net_cash_flows",
 ]

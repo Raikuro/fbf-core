@@ -15,6 +15,5 @@ different repositories that do not depend on each other can run at the same time
 | Step | Card | Needs | Status |
 |---:|---|---|---|
 | 38 | `fbf-ui` 013: the owner tries the UI | | deferred |
-| 62 | `fbf-core` [062](../improvements/062-rare-systemerror-of-numba.md): a rare `SystemError` of Numba | | deferred until it happens again |
 
 The owner has decided not to publish 0.1 for now.

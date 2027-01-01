@@ -665,7 +665,10 @@ use the code of the articles, so the package does not have it, and another packa
 
 - Default values in the kernel: Numba takes about 80 microseconds more to start a call that omits an argument.
 - One argument for each value, instead of tuples: with 25 arguments, Part 42 took 2 to 3 % longer. Named tuples or passing
-  the arguments by name: each adds 0.3 to 0.8 microseconds to a call.
+  the arguments by name: each adds 0.3 to 0.8 microseconds to a call. A call with a tuple failed once, on 2027-01-01, with
+  `SystemError: tupleobject.c: bad argument to internal function` (Python 3.14.10, Numba 0.68.1), and never again in 68 million
+  calls. It stops the run and gives no wrong figure, so the tuples stay. If it returns, pass the values separately or as
+  arrays, whatever it costs: correctness goes before speed.
 - One function for the forced sale of both kernels, or calculating the withdrawal of Part 49 from its whole spending:
   the order of the operations changes the last digits.
 - Splitting `study/configuration.py` and `_encode` for their size. They are one sequence of sections or cases,

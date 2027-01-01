@@ -12,8 +12,8 @@ reused.
 
 | Card | Status | Priority |
 |---|---|---|
-| [062 - A rare SystemError when a Numba kernel receives a tuple](062-rare-systemerror-of-numba.md) | deferred | low |
-| [066 - Studies with a pension recalculate the same amounts for every rate](066-slow-studies-with-a-pension.md) | proposed | medium |
+| [062 - A rare SystemError when a Numba kernel receives a tuple](062-rare-systemerror-of-numba.md) | discarded | low |
+| [066 - Studies with a pension recalculate the same amounts for every rate](066-slow-studies-with-a-pension.md) | done | medium |
 | [070 - Measure the number of workers again](070-measure-the-workers-again.md) | proposed | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).

@@ -76,6 +76,7 @@ from typing import Literal, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.policies import (
     BuyAndHoldAllocationPolicy,
@@ -109,7 +110,7 @@ from fbf.core.execution.strategies._numba_results import (
     path_drawdown,
     store_results,
 )
-from fbf.core.execution.strategies.drawdown import FlowTiming, flows_from_timeline_net_cash_flows
+from fbf.core.execution.strategies.drawdown import FlowTiming
 from fbf.core.execution.strategies.eligibility import (
     _dataset_token,
     _effective_fixed_real_withdrawal_base,
@@ -577,16 +578,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
         )
         if schedule is None:
             return path
-        currency = context.initial_wealth.currency
-        net_cash_flows = [Money(Decimal(0), currency)]
-        net_cash_flows.extend(
-            Money(amount, currency) - schedule.amount_at(period)
-            for period, amount in enumerate(path.withdrawal_amounts[1:])
-        )
-        flows = flows_from_timeline_net_cash_flows(net_cash_flows)
-        return replace(
-            path, net_cash_flows=net_cash_flows, flows=np.array(flows, dtype=np.float64)
-        )
+        return _with_external_flow(path, schedule, withdrawal, interval)
 
     def _simulate_glidepath(self, context: SimulationContext, horizon: int) -> SimulatedPath:
         """Simulate a glidepath with fixed-real withdrawals.
@@ -722,6 +714,40 @@ def _fixed_real_path(
     return _fixed_real_result(
         values, final_value, failure_month, withdrawal, withdrawal_interval
     )
+
+
+def _with_external_flow(
+    path: SimulatedPath,
+    schedule: ExternalCashFlowSchedule,
+    withdrawal: float,
+    withdrawal_interval: int,
+) -> SimulatedPath:
+    """Return *path* with the withdrawals net of the external amounts.
+
+    A month has one of four net amounts: with or without a withdrawal, and
+    inside or outside the schedule. Each is calculated once, in ``Decimal``, and
+    repeated, because calculating it every month costs more than the simulation.
+    Period ``p`` belongs to month ``p + 1``, and month 0 has no flow.
+    """
+    months = path.months_simulated
+    external = schedule.monthly_amount
+    nothing = Money(Decimal(0), external.currency)
+    withdrawn = Money(Decimal(str(withdrawal)), external.currency)
+    first = min(schedule.start_period + 1, months)
+    last = min(schedule.end_period + 1, months)
+    # The first period from the start of the schedule that has a withdrawal.
+    first_due = schedule.start_period + -schedule.start_period % withdrawal_interval + 1
+
+    net_cash_flows = [nothing] * months
+    flows = np.zeros(months, dtype=np.float64)
+    for start, stop, step, amount in (
+        (1, months, withdrawal_interval, withdrawn - nothing),
+        (first, last, 1, nothing - external),
+        (first_due, last, withdrawal_interval, withdrawn - external),
+    ):
+        net_cash_flows[start:stop:step] = [amount] * len(range(start, stop, step))
+        flows[start:stop:step] = -float(amount.amount)
+    return replace(path, net_cash_flows=net_cash_flows, flows=flows)
 
 
 def _fixed_real_result(
