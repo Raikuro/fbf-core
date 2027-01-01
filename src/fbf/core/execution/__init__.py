@@ -97,7 +97,7 @@ class ExecutionOptions:
     profiler: Profiler = field(default_factory=NoOpProfiler)
     summary_only: bool = False
     # Optional shared glidepath growth-factor cache for persistent caching
-    # across multiple execute_study_plan invocations within a single bisection search.
+    # across several execute_study_plan calls, such as the steps of one search.
     glidepath_gf_cache: Any = field(default=None)
     materialize_timeline: bool = False
     max_materialized_units: int | None = 1_000
