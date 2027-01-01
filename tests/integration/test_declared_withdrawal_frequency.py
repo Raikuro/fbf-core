@@ -18,8 +18,6 @@ from fbf.core.research.part3_study import (
     build_part3_plan_from_configuration,
     load_packaged_part3_configuration,
 )
-from fbf.core.research.part42_pipeline import Part42ExperimentConfig
-from fbf.core.research.part42_plan import build_part42_study_plan
 from fbf.core.study.builder import BuiltStudy, StudyConfiguration, build_study_plan
 from fbf.core.study.definition import StudyDefinition
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -136,7 +134,7 @@ def test_part3_declared_frequency_reaches_all_policies() -> None:
     )
 
 
-def test_part42_representative_policy_uses_declared_frequency() -> None:
+def test_omy_representative_policy_uses_declared_frequency() -> None:
     dataset = Dataset(
         snapshots=[
             _snapshot(
@@ -144,12 +142,12 @@ def test_part42_representative_policy_uses_declared_frequency() -> None:
                 Decimal(100),
                 Decimal(100),
             )
-            for month in range(13)
+            for month in range(14)
         ],
         frequency="monthly",
     )
     config = StudyConfiguration(
-        name="part42-frequency",
+        name="omy-frequency",
         description="",
         version="1.0",
         allocation_policy_type="ConstantAllocationPolicy",
@@ -159,24 +157,19 @@ def test_part42_representative_policy_uses_declared_frequency() -> None:
         horizon_years=(1,),
         withdrawal_frequency=WithdrawalFrequency.ANNUAL,
     )
-    experiment = Part42ExperimentConfig(
-        id="part42-frequency",
-        name="Part 42 frequency test",
-        horizon_years=1,
-        omy=True,
-        omy_contribution=Money(Decimal(5000), Currency.EUR),
-        omy_duration_months=1,
-        fixed_swr=Decimal("0.04"),
-    )
-    cohort = CohortSpecification(start_date=dataset.snapshots[0].date)
-    built = build_part42_study_plan(
-        experiment_id=experiment.id,
-        base_config=config,
-        data_dir=None,
-        omy_config=experiment,
-        cohorts=(cohort,),
+    built = build_study_plan(
+        replace(
+            config,
+            omy_contribution_amount=Decimal(5000),
+            omy_equity_weight=Decimal("0.75"),
+            omy_bond_weight=Decimal("0.25"),
+            omy_original_initial_wealth=WEALTH.amount,
+            omy_duration_months=1,
+        ),
+        DATA_DIR,
+        WEALTH,
         dataset=dataset,
-        initial_wealth=WEALTH,
+        cohort_filter=lambda cohort: cohort.start_date == dataset.snapshots[0].date,
     )
 
     assert all(

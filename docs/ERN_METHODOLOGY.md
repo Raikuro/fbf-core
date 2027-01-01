@@ -826,9 +826,9 @@ delay, with one more year, and with $5,000 a month in that year; the last also w
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 42.1 Failsafe budget by decade (tables 02 to 05) | Ten scenarios, 9 decades | 90 values | `run_failsafe_search` | C; `test_part42_published_tables.py` |
-| 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | `run_fixed_swr`; it does not group cohorts | Same |
-| 42.3 Months of delay that make 4 % safe | 50 years with pension and contributions | 18 months | Part 42 planner | `test_part42_published_tables.py`: $79,842 with 17 months and $80,297 with 18 |
+| 42.1 Failsafe budget by decade (tables 02 to 05) | Ten scenarios, 9 decades | 90 values | One study for each scenario | C; `test_part42_published_tables.py` |
+| 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | The same studies, grouped with `cohort_start_states` | C; `test_cohort_start_states.py` |
+| 42.3 Months of delay that make 4 % safe | 50 years with pension and contributions | 18 months | The same study with another delay | `test_part42_published_tables.py`: $79,842 with 17 months and $80,297 with 18 |
 
 `ern_part42.yaml` is a grid of our own, with rates and shares that the article does not use.
 

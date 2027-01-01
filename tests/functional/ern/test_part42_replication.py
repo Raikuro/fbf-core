@@ -9,8 +9,8 @@ accumulation and the remaining 348 months are retirement.  The resulting 361
 snapshots produce 2,099 cohorts from the canonical dataset (2,459 snapshots).
 
 This E2E validates generic OMY methodology and production execution.  It does
-not validate the Part 42 scenario inventory or the Part 42 research pipeline;
-those paths are covered by unit and integration tests.
+not validate the Part 42 scenario inventory; ``test_part42_canonical_scenarios.py``
+does.
 
 Validates at three levels:
 

@@ -1,23 +1,21 @@
 """Canonical Part 42 fixed-SWR inventory E2E.
 
-The inventory is the ten scenarios returned by
-:func:`fbf.core.research.part42_pipeline.get_experiment_configs`, executed through
-the production ``run_fixed_swr`` research path on the frozen canonical dataset.
+The inventory is the ten scenarios of ``tests/support/ern/part42_scenarios.py``, each
+one run as a normal study on the frozen canonical dataset.
 
 This E2E validates:
 
 * the exact canonical scenario inventory and configuration matrix;
-* the actual executed cohort population and unit count, not the requested
-  ``cohort_dates`` argument (which ``run_fixed_swr`` does not use as a filter);
+* the actual executed cohort population and unit count;
 * every plan unit's handoff date, retirement horizon, policies, withdrawal base,
   final-value target, and Social Security schedule;
 * every cohort against an independent Decimal recurrence, including exact
   success/failure, exact failure month, and final wealth within $0.01;
+* the same outcomes from the study opened and run in batches;
 * the directional improvement relationships between scenarios.
 
-Published values are compared in ``test_part42_published_tables.py``, and the
-failsafe search is outside this E2E.  The 30Y + Social Security rejection contract
-is covered by the focused integration tests.
+Published values are compared in ``test_part42_published_tables.py``.  The 30Y +
+Social Security rejection contract is covered by the focused integration tests.
 
 The workload is gated by ``RUN_ERN_E2E=1`` through the centralized skip hook in
 ``tests/conftest.py``.
@@ -34,6 +32,7 @@ from pathlib import Path
 
 import pytest
 
+from fbf.core import open_study, run_cohort_batch
 from fbf.core.datasets import load_canonical_dataset
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
@@ -45,19 +44,14 @@ from fbf.core.domain.policies.concrete import (
 )
 from fbf.core.execution import ExecutionOptions, execute_study_plan
 from fbf.core.execution.result import ResearchExecutionResult
-from fbf.core.research import part42_pipeline
-from fbf.core.research.part42_pipeline import (
-    Part42ExperimentConfig,
-    Part42FixedSWRResult,
-    get_experiment_configs,
-    run_fixed_swr,
-)
-from fbf.core.study.builder import BuiltStudy
+from fbf.core.study.builder import build_study_plan
+from fbf.core.study.definition import StudyDefinition
 from tests.support.ern.constants import CANONICAL_DATA_DIR
 from tests.support.ern.part42_recurrence import (
     Part42RecurrenceResult,
     simulate_part42_cohort,
 )
+from tests.support.ern.part42_scenarios import SCENARIOS, study_configuration
 
 INITIAL_WEALTH = Decimal(2000000)
 EQUITY_WEIGHT = Decimal("0.75")
@@ -161,7 +155,7 @@ EXPECTATIONS: tuple[ScenarioExpectation, ...] = (
     ),
 )
 
-CONFIGS_BY_ID = {config.id: config for config in get_experiment_configs()}
+SCENARIOS_BY_ID = {scenario.id: scenario for scenario in SCENARIOS}
 
 
 def _value(portfolio: Portfolio, snapshot: MarketSnapshot) -> Decimal:
@@ -175,17 +169,22 @@ def _value(portfolio: Portfolio, snapshot: MarketSnapshot) -> Decimal:
 
 
 def _assert_config(expectation: ScenarioExpectation) -> None:
-    config = CONFIGS_BY_ID[expectation.experiment_id]
-    assert config.id == expectation.experiment_id
-    assert config.horizon_years == (expectation.total_snapshots - 1) // 12
-    assert config.omy is (expectation.omy_months > 0)
-    assert config.omy_duration_months == (expectation.omy_months or 12)
-    assert config.omy_contribution.amount == expectation.contribution
-    assert config.fixed_swr == WITHDRAWAL_RATE
-    assert config.fv_target == expectation.final_value_target
-    assert config.social_security is expectation.social_security
-    assert config.ss_start_year == SS_START_YEAR
-    assert config.ss_amount == Money(SS_AMOUNT, Currency.EUR)
+    config = study_configuration(
+        SCENARIOS_BY_ID[expectation.experiment_id], (WITHDRAWAL_RATE,)
+    )
+    assert config.horizon_years == ((expectation.total_snapshots - 1) // 12,)
+    assert config.withdrawal_policy_values == (WITHDRAWAL_RATE,)
+    assert config.final_value_target_values == (expectation.final_value_target,)
+    if expectation.omy_months:
+        assert config.omy_duration_months == expectation.omy_months
+        assert config.omy_contribution_amount == expectation.contribution
+        assert config.omy_original_initial_wealth == INITIAL_WEALTH
+    else:
+        assert config.omy_contribution_amount is None
+        assert expectation.contribution == 0
+    assert (config.social_security_monthly_amount, config.social_security_start_year) == (
+        (SS_AMOUNT, SS_START_YEAR) if expectation.social_security else (None, None)
+    )
 
 
 def _simulate(
@@ -219,12 +218,11 @@ def _expected_cohort_dates(
     dataset: Dataset,
     expectation: ScenarioExpectation,
 ) -> tuple[date, ...]:
-    """Derive the feasible cohort dates for the scenario's production path.
+    """Derive the cohort dates of the scenario.
 
-    Every scenario starts at the first snapshot (1871-01-31).  Social Security
-    scenarios use the Part 42 plan's rolling generator, which keeps the last
-    feasible window.  The others use ``build_cohort_specs``, which ends one
-    snapshot earlier.
+    Every scenario starts at the first snapshot (1871-01-31).  A study ends one
+    snapshot before the last feasible window; the Social Security scenarios declare
+    an end date that keeps it.
     """
     end_index = len(dataset.snapshots) - expectation.total_snapshots
     if expectation.social_security:
@@ -236,7 +234,7 @@ def _build_scenario_contract(
     dataset: Dataset,
     date_index: dict[date, int],
     expectation: ScenarioExpectation,
-    summary: Part42FixedSWRResult,
+    batch: tuple[bool, ...],
     execution: ResearchExecutionResult,
 ) -> ScenarioContract:
     cohorts: list[CohortContract] = []
@@ -297,14 +295,14 @@ def _build_scenario_contract(
     return ScenarioContract(
         unit_count=len(execution.plan.units),
         result_count=len(execution.results),
-        summary_cohort_count=summary.cohort_count,
+        summary_cohort_count=len(batch),
         experiment_cohort_count=len(
             execution.plan.experiment_definition.cohorts
         ),
         actual_dates=tuple(cohort.cohort_date for cohort in cohorts),
         cohorts=tuple(cohorts),
-        summary_per_cohort_success=summary.per_cohort_success,
-        summary_failures=summary.failures,
+        summary_per_cohort_success=batch,
+        summary_failures=batch.count(False),
     )
 
 
@@ -315,47 +313,44 @@ def canonical_inventory() -> CanonicalInventory:
         snapshot.date: index for index, snapshot in enumerate(dataset.snapshots)
     }
     scenarios: dict[str, ScenarioContract] = {}
-    real_execute = execute_study_plan
-    captured: list[ResearchExecutionResult] = []
-
-    def capture(built: BuiltStudy, options: ExecutionOptions) -> ResearchExecutionResult:
-        result = real_execute(built, options)
-        captured.append(result)
-        return result
 
     start = time.perf_counter()
-    with pytest.MonkeyPatch.context() as monkeypatch:
-        monkeypatch.setattr(part42_pipeline, "execute_study_plan", capture)
-        for expectation in EXPECTATIONS:
-            config: Part42ExperimentConfig = CONFIGS_BY_ID[expectation.experiment_id]
-            summary = run_fixed_swr(
-                config,
-                cohort_dates=(),
-                data_dir=str(CANONICAL_DATA_DIR),
-                options=ExecutionOptions(summary_only=True),
-            )
-            assert len(captured) == 1
-            execution = captured.pop()
-            scenarios[expectation.experiment_id] = _build_scenario_contract(
-                dataset, date_index, expectation, summary, execution
-            )
-            del execution
-            del summary
-            gc.collect()
+    for expectation in EXPECTATIONS:
+        config = study_configuration(
+            SCENARIOS_BY_ID[expectation.experiment_id],
+            (WITHDRAWAL_RATE,),
+            end_date=(
+                _expected_cohort_dates(dataset, expectation)[-1]
+                if expectation.social_security
+                else None
+            ),
+        )
+        wealth = Money(INITIAL_WEALTH, Currency.EUR)
+        study = open_study(StudyDefinition(config, wealth), str(CANONICAL_DATA_DIR))
+        outcomes = run_cohort_batch(study, range(len(study.cohorts))).outcomes
+        built = build_study_plan(config, str(CANONICAL_DATA_DIR), wealth)
+        execution = execute_study_plan(built, ExecutionOptions(summary_only=True))
+        scenarios[expectation.experiment_id] = _build_scenario_contract(
+            dataset,
+            date_index,
+            expectation,
+            tuple(outcome.success for outcome in outcomes),
+            execution,
+        )
+        del study, outcomes, built, execution
+        gc.collect()
     elapsed = time.perf_counter() - start
     return CanonicalInventory(dataset, date_index, scenarios, elapsed)
 
 
 @pytest.mark.ern_e2e
 def test_part42_canonical_inventory_ids_and_configuration() -> None:
-    configs = get_experiment_configs()
-    assert [config.id for config in configs] == [
+    assert [scenario.id for scenario in SCENARIOS] == [
         expectation.experiment_id for expectation in EXPECTATIONS
     ]
-    assert len(configs) == len(EXPECTATIONS) == 10
+    assert len(SCENARIOS) == len(EXPECTATIONS) == 10
     assert not any(
-        config.horizon_years == 30 and config.omy_duration_months == 24
-        for config in configs
+        scenario.horizon_years == 30 and scenario.omy_months == 24 for scenario in SCENARIOS
     )
     for expectation in EXPECTATIONS:
         _assert_config(expectation)
