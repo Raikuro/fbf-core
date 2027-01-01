@@ -12,10 +12,12 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 _STUDY_SCRIPT = """
 import importlib.metadata
+import importlib.resources
 import importlib.util
 from datetime import date, timedelta
 from decimal import Decimal
 
+import fbf.api.app
 import fbf.core
 import fbf.core.domain
 import fbf.core.domain.model
@@ -36,6 +38,7 @@ from fbf.core.domain import (
 from fbf.core.execution import DeterministicTrajectory, execute_deterministic_trajectory
 
 assert importlib.util.find_spec("yaml") is None
+assert importlib.resources.files("fbf.api").joinpath("schema.sql").is_file()
 requires = importlib.metadata.requires("fbf-core") or []
 base_requires = [item for item in requires if 'extra ==' not in item]
 assert any(item.startswith("numpy") for item in base_requires), base_requires

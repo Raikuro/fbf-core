@@ -20,31 +20,34 @@ reproducibility, traceability, extensibility, then performance.
 
 ## 2. Repository Overview
 
-The code of the FBF ecosystem is four packages in three Git repositories, which are **peers**:
-there is no parent repository. Core and the service are two packages of this one
-([D055](./docs/DECISIONS.md#d055-only-the-service-uses-core)).
+The code of the FBF ecosystem is three packages in three Git repositories, which are **peers**:
+there is no parent repository.
 
 ```
 /workspace/
-├── fbf-core/          — simulation engine and research library (this repo)
-│   └── api/           — fbf-api, background study storage and execution service
-├── fbf-cli/           — terminal command-line interface
-└── fbf-ui/            — web interface, orchestration, and visualization
+├── fbf-core/              — the service and its simulation engine (this repo)
+│   ├── src/fbf/api/       — fbf-api: HTTP server, queue, workers, and storage
+│   └── src/fbf/core/      — engine: domain, studies, data, and simulation
+├── fbf-cli/               — terminal command-line interface
+└── fbf-ui/                — web interface and visualization
 ```
 
-Only `fbf-api` depends on `fbf-core`. It reads the studies, runs them in the background, and
-stores them in PostgreSQL. `fbf-cli` and `fbf-ui` are its clients over HTTP, and do not install
-Core. Research data is in a fourth
+`fbf-api` is the only way to run a study. It reads the studies, runs them in the background, and
+stores them in PostgreSQL. `fbf-cli` and `fbf-ui` are its clients over HTTP, and install nothing of this repository
+([D055](./docs/DECISIONS.md#d055-one-package-the-service-and-its-engine)). Research data is in a fourth
 repository, `fbf-data`
 ([D049](./docs/DECISIONS.md#d049-research-data-lives-in-its-own-repository)).
 
+In these documents, **Core** is the engine, `fbf.core`, and **the service** is `fbf.api`, described in
+[section 14](#14-the-service).
+
 ---
 
-## 3. fbf-core — Simulation Engine
+## 3. fbf.core — Simulation Engine
 
 ### 3.1 Responsibility
 
-`fbf-core` is the computation and research library. It owns:
+Core does every calculation. It owns:
 
 * **Domain model** — value objects (`Money`, `Portfolio`, `AssetClass`, `Dataset`,
   market snapshots, loans, rate series) with `Decimal` arithmetic.
@@ -61,7 +64,7 @@ repository, `fbf-data`
   is additive, and horizon derivation shares trajectory prefixes where the
   supported kernels define identical semantics.
 * **Sequential execution** — each Core call executes sequentially in one process.
-  Consumers may run multiple calls in separate processes.
+  The service runs several calls in separate processes.
 * **Simulation executor** — `SimulationExecutor` is the abstract interface of the
   Numba executors. It has one operation:
   `execute(definition: ExperimentDefinition) -> ExperimentRun`.
@@ -75,23 +78,22 @@ repository, `fbf-data`
   rates, for all cohorts or for one
   ([D048](./docs/DECISIONS.md#d048-one-rate-for-every-cohort-is-a-study)).
 
-### 3.2 What fbf-core must NOT contain
+### 3.2 What Core must NOT contain
 
-* Any import from any CLI package or external-consumer package.
+* Any import from the service or from a client.
 * Argument parsing, `argparse`, `sys.argv` access, or presentation logic.
-* `yaml` imports or YAML parsing at runtime. Consumers own their study-file
-  formats; Core receives a mapping through `StudyConfiguration.from_mapping`.
+* `yaml` imports or YAML parsing at runtime. The clients read the study files;
+  Core receives a mapping through `StudyConfiguration.from_mapping`.
 * UI progress display, formatting utilities, or console escape sequences.
-* Storage of studies or results. It belongs to the consumer; see
-  [`docs/DESIGN.md`](./docs/DESIGN.md#storage-belongs-to-the-consumer).
+* Storage of studies or results. It belongs to the service; see
+  [`docs/DESIGN.md`](./docs/DESIGN.md#storage-belongs-to-the-service).
 
 ---
 
-## 4. External Consumers
+## 4. Who Uses Core
 
-`fbf-core` is usable on its own, by front-ends, web applications, notebooks, and
-other libraries. The dependency direction is one-way: consumers import Core,
-through Tier 1 or Tier 2 only, and Core never imports from a consumer.
+Only the service, its tests, and the tools of this repository. The dependency direction is one-way: the service
+imports Core, through Tier 1 or Tier 2 only, and Core never imports the service.
 
 ---
 
@@ -101,17 +103,16 @@ The Core API is organised in three access tiers:
 
 | Tier | Modules | Access |
 |------|---------|--------|
-| **Tier 1** | `fbf.core` (root facade) | All consumers |
-| **Tier 2** | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization` | Consumers with explicit need |
+| **Tier 1** | `fbf.core` (root facade) | The service |
+| **Tier 2** | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization` | The service, with explicit need |
 | **Tier 3** | `fbf.core.study.internal` and all other non-facade submodules | Core tests only |
 
-External consumers are **forbidden** from importing Tier 3 modules. Core
+The service is **forbidden** from importing Tier 3 modules. Core
 tests may freely test implementation details.
 
 ### 5.1 Tier 1 Public Surface
 
-Tier 1 (`fbf.core`) is the **curated public surface intended for external
-consumers**. It re-exports the essential types and functions needed to
+Tier 1 (`fbf.core`) is the **curated public surface**. It re-exports the essential types and functions needed to
 configure and execute simulations without reaching into internal
 modules.
 
@@ -122,7 +123,7 @@ complete symbol list.
 
 ### 5.2 Code of the Articles
 
-A consumer runs the ERN articles as studies. The package has the withdrawal policies
+The ERN articles run as studies. The package has the withdrawal policies
 and debt families that the loans of Parts 49 and 52 need. The code that only checks the articles is test support, in `tests/support/ern/`,
 which the tests and `tools/` use. Their independent oracles are in `tests/` and
 `tools/ern/`.
@@ -132,12 +133,13 @@ which the tests and `tools/` use. Their independent oracles are in `tests/` and
 ## 6. Dependency Direction
 
 ```
-fbf-cli, fbf-ui ──HTTP──► fbf-api ──► fbf-core
+fbf-cli, fbf-ui ──HTTP──► fbf.api ──► fbf.core
 
-fbf-core ──► Python stdlib, NumPy, Numba
+fbf.api  ──► FastAPI, Uvicorn, psycopg
+fbf.core ──► Python stdlib, NumPy, Numba
 ```
 
-The single production engine needs NumPy and Numba. A consumer passes a study to Core as a
+The single production engine needs NumPy and Numba. The service passes a study to Core as a
 mapping, with the content of a study file.
 
 ### 6.1 Import Law
@@ -145,8 +147,8 @@ mapping, with the content of a study file.
 | Importer | May import |
 |----------|-----------|
 | `fbf.core.*` | Python stdlib; other `fbf.core.*` submodules (no upward domain violations); NumPy and Numba |
-| External consumers | Python stdlib; `fbf.core` Tier 1 & Tier 2; consumer-owned dependencies |
-| Consumer tests | Same as external consumers, plus an allow-list that the consumer documents |
+| `fbf.api.*` | Python stdlib; `fbf.core` Tier 1 and the Tier 2 modules that `tests/api/contract/test_boundaries.py` lists; its own dependencies |
+| Tests of the service | The same, and the development dependencies |
 | Core tests | Python stdlib; all of `fbf.core.*` including Tier 3; NumPy and Numba; test-only PyYAML from the `dev` extra |
 
 ---
@@ -157,29 +159,20 @@ mapping, with the content of a study file.
    `fbf.core.study`, or `fbf.core.optimization`.
 2. **Execution / optimization isolation:** `fbf.core.execution` must never
    import `fbf.core.optimization`.
-3. **Consumer→Core direction:** External consumers may only import Core via
+3. **Service→Core direction:** The service may only import Core via
    Tier 1 or Tier 2.
 4. **No legacy imports:** No `engine.*`, `research.*`, `infrastructure.*`, or
    old `cli.*` imports may appear in the package or its tests.
 
-Contract tests in `tests/contract/` read the imports. Those of Core check rules 1, 2, and 4; those
-of `fbf-api`, rule 3 in its `src/`; and those of `fbf-cli` and `fbf-ui`, that they do not import Core.
+Contract tests read the imports. Those in `tests/contract/` check rules 1, 2, and 4; that
+in `tests/api/contract/`, rule 3; and those of `fbf-cli` and `fbf-ui`, that they do not import Core.
 
 ---
 
 ## 8. Repository Interaction
 
-`fbf-core` is an independently installable Python package. It is not published, so
-install it from a checkout:
-
-```bash
-pip install .    # Core with NumPy and Numba
-pip install -e . # the same, editable
-```
-
-`fbf-api` is installed [from `api/`](./api/README.md#install) and declares its own dependency on `fbf-core`. It has no version constraint until the
-first release. Breaking Core API changes (during 0.x development)
-require a Core minor version increment.
+The package is not published: install it from a checkout ([README](./README.md#install)). The clients depend only on
+the HTTP routes of the service.
 
 ---
 
@@ -192,8 +185,8 @@ documented in [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
 
 ## 10. Key Invariants
 
-1. `fbf-core` is usable without any specific consumer installed.
-2. `fbf-core` requires NumPy and Numba, and no other third-party package.
+1. Core knows nothing of the service, and its tests need no database.
+2. Core requires NumPy and Numba, and no other third-party package.
 3. Monetary values use `decimal.Decimal` — no `float` for `Money` objects or
    monetary domain operations. Derived statistical metrics may use other numeric
    representations where explicitly appropriate.
@@ -201,10 +194,10 @@ documented in [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
    workloads fail explicitly and never fall back to a second engine.
 5. In every cell of the ERN acceptance matrix, the success rate, rounded to a whole percent,
    equals that of the independent oracle, without tolerance.
-6. External consumers import exclusively through the public Core API (Tier 1 and Tier 2).
+6. The service imports exclusively through the public Core API (Tier 1 and Tier 2).
 7. The published Git history of the FBF repositories is not rewritten.
 8. **Execution determinism:** each Core call is deterministic and executes
-   sequentially in one process. Consumers may run separate processes over cohort batches.
+   sequentially in one process. The service runs separate processes over cohort batches.
    `run_cohort_batch()` runs one batch without building the whole plan;
    `iter_execute_study_plan()` streams a plan that is already built, and
    `execute_plan()` is its per-slice primitive.
@@ -220,7 +213,7 @@ Datasets are not shipped in the wheel. They are external local artifacts. The
 study builder loads the canonical ERN CSV series through
 `prepare_ern_dataset(Path(data_dir), ...)`, or accepts an already-loaded `Dataset`
 from its caller. There is no generic JSON dataset resolver, identifier/version
-lookup, or process-local dataset cache. `fbf-api` resolves
+lookup, or process-local dataset cache. The service resolves
 its configured dataset directory. See
 [DATASETS.md](./DATASETS.md) for canonical sources, filenames, and provenance.
 
@@ -318,7 +311,7 @@ The signatures and contracts are in the docstrings.
 * **State at the start** — `cohort_start_states(study)` gives, for each cohort of an
   `OpenStudy`, the CAPE and the fall of the real index from its peak in the first
   snapshot of the run, to group results by the market on the day of retirement. The
-  limits of the groups belong to the consumer.
+  limits of the groups belong to the question.
 * **Memory of a run** — `estimate_memory()` and `plan_workers()`, see
   [D046](./docs/DECISIONS.md#d046-estimate-memory-from-fitted-costs).
 
@@ -360,3 +353,123 @@ computations.
 A new abstraction, extension point, hook, strategy, callback, or generic
 interface requires justification from the current specification or an approved
 milestone. Potential future use cases alone are insufficient.
+
+---
+
+## 14. The Service
+
+`fbf-api` runs studies in the background and stores their results. The clients run studies only through
+it: they send one, get a run UUID without waiting for the run, and ask for its state later. The sections before this one describe the engine.
+
+### 14.1 Place in the System
+
+```
+clients (fbf-cli, fbf-ui) ──HTTP──► fbf.api ──► fbf.core
+                                       │
+                                       └──► PostgreSQL
+```
+
+* Dependencies point only towards Core, which never imports `fbf-api`.
+* Only `fbf-api` opens the database. Clients use HTTP.
+* The clients do not interpret studies: they read their files and send the content to the service,
+  whose Core reads it (D069).
+* Production code imports only `fbf.core` (Tier 1) and the Tier 2 modules listed in
+  `tests/api/contract/test_boundaries.py`.
+
+`fbf-api` contains no financial calculation. Core opens and splits a study, estimates its memory, runs a
+batch, calculates trajectories, and finds the highest withdrawal rate of a completed run. The service only
+summarizes the saved outcomes of each configuration (D057).
+
+### 14.2 Processes
+
+| Process | Command | What it does |
+|---|---|---|
+| Server | `fbf-api serve` | Answers HTTP on `127.0.0.1` only (D060). Reads and stores studies, changes runs, answers their state and results, and calculates trajectories |
+| Supervisor | `fbf-api work` | Starts and watches the workers. Only one for each database |
+| Worker | started by the supervisor | Runs the batches of one run, one after another |
+| PostgreSQL | `docker compose up -d` | Holds the studies, the queue, and the results |
+
+The server and the supervisor talk only through the database, so either can restart without the other
+([README](README.md#run)).
+
+The server and the supervisor read the same settings when they start, and the supervisor gives its workers what they
+need. They are listed in [`README.md`](README.md#settings).
+
+### 14.3 Modules
+
+| Module | Contents |
+|---|---|
+| `settings.py` | Settings, read from `fbf-api.toml`, and the database URL, from the environment |
+| `definitions.py` | A study as JSON to a definition of Core, and back (D069) |
+| `schema.sql`, `database.py` | Tables, the connection that creates or checks them, and the pool of the server |
+| `runs.py` | Runs: create, read, list, pause, cancel, resume, delete, and their results |
+| `start_states.py` | Conditions on the market at the start, and the cohorts that meet them (D068) |
+| `queue.py` | Batches: claim, save, fail, and return to the queue |
+| `worker.py` | One worker process |
+| `supervisor.py` | Which workers to start and stop |
+| `trajectories.py` | Monthly values, calculated on request |
+| `exports.py` | The summary and the simulations of a completed run as CSV (D067) |
+| `app.py` | HTTP routes and their errors, with no SQL |
+| `answers.py` | Types of the JSON answers, and how to build them |
+| `middleware.py` | Checks of D060, limit of the body, and unexpected errors |
+| `main.py` | Commands |
+
+### 14.4 Data
+
+| Table | One row for each |
+|---|---|
+| `studies` | Study definition, by its hash: the canonical text of `StudyDefinition` |
+| `runs` | Run: UUID, state, data hash, Core version, plan of batches and workers, cohort dates, the state of the market at the start of each cohort, and configurations |
+| `batches` | Range of cohorts of a run: state, deaths of its workers, current worker and token, and error |
+| `outcomes` | Simulation: the fields of Core's `UnitOutcome`, and nothing that the study already says |
+| `summaries` | Configuration of a completed run: its figures, calculated once from `outcomes` (D057) |
+
+Monthly values are not stored. They are calculated again for one configuration, and their outcomes are
+compared with the stored ones, because Core can change without a new version number (D057).
+
+`schema_version` has a single row. An empty database gets the tables, and one of version 2 is upgraded
+(D068). One with another schema version, or with the tables of another program, is refused. There are no
+other migrations while no version is published.
+
+### 14.5 Life of a Run
+
+```
+          ┌──────────── resume ───────────┐
+          ▼                               │
+queued ──► running ──► completed          │
+  │           │                           │
+  ├───────────┼──► failed ────────────────┤
+  ├───────────┼──► paused ────────────────┘
+  └───────────┴──► cancelled
+```
+
+A paused run can also become `cancelled`, or, when its last running batches end, `completed` or `failed`.
+
+* **queued:** no batch has started since it was created or resumed. **running:** some batch has.
+* **paused:** no batch starts. Those already running end and are saved.
+* **cancelled:** final. Its workers are stopped. Its saved batches remain.
+* **failed:** a batch raised an error, or its worker died three times. Also when three workers died before
+  they took a batch, or a worker needs more than the memory limit. The run keeps the error. Its other
+  workers are stopped.
+* **completed:** every batch is saved. Final.
+* **resume** works from `paused` and `failed`, and runs only the batches that are not saved. The run
+  becomes `queued`, or `running` if a batch that was running when it was paused has not ended.
+
+A run that is `completed`, `failed`, or `cancelled` can be deleted, with its batches and results. Whoever still
+works for it finds that it does not exist, and ends without an error.
+
+A worker that the supervisor stops, or that dies with it, does not count as a death.
+
+### 14.6 Invariants
+
+1. A batch belongs to one worker at a time, through a token that changes on each claim.
+2. The outcomes of a batch and its `completed` state are written in one transaction, which requires the
+   current token and a run that is `running` or `paused`. So a batch is never saved twice, and a
+   worker that lost its batch cannot write.
+3. A run is `completed` only when all its batches are.
+4. All the batches of a run use the data hash and the Core version with which it was created. If they
+   have changed, the run fails and says so.
+5. The estimates of the workers alive at one time never add up to more than the memory limit of the
+   service. No worker can have more private memory than its estimate (D058).
+6. Each change of a run or its batches locks the row of the run first, so changes of one run happen one by
+   one and cannot deadlock. The outcomes are written before that lock, because writing them takes longer.

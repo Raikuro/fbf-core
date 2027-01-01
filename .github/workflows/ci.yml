@@ -17,44 +17,19 @@ jobs:
           python-version: "3.14"
           cache: pip
 
-      - name: Install development dependencies
-        run: pip install -e ".[dev]"
-
-      - name: Ruff lint
-        run: ruff check .
-
-      - name: Mypy type check
-        run: mypy --strict .
-
-      - name: Fetch pinned research data
-        run: python tools/fetch_data.py
-
-      - name: Pytest
-        run: pytest -p no:cacheprovider
-
-  service:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
       - name: Install
-        working-directory: api
         run: |
           python -m venv .venv
-          .venv/bin/pip install -e .. -e ".[dev]"
+          .venv/bin/pip install -e ".[dev]"
 
       - name: Fetch pinned research data
         run: python tools/fetch_data.py
 
       - name: Quality gate
-        run: api/tools/check.sh
+        run: tools/check.sh -j 4
 
   packaging:
-    needs: [quality, service]
+    needs: quality
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,15 +41,13 @@ jobs:
       - name: Install build tools
         run: pip install build twine
 
-      - name: Build both packages
-        run: |
-          python -m build --outdir dist .
-          python -m build --outdir dist api
+      - name: Build package
+        run: python -m build
 
       - name: Check distribution metadata
         run: twine check dist/*
 
-      - name: Install the built wheels in a fresh environment
+      - name: Install the built wheel in a fresh environment
         run: |
           python -m venv /tmp/smoke-test
           /tmp/smoke-test/bin/pip install dist/*.whl

@@ -1,9 +1,7 @@
 # AGENTS.md — fbf-core Agent Guide
 
-This repository has two packages. `fbf-core`, in the root, is the simulation engine, research
-library, and ERN oracle. `fbf-api`, in [`api/`](api/AGENTS.md), is the service that runs its studies, with its own
-guide, virtual environment, and gate. What follows is about Core, except "How Work Is Done", "Documentation",
-"Engineering Rules", and "Past Failures", which apply to both. The code that only checks the articles is test support, in
+This repository is one package: the service `fbf-api`, in `fbf.api`, which runs studies in the background and stores their
+results, and its simulation engine, in `fbf.core`. These documents call them "the service" and "Core". The code that only checks the articles is test support, in
 `tests/support/ern/`. See [`README.md`](README.md) for project overview and
 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for workflows.
 
@@ -14,15 +12,16 @@ guide, virtual environment, and gate. What follows is about Core, except "How Wo
 | Property | Value |
 |----------|-------|
 | Package name | `fbf-core` |
-| Root namespace | `fbf.core` |
-| Third-party runtime dependencies | NumPy, Numba (see `pyproject.toml`) |
-| Python requirement | ≥ 3.14 |
+| Namespaces | `fbf.core`, the engine, and `fbf.api`, the service |
+| Command | `fbf-api` |
+| Runtime dependencies | NumPy and Numba in `fbf.core`; FastAPI, Uvicorn, and psycopg in `fbf.api` (see `pyproject.toml`) |
+| Python requirement | ≥ 3.14, on Linux |
 
 ---
 
 ## Absolute Rules
 
-1. **Never import from any CLI package.**
+1. **Never import a client** (`fbf.cli`, `fbf.ui`), and never import `fbf.api` from `fbf.core`.
 2. **Never add another third-party runtime dependency** to `[project] dependencies`
    in `pyproject.toml` without the owner's approval.
    Dev dependencies are exempt.
@@ -30,8 +29,8 @@ guide, virtual environment, and gate. What follows is about Core, except "How Wo
    objects or monetary domain operations. Derived statistical metrics may use
    other numeric representations where explicitly appropriate.
 4. **The domain layer must remain pure.** `fbf.core.domain` must never import
-   from `fbf.core.execution`, `fbf.core.study`, `fbf.core.optimization`, or any
-   CLI package.
+   from `fbf.core.execution`, `fbf.core.study`, `fbf.core.optimization`, or
+   the service.
 5. **`fbf.core.execution` must never import `fbf.core.optimization`.**
 6. **No legacy imports** (`engine.*`, `research.*`, `infrastructure.*`, old
    `cli.*`) may appear in any production source file.
@@ -45,8 +44,17 @@ guide, virtual environment, and gate. What follows is about Core, except "How Wo
    `python tools/fetch_data.py`.
 10. **No machine-specific absolute paths** (`/tmp/`, `/home/`, `/Users/`,
     `C:\`) in `src/` or `tests/`; tests use `tmp_path`.
-11. **No Core test uses a consumer.** Tests run studies through the Core API, never
-    through a CLI, an UI, or another repository.
+11. **No test outside `tests/api/` uses the service.** They run studies through the Core API, and need no
+    database. No test uses a client or another repository.
+
+For the service:
+
+1. **Import only the public API of Core**: Tier 1 and the Tier 2 modules that
+   `tests/api/contract/test_boundaries.py` lists. If something is missing, add it to Core.
+2. **No financial calculation.** It belongs to Core.
+3. **No SQL in the HTTP routes.**
+4. **Money is `numeric` in the database and a string in JSON.** Never `float`.
+5. **Never store or log the database password.**
 
 ---
 
@@ -54,9 +62,9 @@ guide, virtual environment, and gate. What follows is about Core, except "How Wo
 
 | Tier | Modules | Who may import |
 |------|---------|----------------|
-| Tier 1 | `fbf.core` (root `__init__`) | All consumers |
-| Tier 2 | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization` | Consumers with explicit need, and Core |
-| Tier 3 | All other submodules | Core tests only — never consumer production code. Consumer tests may use an explicitly documented allow-list. |
+| Tier 1 | `fbf.core` (root `__init__`) | The service |
+| Tier 2 | `fbf.core.domain`, `fbf.core.domain.model`, `fbf.core.domain.policies`, `fbf.core.study`, `fbf.core.execution`, `fbf.core.optimization` | The service with explicit need, and Core |
+| Tier 3 | All other submodules | Core tests only — never the service |
 
 ---
 
@@ -77,7 +85,8 @@ this checkout's `src/`, even though the shared `.venv` has an editable install
 of the primary checkout. A bare `pytest` in a worktree would test the primary
 checkout instead.
 
-After changing Core, run also the gate of the service, `api/tools/check.sh`. It needs Docker.
+The tests of the service, in `tests/api/`, use a real PostgreSQL server, which starts empty and is removed at the end, so they need
+Docker. The others do not.
 
 The full suite skips heavyweight E2E by default. Routine validation must not
 set `RUN_ERN_E2E`.
@@ -115,9 +124,9 @@ document the task needs. This file wins where they differ. Read
 * Never amend, rebase, force-push, or otherwise rewrite shared history without
   the owner's explicit authorization. The same applies to tags and releases.
 * Never use `git stash`.
-* A change of Core and of the service goes in one branch. When a change also needs a client,
+* When a change also needs a client,
   integrate this repository first, then test the client against it.
-* The version of each package is in its `pyproject.toml` and in its `__version__`; change
+* The version is in `pyproject.toml` and in `__version__` of `fbf.core`; change
   both together.
 
 ### Language
@@ -156,6 +165,7 @@ Stop. Record the state in `HANDOFF.md` and do nothing else first.
 * Functional: `tests/functional/` (whole studies; canonical ERN scenarios in
   `tests/functional/ern/`)
 * Contract: `tests/contract/`
+* Service: `tests/api/`, with the same levels
 * Benchmarks: `tests/benchmarks/`
 * Unit and contract tests never need research data. Integration and functional
   tests may require it and fail clearly during collection if it is missing or
@@ -166,8 +176,7 @@ Stop. Record the state in `HANDOFF.md` and do nothing else first.
 ## Breaking API Changes
 
 Breaking changes to Tier 1 or Tier 2 API require a Core minor version increment.
-The dependency of the consumer is in
-[`ARCHITECTURE.md`](ARCHITECTURE.md#8-repository-interaction).
+The service changes with it, in the same commit.
 
 ---
 
@@ -176,7 +185,8 @@ The dependency of the consumer is in
 | Question | Authority |
 |---|---|
 | Current behaviour | Code + tests |
-| The service `fbf-api` | The documents of [`api/`](api/AGENTS.md#documentation) |
+| HTTP requests and answers | `/docs` of the running server |
+| Installation and use of the service | `README.md` |
 | Intended architecture and system invariants | `ARCHITECTURE.md` |
 | Domain model, policies, and domain invariants | `docs/DOMAIN.md` |
 | Design rationale, design-level rejected approaches, and non-goals | `docs/DESIGN.md` |

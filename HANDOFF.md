@@ -3,11 +3,10 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** 054, `fbf-api` is now in the folder `api` of this repository; 061, table 01 of Part 49 without tolerance; and
-  the CPU and memory profilers are deleted, with `CompositeProfiler`, which only joined them.
+- **Done last:** the service and the engine are one package, with one environment, gate, and set of documents (D055).
 - **In progress:** nothing.
-- **Waiting for the owner:** delete the old local checkout `../fbf-api`, which nothing uses. `Raikuro/fbf-api` is archived in GitHub.
-- **After this update:** start `fbf-api` from `api/`, with `api/.venv` and `api/.env`. Runs made before card 060 have no states at the start.
+- **Waiting for the owner:** nothing.
+- **After this update:** start `fbf-api` from the root, with `.venv` and `.env`. `api/` no longer exists. Runs made before card 060 have no states at the start.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
@@ -31,9 +30,8 @@ before another run deletes the logs.
   study and use more than 9 GB. Run the suite under a memory limit, for example
   `systemd-run --user --scope -p MemoryMax=8G tools/run-tests.sh -j 3`, and do not run
   it next to another heavy process.
-- The full gate of the service takes about a minute with `api/tools/check.sh -j 4`.
-- On the owner's computer `api/.env` puts the database in a directory of the SATA SSD (D009 of the service). It is empty, and stopped.
+- On the owner's computer `.env` puts the database in a directory of the SATA SSD (D064). It is empty, and stopped.
 - On the owner's computer a VPN takes the route to the ports that Docker publishes. This is why PostgreSQL uses
   the network of the computer and listens on 127.0.0.1.
 - The version of Core does not change during development, so a run does not notice a change in its code. The
-  comparison of outcomes in a trajectory does (D002 of the service). After changing Core, do not resume a run: run the study again.
+  comparison of outcomes in a trajectory does (D057). After changing Core, do not resume a run: run the study again.

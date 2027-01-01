@@ -1,12 +1,7 @@
-"""Architectural boundary contract tests for fbf-core.
+"""Architectural boundary contract tests for the engine, ``fbf.core``.
 
-These tests are the regression protection for the Phase 2 repository-
-independence audit (closure item 2.9): they scan BOTH production ``src/`` and
-the ``tests/`` surface so that historical test-level dependency defects cannot
-silently return.
-
-Core tests are repository-independent: neither production nor test code may
-import a consumer package or refer to a consumer executable.
+The engine does not know who uses it: neither its code nor its tests may import the
+service (``fbf.api``) or a client, or refer to their commands.
 """
 
 import ast
@@ -22,7 +17,9 @@ from fbf.core.datasets.ern import PreparedDatasetMetadata, prepare_ern_dataset
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SRC_DIR = _REPO_ROOT / "src"
+_CORE_DIR = _SRC_DIR / "fbf" / "core"
 _TESTS_DIR = _REPO_ROOT / "tests"
+_SERVICE_TESTS_DIR = _TESTS_DIR / "api"
 
 _LEGACY_TOP_LEVEL = ("engine", "research", "infrastructure", "simulador_jubilacion")
 _CLI_CONSUMER_MODULES = (
@@ -148,9 +145,9 @@ def test_core_sources_and_tests_have_no_consumer_references() -> None:
     """Core source and tests must not import or refer to consumer packages or executables."""
     self_file = Path(__file__).resolve()
     offenders: list[str] = []
-    for root in (_SRC_DIR, _TESTS_DIR):
+    for root in (_CORE_DIR, _TESTS_DIR):
         for path in _iter_py_files(root):
-            if path.resolve() == self_file:
+            if path.resolve() == self_file or path.is_relative_to(_SERVICE_TESTS_DIR):
                 continue
             offenders.extend(
                 f"{path}: {reference}" for reference in _consumer_references(path)

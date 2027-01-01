@@ -2,13 +2,13 @@
 # Run test files in parallel with a limit, one log per file, retrying failures once.
 #   tools/run-tests.sh [-j N] [test-file-or-directory ...]
 # Defaults: -j 2, the whole tests/ tree. Logs: build/test-logs/.
-# api/tools/run-tests.sh runs it for the service, with FBF_PACKAGE=api.
+# The tests of the service (tests/api) get an empty PostgreSQL server, which needs Docker.
 set -euo pipefail
 
-repository="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-root="$(cd "$repository/${FBF_PACKAGE:-.}" && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
+arguments=("$@")
 jobs=2
 if [[ "${1:-}" == "-j" ]]; then
     jobs="${2:-}"
@@ -21,16 +21,15 @@ fi
 
 venv="$root/.venv"
 if [[ ! -x "$venv/bin/python" ]]; then
-    venv="$(git worktree list --porcelain | sed -n '1s/^worktree //p')/${FBF_PACKAGE:-.}/.venv"
+    venv="$(git worktree list --porcelain | sed -n '1s/^worktree //p')/.venv"
 fi
 if [[ ! -x "$venv/bin/python" ]]; then
     echo "no .venv here or in the primary checkout; see AGENTS.md" >&2
     exit 2
 fi
 
-# This checkout's code must win over the editable installs in the shared .venv. The service also uses
-# the Core of this checkout.
-export PYTHONPATH="$root/src:$repository/src"
+# This checkout's code must win over the editable install in the shared .venv.
+export PYTHONPATH="$root/src"
 export PATH="$venv/bin:$PATH"
 export LOGS="$root/build/test-logs"
 
@@ -42,6 +41,10 @@ mapfile -t files < <(find "$@" -type f -name 'test_*.py' | sort -u)
 if [[ ${#files[@]} -eq 0 ]]; then
     echo "no test files found" >&2
     exit 2
+fi
+
+if [[ -z "${FBF_API_TEST_DATABASE_URL:-}" ]] && printf '%s\n' "${files[@]}" | grep -q '^\(\./\)\?tests/api/\|/tests/api/'; then
+    exec tools/test-database.sh tools/run-tests.sh "${arguments[@]}"
 fi
 
 # A second run here would delete the logs that the first one relies on.
@@ -81,5 +84,5 @@ if [[ -s "$LOGS/failed.first" ]]; then
     done < <(sort "$LOGS/failed.first")
 fi
 
-echo "files: ${#files[@]}, failed: $failed, flaky: $flaky, logs: ${LOGS#"$repository/"}/"
+echo "files: ${#files[@]}, failed: $failed, flaky: $flaky, logs: ${LOGS#"$root/"}/"
 [[ $failed -eq 0 ]]

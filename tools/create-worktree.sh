@@ -46,6 +46,6 @@ The quality gate uses the primary checkout's .venv with this worktree's src/.
 Do not run pip from here against that .venv; if dependencies change, create a
 .venv inside this worktree and the gate will use it instead.
 
-Validate:             cd "$target" && tools/check.sh   # and api/tools/check.sh
+Validate:             cd "$target" && tools/check.sh
 Remove once merged:   git worktree remove "$target"
 EOF

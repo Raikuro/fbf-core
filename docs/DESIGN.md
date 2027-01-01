@@ -48,25 +48,21 @@ the measurements are in [`DECISIONS.md`](./DECISIONS.md#multi-horizon-execution)
 
 ---
 
-## Package Separation
+## The Engine Apart from the Service
 
-The split between Core and its consumers exists because:
+The service (`fbf.api`) and the engine (`fbf.core`) are one package with a one-way dependency:
 
-* The simulation engine is independently reusable — it has no inherent
-  coupling to terminal UI, argument parsing, or study-file formats.
-* Core's runtime dependencies are limited to NumPy and Numba for the single
-  production engine; adding another needs the owner's approval.
-* Independent release control: CLI can release without requiring Core
-  changes, and Core can be consumed by alternative front-ends.
-* The dependency direction is strictly one-way: external consumers depend on
-  Core; Core never knows about any consumer.
+* The engine has no coupling to HTTP, to the database, or to study-file formats, so its results are
+  tested without them.
+* The runtime dependencies of the engine are NumPy and Numba; adding another needs the owner's approval.
+* The engine never knows about the service.
 
 ---
 
 ## Domain Purity
 
 The domain layer (`fbf.core.domain`) must never import from execution,
-study, optimization, or CLI.
+study, optimization, or the service.
 
 **Why:** The domain contains the value objects and policy interfaces that
 define the problem space. If domain objects depended on execution or
@@ -135,21 +131,20 @@ for instrumentation.
 
 ---
 
-## Storage Belongs to the Consumer
+## Storage Belongs to the Service
 
-Core returns results and stores nothing. `fbf-api` stores the runs. A caller that uses
-Core as a library stores the `StudyDefinition`, which is plain text and rebuilds the same
-plan ([D001](DECISIONS.md#d001-identity-of-a-study-its-data-and-its-runs)), next to its results.
+Core returns results and stores nothing. The service stores the runs, each one with its
+`StudyDefinition`, which is plain text and rebuilds the same plan ([D001](DECISIONS.md#d001-identity-of-a-study-its-data-and-its-runs)).
 
 **Why:** A storage layer in Core has to mirror every field of the plan and its policies,
-and a field it misses is lost in silence. It also ties a pure library to one database.
+and a field it misses is lost in silence. It also ties the calculations to one database.
 
 ---
 
 ## API Philosophy
 
 The facade (`fbf.core`, Tier 1) is the curated public surface. It re-exports
-the types and functions external consumers need without requiring imports into
+the types and functions that the service needs without requiring imports into
 internal modules. Tier 3 modules are implementation details and may change
 without notice. Stability and import tiers are defined in
 [`ARCHITECTURE.md#5-public-core-api-boundary`](../ARCHITECTURE.md#5-public-core-api-boundary).
