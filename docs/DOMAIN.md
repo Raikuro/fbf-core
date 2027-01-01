@@ -9,16 +9,14 @@ design rationale, see [DESIGN.md](./DESIGN.md).
 
 ## Two Domains
 
-The system contains two conceptually distinct domains:
+The code separates two domains:
 
-* **Engine** — executes simulations using generic financial concepts
-  (Portfolio, Allocation, Withdrawal, Dataset, Simulation). It never knows
-  about specific studies or experiments.
-* **Research** — defines scientific studies describing which simulations
-  must be executed. It never implements simulation logic, and expresses a study
-  as configuration of Engine capabilities.
-
-This separation ensures the engine is reusable for any retirement research.
+* **Planning** (`fbf.core.study`) turns a study configuration into a plan of
+  simulations. It runs no retirement simulation; it only calculates the year of
+  work of an OMY study, which gives the portfolio at retirement.
+* **Execution** (`fbf.core.execution`) runs the simulations of a plan with the
+  Numba kernels. It knows policies and data, not studies. The loans for spending
+  of Parts 49 and 52 have their own policies.
 
 ---
 
@@ -47,15 +45,17 @@ and does not itself own results.
 
 ### Cohort
 
-A historical start date within a study. Each cohort represents a different
-starting point in the dataset, enabling analysis across market conditions.
+A start date within a study. Each cohort is a different starting point in the
+dataset, to compare market conditions. A start date can be in the projected
+months.
 
 ### Planned Simulation Unit (`PlannedSimulationUnit`)
 
 One materialized simulation request within a `ResearchPlan`: a cohort, scalar
 parameter configuration, concrete allocation and withdrawal policies, an
 initial portfolio, a cohort-sliced dataset, and a horizon. Optional fields carry
-evaluation targets, cash-flow schedules, and Part 49 debt parameters. Units are
+evaluation targets, cash-flow schedules, the expense ratio, and the settings of
+debts and loans. Units are
 independent — the order in which they execute never affects results.
 
 ### Portfolio
@@ -74,14 +74,12 @@ level for each asset; the `Portfolio` itself stores no monetary values.
 1. Holding units are non-negative.
 2. Total wealth equals the sum of `units × index_level` over all holdings at the
    valuation snapshot.
-3. Derived allocation weights sum to exactly 100% within the domain's `Decimal`
-   arithmetic.
-4. Portfolio operations do not create or destroy wealth.
+
+An `Allocation` has weights from 0 to 1 that add up to exactly 1.
 
 `Portfolio` and `AssetHolding` are frozen dataclasses and are never mutated.
-Production execution in the Numba kernels computes updated holdings for
-withdrawals, rebalances, and market evolution; the domain layer performs no
-portfolio operations.
+The domain layer only values a portfolio. The Numba kernels calculate the value and
+the weights month by month.
 
 ### AssetClass
 
@@ -95,8 +93,8 @@ A **Dataset** is a collection of historical time series (one per AssetClass),
 loaded and validated before simulation begins. Every snapshot must contain
 exactly the same set of AssetClass index levels; adding or omitting an asset
 class in any snapshot is rejected. Consistently empty asset sets are
-structurally valid at the domain-model level. Completely immutable and shared
-by all simulations. `Dataset.frequency` is always `"monthly"`; any other value
+structurally valid at the domain-model level. It is immutable. Each simulation has
+its own slice, and the slices share the snapshots. `Dataset.frequency` is always `"monthly"`; any other value
 is rejected at construction. Monthly is a semantic frequency contract, not a
 guarantee that consecutive snapshot dates are exactly one calendar month apart.
 
@@ -112,8 +110,8 @@ projection has no CAPE.
 
 ### What Policies Do
 
-Allocation and withdrawal policies are immutable configuration objects consumed
-by the production executors. Active policy classes validate their parameters at
+Allocation and withdrawal policies are configuration objects that the production
+executors read and never change. Active policy classes validate their parameters at
 construction and expose them as attributes. The executors record
 each month's amounts in a `WithdrawalDecision`.
 
@@ -143,7 +141,7 @@ Current implementations are `ConstantAllocationPolicy`,
 `AllocationPolicyType` enum exposes `CONSTANT`, `GLIDEPATH`, and
 `BUY_AND_HOLD`.
 
-A passive glidepath advances every month. An active one advances only when the nominal
+In a study, a passive glidepath advances every month. An active one advances only when the nominal
 equity index closes below its highest value since the start of the cohort
 ([evidence](ERN_METHODOLOGY.md#active-glidepath-ath)).
 
@@ -157,7 +155,7 @@ Current implementations are `FixedRealWithdrawalPolicy`,
 `Part52WithdrawalPolicy`, and `EscalatingWithdrawalPolicy`, with the types
 `FIXED_REAL`, `CONSTANT`, `PART49`, `PART52`, and `ESCALATING` in the
 `WithdrawalPolicyType` enum. A study cannot declare `EscalatingWithdrawalPolicy`:
-only the deterministic engine of Part 20 runs it.
+only `execute_deterministic_trajectory()` runs it.
 
 A study declares how often it withdraws in `withdrawal_policy.frequency`: `monthly`, the default, or
 `annual`. The executors run annual withdrawals only with `FixedRealWithdrawalPolicy`, for a
@@ -257,8 +255,8 @@ Those belong to the execution pipeline: the contracts are in
 
 ### SimulationTimeline
 
-A chronological, ordered collection of MonthlyResult objects — one per
-simulated month. No duplicates, no gaps.
+The `MonthlyResult` objects of a simulation, one per simulated month, in order.
+It is empty unless the caller asks for monthly values.
 
 ### MonthlyResult
 
@@ -269,7 +267,7 @@ It contains the information needed to reconstruct the simulation at that point.
 
 ### SimulationResult
 
-The final immutable result of one simulation, containing a
+The final result of one simulation, a frozen object with a
 `SimulationTimeline` and `SimulationStatistics`. An `ExperimentRun` aggregates
 results for an `ExperimentDefinition`.
 
@@ -292,10 +290,12 @@ preserve this distinction rather than substituting zero.
 
 ## Numerical Precision
 
-All monetary values use `decimal.Decimal`. Never float. There is no
-rounding policy: the few places that round, such as a published table, do it for themselves. All comparisons between monetary
-values use Decimal. Derived statistical metrics may use other numeric
-representations where explicitly appropriate.
+Monetary values of the domain and of the results are `decimal.Decimal`, never
+float. The Numba kernels calculate in `float64`, also when they compare amounts
+([rationale](DESIGN.md#numba-engine-and-independent-oracles)). There is no
+rounding policy: the few places that round, such as a published table, do it for
+themselves. Derived statistical metrics may use other numeric representations
+where explicitly appropriate.
 
 ---
 

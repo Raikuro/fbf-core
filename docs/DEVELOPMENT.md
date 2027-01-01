@@ -1,4 +1,4 @@
-# Development, Extraction, and Validation
+# Development and Validation
 
 This document lists the supported contributor workflow. Methodology, published
 anchors, and acceptance categories are in
@@ -10,7 +10,7 @@ artifacts are in [`DATASETS.md`](../DATASETS.md).
 ## 1. Environment
 
 ```bash
-python3.13 -m venv .venv
+python3 -m venv .venv   # Python 3.13 or later
 source .venv/bin/activate
 pip install -e ".[dev]"
 python tools/fetch_data.py
@@ -30,22 +30,15 @@ The repository uses Python `>= 3.13`, `ruff`, `mypy --strict`, and `pytest`.
 ## 2. Quality Gate
 
 The commands and what they run are in
-[`AGENTS.md`](../AGENTS.md#quality-gate). Heavyweight ERN replication and
-research-validation workloads are skipped by default. Do not enable them as part
-of routine changes.
+[`AGENTS.md`](../AGENTS.md#quality-gate).
 
 ---
 
 ## 3. Canonical Data
 
-The canonical CSV files are pinned to a tagged version of the public
-[`fbf-data`](https://github.com/Raikuro/fbf-data) repository.
-`python tools/fetch_data.py --check` verifies the files without network access;
-`data/VERSION` and `data/SHA256SUMS` hold the version and hashes.
-[`DATASETS.md`](../DATASETS.md#3-canonical-source-policy) describes the source
-policy, and `tests/integration/test_ern_data_provenance.py` checks the expected
-values. Adopt a new version only by reviewing both the new pins and expected
-values together.
+`python tools/fetch_data.py` downloads the pinned data, and `--check` verifies it
+without network access. The pins and how to adopt a new version are in
+[`DATASETS.md`](../DATASETS.md#1-distribution-model).
 
 ---
 
@@ -67,7 +60,8 @@ temporary inspection only:
 ### SWR grid oracle
 
 `tools/ern/swr_grid_oracle.py` regenerates the independent conformance
-matrix from `reference_returns.csv` in `tests/fixtures/ern/`:
+matrix from `reference_returns.csv` in `tests/fixtures/ern/`. `--validate` checks the
+calculation with two cases made by hand:
 
 ```bash
 .venv/bin/python tools/ern/swr_grid_oracle.py

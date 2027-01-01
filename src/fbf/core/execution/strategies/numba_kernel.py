@@ -10,7 +10,7 @@ oracle's monthly pipeline using float64 arithmetic:
 with withdrawal before growth in every period, including the last one.
 
 ``_simulate_spending`` runs every study whose portfolio pays for spending:
-fixed-real withdrawals with or without external flows, constant nominal
+fixed-real withdrawals with or without external flows, constant percentage
 withdrawals, buy and hold, and the loans of Parts 49 and 52.  ``_simulate_loans``
 runs the loans taken at the start and invested.  Growth-factor helpers cover
 static and time-varying (glidepath) equity weights.

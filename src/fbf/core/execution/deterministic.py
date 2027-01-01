@@ -3,7 +3,7 @@
 Supported two-asset deterministic trajectories are executed by a dedicated
 Numba kernel that tracks equity and bond units separately.  This preserves
 intra-year weight drift while still rebalancing at the configured cadence
-(annual by default in Experiment E).  Withdrawals and rebalances occur at the
+(every period unless the trajectory asks for annual).  Withdrawals and rebalances occur at the
 beginning of a period, after the prior period's growth and fee deduction.
 
 The kernel implements this fee convention:

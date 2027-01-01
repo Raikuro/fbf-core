@@ -175,7 +175,7 @@ def _initial_value_equals_wealth(context: SimulationContext) -> bool:
 
 
 def _is_constant_nominal_eligible(context: SimulationContext) -> bool:
-    """Return True when *context* can use the Numba executor for constant nominal withdrawal.
+    """Return True when *context* can use the Numba executor for constant percentage withdrawal.
 
     Eligibility criteria: ConstantAllocationPolicy + ConstantWithdrawalPolicy,
     monthly frequency, sufficient dataset, two-asset portfolio.
@@ -186,7 +186,7 @@ def _is_constant_nominal_eligible(context: SimulationContext) -> bool:
         return False
     if context.allocation_policy.allocations is not None:
         # Explicit N-asset allocations are only supported by the fixed-real
-        # fixed-real path; constant-nominal rejects them.
+        # fixed-real path; constant-percentage rejects them.
         return False
     if not isinstance(context.withdrawal_policy, ConstantWithdrawalPolicy):
         return False
@@ -311,7 +311,7 @@ def _buy_and_hold_group_key(context: SimulationContext) -> tuple[object, ...]:
 
 
 def _constant_nominal_group_key(context: SimulationContext) -> tuple[object, ...]:
-    """Trajectory key for constant nominal withdrawal: excludes initial_wealth.
+    """Trajectory key for constant percentage withdrawal: excludes initial_wealth.
 
     For ConstantWithdrawalPolicy, the withdrawal amount scales with the
     current portfolio value, not the initial wealth.  Therefore, contexts
@@ -446,7 +446,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
                     "supported by the generic Numba kernels; fixed-real "
                     "constant-allocation, glidepath, and buy-and-hold "
                     "withdrawals support monthly or annual frequency, while "
-                    "constant-nominal withdrawals require monthly frequency "
+                    "constant-percentage withdrawals require monthly frequency "
                     f"(cohort={context.cohort!r}, "
                     f"start_date={context.start_date.isoformat()!r})."
                 )
@@ -764,7 +764,7 @@ def _constant_nominal_result(
     fail_month: int,
     withdrawal_rate: float,
 ) -> SimulatedPath:
-    """Interpret the output of the kernel for constant-nominal withdrawals.
+    """Interpret the output of the kernel for constant-percentage withdrawals.
 
     The horizon includes the initial row, so there are ``horizon - 1``
     withdrawal and growth periods. Each period withdraws a fraction of the
@@ -806,7 +806,7 @@ _FAMILIES = (
         NumbaSimulationExecutor._simulate_static,
     ),
     _Family(
-        "constant-nominal",
+        "constant-percentage",
         _is_constant_nominal_eligible,
         _constant_nominal_group_key,
         "static",

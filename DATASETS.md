@@ -2,8 +2,8 @@
 
 This document is authoritative for dataset distribution, canonical status, and
 provenance. Methodology and acceptance anchors are in
-[`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md); extraction and
-regeneration commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+[`docs/ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md); the commands that
+regenerate derived files are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
 The canonical ERN production data and third-party test fixtures are published
 in the public [`fbf-data`](https://github.com/Raikuro/fbf-data) repository.
@@ -18,8 +18,8 @@ the paths listed below. Generated outputs belong in the gitignored
 1. Datasets are **not** part of the Core wheel. The wheel ships code and type
    information only.
 2. A data directory is an external local directory supplied explicitly through
-   the CLI `--data-dir` option or the `data_dir` Core API parameter. Core owns
-   dataset loading; consumers only supply the path.
+   the `data_dir` Core API parameter; `fbf-api` takes it from its `data_dir`
+   setting. Core owns dataset loading; consumers only supply the path.
 3. The canonical ERN loader expects the fixed CSV filenames listed in
    [§2](#2-ern-dataset-files). Persisted market/CPI series are historical-only;
    the loader reconstructs an immutable `Dataset` and generates any required

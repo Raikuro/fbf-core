@@ -180,7 +180,7 @@ def _generic_contexts(family: str, horizons: Sequence[int]) -> list[SimulationCo
             monthly_amount=Money(Decimal(500), Currency.EUR),
         )
         allowed = tuple(horizon for horizon in horizons if horizon >= 2)
-    elif family == "constant-nominal":
+    elif family == "constant-percentage":
         allocation = ConstantAllocationPolicy(Decimal("0.57"))
         withdrawal = ConstantWithdrawalPolicy(Decimal("0.04"))
     elif family in ("buy-and-hold", "buy-and-hold-annual"):
@@ -232,7 +232,7 @@ def _generic_contexts(family: str, horizons: Sequence[int]) -> list[SimulationCo
 _GENERIC_FAMILIES = (
     "constant",
     "constant-external",
-    "constant-nominal",
+    "constant-percentage",
     "buy-and-hold",
     "buy-and-hold-annual",
     "glidepath-passive",
@@ -444,14 +444,14 @@ def _depleting(policy: WithdrawalPolicy) -> WithdrawalPolicy:
 @pytest.mark.parametrize(
     "family",
     [
-        *(family for family in _GENERIC_FAMILIES if family != "constant-nominal"),
+        *(family for family in _GENERIC_FAMILIES if family != "constant-percentage"),
         "part49",
         "part49-buy-and-hold",
         "part52",
     ],
 )
 def test_failing_family_horizons_match_isolated_runs(family: str) -> None:
-    """Horizons on both sides of the failure month; constant nominal never depletes."""
+    """Horizons on both sides of the failure month; constant percentage never depletes."""
     generic = family in _GENERIC_FAMILIES
     horizons = range(2, 16)
     contexts = [
@@ -481,7 +481,7 @@ def test_float_flows_equal_the_decimal_amounts(
     """No tolerance: the timeline and the drawdown must read the same amounts."""
     generic = family in _GENERIC_FAMILIES
     contexts = (_generic_contexts if generic else _debt_contexts)(family, (2, 30))
-    if depleting and family != "constant-nominal":
+    if depleting and family != "constant-percentage":
         contexts = [
             replace(context, withdrawal_policy=_depleting(context.withdrawal_policy))
             for context in contexts

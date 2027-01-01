@@ -1,9 +1,15 @@
 # fbf-core
 
-Deterministic FIRE simulation and safe-withdrawal-rate research engine.
+`fbf-core` is a Python library that simulates retirement portfolios on historical market data,
+to study which withdrawal rates are safe (FIRE research). The same inputs always give the same
+results. It provides a Decimal domain model, a Numba-backed simulation engine, and study
+planning. To find a rate, a study runs a grid of rates, and the library picks the highest one
+that reaches the target.
 
-`fbf-core` is a Python library. It provides a Decimal domain model, a Numba-backed simulation
-engine, study planning, and withdrawal-rate search.
+It needs Python 3.13 or later, NumPy, Numba, and market data files. It has no command line and
+no server, and it does not store results. `fbf-api`, an HTTP service, imports it. The
+command line (`fbf-cli`) and the web interface (`fbf-ui`) only talk to that service and do not
+install this library ([`ARCHITECTURE.md`](./ARCHITECTURE.md#2-repository-overview)).
 
 Its studies reproduce eight articles of the Safe Withdrawal Rate Series by Karsten Jeske
 ("Big ERN"), of [Early Retirement Now](https://earlyretirementnow.com/). The articles are listed in
@@ -13,7 +19,7 @@ Its studies reproduce eight articles of the Safe Withdrawal Rate Series by Karst
 
 ## Installation
 
-The package is not published. Install it from a checkout:
+The package is not published. Install it from a checkout, in a virtual environment:
 
 ```bash
 pip install .
@@ -76,16 +82,7 @@ by independent Decimal and hand-calculated oracles. See
 
 ## Development
 
-```bash
-python3.13 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-python tools/fetch_data.py
-
-tools/check.sh   # lint, types, and tests
-```
-
-Full setup, regeneration, and validation workflows are in
+The setup, the quality gate, and the validation workflows are in
 [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md).
 
 ---
@@ -103,7 +100,7 @@ Full setup, regeneration, and validation workflows are in
 | [`docs/ERN_METHODOLOGY.md`](./docs/ERN_METHODOLOGY.md) | ERN methodology, published anchors, and acceptance categories |
 | [`docs/REFERENCES.md`](./docs/REFERENCES.md) | The eight articles, their author, and the sources of the data |
 | [`docs/UNEXPLAINED_DIFFERENCES.md`](./docs/UNEXPLAINED_DIFFERENCES.md) | Temporary: differences from the articles without a known cause |
-| [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development, regeneration, and validation workflows |
+| [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Development setup, regeneration, and validation workflows |
 | [`HANDOFF.md`](./HANDOFF.md) | Current state and next step |
 | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Plan by version |
 | [`improvements/`](./improvements/README.md) | Open work: ideas, tasks, and known defects |
