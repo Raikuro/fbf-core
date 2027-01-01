@@ -14,6 +14,7 @@ Validation levels:
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import asdict, dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, cast
@@ -22,22 +23,11 @@ import pytest
 
 from fbf.core.datasets import load_canonical_dataset
 from fbf.core.execution import ExecutionOptions
-from fbf.core.research.part19_pipeline import (
-    PART19_EXPERIMENT_A_FV_TARGETS,
-    PART19_EXPERIMENT_A_HORIZON_YEARS,
-    PART19_EXPERIMENT_A_SWR,
-    Part19ExperimentACell,
-    run_experiment_a,
-)
-from fbf.core.research.part19_strategies import (
-    PART19_EXPERIMENT_A_GLIDEPATH_IDS,
-    PART19_EXPERIMENT_A_STATIC_IDS,
-    PART19_EXPERIMENT_A_STRATEGY_COUNT,
-    part19_experiment_a_strategies,
-)
+from fbf.core.research.part20_pipeline import FailureRateCell, run_fixed_swr_grid
 from fbf.core.research.part20_planner import Part20ExecutionContext
+from fbf.core.research.part20_strategies import Part20Strategy, part20_strategy_universe
 from tests.support.ern.article_rates import article_name
-from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.ern.verified_manifest import verified_manifest
 from tools.ern import compare_published_tables as comparison
 
 # ---------------------------------------------------------------------------
@@ -45,10 +35,29 @@ from tools.ern import compare_published_tables as comparison
 # ---------------------------------------------------------------------------
 
 DATA_DIR = Path("data/inputs/ern")
-MANIFEST_PATH = verified_manifest_path()
 EXPERIMENT_A_AUDIT_PATH = Path(
     "tests/fixtures/ern_part19_experiment_a_e2e_audit.yaml"
 )
+
+
+PART19_EXPERIMENT_A_SWR = Decimal("0.035")
+PART19_EXPERIMENT_A_HORIZON_YEARS = 60
+PART19_EXPERIMENT_A_FV_TARGETS = (Decimal(0), Decimal("0.5"), Decimal(1))
+PART19_EXPERIMENT_A_STATIC_IDS = ("static_060", "static_080", "static_100")
+PART19_EXPERIMENT_A_STRATEGY_COUNT = 27
+# The 24 glidepaths of Part 19 are the first ones of the Part 20 universe.
+PART19_STRATEGIES: tuple[Part20Strategy, ...] = (
+    *(s for s in part20_strategy_universe() if s.id in PART19_EXPERIMENT_A_STATIC_IDS),
+    *[s for s in part20_strategy_universe() if not s.is_static][:24],
+)
+
+
+@dataclass(frozen=True)
+class Cell(FailureRateCell):
+    """A failure rate with the target and the CAPE condition of its grid."""
+
+    final_value_target: Decimal
+    cape_condition: str  # "ALL" or "HIGH"
 
 
 def _load_experiment_a_audit_spec() -> dict[str, Any]:
@@ -75,7 +84,7 @@ def test_experiment_a_audit_fixture_matches_declared_dimensions() -> None:
     assert counts["strategy_count"] == PART19_EXPERIMENT_A_STRATEGY_COUNT
     assert counts["strategy_count"] == counts["static_count"] + counts["glidepath_count"]
     assert counts["static_count"] == len(PART19_EXPERIMENT_A_STATIC_IDS)
-    assert counts["glidepath_count"] == len(PART19_EXPERIMENT_A_GLIDEPATH_IDS)
+    assert counts["glidepath_count"] == sum(not s.is_static for s in PART19_STRATEGIES)
     assert counts["fv_targets"] == len(PART19_EXPERIMENT_A_FV_TARGETS)
     assert counts["cape_conditions"] == 2
     assert counts["cells"] == (
@@ -99,9 +108,6 @@ def test_experiment_a_audit_fixture_matches_declared_dimensions() -> None:
 
 
 @pytest.mark.ern_e2e
-@pytest.mark.skipif(
-    not MANIFEST_PATH.is_file(), reason="Canonical manifest not present"
-)
 class TestPart19ExperimentA:
     """Canonical ERN Part 19 Experiment A replication."""
 
@@ -110,25 +116,35 @@ class TestPart19ExperimentA:
     def ctx(cls) -> Part20ExecutionContext:
         """Build the Part 20 execution context (shared canonical cohort populations)."""
         trajectory = load_canonical_dataset(DATA_DIR)
-        return Part20ExecutionContext.create(MANIFEST_PATH, trajectory)
+        return Part20ExecutionContext.create(verified_manifest(), trajectory)
 
     @pytest.fixture(scope="class")
     @classmethod
-    def experiment_a_cells(cls, ctx: Part20ExecutionContext) -> tuple[Part19ExperimentACell, ...]:
+    def experiment_a_cells(cls, ctx: Part20ExecutionContext) -> tuple[Cell, ...]:
         """Execute Part 19 Experiment A once for all tests."""
-        options = ExecutionOptions(summary_only=True)
-        return run_experiment_a(ctx, options=options)
+        populations = {"ALL": ctx.populations.all_dates, "HIGH": ctx.populations.high_dates}
+        return tuple(
+            Cell(**asdict(cell), final_value_target=target, cape_condition=condition)
+            for target in PART19_EXPERIMENT_A_FV_TARGETS
+            for condition, dates in populations.items()
+            for cell in run_fixed_swr_grid(
+                ctx=ctx,
+                strategies=PART19_STRATEGIES,
+                cohort_dates=dates,
+                horizon_years=PART19_EXPERIMENT_A_HORIZON_YEARS,
+                withdrawal_rates=(PART19_EXPERIMENT_A_SWR,),
+                final_value_target=target,
+                population=condition,
+                options=ExecutionOptions(summary_only=True),
+            )
+        )
 
     @pytest.fixture(scope="class")
     @classmethod
     def part20_experiment_c_cells(cls, ctx: Part20ExecutionContext) -> dict[str, Any]:
         """Load Part 20 Experiment C results for cross-validation (3.5% SWR, 60Y, FV=0, HIGH)."""
-        # Reuse the Part 20 fixed-SWR grid runner for the specific overlapping cells
-        from fbf.core.research.part19_strategies import part19_experiment_a_strategies
-        from fbf.core.research.part20_pipeline import run_fixed_swr_grid
-
         options = ExecutionOptions(summary_only=True)
-        strategies = part19_experiment_a_strategies()
+        strategies = PART19_STRATEGIES
         high_dates = ctx.populations.high_dates
 
         cells = run_fixed_swr_grid(
@@ -151,20 +167,21 @@ class TestPart19ExperimentA:
 
     def test_strategy_universe_correct(self) -> None:
         """Verify the exact 27 strategies are selected."""
-        strategies = part19_experiment_a_strategies()
+        strategies = PART19_STRATEGIES
         assert len(strategies) == PART19_EXPERIMENT_A_STRATEGY_COUNT
 
         static_ids = [s.id for s in strategies if s.kind == "static"]
         glidepath_ids = [s.id for s in strategies if s.kind == "glidepath"]
 
         assert static_ids == list(PART19_EXPERIMENT_A_STATIC_IDS)
-        assert glidepath_ids == list(PART19_EXPERIMENT_A_GLIDEPATH_IDS)
+        assert len(glidepath_ids) == 24
+        assert not any(i.startswith(("gp_030_070_", "gp_020_060_")) for i in glidepath_ids)
 
-    def test_cell_count(self, experiment_a_cells: tuple[Part19ExperimentACell, ...]) -> None:
+    def test_cell_count(self, experiment_a_cells: tuple[Cell, ...]) -> None:
         """Exactly 162 cells (27 strategies × 3 FV × 2 CAPE)."""
         assert len(experiment_a_cells) == 162
 
-    def test_cell_dimensions(self, experiment_a_cells: tuple[Part19ExperimentACell, ...]) -> None:
+    def test_cell_dimensions(self, experiment_a_cells: tuple[Cell, ...]) -> None:
         """Every cell has correct dimension values."""
         strategies_seen = set()
         fv_targets_seen = set()
@@ -185,7 +202,7 @@ class TestPart19ExperimentA:
         assert horizons_seen == {60}
         assert swrs_seen == {Decimal("0.035")}
 
-    def test_cohort_counts(self, experiment_a_cells: tuple[Part19ExperimentACell, ...]) -> None:
+    def test_cohort_counts(self, experiment_a_cells: tuple[Cell, ...]) -> None:
         """ALL CAPE condition uses 1,739 cohorts; lagged HIGH uses 416."""
         for cell in experiment_a_cells:
             if cell.cape_condition == "ALL":
@@ -202,7 +219,7 @@ class TestPart19ExperimentA:
                 )
 
     def test_all_strategies_present_per_cell(
-        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+        self, experiment_a_cells: tuple[Cell, ...]
     ) -> None:
         """Every strategy appears exactly once per FV×CAPE combination."""
         by_combo: dict[tuple[Decimal, str], set[str]] = defaultdict(set)
@@ -219,7 +236,7 @@ class TestPart19ExperimentA:
     # -----------------------------------------------------------------------
 
     def test_failure_rates_valid_range(
-        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+        self, experiment_a_cells: tuple[Cell, ...]
     ) -> None:
         """All failure rates are valid probabilities in [0, 1]."""
         for cell in experiment_a_cells:
@@ -229,7 +246,7 @@ class TestPart19ExperimentA:
             )
 
     def test_failure_rates_vary(
-        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+        self, experiment_a_cells: tuple[Cell, ...]
     ) -> None:
         """Failure rates vary across the grid (not all identical)."""
         rates = [cell.failure_rate for cell in experiment_a_cells]
@@ -239,7 +256,7 @@ class TestPart19ExperimentA:
         )
 
     def test_not_all_pass_or_fail(
-        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+        self, experiment_a_cells: tuple[Cell, ...]
     ) -> None:
         """Not trivially all-pass (rate=0) or all-fail (rate=1)."""
         rates = [cell.failure_rate for cell in experiment_a_cells]
@@ -250,11 +267,8 @@ class TestPart19ExperimentA:
 
     def test_determinism_spot_check(self, ctx: Part20ExecutionContext) -> None:
         """Single-cell determinism: re-run one cell and verify identical results."""
-        from fbf.core.research.part19_strategies import part19_experiment_a_strategies
-        from fbf.core.research.part20_pipeline import run_fixed_swr_grid
-
         options = ExecutionOptions(summary_only=True)
-        strategies = part19_experiment_a_strategies()
+        strategies = PART19_STRATEGIES
         probe_strategy = next(s for s in strategies if s.id == "static_080")
         all_dates = ctx.populations.all_dates
 
@@ -288,7 +302,7 @@ class TestPart19ExperimentA:
     # -----------------------------------------------------------------------
 
     def test_failures_match_the_independent_calculation(
-        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+        self, experiment_a_cells: tuple[Cell, ...]
     ) -> None:
         """All cells, with current data. The article shows them in charts without numbers;
         ``test_article_classification.py`` checks those with the data of the article.
@@ -314,7 +328,7 @@ class TestPart19ExperimentA:
 
     def test_cross_validation_part20_experiment_c(
         self,
-        experiment_a_cells: tuple[Part19ExperimentACell, ...],
+        experiment_a_cells: tuple[Cell, ...],
         part20_experiment_c_cells: dict[str, Any],
     ) -> None:
         """Part 19 Experiment A cells at FV=0, CAPE>20 match Part 20 Experiment C at 3.5% SWR.
@@ -351,7 +365,7 @@ class TestPart19ExperimentA:
     # -----------------------------------------------------------------------
 
     def test_qualitative_60_to_100_glidepaths_best_cape_high(
-        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+        self, experiment_a_cells: tuple[Cell, ...]
     ) -> None:
         """60→100% glidepaths should be among best performers in CAPE > 20 (FV=0).
 
@@ -399,7 +413,7 @@ class TestPart19ExperimentA:
         )
 
     def test_qualitative_active_better_than_passive(
-        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+        self, experiment_a_cells: tuple[Cell, ...]
     ) -> None:
         """Active glidepaths should perform better than passive glidepaths as a group.
 
@@ -442,7 +456,7 @@ class TestPart19ExperimentA:
         )
 
     def test_qualitative_20_to_80_inferior(
-        self, experiment_a_cells: tuple[Part19ExperimentACell, ...]
+        self, experiment_a_cells: tuple[Cell, ...]
     ) -> None:
         """20→80% glidepaths should be inferior to static 80% and 100% allocations.
 
@@ -481,7 +495,7 @@ class TestPart19ExperimentA:
     # Reporting
     # -----------------------------------------------------------------------
 
-    def test_print_summary(self, experiment_a_cells: tuple[Part19ExperimentACell, ...]) -> None:
+    def test_print_summary(self, experiment_a_cells: tuple[Cell, ...]) -> None:
         """Print summary statistics for manual inspection."""
         print("\n" + "=" * 70)
         print("PART 19 EXPERIMENT A SUMMARY")

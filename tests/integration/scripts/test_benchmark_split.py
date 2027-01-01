@@ -6,8 +6,7 @@ from functools import cache
 
 import pytest
 
-from fbf.core.research.part19_strategies import part19_experiment_b_strategies
-from tests.support.ern.verified_manifest import verified_manifest_path
+from fbf.core.research.part20_strategies import part20_strategy_universe
 from tools import benchmark_split as bench
 
 _BATCH_COHORTS = (1, 2)
@@ -15,14 +14,13 @@ _BATCH_COHORTS = (1, 2)
 
 @cache
 def _run(case: str, split: str) -> bench.SplitResult:
-    strategies = part19_experiment_b_strategies()
+    strategies = part20_strategy_universe()[:45]
     static = [strategy for strategy in strategies if strategy.kind == "static"]
     glidepaths = [strategy for strategy in strategies if strategy.kind == "glidepath"]
     return bench.run_split(
         case,
         split,
         cohorts=3,
-        manifest_path=verified_manifest_path(),
         strategies=(static[0], *glidepaths[:2]),
     )
 

@@ -18,16 +18,15 @@ import hashlib
 import json
 import sys
 from collections.abc import Sequence
+from dataclasses import asdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, cast
 
 from fbf.core.datasets import ern as ern_loader
-from fbf.core.research.cohort_manifest import (
-    build_effective_manifest,
-    manifest_to_dict,
-)
+from fbf.core.research.cohort_manifest import build_effective_manifest
+from fbf.core.research.part3_planner import CohortManifest
 
 _TOOL_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _TOOL_DIR.parents[1]
@@ -123,8 +122,25 @@ def _validate_provenance_series(
         raise ValueError(f"{csv_name} provenance date_range does not match the CSV")
 
 
-def _effective_manifest_payload(data_dir: Path) -> dict[str, Any]:
-    """Build the runtime effective manifest and compatible top-level fields."""
+def manifest_to_dict(manifest: CohortManifest) -> dict[str, Any]:
+    """Return the manifest in its JSON-compatible shape."""
+    payload = asdict(manifest)
+    for entry in payload["cohorts"]:
+        if entry["cape_value"] is not None:
+            entry["cape_value"] = float(entry["cape_value"])
+    payload["cohorts"] = list(payload["cohorts"])
+    return payload
+
+
+def manifest_text(payload: dict[str, Any]) -> str:
+    """Return the text that ``write_manifest`` writes."""
+    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+
+
+def _effective_manifest(
+    data_dir: Path,
+) -> tuple[CohortManifest, ern_loader.PreparedDatasetMetadata, dict[str, Any], dict[str, Any]]:
+    """Check the inputs and build the manifest with the metadata that the file adds."""
     cape_rows = _load_series(data_dir / "cape_shiller.csv")
     market_rows = _load_series(data_dir / "spx_tr_real.csv")
     index_rows = _load_series(data_dir / "cpi.csv")
@@ -155,29 +171,40 @@ def _effective_manifest_payload(data_dir: Path) -> dict[str, Any]:
         fee=_FEE,
         require_cape=True,
     )
+    return manifest, prepared.metadata, market_provenance, cape_provenance
+
+
+def build_manifest(data_dir: Path) -> CohortManifest:
+    """Return the runtime effective manifest of the canonical inputs."""
+    return _effective_manifest(data_dir)[0]
+
+
+def _effective_manifest_payload(data_dir: Path) -> dict[str, Any]:
+    """Build the runtime effective manifest and compatible top-level fields."""
+    manifest, metadata, market_provenance, cape_provenance = _effective_manifest(data_dir)
     payload = manifest_to_dict(manifest)
     payload["cohort_range"] = {
         "first": _FIRST_COHORT,
         "last": _LAST_COHORT,
         "total": len(manifest.cohorts),
     }
-    payload["snapshot_count"] = prepared.metadata.snapshot_count
+    payload["snapshot_count"] = metadata.snapshot_count
     payload["market_artifact_sha256"] = cast(str, market_provenance["artifact_sha256"])
     payload["cape_artifact_sha256"] = cast(str, cape_provenance["artifact_sha256"])
     payload["horizon_note"] = (
-        f"Runtime projection provides {prepared.metadata.snapshot_count} "
+        f"Runtime projection provides {metadata.snapshot_count} "
         f"snapshots ({_BASE_SNAPSHOT_DATE} to "
-        f"{prepared.metadata.projection_end.isoformat()})."
+        f"{metadata.projection_end.isoformat()})."
     )
     payload["forward_projection"] = {
-        "equity_annual_months_1_120": str(prepared.metadata.equity_annual),
-        "equity_annual_months_121_plus": str(prepared.metadata.equity_annual_after),
-        "bond_annual_months_1_120": str(prepared.metadata.bond_annual),
-        "bond_annual_months_121_plus": str(prepared.metadata.bond_annual_after),
-        "phase_months": prepared.metadata.phase_months,
-        "historical_end": prepared.metadata.historical_data_cutoff.isoformat(),
-        "projection_start": prepared.metadata.projection_start.isoformat(),
-        "projection_end": prepared.metadata.projection_end.isoformat(),
+        "equity_annual_months_1_120": str(metadata.equity_annual),
+        "equity_annual_months_121_plus": str(metadata.equity_annual_after),
+        "bond_annual_months_1_120": str(metadata.bond_annual),
+        "bond_annual_months_121_plus": str(metadata.bond_annual_after),
+        "phase_months": metadata.phase_months,
+        "historical_end": metadata.historical_data_cutoff.isoformat(),
+        "projection_start": metadata.projection_start.isoformat(),
+        "projection_end": metadata.projection_end.isoformat(),
         "monthly_formula": "(1 + annual_rate) ** (1 / 12) - 1",
     }
     return payload
@@ -190,10 +217,7 @@ def build_manifest_file(data_dir: Path) -> dict[str, Any]:
 
 def write_manifest(manifest: dict[str, Any], output_path: Path) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    output_path.write_text(manifest_text(manifest), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:

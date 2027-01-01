@@ -9,7 +9,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 
 from fbf.core.domain.model.dataset import Dataset
@@ -19,7 +18,7 @@ from fbf.core.execution import (
     ExecutionOptions,
     execute_study_plan,
 )
-from fbf.core.research.part3_planner import CohortManifest, load_manifest
+from fbf.core.research.part3_planner import CohortManifest
 from fbf.core.research.part20_aggregation import percentile_swrs
 from fbf.core.research.part20_pipeline import (
     BisectionCandidate,
@@ -165,11 +164,10 @@ class Part42ExecutionContext:
     @classmethod
     def create(
         cls,
-        manifest_path: Path,
+        manifest: CohortManifest,
         trajectory: Dataset,
         initial_wealth: Money = PART42_INITIAL_WEALTH,
     ) -> Part42ExecutionContext:
-        manifest = load_manifest(manifest_path)
         all_dates = tuple(
             e.cohort_date for e in manifest.cohorts if e.market_available
         )
@@ -306,11 +304,11 @@ class Part42ExecutionContext:
 
 
 def build_part42_context(
-    manifest_path: Path,
+    manifest: CohortManifest,
     trajectory: Dataset,
     initial_wealth: Money = PART42_INITIAL_WEALTH,
 ) -> Part42ExecutionContext:
-    return Part42ExecutionContext.create(manifest_path, trajectory, initial_wealth)
+    return Part42ExecutionContext.create(manifest, trajectory, initial_wealth)
 
 
 def _validate_social_security(experiment: Part42ExperimentConfig) -> None:

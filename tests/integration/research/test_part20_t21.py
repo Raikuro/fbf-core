@@ -44,7 +44,6 @@ from fbf.core.research.part20_planner import (
     PART20_EXPENSE_RATIO,
     Part20ExecutionContext,
     build_cohort_populations,
-    load_part20_manifest,
 )
 from fbf.core.research.part20_strategies import (
     PART20_GLIDEPATH_COUNT,
@@ -53,10 +52,9 @@ from fbf.core.research.part20_strategies import (
     part20_strategy_universe,
 )
 from fbf.core.study.builder import BuiltStudy
-from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.ern.verified_manifest import verified_manifest
 from tests.support.yaml import load_yaml
 
-MANIFEST_PATH = verified_manifest_path()
 AUDIT_SPEC_PATH = Path("tests/fixtures/ern_part20_e2e_audit.yaml")
 
 
@@ -286,11 +284,10 @@ class TestAuditSpec:
             )
 
 
-@pytest.mark.skipif(not MANIFEST_PATH.is_file(), reason="manifest not present")
 class TestCohortPopulations:
     def test_counts(self) -> None:
         spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
-        manifest = load_part20_manifest(MANIFEST_PATH)
+        manifest = verified_manifest()
         pops = build_cohort_populations(manifest)
         counts = spec.structural_counts
         assert len(pops.all_dates) == counts.total_cohorts
@@ -303,7 +300,7 @@ class TestCohortPopulations:
         )
 
     def test_high_and_low_partition(self) -> None:
-        manifest = load_part20_manifest(MANIFEST_PATH)
+        manifest = verified_manifest()
         pops = build_cohort_populations(manifest)
         combined = set(pops.high_dates) | set(pops.low_dates)
         assert len(combined) == len(pops.high_dates) + len(pops.low_dates)
@@ -336,7 +333,7 @@ class TestCohortPopulations:
         assert pops.low_dates == ()
 
     def test_real_manifest_lagged_counts(self) -> None:
-        pops = build_cohort_populations(load_part20_manifest(MANIFEST_PATH))
+        pops = build_cohort_populations(verified_manifest())
         assert len(pops.high_dates) == 416
         assert len(pops.low_dates) == 1323
         assert pops.high_dates[0] == "1898-09-01"
@@ -348,7 +345,7 @@ class TestCohortPopulations:
         from fbf.core.datasets import load_canonical_dataset
 
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
-        ctx = Part20ExecutionContext.create(MANIFEST_PATH, trajectory)
+        ctx = Part20ExecutionContext.create(verified_manifest(), trajectory)
 
         assert ctx.effective_horizon("2015-12-01", 721) == 721
         assert ctx.effective_horizon("2015-11-01", 721) == 721
@@ -375,7 +372,7 @@ class TestCohortPopulations:
         from fbf.core.research.part20_strategies import part20_strategy_universe
 
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
-        ctx = Part20ExecutionContext.create(MANIFEST_PATH, trajectory)
+        ctx = Part20ExecutionContext.create(verified_manifest(), trajectory)
         strategy = next(
             s for s in part20_strategy_universe() if s.id == "static_080"
         )
@@ -408,7 +405,7 @@ class TestTimelineAlignmentExecution:
         from fbf.core.research.part20_strategies import part20_strategy_universe
 
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
-        ctx = Part20ExecutionContext.create(MANIFEST_PATH, trajectory)
+        ctx = Part20ExecutionContext.create(verified_manifest(), trajectory)
         strategy = next(
             s for s in part20_strategy_universe() if s.id == "static_080"
         )

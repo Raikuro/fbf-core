@@ -17,7 +17,6 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from itertools import pairwise
-from typing import Any
 
 from fbf.core.datasets._monthly import add_months
 from fbf.core.datasets.ern import PreparedDatasetMetadata
@@ -211,31 +210,3 @@ def build_effective_manifest(
         },
         cohorts=tuple(entries),
     )
-
-
-def manifest_to_dict(manifest: CohortManifest) -> dict[str, Any]:
-    """Serialize an effective manifest to the public JSON-compatible shape."""
-    return {
-        "version": manifest.version,
-        "description": manifest.description,
-        "market_source": manifest.market_source,
-        "cape_source": manifest.cape_source,
-        "fee": manifest.fee,
-        "statistics": manifest.statistics,
-        "cohorts": [
-            {
-                "cohort_date": entry.cohort_date,
-                "market_available": entry.market_available,
-                "cape_available": entry.cape_available,
-                "cape_value": (
-                    float(entry.cape_value)
-                    if entry.cape_value is not None
-                    else None
-                ),
-                "cape_regime": entry.cape_regime,
-                "start_month_index": entry.start_month_index,
-                "max_horizon_months": entry.max_horizon_months,
-            }
-            for entry in manifest.cohorts
-        ],
-    }

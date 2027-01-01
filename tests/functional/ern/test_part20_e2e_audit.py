@@ -58,11 +58,10 @@ from fbf.core.research.part20_pipeline import (
 )
 from fbf.core.research.part20_planner import Part20ExecutionContext
 from fbf.core.research.part20_strategies import Part20Strategy, part20_strategy_universe
-from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.ern.verified_manifest import verified_manifest
 from tests.support.yaml import load_yaml
 
 DATA_DIR = Path("data/inputs/ern")
-MANIFEST_PATH = verified_manifest_path()
 AUDIT_SPEC_PATH = Path("tests/fixtures/ern_part20_e2e_audit.yaml")
 
 # Metric name → PART20_FAILURE_PROBABILITIES index.
@@ -697,7 +696,7 @@ def _expected_execution_counts(state: T21AuditState) -> tuple[int, int]:
 def _build_state() -> T21AuditState:
     spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
     trajectory = load_canonical_dataset(DATA_DIR)
-    ctx = Part20ExecutionContext.create(MANIFEST_PATH, trajectory)
+    ctx = Part20ExecutionContext.create(verified_manifest(), trajectory)
     strategies = part20_strategy_universe()
     return T21AuditState(spec=spec, ctx=ctx, strategies=strategies)
 
@@ -726,9 +725,6 @@ def _finalize_state(state: T21AuditState) -> T21AuditState:
 
 
 @pytest.mark.ern_e2e
-@pytest.mark.skipif(
-    not MANIFEST_PATH.is_file(), reason="Canonical manifest not present"
-)
 class TestPart20T21BaselineAudit:
     """T2.1: full baseline audit against the audit specification YAML.
 

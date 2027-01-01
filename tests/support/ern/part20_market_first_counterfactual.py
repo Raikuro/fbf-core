@@ -49,6 +49,7 @@ from fbf.core.execution.strategies.numba_kernel import (
     _compute_growth_factors_numpy,
     compute_growth_factors_varying_weights_batch,
 )
+from fbf.core.research.part3_planner import CohortManifest
 from fbf.core.research.part20_aggregation import (
     PART20_FAILURE_PROBABILITIES,
     percentile_swrs,
@@ -72,6 +73,7 @@ from fbf.core.research.part20_strategies import (
     part20_strategy_universe,
 )
 from tests.support.yaml import load_yaml
+from tools.ern.build_cohort_manifest import manifest_text, manifest_to_dict
 
 SCHEMA_VERSION = 1
 
@@ -547,7 +549,7 @@ def compute_provenance(
     *,
     data_dir: Path,
     dataset_label: str,
-    manifest_path: Path,
+    manifest: CohortManifest,
     canonical_fixture_path: Path,
     selector_fixture_path: Path,
     ctx: Part20ExecutionContext,
@@ -570,7 +572,9 @@ def compute_provenance(
     return {
         "dataset_dir": dataset_label,
         "dataset_files": files,
-        "manifest_sha256": digest(manifest_path),
+        "manifest_sha256": hashlib.sha256(
+            manifest_text(manifest_to_dict(manifest)).encode("utf-8")
+        ).hexdigest(),
         "canonical_audit_fixture_sha256": digest(canonical_fixture_path),
         "selector_fixture_sha256": digest(selector_fixture_path),
         "initial_wealth": str(ctx.initial_wealth.amount),

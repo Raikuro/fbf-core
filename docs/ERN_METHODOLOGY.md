@@ -802,7 +802,7 @@ All use 60 years. Strategies: static shares and 24 glidepaths.
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 19.1 Failure rates (two charts) | 3.5 %, 27 strategies, 3 targets, all cohorts and CAPE > 20 | ≈; target 0 with CAPE > 20 is exact in 20.4 | `ern_part19.yaml` | C, E; `test_part19_canonical_ern_replication.py`, all cells with current data |
-| 19.2 Rate percentiles (table 01) | 9 static shares and 24 glidepaths, target 0, all cohorts and CAPE > 20 | 330 values | `part19_pipeline.py` | C, E; `test_part19_experiment_b_e2e.py`, all values with current data |
+| 19.2 Rate percentiles (table 01) | 9 static shares and 24 glidepaths, target 0, all cohorts and CAPE > 20 | 330 values | `part20_pipeline.py` | C, E; `test_part19_experiment_b_e2e.py`, all values with current data |
 | 19.3 Sample active paths (chart) | 60 to 100 %, 0.4 %, January cohorts of 1965 to 1980 | ≈ | `part20_planner.py` | No published numbers to compare. E checks the rates of these paths |
 | 19.4 Market peaks and bottoms (table 02) | 4 strategies, 6 dates | 24 values | `part20_planner.py` | C, E |
 
@@ -839,7 +839,7 @@ $1,000,000 for 30 years. Loans at a real 0, 1.5, and 3 %. The portfolio is
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 49.1 Loan size (table 01) | 6 loans, 3 interest rates | 18 values | `part49_preliminary.py` | `test_part49_preliminary.py` |
+| 49.1 Loan size (table 01) | 6 loans, 3 interest rates | 18 values | `tests/support/ern/part49_preliminary.py` | `test_part49_preliminary.py` |
 | 49.2 Growth without withdrawals (chart 01) | 75/25 and 100/0, cohorts of 1925 to 1990 | Multiples 2.63, 6.07, 13.25 and 3.23, 8.00, 26.42 | Study without withdrawals | C; `test_part49_canonical_bf.py` |
 | 49.3 Loan only, 1965-11 (chart 02) | 4 % loan, 75/25 and 100/0, 1.5 and 3 % | The loan passes the portfolio in months 180 to 200 | `test_part49_canonical_bf.py` | Same file |
 | 49.4 Loan only, 1929-09 (chart 03) | Same | Month 238: 1,185,000 and 1,085,000; 100/0 fails after 12 years | Same | Same: 1,185,205 and 1,084,953, and month 149 |
