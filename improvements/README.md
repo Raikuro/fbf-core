@@ -15,10 +15,9 @@ reused.
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
 | [054 - Review what to join and what to keep abstract](054-review-what-to-join.md) | in progress | high |
 | [055 - Check every statement of the documents](055-review-every-statement.md) | approved | high |
-| [056 - Keep in the package only what a study uses](056-only-what-a-study-uses.md) | in progress | high |
 | [057 - One executor for the debt studies](057-one-debt-executor.md) | approved | medium |
-| [058 - Delete what nothing uses](058-delete-what-nothing-uses.md) | approved | medium |
-| [059 - One place for each rule of a study](059-one-place-for-each-rule.md) | approved | medium |
+| [058 - Delete what nothing uses](058-delete-what-nothing-uses.md) | in progress | medium |
+| [059 - One place for each rule of a study](059-one-place-for-each-rule.md) | in progress | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
