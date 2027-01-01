@@ -2,7 +2,7 @@
 # data up to 2016-09 and the real future returns of the article.
 #
 # The article states the cutoff and the future returns.
-# Later revisions of the older data remain, so this is not the original data.
+# The returns and the CPI are those of that date, as far as they can be reconstructed: see DATASETS.md.
 
 metadata:
   name: "ERN SWR Full Grid (2016 data)"
@@ -24,6 +24,10 @@ final_value_target: [0.0]
 expense_ratio: 0.0005
 
 dataset:
+  files:
+    equity: ../../data/inputs/articles/2016-09/equity.csv
+    bonds: ../../data/inputs/articles/2016-09/bonds.csv
+    cpi: ../../data/inputs/articles/2016-09/cpi.csv
   historical_data_cutoff: "2016-09-01"
   projection:
     phase_months: 120

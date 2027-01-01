@@ -709,6 +709,7 @@ def test_the_hash_of_a_study_with_fixed_loans_is_unchanged() -> None:
 
 
 def test_existing_definition_hashes_are_unchanged() -> None:
+    """A study without data files keeps its hash, also those that now name some."""
     expected = {
         "ern_grid.yaml": "4014e3cde3aae0e51612b9813903da8009d4808514dae8ca2acd9fa32d2b39f9",
         "ern_grid_2016.yaml": "21abc2f7ad969d446c888db7f7f7104ef588c4cd260c82bbf3279097bf9fbd1b",
@@ -732,6 +733,6 @@ def test_existing_definition_hashes_are_unchanged() -> None:
     for name, digest in expected.items():
         config = StudyConfiguration.from_mapping(load_yaml(Path("examples/studies") / name))
         definition = StudyDefinition(
-            config, Money(Decimal(1000000), Currency.EUR)
+            replace(config, data_files=None), Money(Decimal(1000000), Currency.EUR)
         )
         assert definition.definition_hash == digest, name

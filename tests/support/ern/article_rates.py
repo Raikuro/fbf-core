@@ -25,12 +25,14 @@ from tools.ern.compare_published_tables import COHORTS, Projection
 
 # Relative distance from the largest rate at which the result must change.
 MARGIN = 1e-9
+ARTICLES_DIR = CANONICAL_DATA_DIR.parent / "articles"
 _LAST_MONTH = date(2075, 12, 1)
 _COHORT_DATES = np.array([f"{cohort}-01" for cohort in COHORTS])
 
 
 def article_context(projection: Projection) -> Part20ExecutionContext:
-    """The production data with the cutoff and the future returns of an article."""
+    """The data and the future returns of an article, or the current data if it has no files."""
+    directory = ARTICLES_DIR / projection.cutoff
     prepared = prepare_ern_dataset(
         CANONICAL_DATA_DIR,
         config=ProjectionConfig(
@@ -41,6 +43,7 @@ def article_context(projection: Projection) -> Part20ExecutionContext:
             bond_annual_after=Decimal(str(projection.bond[1])),
         ),
         required_through=_LAST_MONTH,
+        files={path.stem: path.read_bytes() for path in directory.glob("*.csv")},
     )
     return build_context_from_cape_dir(CANONICAL_DATA_DIR, prepared=prepared)
 

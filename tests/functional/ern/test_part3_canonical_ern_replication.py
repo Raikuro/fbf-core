@@ -55,6 +55,7 @@ from fbf.core import (
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.cape_regime import CapeRegime, classify_cape_regime
 from fbf.core.study.builder import build_study_plan
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 
 # ---------------------------------------------------------------------------
@@ -133,7 +134,7 @@ def part3_metrics(request: pytest.FixtureRequest) -> _Part3Metrics:
     config: StudyConfiguration = request.cls.CONFIG
     experiments: dict[str, tuple[Decimal, Decimal]] = request.cls.EXPERIMENTS
 
-    study = open_study(StudyDefinition(config, INITIAL_WEALTH), DATA_DIR)
+    study = open_study(StudyDefinition(config, INITIAL_WEALTH), DATA_DIR, files=article_files())
     states = cohort_start_states(study)
     cells = tuple(
         (
@@ -181,6 +182,7 @@ def part3_metrics(request: pytest.FixtureRequest) -> _Part3Metrics:
         DATA_DIR,
         INITIAL_WEALTH,
         cohort_filter=lambda cohort: cohort.start_date == first_cohort,
+        files=article_files(),
     )
 
     return _Part3Metrics(

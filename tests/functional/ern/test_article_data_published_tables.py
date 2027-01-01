@@ -18,6 +18,7 @@ from fbf.core.execution import ExecutionOptions, execute_study_plan
 from fbf.core.study import StudyConfiguration
 from fbf.core.study.builder import build_study_plan
 from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 from tools.ern import compare_published_tables as comparison
 
@@ -45,6 +46,7 @@ def _failures[Key](
         str(CANONICAL_DATA_DIR),
         Money(Decimal(1000000), Currency.EUR),
         cohort_filter=lambda cohort: included(cohort.start_date),
+        files=article_files(),
     )
     execution = execute_study_plan(built, ExecutionOptions(summary_only=True))
     counts: dict[Key, list[int]] = defaultdict(lambda: [0, 0])
@@ -83,7 +85,7 @@ def test_glidepath_failure_rates_match_part20_and_the_independent_calculation() 
     )
     published = _table("part20_table04")
     glidepaths = comparison.Glidepaths.load(
-        comparison.Market.load(), comparison.PART19, nominal_peak=True
+        comparison.Market.of_article(comparison.PART19), comparison.PART19, nominal_peak=True
     )
     in_group = np.array(
         [

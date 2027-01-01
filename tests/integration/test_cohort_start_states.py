@@ -24,6 +24,7 @@ from fbf.core import (
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.cape_regime import CapeRegime, classify_cape_regime
 from tests.support.ern.part42_scenarios import SCENARIOS, Scenario, study_document
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 from tools.ern import compare_published_tables as comparison
 
@@ -34,7 +35,7 @@ WEALTH = Money(Decimal(2000000), Currency.EUR)
 ARTICLE_COHORTS = {"start_date": "1871-01-01", "end_date": "2015-11-01"}
 def _open(document: dict[str, Any]) -> OpenStudy:
     configuration = StudyConfiguration.from_mapping(document)
-    return open_study(StudyDefinition(configuration, WEALTH), DATA_DIR)
+    return open_study(StudyDefinition(configuration, WEALTH), DATA_DIR, files=article_files())
 
 
 def _part42(scenario: Scenario) -> OpenStudy:
@@ -74,7 +75,7 @@ def article_study() -> OpenStudy:
 def test_groups_have_the_cohorts_of_the_published_rules(article_study: OpenStudy) -> None:
     states = cohort_start_states(article_study)
     assert len(states) == len(article_study.cohorts) == len(comparison.COHORTS) == 1739
-    market = comparison.Market.load()
+    market = comparison.Market.of_article(comparison.PART42)
 
     published = comparison.part42_groups(market)
     groups = _groups(article_study)
@@ -107,7 +108,9 @@ def _failure_rates_by_group(scenario: Scenario) -> dict[str, float]:
 def independent_rates() -> dict[str, float]:
     """The values of table 01 that the engine takes no part in, by "row, group"."""
     failed = comparison.part42_values(
-        comparison.Market.load(), comparison.load_tables(), comparison.PART42
+        comparison.Market.of_article(comparison.PART42),
+        comparison.load_tables(),
+        comparison.PART42,
     )[1]
     return {value.label: value.ours for value in failed}
 
@@ -133,7 +136,7 @@ def test_failure_rates_by_group_match_table_01_of_part_42(scenario_id: str, row:
     published = dict(zip(table["columns"], {n: v for (n,), v in table["rows"]}[row], strict=True))
     for name, ours in _failure_rates_by_group(scenario).items():
         # The largest difference accepted for this table in test_article_classification.py.
-        assert ours == pytest.approx(published[name], abs=0.24), name
+        assert ours == pytest.approx(published[name], abs=0.07), name
 
 
 def test_success_by_cape_matches_part_3() -> None:

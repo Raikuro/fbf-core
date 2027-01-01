@@ -35,6 +35,7 @@ from numpy.typing import NDArray
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
+_ARTICLES = _REPO_ROOT / "data" / "inputs" / "articles"
 _FIXTURES = _REPO_ROOT / "tests" / "fixtures" / "ern"
 _PUBLISHED = _FIXTURES / "article_published_tables.json"
 _AUTHOR_RETURNS = _FIXTURES / "author_returns_2022.csv"
@@ -146,6 +147,28 @@ class Market:
             load_series(_DATA_DIR / "cape_shiller.csv"),
             drawdowns(equity),
             load_series(_DATA_DIR / "extraction" / "spx_tr.csv"),
+        )
+
+    @classmethod
+    def of_article(cls, projection: Projection) -> Market:
+        """The data of the studies of an article, which ends at its cutoff, with the current CAPE.
+
+        The nominal index is the real one by the CPI, as in the engine.
+        """
+        directory = _ARTICLES / projection.cutoff
+        equity = load_series(directory / "equity.csv")
+        cpi = load_series(directory / "cpi.csv")
+        level = 1.0
+        nominal = {month_label(month_index(FIRST_COHORT) - 1): cpi[min(cpi)]}
+        for month in sorted(equity):
+            level *= 1 + equity[month]
+            nominal[month] = level * cpi[month]
+        return cls(
+            equity,
+            load_series(directory / "bonds.csv"),
+            load_series(_DATA_DIR / "cape_shiller.csv"),
+            drawdowns(equity),
+            nominal,
         )
 
     def with_author_returns(self) -> Market:

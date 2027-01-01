@@ -21,9 +21,9 @@ from uuid import UUID, uuid4
 
 import httpx2
 import psycopg
-import yaml
 
 from fbf.api import runs
+from fbf.api.files import store_file
 from fbf.api.runs import Run, get_run, list_outcomes
 from fbf.api.settings import Settings
 from fbf.core import (
@@ -37,6 +37,8 @@ from fbf.core import (
     run_cohort_batch,
 )
 from fbf.core.domain import Currency, Money
+from tests.support.study_files import article_files
+from tests.support.yaml import load_yaml
 
 _REPOSITORY = Path(__file__).resolve().parents[2]
 STUDIES = _REPOSITORY / "examples" / "studies"
@@ -46,9 +48,18 @@ DEADLINE_SECONDS = 30.0
 
 def shipped_study(name: str, **changes: Any) -> OpenStudy:
     """Open a study of Core."""
-    config = StudyConfiguration.from_mapping(yaml.safe_load((STUDIES / name).read_text()))
+    config = StudyConfiguration.from_mapping(load_yaml(STUDIES / name))
     wealth = Money(Decimal(1000000), Currency.EUR)
-    return open_study(StudyDefinition(replace(config, **changes), wealth), str(DATA_DIR))
+    return open_study(
+        StudyDefinition(replace(config, **changes), wealth), str(DATA_DIR), files=article_files()
+    )
+
+
+def store_study_files(connection: psycopg.Connection, study: OpenStudy) -> None:
+    """Store the data files that a study of Core names, as a client does before it sends it."""
+    named = study.definition.config.data_files
+    for digest in () if named is None else named.as_dict().values():
+        store_file(connection, article_files()[digest])
 
 
 def small_study(name: str = "ern_part2.yaml", *, last: date = date(1929, 6, 1)) -> OpenStudy:
@@ -68,6 +79,7 @@ def create_run(
     max_units = cohorts_per_batch * len(study.param_configs)
     worker_bytes = estimate_memory(study, max_units=max_units).batch_bytes
     plan = WorkerPlan(max_units=max_units, workers=workers, worker_bytes=worker_bytes)
+    store_study_files(connection, study)
     with patch.object(runs, "plan_workers", return_value=plan):
         return runs.create_run(connection, study, settings)
 

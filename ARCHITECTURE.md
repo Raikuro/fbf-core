@@ -212,7 +212,8 @@ documented in [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
 Datasets are not shipped in the wheel. They are external local artifacts. The
 study builder loads the canonical ERN CSV series through
 `prepare_ern_dataset(Path(data_dir), ...)`, or accepts an already-loaded `Dataset`
-from its caller. There is no generic JSON dataset resolver, identifier/version
+from its caller. A study can replace series with its own files, which the caller gives as
+contents by hash (D070). There is no generic JSON dataset resolver, identifier/version
 lookup, or process-local dataset cache. The service resolves
 its configured dataset directory. See
 [DATASETS.md](./DATASETS.md) for canonical sources, filenames, and provenance.
@@ -300,7 +301,7 @@ The signatures and contracts are in the docstrings.
   `DeterministicTrajectory`, and `DeterministicResult` evaluate one trajectory with
   `Decimal` inputs and results. A dedicated Numba kernel
   (`deterministic_kernel.py`) calculates it.
-* **Cohort batches** — `open_study(definition, data_dir)` loads the data of a
+* **Cohort batches** — `open_study(definition, data_dir, files=...)` loads the data of a
   `StudyDefinition` once and refuses a study that no executor supports;
   `split_cohorts()` divides its cohorts into ranges; `run_cohort_batch()` builds and
   runs one range; `combine_cohort_batches()` joins the batches, in any order, into
@@ -402,6 +403,7 @@ need. They are listed in [`README.md`](README.md#settings).
 | `settings.py` | Settings, read from `fbf-api.toml`, and the database URL, from the environment |
 | `definitions.py` | A study as JSON to a definition of Core, and back (D069) |
 | `schema.sql`, `database.py` | Tables, the connection that creates or checks them, and the pool of the server |
+| `files.py` | Data files that studies bring: store and read them (D070) |
 | `runs.py` | Runs: create, read, list, pause, cancel, resume, delete, and their results |
 | `start_states.py` | Conditions on the market at the start, and the cohorts that meet them (D068) |
 | `queue.py` | Batches: claim, save, fail, and return to the queue |
@@ -419,6 +421,7 @@ need. They are listed in [`README.md`](README.md#settings).
 | Table | One row for each |
 |---|---|
 | `studies` | Study definition, by its hash: the canonical text of `StudyDefinition` |
+| `data_files` | Data file that a study brings, by its hash. Never deleted (D070) |
 | `runs` | Run: UUID, state, data hash, Core version, plan of batches and workers, cohort dates, the state of the market at the start of each cohort, and configurations |
 | `batches` | Range of cohorts of a run: state, deaths of its workers, current worker and token, and error |
 | `outcomes` | Simulation: the fields of Core's `UnitOutcome`, and nothing that the study already says |
@@ -427,8 +430,8 @@ need. They are listed in [`README.md`](README.md#settings).
 Monthly values are not stored. They are calculated again for one configuration, and their outcomes are
 compared with the stored ones, because Core can change without a new version number (D057).
 
-`schema_version` has a single row. An empty database gets the tables, and one of version 2 is upgraded
-(D068). One with another schema version, or with the tables of another program, is refused. There are no
+`schema_version` has a single row. An empty database gets the tables, and one of version 2 or 3 is upgraded
+(D068, D070). One with another schema version, or with the tables of another program, is refused. There are no
 other migrations while no version is published.
 
 ### 14.5 Life of a Run

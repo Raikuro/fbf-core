@@ -21,24 +21,24 @@ PART19_STRATEGIES = [row[0][0] for row in comparison.load_tables()["part20_table
 type Data = tuple[Part20ExecutionContext, comparison.Glidepaths]
 
 
-def _load(projection: comparison.Projection) -> Data:
-    data = comparison.Glidepaths.load(comparison.Market.load(), projection, nominal_peak=True)
+def _load(projection: comparison.Projection, market: comparison.Market) -> Data:
+    data = comparison.Glidepaths.load(market, projection, nominal_peak=True)
     return article_context(projection), data
 
 
 @pytest.fixture(scope="module")
 def part1() -> Data:
-    return _load(comparison.PART1)
+    return _load(comparison.PART1, comparison.Market.of_article(comparison.PART1))
 
 
 @pytest.fixture(scope="module")
 def part2_update() -> Data:
-    return _load(comparison.PART2_UPDATE)
+    return _load(comparison.PART2_UPDATE, comparison.Market.load())
 
 
 @pytest.fixture(scope="module")
 def part19() -> Data:
-    return _load(comparison.PART19)
+    return _load(comparison.PART19, comparison.Market.of_article(comparison.PART19))
 
 
 def _check(data: Data, name: str, cases: list[tuple[int, float]], high_only: bool) -> None:
