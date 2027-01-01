@@ -27,14 +27,14 @@ import pytest
 from fbf.core.datasets import load_canonical_dataset
 from fbf.core.execution import DeterministicResult, ExecutionOptions
 from fbf.core.execution.pipeline.simulation import MonthlyResult
-from fbf.core.research.part20_aggregation import (
+from tests.support.ern.part20_aggregation import (
     AnchorComparison,
     to_displayed_failure_percent,
     to_displayed_percent,
     unit_quantum,
 )
-from fbf.core.research.part20_anchors import compare_anchor, structural_checks
-from fbf.core.research.part20_audit_spec import (
+from tests.support.ern.part20_anchors import compare_anchor, structural_checks
+from tests.support.ern.part20_audit_spec import (
     AuditAnchor,
     FixedSWRSpec,
     Part20AuditSpec,
@@ -42,13 +42,13 @@ from fbf.core.research.part20_audit_spec import (
     UnsupportedSpec,
     load_part20_audit_spec,
 )
-from fbf.core.research.part20_experiment_e import (
+from tests.support.ern.part20_experiment_e import (
     ExperimentECase,
     _withdrawal_source_totals,
     _WithdrawalSourceTotals,
     execute_experiment_e,
 )
-from fbf.core.research.part20_pipeline import (
+from tests.support.ern.part20_pipeline import (
     FailureRateCell,
     SearchCache,
     SWRSearchResult,
@@ -56,8 +56,8 @@ from fbf.core.research.part20_pipeline import (
     run_fixed_swr_grid,
     run_percentile_search,
 )
-from fbf.core.research.part20_planner import Part20ExecutionContext
-from fbf.core.research.part20_strategies import Part20Strategy, part20_strategy_universe
+from tests.support.ern.part20_planner import Part20ExecutionContext
+from tests.support.ern.part20_strategies import Part20Strategy, part20_strategy_universe
 from tests.support.ern.verified_manifest import verified_manifest
 from tests.support.yaml import load_yaml
 
@@ -804,7 +804,7 @@ class TestPart20T21BaselineAudit:
         _checkpoint(audit_state, "A")
 
     def _spec_anchors(self, exp_id: str) -> int:
-        from fbf.core.research.part20_audit_spec import load_part20_audit_spec
+        from tests.support.ern.part20_audit_spec import load_part20_audit_spec
 
         spec = load_part20_audit_spec(load_yaml(AUDIT_SPEC_PATH))
         return sum(1 for a in spec.anchors if a.experiment == exp_id)

@@ -21,12 +21,6 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from fbf.core.execution import ExecutionOptions  # noqa: E402
-from fbf.core.research.part20_pipeline import run_fixed_swr_grid  # noqa: E402
-from fbf.core.research.part20_planner import Part20ExecutionContext  # noqa: E402
-from fbf.core.research.part20_strategies import (  # noqa: E402
-    Part20Strategy,
-    part20_strategy_universe,
-)
 from tests.support.ern.constants import (  # noqa: E402
     CANONICAL_DATA_DIR,
     FIXTURE_DATA_DIR,
@@ -34,6 +28,12 @@ from tests.support.ern.constants import (  # noqa: E402
 from tests.support.ern.part20_market_first_counterfactual import (  # noqa: E402
     CounterfactualSelector,
     load_selectors,
+)
+from tests.support.ern.part20_pipeline import run_fixed_swr_grid  # noqa: E402
+from tests.support.ern.part20_planner import Part20ExecutionContext  # noqa: E402
+from tests.support.ern.part20_strategies import (  # noqa: E402
+    Part20Strategy,
+    part20_strategy_universe,
 )
 from tests.support.ern.part1920_cape_vintage import (  # noqa: E402
     VINTAGE_IDS,

@@ -73,8 +73,6 @@ and no monorepo layer. Research data is in a separate repository
 * **Withdrawal-rate search** — the highest rate of a study that ran a grid of
   rates, for all cohorts or for one
   ([D048](./docs/DECISIONS.md#d048-one-rate-for-every-cohort-is-a-study)).
-* **Research workflows** — the pipelines of the ERN articles (`research/`). Their
-  independent oracles are in `tests/` and `tools/ern/`, not in the package.
 
 ### 3.2 What fbf-core must NOT contain
 
@@ -121,11 +119,12 @@ and guarded by the `test_public_facade_symbols` contract test. This document
 describes the boundary and purpose; the package remains authoritative for the
 complete symbol list.
 
-### 5.2 Research Code
+### 5.2 Code of the Articles
 
-`fbf.core.research` holds the code that checks the ERN articles. It exports
-nothing, and its submodules are Tier 3: a consumer runs a study through the
-study and execution facades.
+The package has no code of its own for the ERN articles: a consumer runs them as
+studies. The code that only checks them is test support, in `tests/support/ern/`,
+which the tests and `tools/` use. Their independent oracles are in `tests/` and
+`tools/ern/`.
 
 ---
 

@@ -12,7 +12,7 @@ from functools import lru_cache
 from typing import Any
 
 from fbf.core.datasets.ern import load_cape_rows, prepare_ern_dataset
-from fbf.core.research.cohort_manifest import CohortManifest, build_effective_manifest
+from tests.support.ern.cohort_manifest import CohortManifest, build_effective_manifest
 from tests.support.ern.constants import CANONICAL_DATA_DIR
 from tools.ern.build_cohort_manifest import manifest_to_dict
 

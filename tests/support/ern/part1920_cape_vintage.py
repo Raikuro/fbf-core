@@ -20,14 +20,14 @@ from fbf.core.datasets.ern import (
     load_cape_rows,
     prepare_ern_dataset,
 )
-from fbf.core.research.cohort_manifest import build_effective_manifest
-from fbf.core.research.part20_planner import (
+from tests.support.ern.cohort_manifest import build_effective_manifest
+from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
+from tests.support.ern.part20_planner import (
     PART20_EXPENSE_RATIO,
     PART20_INITIAL_WEALTH,
     Part20ExecutionContext,
     build_cohort_populations,
 )
-from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
 from tests.support.ern.verified_manifest import verified_manifest
 
 VINTAGE_ROOT = FIXTURE_DATA_DIR / "cape_vintages"

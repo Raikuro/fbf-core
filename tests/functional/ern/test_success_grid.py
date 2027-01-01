@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 from fbf.core.application import OpenStudy, UnitOutcome, run_cohort_batch
 from fbf.core.datasets.ern import load_cape_rows
 from fbf.core.domain.policies.cape_regime import CapeRegime
-from fbf.core.research.cohort_manifest import build_effective_manifest
+from tests.support.ern.cohort_manifest import build_effective_manifest
 from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
 from tests.support.ern.success_grid import (
     cells,

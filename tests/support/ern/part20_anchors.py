@@ -12,12 +12,12 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from fbf.core.research.part20_aggregation import (
+from tests.support.ern.part20_aggregation import (
     AnchorComparison,
     classify_displayed_value,
 )
-from fbf.core.research.part20_audit_spec import AuditAnchor, StructuralCounts
-from fbf.core.research.part20_strategies import Part20Strategy
+from tests.support.ern.part20_audit_spec import AuditAnchor, StructuralCounts
+from tests.support.ern.part20_strategies import Part20Strategy
 
 __all__ = [
     "compare_anchor",

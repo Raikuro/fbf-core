@@ -14,11 +14,12 @@ import pytest
 
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.execution import ExecutionOptions, iter_execute_study_plan
-from fbf.core.research.cohort_manifest import (
+from fbf.core.study.builder import BuiltStudy
+from tests.support.ern.cohort_manifest import (
     CohortManifest,
     CohortManifestEntry,
 )
-from fbf.core.research.part20_aggregation import (
+from tests.support.ern.part20_aggregation import (
     PART20_FAILURE_PROBABILITIES,
     classify_displayed_value,
     percentile_swrs,
@@ -26,32 +27,31 @@ from fbf.core.research.part20_aggregation import (
     to_displayed_failure_percent,
     to_displayed_percent,
 )
-from fbf.core.research.part20_anchors import compare_anchor, structural_checks
-from fbf.core.research.part20_audit_spec import (
+from tests.support.ern.part20_anchors import compare_anchor, structural_checks
+from tests.support.ern.part20_audit_spec import (
     AuditAnchor,
     FixedSWRSpec,
     PercentileSearchSpec,
     UnsupportedSpec,
     load_part20_audit_spec,
 )
-from fbf.core.research.part20_pipeline import (
+from tests.support.ern.part20_pipeline import (
     PART20_SWR_DOMAIN_MIN,
     PART20_SWR_PRECISION,
     bisect_per_pair,
     default_max_steps,
 )
-from fbf.core.research.part20_planner import (
+from tests.support.ern.part20_planner import (
     PART20_EXPENSE_RATIO,
     Part20ExecutionContext,
     build_cohort_populations,
 )
-from fbf.core.research.part20_strategies import (
+from tests.support.ern.part20_strategies import (
     PART20_GLIDEPATH_COUNT,
     PART20_STATIC_COUNT,
     PART20_STRATEGY_COUNT,
     part20_strategy_universe,
 )
-from fbf.core.study.builder import BuiltStudy
 from tests.support.ern.verified_manifest import verified_manifest
 from tests.support.yaml import load_yaml
 
@@ -369,7 +369,7 @@ class TestCohortPopulations:
         from datetime import date
 
         from fbf.core.datasets import load_canonical_dataset
-        from fbf.core.research.part20_strategies import part20_strategy_universe
+        from tests.support.ern.part20_strategies import part20_strategy_universe
 
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
         ctx = Part20ExecutionContext.create(verified_manifest(), trajectory)
@@ -402,7 +402,7 @@ class TestTimelineAlignmentExecution:
         from datetime import date
 
         from fbf.core.datasets import load_canonical_dataset
-        from fbf.core.research.part20_strategies import part20_strategy_universe
+        from tests.support.ern.part20_strategies import part20_strategy_universe
 
         trajectory = load_canonical_dataset(Path("data/inputs/ern"))
         ctx = Part20ExecutionContext.create(verified_manifest(), trajectory)

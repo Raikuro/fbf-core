@@ -49,26 +49,26 @@ from fbf.core.execution.strategies.numba_kernel import (
     _compute_growth_factors_numpy,
     compute_growth_factors_varying_weights_batch,
 )
-from fbf.core.research.cohort_manifest import CohortManifest
-from fbf.core.research.part20_aggregation import (
+from tests.support.ern.cohort_manifest import CohortManifest
+from tests.support.ern.part20_aggregation import (
     PART20_FAILURE_PROBABILITIES,
     percentile_swrs,
     to_displayed_failure_percent,
     to_displayed_percent,
 )
-from fbf.core.research.part20_anchors import compare_anchor
-from fbf.core.research.part20_audit_spec import (
+from tests.support.ern.part20_anchors import compare_anchor
+from tests.support.ern.part20_audit_spec import (
     PART20_AUDIT_UNITS,
     AuditAnchor,
     Part20AuditSpec,
 )
-from fbf.core.research.part20_pipeline import (
+from tests.support.ern.part20_pipeline import (
     PART20_SWR_DOMAIN_MIN,
     BisectionCandidate,
     bisect_per_pair,
 )
-from fbf.core.research.part20_planner import Part20ExecutionContext
-from fbf.core.research.part20_strategies import (
+from tests.support.ern.part20_planner import Part20ExecutionContext
+from tests.support.ern.part20_strategies import (
     Part20Strategy,
     part20_strategy_universe,
 )

@@ -24,11 +24,17 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, cast
 
-from fbf.core.datasets import ern as ern_loader
-from fbf.core.research.cohort_manifest import CohortManifest, build_effective_manifest
-
 _TOOL_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _TOOL_DIR.parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from fbf.core.datasets import ern as ern_loader  # noqa: E402
+from tests.support.ern.cohort_manifest import (  # noqa: E402
+    CohortManifest,
+    build_effective_manifest,
+)
+
 _DEFAULT_DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
 
 _FIRST_COHORT = "1871-02-01"

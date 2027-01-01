@@ -140,7 +140,7 @@ text of an article. The binary Part 19/20 population also uses `CAPE at t-1 > 20
 falling back to the first cohort's own CAPE when no prior observation exists.
 A cohort without a prior-month observation is excluded from the four-regime
 statistics; the canonical universe has none. The fields of the manifest are
-described in [`cohort_manifest.py`](../src/fbf/core/research/cohort_manifest.py).
+described in [`cohort_manifest.py`](../tests/support/ern/cohort_manifest.py).
 The CAPE series is not the vintage of 2016: see
 [Historical CAPE provenance](#historical-cape-provenance-and-2016-vintage).
 
@@ -427,7 +427,7 @@ The historical Experiments A–D anchors in
 are transcribed from the Part 19/20 article tables at displayed precision.
 
 The deterministic 10-year case study is automated by the Experiment E adapter
-in `src/fbf/core/research/part20_experiment_e.py`, which uses annual withdrawals
+in `tests/support/ern/part20_experiment_e.py`, which uses annual withdrawals
 and annual rebalancing. Each annual return is realized in the twelfth month of
 its twelve-month block, with eleven zero-return months before it; the expense
 ratio is zero for table reproduction. These are research-adapter conventions for
@@ -678,8 +678,8 @@ tables are in
 [`article_published_tables.json`](../tests/fixtures/ern/article_published_tables.json).
 Values read from a chart without printed numbers are approximate and marked `≈`.
 
-- **Run** is the study or research path that calculates the experiment. **Test** is the one
-  that compares it with published values. Two tests cover most of the tables together:
+- **Run** is the study or research path that calculates the experiment; its Python files are in
+  [`tests/support/ern/`](../tests/support/ern/). **Test** is the one that compares it with published values. Two tests cover most of the tables together:
   - **C**, `test_article_classification.py`, compares every value and statement with
     [`compare_published_tables.py`](../tools/ern/compare_published_tables.py), which does not use
     the engine.

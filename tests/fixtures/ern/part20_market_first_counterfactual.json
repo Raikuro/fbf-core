@@ -982,7 +982,7 @@
     "source": "docs/DECISIONS.md Part 19/20 Difference-Attribution Variants Are Internal Audit Hypotheses"
   },
   "provenance": {
-    "canonical_audit_fixture_sha256": "4c0c6f8896406e1daa8741c85c92551b3b0e9516524f096c80336eb109666818",
+    "canonical_audit_fixture_sha256": "55bd8b242e5733128403a16ddd23b71244fac5584b31aa58b6f7af249447fd45",
     "cape_regime": "HIGH",
     "cohort_population_size": {
       "ALL": 1739,

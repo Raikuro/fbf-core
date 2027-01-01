@@ -6,7 +6,7 @@ from functools import cache
 
 import pytest
 
-from fbf.core.research.part20_strategies import part20_strategy_universe
+from tests.support.ern.part20_strategies import part20_strategy_universe
 from tools import benchmark_split as bench
 
 _BATCH_COHORTS = (1, 2)

@@ -22,7 +22,6 @@ import fbf.core.domain.model
 import fbf.core.domain.policies
 import fbf.core.execution
 import fbf.core.optimization
-import fbf.core.research
 import fbf.core.study
 from fbf.core.domain import (
     AssetClass,

@@ -23,15 +23,15 @@ import pytest
 
 from fbf.core.datasets import load_canonical_dataset
 from fbf.core.execution import ExecutionOptions
-from fbf.core.research.part20_aggregation import PART20_FAILURE_PROBABILITIES
-from fbf.core.research.part20_pipeline import (
+from tests.support.ern.article_rates import article_name
+from tests.support.ern.part20_aggregation import PART20_FAILURE_PROBABILITIES
+from tests.support.ern.part20_pipeline import (
     PART20_SWR_PRECISION,
     SWRSearchResult,
     run_percentile_search,
 )
-from fbf.core.research.part20_planner import Part20ExecutionContext
-from fbf.core.research.part20_strategies import part20_strategy_universe
-from tests.support.ern.article_rates import article_name
+from tests.support.ern.part20_planner import Part20ExecutionContext
+from tests.support.ern.part20_strategies import part20_strategy_universe
 from tests.support.ern.verified_manifest import verified_manifest
 from tools.ern import compare_published_tables as comparison
 

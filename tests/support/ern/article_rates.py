@@ -17,9 +17,9 @@ from numpy.typing import NDArray
 
 from fbf.core.datasets.ern import ProjectionConfig, prepare_ern_dataset
 from fbf.core.execution import ExecutionOptions
-from fbf.core.research.part20_planner import Part20ExecutionContext
-from fbf.core.research.part20_strategies import Part20Strategy
 from tests.support.ern.constants import CANONICAL_DATA_DIR
+from tests.support.ern.part20_planner import Part20ExecutionContext
+from tests.support.ern.part20_strategies import Part20Strategy
 from tests.support.ern.part1920_cape_vintage import build_context_from_cape_dir
 from tools.ern.compare_published_tables import COHORTS, Projection
 

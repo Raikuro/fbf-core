@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from fbf.core.research.part20_planner import Part20ExecutionContext
 from tests.support.ern.article_rates import article_context, cohorts_that_differ, strategy_of
+from tests.support.ern.part20_planner import Part20ExecutionContext
 from tools.ern import compare_published_tables as comparison
 
 PART1_STRATEGIES = [f"{share}% fixed" for share in range(0, 101, 5)]

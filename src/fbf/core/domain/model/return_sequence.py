@@ -4,7 +4,7 @@ This module provides the ReturnSequence abstraction that represents
 prescribed deterministic return sequences at the domain layer.
 
 Experiment E uses a separate, Experiment E-specific adapter in
-`fbf.core.research.part20_experiment_e`. It constructs the 120 monthly values
+`tests/support/ern/part20_experiment_e.py`. It constructs the 120 monthly values
 directly from the published annual Part 20 tables by placing each annual
 return in the twelfth month of its twelve-month block and using zero returns
 in the other eleven months. That convention is used to reproduce the annual

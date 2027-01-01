@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-import fbf.core.research.part20_planner as planner
+import tests.support.ern.part20_planner as planner
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import GlidepathAllocationPolicy
 from fbf.core.execution import (
@@ -19,13 +19,13 @@ from fbf.core.execution import (
     execute_study_plan,
     iter_execute_study_plan,
 )
-from fbf.core.research.part20_planner import (
+from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
+from fbf.core.study.plan import ResearchPlan
+from tests.support.ern.part20_planner import (
     Part20ExecutionContext,
     Part20PlanBundle,
     extract_successes,
 )
-from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
-from fbf.core.study.plan import ResearchPlan
 from tests.support.ern.verified_manifest import verified_manifest
 from tests.unit.execution.conftest import make_plan
 

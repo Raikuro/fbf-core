@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from fbf.core.datasets.ern import load_cape_rows, prepare_ern_dataset
-from fbf.core.research.cohort_manifest import build_effective_manifest
+from tests.support.ern.cohort_manifest import build_effective_manifest
 
 _ROOT = Path(__file__).resolve().parents[2]
 _DATA = _ROOT / "data" / "inputs" / "ern"

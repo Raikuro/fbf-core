@@ -1,8 +1,7 @@
 """Open a study once and execute or combine whole-cohort batches.
 
-Withdrawal-rate searches are not run here. They split by passing part of the
-cohort dates to ``run_percentile_search``, which keeps each cohort's iterations
-together.
+No rate is searched here: the highest rate of a study comes from a grid of rates
+(D048).
 """
 
 from __future__ import annotations
