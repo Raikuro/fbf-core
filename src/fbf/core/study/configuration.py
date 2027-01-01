@@ -730,8 +730,8 @@ class StudyConfiguration:
         if ss_fields[0] is not None:
             if not isinstance(ss_fields[0], Decimal):
                 raise ValueError("social_security.monthly_amount must be a decimal")
-            if ss_fields[0] <= 0:
-                raise ValueError("social_security.monthly_amount must be positive")
+            if not ss_fields[0].is_finite() or ss_fields[0] <= 0:
+                raise ValueError("social_security.monthly_amount must be positive and finite")
             if (
                 isinstance(ss_fields[1], bool)
                 or not isinstance(ss_fields[1], int)

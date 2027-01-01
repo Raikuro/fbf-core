@@ -93,6 +93,14 @@ def _omy(**settings: Any) -> dict[str, Any]:
             "social_security.monthly_amount must be positive",
         ),
         (
+            {"social_security": {"monthly_amount": float("nan"), "start_year": 1}},
+            "social_security.monthly_amount must be positive",
+        ),
+        (
+            {"social_security": {"monthly_amount": float("inf"), "start_year": 1}},
+            "social_security.monthly_amount must be positive",
+        ),
+        (
             {"social_security": {"monthly_amount": 1, "start_year": 0}},
             "social_security.start_year must be an integer at least 1",
         ),
