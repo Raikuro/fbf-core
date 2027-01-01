@@ -171,7 +171,8 @@ def _parse_dataset_configuration(
     end_date = _parse_optional_date(
         raw_projection, "end_date", prefix="dataset.projection"
     )
-    phase_months = raw_projection.get("phase_months", 120)
+    defaults = ProjectionConfig()
+    phase_months = raw_projection.get("phase_months", defaults.phase_months)
     if not isinstance(phase_months, int) or isinstance(phase_months, bool):
         raise ValueError("dataset.projection.phase_months must be an integer")
     if phase_months < 0:
@@ -208,13 +209,13 @@ def _parse_dataset_configuration(
         {"mode", "annual_rate"},
         "dataset.projection.inflation",
     )
-    inflation_mode = raw_inflation.get("mode", "zero")
+    inflation_mode = raw_inflation.get("mode", defaults.inflation.mode)
     if inflation_mode not in ("zero", "constant"):
         raise ValueError("dataset.projection.inflation.mode must be 'zero' or 'constant'")
     inflation_rate = _rate(
         raw_inflation,
         "annual_rate",
-        Decimal(0),
+        defaults.inflation.annual_rate,
         field="dataset.projection.inflation.annual_rate",
     )
     inflation = InflationProjectionPolicy(
@@ -229,7 +230,7 @@ def _parse_dataset_configuration(
         {"policy", "mode", "constant_rate", "rate"},
         "dataset.projection.ffr",
     )
-    ffr_mode = raw_ffr.get("policy", raw_ffr.get("mode", "last_observed_at_cutoff"))
+    ffr_mode = raw_ffr.get("policy", raw_ffr.get("mode", defaults.ffr.mode))
     if ffr_mode not in ("fail", "constant_rate", "last_observed_at_cutoff"):
         raise ValueError(
             "dataset.projection.ffr.policy must be 'fail', 'constant_rate', or "
@@ -253,25 +254,25 @@ def _parse_dataset_configuration(
         equity_annual=_rate(
             raw_equity,
             "annual_real_return",
-            Decimal("0.04"),
+            defaults.equity_annual,
             field="dataset.projection.equity.annual_real_return",
         ),
         equity_annual_after=_rate(
             raw_equity,
             "annual_real_return_after",
-            Decimal("0.055"),
+            defaults.equity_annual_after,
             field="dataset.projection.equity.annual_real_return_after",
         ),
         bond_annual=_rate(
             raw_bonds,
             "annual_real_return",
-            Decimal("0.025"),
+            defaults.bond_annual,
             field="dataset.projection.bonds.annual_real_return",
         ),
         bond_annual_after=_rate(
             raw_bonds,
             "annual_real_return_after",
-            Decimal("0.0225"),
+            defaults.bond_annual_after,
             field="dataset.projection.bonds.annual_real_return_after",
         ),
         inflation=inflation,
