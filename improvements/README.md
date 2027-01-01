@@ -16,7 +16,6 @@ reused.
 | [054 - Review what to join and what to keep abstract](054-review-what-to-join.md) | in progress | high |
 | [055 - Check every statement of the documents](055-review-every-statement.md) | approved | high |
 | [057 - One executor for the debt studies](057-one-debt-executor.md) | approved | medium |
-| [058 - Delete what nothing uses](058-delete-what-nothing-uses.md) | in progress | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
