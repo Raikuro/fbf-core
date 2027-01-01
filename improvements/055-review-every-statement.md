@@ -43,7 +43,7 @@ Known imprecise statements in `README.md` of Core: "withdrawal-rate search" only
 
 ## Resolution
 
-Done on 2027-01-01. About 830 rows of statements of the five repositories have a proof, or were corrected, or say why they cannot be
+Done on 2027-01-01. About 1,050 rows of statements of the five repositories have a proof, or were corrected, or say why they cannot be
 checked. The eight articles were read with their images: no published value was copied wrongly. GitHub Copilot, from another vendor,
 reviewed `README.md`, `ARCHITECTURE.md`, and `AGENTS.md` of each repository with code, and found about ten false statements that the
 first review had passed. In the sample of 30, one sentence of `docs/DECISIONS.md` of `fbf-api` was ambiguous. That document was reviewed
