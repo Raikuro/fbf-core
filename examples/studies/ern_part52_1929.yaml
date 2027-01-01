@@ -1,0 +1,43 @@
+# ERN Part 52: Best rate of the September 1929 cohort
+#
+# One cohort. The highest rate that succeeds with each trigger is the result of the article:
+# 3.61 % without a loan, 4.39 % without timing, and from 4.63 % with a trigger of 20 % to
+# 4.93 % with 35 %.
+# As in the article, the loan is at most 50 % of the portfolio, and 25 % of the capital must be
+# left at the end. A threshold of 0 borrows every month, without timing. The steps of the grid
+# make our rates slightly lower.
+
+metadata:
+  name: "ERN Part 52 — Best rate of the September 1929 cohort"
+  version: "1.0"
+  description: "Highest withdrawal rate by trigger and borrowed share of the budget, September 1929."
+
+cohorts:
+  start_date: "1929-08-01"
+  end_date: "1929-08-01"
+  horizon_years: [30]
+
+allocation_policy:
+  type: "ConstantAllocationPolicy"
+  equity_allocation: [0.75]
+
+withdrawal_policy:
+  type: "Part52WithdrawalPolicy"
+  withdrawal_rate:
+    [0.036, 0.0365, 0.037, 0.0375, 0.038, 0.0385, 0.039, 0.0395, 0.04, 0.0405, 0.041, 0.0415,
+     0.042, 0.0425, 0.043, 0.0435, 0.044, 0.0445, 0.045, 0.0455, 0.046, 0.0465, 0.047, 0.0475,
+     0.048, 0.0485, 0.049, 0.0495, 0.05]
+
+debt:
+  variable_rate:
+    reference: federal_funds
+    spread: 0.005
+  ltv_enforcement: false
+  ltv_limit: 0.5
+  borrow_pct:
+    [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75,
+     0.8, 0.85, 0.9, 0.95, 1.0]
+  drawdown_threshold: [0.0, 0.2, 0.25, 0.3, 0.35]
+
+final_value_target: [0.25]
+expense_ratio: 0.0005

@@ -1,0 +1,33 @@
+# ERN Part 52: Timing leverage in every cohort
+#
+# How many cohorts fail with and without a loan. This grid is our own: the article studies two
+# cohorts. A threshold of 0 borrows every month, without timing. With a share of 0 there is no
+# loan, and the threshold has no effect. A loan above the portfolio is a failure.
+
+metadata:
+  name: "ERN Part 52 — Timing leverage in every cohort"
+  version: "1.0"
+  description: "Five rates from 3.58 to 4.5 %, three shares, and five triggers, for all cohorts."
+
+cohorts:
+  horizon_years: [30]
+  cohort_horizon_years: 60
+
+allocation_policy:
+  type: "ConstantAllocationPolicy"
+  equity_allocation: [0.75]
+
+withdrawal_policy:
+  type: "Part52WithdrawalPolicy"
+  withdrawal_rate: [0.0358, 0.0375, 0.04, 0.0425, 0.045]
+
+debt:
+  variable_rate:
+    reference: federal_funds
+    spread: 0.005
+  ltv_enforcement: false
+  borrow_pct: [0.0, 0.25, 0.4108]
+  drawdown_threshold: [0.0, 0.2, 0.25, 0.3, 0.35]
+
+final_value_target: [0.25]
+expense_ratio: 0.0005

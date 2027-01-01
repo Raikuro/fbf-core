@@ -3,10 +3,11 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** a study can bring its own data files (D070), and the studies of the articles use the data of their date. 2,826 of 3,143
-  published values are reproduced, and the rest have a [probable cause](docs/ERN_METHODOLOGY.md#what-is-left-and-why).
+- **Done last:** 20 more studies show what Parts 20, 42, 49, and 52 conclude; the [methodology](docs/ERN_METHODOLOGY.md#4-article-experiments)
+  says which one shows each experiment. The existing studies did not change. 2,826 of 3,143 published values are reproduced, and the
+  rest have a [probable cause](docs/ERN_METHODOLOGY.md#what-is-left-and-why).
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing.
+- **Waiting for the owner:** if [066](improvements/066-slow-studies-with-a-pension.md), studies with a pension that run ten times faster, is approved.
 - **After this update:** run `tools/fetch_data.py` for `v2` of the data. A database of an older version is upgraded when it is opened. Do not
   resume runs of the studies of the articles: run them again.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable

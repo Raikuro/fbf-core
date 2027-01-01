@@ -1,0 +1,31 @@
+# ERN Part 49: Loan only
+#
+# The loan pays all the spending, 4 %, and nothing is withdrawn from the portfolio.
+# The article uses it as a warning, with the cohorts of September 1929 and November 1965, whose
+# runs start in 1929-08 and 1965-10. ern_part49.yaml has its prudent case, 3 % and 1 %, and
+# ern_part49_no_loan.yaml the same spending without a loan. A loan above the portfolio is a failure.
+
+metadata:
+  name: "ERN Part 49 — Loan only"
+  version: "1.0"
+  description: "A total spending of 4 %: 0 % from the portfolio and 4 % from the loan."
+
+cohorts:
+  horizon_years: [30]
+  cohort_horizon_years: 60
+
+allocation_policy:
+  type: "ConstantAllocationPolicy"
+  equity_allocation: [0.75, 1.0]
+
+withdrawal_policy:
+  type: "Part49WithdrawalPolicy"
+  withdrawal_rate: [0.0]
+
+debt:
+  interest_rate: [0.0, 0.015, 0.03]
+  interest_rate_is_real: true
+  ltv_enforcement: false
+  loan_draw_rate: 0.04
+
+expense_ratio: 0.0005

@@ -38,6 +38,16 @@ ARTICLE_STUDIES = (
     ArticleStudy(STUDIES / "ern_part19_2017.yaml", "ern_part19.yaml", comparison.PART19),
     ArticleStudy(STUDIES / "ern_part20_2017.yaml", "ern_part20.yaml", comparison.PART19),
     ArticleStudy(
+        STUDIES / "ern_part20_failure_rates_2017.yaml",
+        "ern_part20_failure_rates.yaml",
+        comparison.PART19,
+    ),
+    ArticleStudy(
+        STUDIES / "ern_part20_final_targets_2017.yaml",
+        "ern_part20_final_targets.yaml",
+        comparison.PART19,
+    ),
+    ArticleStudy(
         STUDIES / "ern_part42_2020.yaml",
         "ern_part42.yaml",
         comparison.PART42,

@@ -1,0 +1,23 @@
+# ERN Part 49: No loan
+#
+# The 4 % rule without a loan, to compare it with ern_part49.yaml, ern_part49_half_loan.yaml, and
+# ern_part49_loan_only.yaml, which spend the same.
+
+metadata:
+  name: "ERN Part 49 — No loan"
+  version: "1.0"
+  description: "A total spending of 4 %, all from the portfolio."
+
+cohorts:
+  horizon_years: [30]
+  cohort_horizon_years: 60
+
+allocation_policy:
+  type: "ConstantAllocationPolicy"
+  equity_allocation: [0.75, 1.0]
+
+withdrawal_policy:
+  type: "FixedRealWithdrawalPolicy"
+  withdrawal_rate: [0.04]
+
+expense_ratio: 0.0005

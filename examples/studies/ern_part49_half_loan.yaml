@@ -1,0 +1,31 @@
+# ERN Part 49: Half loan
+#
+# The portfolio pays 2 % and the loan another 2 %.
+# The article shows it with the cohort of November 1965, whose run starts in 1965-10.
+# ern_part49_loan_only.yaml has more loan, ern_part49.yaml less, and ern_part49_no_loan.yaml none.
+# A loan above the portfolio is a failure.
+
+metadata:
+  name: "ERN Part 49 — Half loan"
+  version: "1.0"
+  description: "A total spending of 4 %: 2 % from the portfolio and 2 % from the loan."
+
+cohorts:
+  horizon_years: [30]
+  cohort_horizon_years: 60
+
+allocation_policy:
+  type: "ConstantAllocationPolicy"
+  equity_allocation: [0.75, 1.0]
+
+withdrawal_policy:
+  type: "Part49WithdrawalPolicy"
+  withdrawal_rate: [0.02]
+
+debt:
+  interest_rate: [0.0, 0.015, 0.03]
+  interest_rate_is_real: true
+  ltv_enforcement: false
+  loan_draw_rate: 0.02
+
+expense_ratio: 0.0005
