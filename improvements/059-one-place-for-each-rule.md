@@ -1,6 +1,6 @@
 # 059 - One Place for Each Rule of a Study
 
-- **Status:** in progress
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31
@@ -33,5 +33,5 @@ values of `MonthlyResult`, and `StudyConfiguration.to_mapping()`. Delete the cop
 
 ## Acceptance criteria
 
-- [ ] Each rule of the list has one place
-- [ ] The definitions and hashes of every shipped study are equal before and after
+- [x] Each rule of the list has one place
+- [x] The definitions and hashes of every shipped study are equal before and after
