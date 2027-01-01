@@ -28,6 +28,8 @@ htmlcov/
 # Private data and credentials (never commit)
 private_data/
 .env_agents
+# Local settings, with the password of the database
+.env
 
 # Research data, downloaded by tools/fetch_data.py (DATASETS.md)
 data/inputs/

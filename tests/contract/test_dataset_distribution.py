@@ -31,12 +31,12 @@ def test_no_json_under_src() -> None:
 
 
 def test_package_data_declares_no_datasets() -> None:
-    """Wheel package-data may contain py.typed only, so datasets stay out."""
+    """Wheel package-data has py.typed and the database schema only, so datasets stay out."""
     with _PYPROJECT.open("rb") as fh:
         pyproject = tomllib.load(fh)
     package_data = pyproject["tool"]["setuptools"].get("package-data", {})
-    assert package_data == {"fbf.core": ["py.typed"]}, (
-        f"Unexpected package-data: {package_data}. Expected py.typed only."
+    assert package_data == {"fbf.core": ["py.typed"], "fbf.api": ["py.typed", "*.sql"]}, (
+        f"Unexpected package-data: {package_data}. Datasets are external."
     )
 
 

@@ -25,8 +25,7 @@ Python and Numba, and tell the owner. A run of the service that fails with it co
 
 ## Proposal
 
-Look for it in the issues of Numba. If it returns, pass those values as separate arguments, or as arrays, and measure the time. CI
-uses Python 3.13: if it only happens in 3.14, the owner can decide to use 3.13 here too.
+Look for it in the issues of Numba. If it returns, pass those values as separate arguments, or as arrays, and measure the time.
 
 ## Risks
 

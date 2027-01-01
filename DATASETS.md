@@ -15,11 +15,11 @@ the paths listed below. Generated outputs belong in the gitignored
 
 ## 1. Distribution Model
 
-1. Datasets are **not** part of the Core wheel. The wheel ships code and type
+1. Datasets are **not** part of the wheel. The wheel ships code and type
    information only.
 2. A data directory is an external local directory supplied explicitly through
-   the `data_dir` Core API parameter; `fbf-api` takes it from its `data_dir`
-   setting. Core owns dataset loading; consumers only supply the path.
+   the `data_dir` Core API parameter; the service takes it from its `data_dir`
+   setting. Core owns dataset loading; the service only supplies the path.
 3. The canonical ERN loader expects the fixed CSV filenames listed in
    [§2](#2-ern-dataset-files). Persisted market/CPI series are historical-only;
    the loader reconstructs an immutable `Dataset` and generates any required
@@ -31,9 +31,8 @@ the paths listed below. Generated outputs belong in the gitignored
    wrapper around that same preparation function. The `data_dir` parameter is
    still required for auxiliary series such as FFR when the configuration
    requests them.
-5. The Core library does not fetch or materialize datasets. This repository's
-   `tools/fetch_data.py` obtains the pinned files for development and tests;
-   installed-only consumers must obtain and supply their own files explicitly.
+5. Core does not fetch or materialize datasets. This repository's
+   `tools/fetch_data.py` obtains the pinned files.
 6. There is no environment-variable or well-known-path fallback.
 
 The required data version is recorded in `data/VERSION`; `data/SHA256SUMS`

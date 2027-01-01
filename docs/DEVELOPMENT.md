@@ -10,7 +10,7 @@ artifacts are in [`DATASETS.md`](../DATASETS.md).
 ## 1. Environment
 
 ```bash
-python3 -m venv .venv   # Python 3.13 or later
+python3 -m venv .venv   # Python 3.14 or later
 source .venv/bin/activate
 pip install -e ".[dev]"
 python tools/fetch_data.py
@@ -23,9 +23,7 @@ including the runtime dependencies NumPy and Numba:
 pip install --upgrade --upgrade-strategy eager -e ".[dev]"
 ```
 
-The service has [its own environment](../api/README.md#install), in `api/.venv`.
-
-The repository uses Python `>= 3.13`, `ruff`, `mypy --strict`, and `pytest`.
+The repository uses Python `>= 3.14`, `ruff`, `mypy --strict`, and `pytest`.
 
 ---
 
@@ -87,7 +85,7 @@ article. It takes about 20 seconds:
 Functional scenarios are defined as YAML studies in `examples/studies/` and
 `tests/fixtures/` when stored as files, or built directly as
 `StudyConfiguration` objects in test code. They run through the Core API, never
-through a consumer. `tests/functional/ern/` compares the results with the articles; the list
+through the service. `tests/functional/ern/` compares the results with the articles; the list
 of experiments and their tests is in
 [`ERN_METHODOLOGY.md`](ERN_METHODOLOGY.md#4-article-experiments).
 
