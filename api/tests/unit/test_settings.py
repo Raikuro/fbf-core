@@ -76,10 +76,10 @@ def test_the_shipped_file_is_found_in_the_current_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     text = _SHIPPED.read_text(encoding="utf-8")
-    # Its directory is that of a checkout of Core next to this one, which a worktree may not have.
-    data = tmp_path / "fbf-core" / "data" / "inputs" / "ern"
+    # The data directory of the repository, which is not in Git.
+    data = tmp_path / "data" / "inputs" / "ern"
     data.mkdir(parents=True)
-    service = tmp_path / "fbf-api"
+    service = tmp_path / "api"
     service.mkdir()
     (service / "fbf-api.toml").write_text(text, encoding="utf-8")
     monkeypatch.chdir(service)

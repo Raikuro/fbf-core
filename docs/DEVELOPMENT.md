@@ -23,6 +23,8 @@ including the runtime dependencies NumPy and Numba:
 pip install --upgrade --upgrade-strategy eager -e ".[dev]"
 ```
 
+The service has [its own environment](../api/README.md#install), in `api/.venv`.
+
 The repository uses Python `>= 3.13`, `ruff`, `mypy --strict`, and `pytest`.
 
 ---

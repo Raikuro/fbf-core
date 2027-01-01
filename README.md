@@ -7,7 +7,7 @@ planning. To find a rate, a study runs a grid of rates, and the library picks th
 that reaches the target.
 
 It needs Python 3.13 or later, NumPy, Numba, and market data files. It has no command line and
-no server, and it does not store results. `fbf-api`, an HTTP service, imports it. The
+no server, and it does not store results. [`fbf-api`](./api/README.md), an HTTP service in the folder `api` of this repository, imports it. The
 command line (`fbf-cli`) and the web interface (`fbf-ui`) only talk to that service and do not
 install this library ([`ARCHITECTURE.md`](./ARCHITECTURE.md#2-repository-overview)).
 

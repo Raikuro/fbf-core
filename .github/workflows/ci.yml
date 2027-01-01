@@ -32,8 +32,29 @@ jobs:
       - name: Pytest
         run: pytest -p no:cacheprovider
 
+  service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        working-directory: api
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e .. -e ".[dev]"
+
+      - name: Fetch pinned research data
+        run: python tools/fetch_data.py
+
+      - name: Quality gate
+        run: api/tools/check.sh
+
   packaging:
-    needs: quality
+    needs: [quality, service]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,8 +66,18 @@ jobs:
       - name: Install build tools
         run: pip install build twine
 
-      - name: Build package
-        run: python -m build
+      - name: Build both packages
+        run: |
+          python -m build --outdir dist .
+          python -m build --outdir dist api
 
       - name: Check distribution metadata
         run: twine check dist/*
+
+      - name: Install the built wheels in a fresh environment
+        run: |
+          python -m venv /tmp/smoke-test
+          /tmp/smoke-test/bin/pip install dist/*.whl
+
+      - name: Verify the entry point of the service
+        run: /tmp/smoke-test/bin/fbf-api --help

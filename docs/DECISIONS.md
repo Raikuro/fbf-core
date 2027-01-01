@@ -674,7 +674,7 @@ use the code of the articles, so no consumer installs it, and another package fo
 - **A CAPE of exactly 20,** which is high in Part 3 and low in Part 20, because the articles define it so.
 - **The policies with equal constructors** (`FixedReal`, `Constant`, and `Part49`). Their type chooses how the study runs.
 
-**Why:** A review of every module of the four repositories, on 2026-12-31, found them. In each one, the copies change for different
+**Why:** A review of every module of the four packages, on 2026-12-31, found them. In each one, the copies change for different
 reasons, or joining them changes a result.
 
 ---
@@ -682,10 +682,16 @@ reasons, or joining them changes a result.
 ## D055. Only the Service Uses Core
 
 **Decision:** `fbf-api` is the only consumer of Core in this project. `fbf-cli` and `fbf-ui` send the studies to it over HTTP
-(D014 of `fbf-api`). Core and the service stay two packages.
+(D014 of `fbf-api`). Core and the service stay two packages. They share this
+repository: Core in the root, and the service in `api/`, each with its own virtual environment and gate.
 
 **Why:** A client with its own Core could read a study differently from the Core that runs it, and had to install NumPy
 and Numba without using them. With one consumer, a change of Core has only one place to change.
+With both in one repository, a change of Core and its effect on the service are one commit, tested together. With two
+environments, the tests of Core still prove that it works without FastAPI or PostgreSQL.
 
-**Alternative rejected:** One package with Core and the service. Whoever uses Core as a library would install FastAPI and a
-PostgreSQL driver, and the tests of Core could come to need a database.
+**Alternatives rejected:**
+
+- One package with Core and the service. Whoever uses Core as a library would install FastAPI and a
+  PostgreSQL driver, and the tests of Core could come to need a database.
+- A folder for each package, with Core in `core/`. It moves every file of Core and breaks the links to it, for symmetry alone.

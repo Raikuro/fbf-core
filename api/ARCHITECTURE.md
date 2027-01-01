@@ -2,7 +2,7 @@
 
 `fbf-api` runs studies in the background and stores their results. The clients run studies only through
 it: they send one, get a run UUID without waiting for the run, and ask for its state later. The simulation engine
-is `fbf-core`, described in `fbf-core/ARCHITECTURE.md`.
+is `fbf-core`, in the root of this repository and described in [its architecture](../ARCHITECTURE.md).
 
 ---
 

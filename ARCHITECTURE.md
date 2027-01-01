@@ -20,20 +20,21 @@ reproducibility, traceability, extensibility, then performance.
 
 ## 2. Repository Overview
 
-The code of the FBF ecosystem is in four standalone Git repositories. They are
-**peers**: there is no parent Git repository and no monorepo layer.
+The code of the FBF ecosystem is four packages in three Git repositories, which are **peers**:
+there is no parent repository. Core and the service are two packages of this one
+([D055](./docs/DECISIONS.md#d055-only-the-service-uses-core)).
 
 ```
 /workspace/
 ├── fbf-core/          — simulation engine and research library (this repo)
+│   └── api/           — fbf-api, background study storage and execution service
 ├── fbf-cli/           — terminal command-line interface
-├── fbf-ui/            — web interface, orchestration, and visualization
-└── fbf-api/           — background study storage and execution service
+└── fbf-ui/            — web interface, orchestration, and visualization
 ```
 
 Only `fbf-api` depends on `fbf-core`. It reads the studies, runs them in the background, and
 stores them in PostgreSQL. `fbf-cli` and `fbf-ui` are its clients over HTTP, and do not install
-Core ([D055](./docs/DECISIONS.md#d055-only-the-service-uses-core)). Research data is in a fifth
+Core. Research data is in a fourth
 repository, `fbf-data`
 ([D049](./docs/DECISIONS.md#d049-research-data-lives-in-its-own-repository)).
 
@@ -176,7 +177,7 @@ pip install .    # Core with NumPy and Numba
 pip install -e . # the same, editable
 ```
 
-`fbf-api` declares its own dependency on `fbf-core`. It has no version constraint until the
+`fbf-api` is installed [from `api/`](./api/README.md#install) and declares its own dependency on `fbf-core`. It has no version constraint until the
 first release. Breaking Core API changes (during 0.x development)
 require a Core minor version increment.
 

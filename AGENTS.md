@@ -1,13 +1,15 @@
 # AGENTS.md — fbf-core Agent Guide
 
-This is the standalone `fbf-core` repository: simulation engine, research
-library, and ERN oracle. The code that only checks the articles is test support, in
+This repository has two packages. `fbf-core`, in the root, is the simulation engine, research
+library, and ERN oracle. `fbf-api`, in [`api/`](api/AGENTS.md), is the service that runs its studies, with its own
+guide, virtual environment, and gate. What follows is about Core, except "How Work Is Done", "Documentation", and
+"Engineering Rules", which apply to both. The code that only checks the articles is test support, in
 `tests/support/ern/`. See [`README.md`](README.md) for project overview and
 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for workflows.
 
 ---
 
-## Repository Identity
+## Package Identity
 
 | Property | Value |
 |----------|-------|
@@ -75,6 +77,8 @@ this checkout's `src/`, even though the shared `.venv` has an editable install
 of the primary checkout. A bare `pytest` in a worktree would test the primary
 checkout instead.
 
+After changing Core, run also the gate of the service, `api/tools/check.sh`. It needs Docker.
+
 The full suite skips heavyweight E2E by default. Routine validation must not
 set `RUN_ERN_E2E`.
 
@@ -111,9 +115,9 @@ document the task needs. This file wins where they differ. Read
 * Never amend, rebase, force-push, or otherwise rewrite shared history without
   the owner's explicit authorization. The same applies to tags and releases.
 * Never use `git stash`.
-* When a change spans repositories, integrate `fbf-core` first, then test each
-  consumer against it.
-* The version is in `pyproject.toml` and in the package's `__version__`; change
+* A change of Core and of the service goes in one branch. When a change also needs a client,
+  integrate this repository first, then test the client against it.
+* The version of each package is in its `pyproject.toml` and in its `__version__`; change
   both together.
 
 ### Language
@@ -172,6 +176,7 @@ The dependency of the consumer is in
 | Question | Authority |
 |---|---|
 | Current behaviour | Code + tests |
+| The service `fbf-api` | The documents of [`api/`](api/AGENTS.md#documentation) |
 | Intended architecture and system invariants | `ARCHITECTURE.md` |
 | Domain model, policies, and domain invariants | `docs/DOMAIN.md` |
 | Design rationale, design-level rejected approaches, and non-goals | `docs/DESIGN.md` |

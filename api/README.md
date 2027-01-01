@@ -13,20 +13,21 @@ use Core themselves.
 |---|---|
 | Linux, and Python 3.13 or later | |
 | Docker | PostgreSQL, also in the tests |
-| `fbf-core`, which installs NumPy and Numba, from a checkout at `../fbf-core` | Running the studies, and their data |
+| `fbf-core`, which installs NumPy and Numba, from the root of this repository | Running the studies, and their data |
 | FastAPI and Uvicorn | The HTTP server |
 | `psycopg` and `psycopg-pool` | The connection to PostgreSQL |
 
 ## Install
 
+In the folder `api` of the repository, with its own virtual environment:
+
 ```bash
 python3 -m venv .venv
-.venv/bin/python ../fbf-core/tools/fetch_data.py  # the research data that the studies read
-.venv/bin/pip install -e ../fbf-core
-.venv/bin/pip install -e .
+.venv/bin/python ../tools/fetch_data.py  # the research data that the studies read
+.venv/bin/pip install -e .. -e .
 ```
 
-For the development tools add `.[dev]` instead of `.`. Then run the
+For the development tools use `-e ".[dev]"` instead of `-e .`. Then run the
 [quality gate](AGENTS.md#quality-gate).
 
 ## Database
@@ -119,7 +120,7 @@ from datetime import date
 from pathlib import Path
 import yaml
 
-study = yaml.safe_load(Path("../fbf-core/examples/studies/ern_part49.yaml").read_text())
+study = yaml.safe_load(Path("../examples/studies/ern_part49.yaml").read_text())
 Path("request.json").write_text(json.dumps({"study": study}, default=date.isoformat))
 PY
 
