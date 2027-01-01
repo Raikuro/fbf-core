@@ -45,22 +45,17 @@ version tag there, then update `data/VERSION` and `data/SHA256SUMS` here and
 review `tests/integration/test_ern_data_provenance.py` with the new expected
 values.
 
-`build_prescribed_dataset(seq)` is the programmatic alternative to the canonical CSVs for
-research: it builds a `Dataset` of 120 monthly snapshots from a `ReturnSequence` of 120 monthly
-equity and bond returns, with initial index levels of 100.
-
 The canonical loader
 ([`datasets/ern.py`](src/fbf/core/datasets/ern.py)) rejects malformed headers, dates that are not
-strictly increasing, and gaps in the months, and it checks that the assets are exactly `equity` and
-`bond`. The default historical cutoff is the earliest latest observation of the source series, not
-the last row of a file. Explicit projection `end_date` and `required_through` values must be the
+strictly increasing, and gaps in the months. Its assets are `equity` and `bond`. The default
+historical cutoff is the earliest latest observation of the source series, not the last row of a
+file. Explicit projection `end_date` and `required_through` values must be the
 first day of a month; other dates are rejected, not silently changed. The generic `Dataset` model
 checks neither the assets nor the calendar spacing: that is up to whoever builds one.
 
-Historical snapshots store `inflation = 0` because the canonical equity and bond series are real
-returns; `inflation_cumulative` carries the observed CPI level used for nominal-rate deflation.
-Projected snapshots store the configured forward inflation in `inflation` and compound
-`inflation_cumulative` from the last historical CPI observation.
+The canonical equity and bond series are real returns. `inflation_cumulative` carries the observed
+CPI level used for nominal-rate deflation. Projected snapshots compound it from the last historical
+CPI observation with the configured forward inflation.
 
 ### Working-tree data layout
 

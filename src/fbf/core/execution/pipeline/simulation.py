@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from fbf.core.domain.model.allocation import Allocation, AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Money
 from fbf.core.domain.model.portfolio import Portfolio
@@ -27,7 +27,7 @@ class MonthlyResult:
     market_snapshot: MarketSnapshot
     portfolio: Portfolio
     allocation: Allocation | None
-    allocation_target: AllocationTarget | None
+    allocation_target: Allocation | None
     withdrawal_decision: WithdrawalDecision | None
     drawdown: float | None
     debt_snapshot: DebtSnapshot | None = None

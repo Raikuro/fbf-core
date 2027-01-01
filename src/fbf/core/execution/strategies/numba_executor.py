@@ -103,7 +103,6 @@ from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.profiling import NoOpProfiler, Profiler
 from fbf.core.execution.strategies._market_cache import GFKey, MarketCache, gf_cache_key
 from fbf.core.execution.strategies._numba_results import (
-    NumbaReport,
     SimulatedPath,
     contexts_by_horizon,
     derive_shorter_path,
@@ -408,13 +407,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
     Every context must be eligible for one of the Numba kernels.  An ineligible
     context raises ``UnsupportedConfigurationError``; there is no fallback
     execution engine.
-
-    Advertises ``processes_whole_definition = True`` so progress wrappers
-    pass the full definition through unchanged (preserving group-level
-    optimisation).
     """
-
-    processes_whole_definition = True
 
     def __init__(
         self,
@@ -426,15 +419,9 @@ class NumbaSimulationExecutor(SimulationExecutor):
     ) -> None:
         self._profiler = profiler or NoOpProfiler()
         self._materialize_timeline = materialize_timeline
-        self._last_report: NumbaReport | None = None
         self._glidepath_gf_cache: dict[GlidepathGFKey, NDArray[np.float64]] = {}
         self._shared_glidepath_gf_cache = glidepath_gf_cache
         self._market = MarketCache()
-
-    @property
-    def report(self) -> NumbaReport | None:
-        """Return the report recorded by the most recent ``execute`` call."""
-        return self._last_report
 
     @property
     def gf_cache(self) -> dict[GFKey, NDArray[np.float64]]:
@@ -503,11 +490,9 @@ class NumbaSimulationExecutor(SimulationExecutor):
         results: dict[int, SimulationResult] = {}
         derived = 0
         month_work = 0
-        longest_path_evaluations = 0
         for family, cluster in clusters:
             representative = cluster[0]
             longest = representative.horizon_months
-            longest_path_evaluations += 1
             month_work += longest
             path = family.simulate(self, representative, longest)
             drawdown = path_drawdown(path)
@@ -531,20 +516,8 @@ class NumbaSimulationExecutor(SimulationExecutor):
         ordered_results = tuple(results[id(context)] for context in contexts)
         profiler.stop("numba_assembly")
 
-        self._last_report = NumbaReport(
-            logical_units=len(contexts),
-            groups=len(clusters),
-            longest_path_evaluations=longest_path_evaluations,
-            derived_results=derived - longest_path_evaluations,
-            independent_evaluations=0,
-            month_work=month_work,
-            gf_cache_hits=gf_hits,
-            gf_cache_misses=gf_misses,
-        )
-
         profiler.record("numba_groups", len(clusters))
         profiler.record("numba_derived", derived)
-        profiler.record("numba_independent", 0)
         profiler.record("numba_month_work", month_work)
         profiler.record("numba_gf_cache_hits", gf_hits)
         profiler.record("numba_gf_cache_misses", gf_misses)

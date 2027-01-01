@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fbf.core.domain.model.allocation import Allocation, AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
@@ -29,7 +29,6 @@ from fbf.core.domain.policies.withdrawal_policy import WithdrawalPolicy
 __all__ = [
     "Allocation",
     "AllocationPolicy",
-    "AllocationTarget",
     "AssetClass",
     "AssetHolding",
     "ConstantAllocationPolicy",

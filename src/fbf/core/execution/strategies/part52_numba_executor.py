@@ -40,7 +40,7 @@ from fbf.core.execution.strategies._debt_execution import (
     simulated_debt_path,
 )
 from fbf.core.execution.strategies._market_cache import MarketCache, gf_cache_key
-from fbf.core.execution.strategies._numba_results import NumbaReport, SimulatedPath
+from fbf.core.execution.strategies._numba_results import SimulatedPath
 from fbf.core.execution.strategies.eligibility import (
     has_interest_rate_source,
     has_two_asset_coverage,
@@ -260,12 +260,7 @@ class Part52NumbaExecutor(SimulationExecutor):
     Groups eligible Part52 contexts by trajectory key, precomputes growth
     factors and per-cohort monthly rates, and runs the scalar kernel.
     Ineligible configurations raise ``UnsupportedConfigurationError``.
-
-    Advertises ``processes_whole_definition = True`` so progress wrappers
-    pass the full definition through unchanged.
     """
-
-    processes_whole_definition = True
 
     def __init__(
         self,
@@ -274,15 +269,9 @@ class Part52NumbaExecutor(SimulationExecutor):
     ) -> None:
         self._profiler = profiler or NoOpProfiler()
         self._materialize_timeline = materialize_timeline
-        self._last_report: NumbaReport | None = None
         self._market = MarketCache()
 
-    @property
-    def report(self) -> NumbaReport | None:
-        return self._last_report
-
     def execute(self, definition: EngineExperimentDefinition) -> ExperimentRun:
-        run, self._last_report = execute_debt_study(
+        return execute_debt_study(
             _FAMILY, definition, self._market, self._profiler, self._materialize_timeline
         )
-        return run

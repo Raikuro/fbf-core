@@ -48,10 +48,7 @@ def _dataset(n_months: int, eq_return: Decimal, bd_return: Decimal) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQ: eq_price, BD: bd_price},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )

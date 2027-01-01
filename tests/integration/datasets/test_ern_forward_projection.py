@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from fbf.core.datasets import load_canonical_dataset
 from fbf.core.datasets.ern import (
     _BOND_FORWARD_ANNUAL,
     _BOND_FORWARD_ANNUAL_AFTER,
@@ -27,7 +28,6 @@ from fbf.core.datasets.ern import (
     _EQUITY_FORWARD_ANNUAL_AFTER,
     _FORWARD_PHASE_MONTHS,
     _PROJECTION_END,
-    load_ern_dataset,
     prepare_ern_dataset,
 )
 
@@ -114,7 +114,7 @@ class TestFirstForwardMonth:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
         for s in dataset.snapshots:
@@ -166,7 +166,7 @@ class TestBondPhaseBoundary:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
         for s in dataset.snapshots:
@@ -212,7 +212,7 @@ class TestEquityPhaseBoundary:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
         for s in dataset.snapshots:
@@ -262,7 +262,7 @@ class TestEquityForwardConsistency:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _snapshot_by_date(self, dataset: Dataset, year: int, month: int) -> MarketSnapshot:
         for s in dataset.snapshots:
@@ -306,7 +306,7 @@ class TestDatasetStructure:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def test_snapshot_count_covers_60y(self, dataset: Dataset) -> None:
         """2460 snapshots provide full 60-year coverage for 2015-12 cohorts."""
@@ -332,7 +332,7 @@ class TestRealAthRegression:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _eq_level(self, snapshot: MarketSnapshot) -> Decimal:
         return next(
@@ -340,6 +340,9 @@ class TestRealAthRegression:
             for asset, level in snapshot.index_levels.items()
             if asset.id == "equity"
         )
+
+    def _underwater(self, snapshot: MarketSnapshot) -> bool:
+        return self._eq_level(snapshot) < snapshot.running_ath
 
     def test_running_ath_tracks_real_equity(self, dataset: Dataset) -> None:
         """Running ATH is the maximum real equity level observed so far."""
@@ -354,14 +357,14 @@ class TestRealAthRegression:
             (s.date.year, s.date.month): s for s in dataset.snapshots
         }
 
-        assert snapshots[(2000, 8)].is_underwater is False
-        assert snapshots[(2002, 9)].is_underwater is True
-        assert snapshots[(2007, 10)].is_underwater is True
-        assert snapshots[(2009, 2)].is_underwater is True
+        assert self._underwater(snapshots[(2000, 8)]) is False
+        assert self._underwater(snapshots[(2002, 9)]) is True
+        assert self._underwater(snapshots[(2007, 10)]) is True
+        assert self._underwater(snapshots[(2009, 2)]) is True
 
     def test_is_underwater_not_always_false(self, dataset: Dataset) -> None:
         """is_underwater must reflect historical drawdowns."""
-        underwater_count = sum(1 for s in dataset.snapshots if s.is_underwater)
+        underwater_count = sum(1 for s in dataset.snapshots if self._underwater(s))
 
         assert underwater_count > 1000, (
             f"Expected many underwater months, got {underwater_count}."
@@ -382,15 +385,16 @@ class TestMarketStateAtTheStart:
 
     def test_base_snapshot_is_the_first_peak(self) -> None:
         # February 1871 fell, so the base level stays the peak.
-        base, first = load_ern_dataset(_DATA_DIR).snapshots[:2]
+        base, first = load_canonical_dataset(_DATA_DIR).snapshots[:2]
         level = next(v for a, v in base.index_levels.items() if a.id == "equity")
         assert level > 100
-        assert (base.is_ath, base.is_underwater, base.running_ath) == (True, False, level)
-        assert (first.is_ath, first.is_underwater, first.running_ath) == (False, True, level)
+        assert base.running_ath == level
+        assert first.running_ath == level
+        assert next(v for a, v in first.index_levels.items() if a.id == "equity") < level
 
     def test_cape_of_each_historical_month(self) -> None:
         snapshots = {
-            (s.date.year, s.date.month): s for s in load_ern_dataset(_DATA_DIR).snapshots
+            (s.date.year, s.date.month): s for s in load_canonical_dataset(_DATA_DIR).snapshots
         }
         # The base snapshot is dated 1871-01-31; its CAPE row is 1871-01-01.
         assert snapshots[(1871, 1)].cape == Decimal("11.09725")
@@ -408,7 +412,7 @@ class TestMarketStateAtTheStart:
             encoding="utf-8",
         )
         snapshots = {
-            (s.date.year, s.date.month): s for s in load_ern_dataset(tmp_path).snapshots
+            (s.date.year, s.date.month): s for s in load_canonical_dataset(tmp_path).snapshots
         }
         assert snapshots[(1900, 1)].cape is None
         assert snapshots[(1900, 2)].cape is not None
@@ -420,7 +424,7 @@ class TestProjectedAthUnits:
     @pytest.fixture(scope="class")
     @classmethod
     def dataset(cls) -> Dataset:
-        return load_ern_dataset(_DATA_DIR)
+        return load_canonical_dataset(_DATA_DIR)
 
     def _projected(self, dataset: Dataset) -> list[MarketSnapshot]:
         return [
@@ -429,6 +433,9 @@ class TestProjectedAthUnits:
             if (s.date.year, s.date.month) >= (2026, 7)
         ]
 
+    def _underwater(self, snapshot: MarketSnapshot) -> bool:
+        return self._eq_level(snapshot) < snapshot.running_ath
+
     def _eq_level(self, snapshot: MarketSnapshot) -> Decimal:
         return next(
             level
@@ -436,22 +443,10 @@ class TestProjectedAthUnits:
             if asset.id == "equity"
         )
 
-    def test_boundary_preserves_real_units(self, dataset: Dataset) -> None:
-        """Historical/projection boundary flags use real levels and real ATH."""
-        snapshots = {
-            (s.date.year, s.date.month): s for s in dataset.snapshots
-        }
-
-        for key in ((2026, 6), (2026, 7), (2026, 8)):
-            snapshot = snapshots[key]
-            eq = self._eq_level(snapshot)
-            assert snapshot.is_underwater is (eq < snapshot.running_ath)
-            assert snapshot.is_ath is (eq >= snapshot.running_ath)
-
     def test_projection_is_not_permanently_underwater(self, dataset: Dataset) -> None:
         """The all-underwater projection bug must not return."""
         projected = self._projected(dataset)
-        underwater = [s for s in projected if s.is_underwater]
+        underwater = [s for s in projected if self._underwater(s)]
 
         assert underwater
         assert len(underwater) < len(projected)
@@ -459,7 +454,7 @@ class TestProjectedAthUnits:
     def test_projected_underwater_is_a_prefix(self, dataset: Dataset) -> None:
         """Once projection reaches a new real high it cannot be underwater again."""
         projected = self._projected(dataset)
-        flags = [s.is_underwater for s in projected]
+        flags = [self._underwater(s) for s in projected]
 
         first_false = flags.index(False)
         assert not any(flags[first_false:])
@@ -470,7 +465,7 @@ class TestProjectedAthUnits:
         """Projection must eventually establish a new real ATH."""
         projected = self._projected(dataset)
 
-        assert any(s.is_ath for s in projected)
+        assert any(not self._underwater(s) for s in projected)
 
     def test_historical_underwater_state_is_unchanged_at_boundary(
         self, dataset: Dataset
@@ -480,8 +475,8 @@ class TestProjectedAthUnits:
             (s.date.year, s.date.month): s for s in dataset.snapshots
         }
 
-        assert snapshots[(2026, 5)].is_underwater is False
-        assert snapshots[(2026, 6)].is_underwater is True
+        assert self._underwater(snapshots[(2026, 5)]) is False
+        assert self._underwater(snapshots[(2026, 6)]) is True
 
 
 # ---------------------------------------------------------------------------

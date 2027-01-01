@@ -29,7 +29,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies._numba_results import NumbaReport
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
 from fbf.core.study.builder import build_initial_portfolio
 
@@ -56,10 +56,7 @@ def _make_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels=levels,
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=equity,
             )
         )
@@ -301,15 +298,16 @@ def _oracle(context: SimulationContext) -> _OracleResult:
 
 def _run(
     contexts: Sequence[SimulationContext], *, materialize: bool = True
-) -> tuple[tuple[SimulationResult, ...], NumbaReport | None]:
-    executor = NumbaSimulationExecutor(materialize_timeline=materialize)
+) -> tuple[tuple[SimulationResult, ...], dict[str, int | float]]:
+    profiler = ExecutionProfiler()
+    executor = NumbaSimulationExecutor(materialize_timeline=materialize, profiler=profiler)
     definition = EngineExperimentDefinition(
         name="annual-fixed-real",
         description="annual fixed-real oracle",
         simulation_contexts=tuple(contexts),
     )
     run = executor.execute(definition)
-    return run.simulation_results, executor.report
+    return run.simulation_results, profiler.get_report().metrics
 
 
 def _assert_decimal_close(actual: Decimal, expected: Decimal) -> None:
@@ -533,10 +531,8 @@ def test_annual_shorter_horizons_derive_from_longest() -> None:
         for horizon in horizons
     )
     results, report = _run(contexts)
-    assert report is not None
-    assert report.groups == 1
-    assert report.longest_path_evaluations == 1
-    assert report.derived_results == len(contexts) - 1
+    assert report["numba_groups"] == 1
+    assert report["numba_derived"] == len(contexts)
     for context, result in zip(contexts, results, strict=True):
         _assert_matches_oracle(result, _oracle(context))
         alone, _ = _run((context,))
@@ -561,9 +557,7 @@ def test_monthly_and_annual_contexts_use_distinct_groups() -> None:
         withdrawal_frequency=WithdrawalFrequency.ANNUAL,
     )
     results, report = _run((monthly, annual))
-    assert report is not None
-    assert report.groups == 2
-    assert report.longest_path_evaluations == 2
+    assert report["numba_groups"] == 2
     _assert_matches_oracle(results[0], _oracle(monthly))
     _assert_matches_oracle(results[1], _oracle(annual))
     assert results[0].statistics != results[1].statistics

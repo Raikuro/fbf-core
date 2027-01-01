@@ -36,6 +36,7 @@ from typing import Any
 import pytest
 
 from fbf.core.domain.model.money import Currency, Money
+from fbf.core.execution._unit_context import context_for_unit
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
@@ -206,8 +207,8 @@ def _measure_execution() -> dict[str, Any]:
     if actual_units > 0:
         test_unit = units[0]
 
-        ctx1 = executor._create_context_for_unit(built.experiment_definition, test_unit)
-        ctx2 = executor._create_context_for_unit(built.experiment_definition, test_unit)
+        ctx1 = context_for_unit(built.experiment_definition, test_unit)
+        ctx2 = context_for_unit(built.experiment_definition, test_unit)
 
         single_definition = EngineExperimentDefinition(
             name="part49-determinism",

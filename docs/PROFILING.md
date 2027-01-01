@@ -43,7 +43,7 @@ print(profiler.get_enhanced_report().format())
 | `execution_setup` | Executor setup | `execute_plan()` |
 | `execution` | Research executor | `execute_plan()` |
 | `execution_strip_timelines` | Summary-only result filtering | `execute_plan()` |
-| `context_translation` | Unit to context | `ResearchExecutor` |
+| `context_translation` | Unit to context, before the executor selection; inside `execution` when `execute_plan()` is called on its own | `execute_study_plan()`, `ResearchExecutor` |
 | `engine_execution` | Executor | `ResearchExecutor` |
 | `numba_grouping`, `numba_growth_factors_static`, `numba_growth_factors_glidepath`, `numba_kernel_execution`, `numba_assembly` | Phases of the generic executor | `NumbaSimulationExecutor` |
 | `<family>_grouping`, `<family>_growth_factors`, `<family>_kernel_execution`, `<family>_assembly` | Phases of the other executors | `loans`, `part49`, `part49_bh`, `part52` |
@@ -51,7 +51,7 @@ print(profiler.get_enhanced_report().format())
 A `*_kernel_execution` phase also includes the Python that prepares the kernel inputs and
 stores the results. The compiled kernels themselves take a few percent of a run or less.
 
-`iter_execute_study_plan()` records `total`, `executor_selection`, `context_translation`,
+`iter_execute_study_plan()` records `total`, `context_translation`, `executor_selection`,
 and the phases of each slice, without `execution_dispatch` or `total_units`.
 
 ### Scalar Metrics
@@ -62,7 +62,7 @@ and the phases of each slice, without `execution_dispatch` or `total_units`.
 |-----|-------------|
 | `total_units`, `execution_units` | Simulations of the plan, and of the last slice |
 | `<family>_groups` | Groups of contexts that share a path |
-| `<family>_derived`, `<family>_independent` | Results stored from those paths; independent evaluations, always 0 |
+| `<family>_derived` | Results stored from those paths |
 | `<family>_month_work` | Months simulated |
 | `<family>_gf_cache_hits`, `<family>_gf_cache_misses` | Growth-factor cache |
 
@@ -122,25 +122,24 @@ kernels already compiled), without the header and the environment:
 
 ```text
 Phase Tree:
-total                                   0.1134s (100.0%)
-  ├── executor_selection                      0.0219s ( 19.3%)
-  ├── execution_dispatch                      0.0915s ( 80.7%)
+total                                   0.0974s (100.0%)
+  ├── context_translation                     0.0151s ( 15.5%)
+  ├── executor_selection                      0.0074s (  7.6%)
+  ├── execution_dispatch                      0.0749s ( 76.9%)
     ├── execution_setup                         0.0000s (  0.0%)
-    ├── execution                               0.0915s (100.0%)
-      ├── context_translation                     0.0152s ( 16.6%)
-      ├── engine_execution                        0.0757s ( 82.8%)
-        ├── numba_grouping                          0.0366s ( 48.3%)
-        ├── numba_growth_factors_static             0.0054s (  7.2%)
+    ├── execution                               0.0749s (100.0%)
+      ├── engine_execution                        0.0744s ( 99.3%)
+        ├── numba_grouping                          0.0357s ( 48.1%)
+        ├── numba_growth_factors_static             0.0054s (  7.3%)
         ├── numba_growth_factors_glidepath          0.0000s (  0.0%)
-        ├── numba_kernel_execution                  0.0301s ( 39.7%)
+        ├── numba_kernel_execution                  0.0304s ( 40.8%)
         ├── numba_assembly                          0.0004s (  0.5%)
 
-  TOTAL                                    0.1134s
+  TOTAL                                    0.0974s
 
 Metrics:
   numba_groups                  540
   numba_derived               5,400
-  numba_independent               0
   numba_month_work          389,340
   numba_gf_cache_hits           480
   numba_gf_cache_misses          60

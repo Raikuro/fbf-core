@@ -10,7 +10,7 @@ import pytest
 
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
-from fbf.core.execution import _extract_simulation_contexts
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import ExperimentDefinition
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
@@ -72,7 +72,7 @@ def _canonical(
     )
     return next(
         context
-        for context in _extract_simulation_contexts(built.plan)
+        for context in translate_plan(built.plan)
         if context.start_date == date.fromisoformat(first_withdrawal)
     )
 

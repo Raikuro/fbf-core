@@ -1,8 +1,6 @@
 """Canonical loader consistency invariants.
 
-These tests exercise canonical-loader-specific validation.  They do not
-broaden the generic ``Dataset`` or ``MarketSnapshot`` constructors, and they
-verify that prescribed/custom datasets remain unaffected.
+These tests exercise canonical-loader-specific validation of damaged source files.
 """
 
 from __future__ import annotations
@@ -10,12 +8,9 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from collections.abc import Callable
-from dataclasses import replace
 from datetime import date
 from decimal import Decimal, localcontext
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -26,11 +21,7 @@ from fbf.core.datasets.ern import (
     ProjectionConfig,
     prepare_ern_dataset,
 )
-from fbf.core.datasets.prescribed import build_prescribed_dataset
-from fbf.core.domain.model.asset import AssetClass
-from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
-from fbf.core.domain.model.return_sequence import ReturnSequence
 
 _END_DATE = date(1871, 6, 1)
 _EXTENDED_END_DATE = date(1871, 7, 1)
@@ -78,35 +69,6 @@ def _prepare(
         data_dir,
         config=ProjectionConfig(end_date=end_date),
     )
-
-
-def _dataset_without_date(dataset: Dataset, missing: date) -> Dataset:
-    return Dataset(
-        snapshots=tuple(
-            snapshot for snapshot in dataset.snapshots if snapshot.date != missing
-        ),
-        frequency=dataset.frequency,
-    )
-
-
-def _replace_snapshot(
-    dataset: Dataset, index: int, **changes: Any
-) -> Dataset:
-    snapshots = list(dataset.snapshots)
-    snapshots[index] = replace(snapshots[index], **changes)
-    return Dataset(snapshots=tuple(snapshots), frequency=dataset.frequency)
-
-
-def _patch_builder(
-    monkeypatch: pytest.MonkeyPatch,
-    transform: Callable[[Dataset], Dataset],
-) -> None:
-    original = ern._build_ern_dataset
-
-    def wrapper(*args: Any, **kwargs: Any) -> Dataset:
-        return transform(original(*args, **kwargs))
-
-    monkeypatch.setattr(ern, "_build_ern_dataset", wrapper)
 
 
 def _asset_ids(snapshot: MarketSnapshot) -> set[str]:
@@ -166,19 +128,6 @@ def test_unsorted_historical_return_dates_are_rejected(tmp_path: Path) -> None:
         _prepare(data_dir)
 
 
-def test_discontinuous_projection_dates_are_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-    _patch_builder(
-        monkeypatch,
-        lambda dataset: _dataset_without_date(dataset, date(1871, 6, 1)),
-    )
-
-    with pytest.raises(ValueError, match="projection coverage must be contiguous monthly"):
-        _prepare(data_dir, end_date=_EXTENDED_END_DATE)
-
-
 def test_missing_cpi_for_historical_return_month_is_rejected(tmp_path: Path) -> None:
     cpi = tuple(row for row in _DEFAULT_CPI if row[0] != "1871-03-01")
     data_dir = _make_data_dir(tmp_path, cpi=cpi)
@@ -198,49 +147,6 @@ def test_synthetic_base_snapshot_cpi_exception_is_accepted(tmp_path: Path) -> No
     assert base.inflation_cumulative == Decimal(0)
 
 
-def test_incorrect_running_ath_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-    _patch_builder(
-        monkeypatch,
-        lambda dataset: _replace_snapshot(
-            dataset,
-            2,
-            running_ath=dataset.snapshots[2].running_ath + Decimal(1),
-        ),
-    )
-
-    with pytest.raises(ValueError, match="running ATH mismatch"):
-        _prepare(data_dir)
-
-
-def test_incorrect_is_ath_flag_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-    _patch_builder(
-        monkeypatch,
-        lambda dataset: _replace_snapshot(dataset, 1, is_ath=False),
-    )
-
-    with pytest.raises(ValueError, match="is_ath mismatch"):
-        _prepare(data_dir)
-
-
-def test_incorrect_is_underwater_flag_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-    _patch_builder(
-        monkeypatch,
-        lambda dataset: _replace_snapshot(dataset, 1, is_underwater=True),
-    )
-
-    with pytest.raises(ValueError, match="is_underwater mismatch"):
-        _prepare(data_dir)
-
-
 def test_ath_tie_is_accepted(tmp_path: Path) -> None:
     equity = (
         ("1871-02-01", Decimal("0.01")),
@@ -253,75 +159,8 @@ def test_ath_tie_is_accepted(tmp_path: Path) -> None:
     march = snapshots[date(1871, 3, 1)]
     april = snapshots[date(1871, 4, 1)]
     assert april.running_ath == march.running_ath
-    assert april.is_ath is True
-    assert april.is_underwater is False
-
-
-def test_missing_canonical_asset_class_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-
-    def remove_bond(dataset: Dataset) -> Dataset:
-        return Dataset(
-            snapshots=tuple(
-                replace(
-                    snapshot,
-                    index_levels={
-                        asset: level
-                        for asset, level in snapshot.index_levels.items()
-                        if asset.id != "bond"
-                    },
-                )
-                for snapshot in dataset
-            ),
-            frequency=dataset.frequency,
-        )
-
-    _patch_builder(monkeypatch, remove_bond)
-
-    with pytest.raises(ValueError, match="exactly asset classes"):
-        _prepare(data_dir)
-
-
-def test_unexpected_canonical_asset_class_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-    cash = AssetClass(id="cash", name="", description="")
-
-    def add_cash(dataset: Dataset) -> Dataset:
-        return Dataset(
-            snapshots=tuple(
-                replace(
-                    snapshot,
-                    index_levels={
-                        **dict(snapshot.index_levels),
-                        cash: Decimal(1),
-                    },
-                )
-                for snapshot in dataset
-            ),
-            frequency=dataset.frequency,
-        )
-
-    _patch_builder(monkeypatch, add_cash)
-
-    with pytest.raises(ValueError, match="exactly asset classes"):
-        _prepare(data_dir)
-
-
-def test_projection_end_metadata_disagreement_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-    _patch_builder(
-        monkeypatch,
-        lambda dataset: _dataset_without_date(dataset, date(1871, 7, 1)),
-    )
-
-    with pytest.raises(ValueError, match="projection coverage must end at metadata"):
-        _prepare(data_dir, end_date=_EXTENDED_END_DATE)
+    equity_level = next(v for a, v in april.index_levels.items() if a.id == "equity")
+    assert equity_level == april.running_ath
 
 
 def test_non_month_start_projection_end_is_rejected(tmp_path: Path) -> None:
@@ -339,30 +178,6 @@ def test_non_month_start_required_through_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="required_through must be the first day"):
         prepare_ern_dataset(data_dir, required_through=date(1871, 6, 15))
-
-
-def test_canonical_checks_do_not_apply_to_prescribed_or_custom_datasets() -> None:
-    sequence = ReturnSequence(
-        equity_returns=tuple(Decimal(0) for _ in range(120)),
-        bond_returns=tuple(Decimal(0) for _ in range(120)),
-        start_date=date(1929, 9, 1),
-    )
-    prescribed = build_prescribed_dataset(sequence)
-    assert len(prescribed) == 120
-
-    custom_asset = AssetClass(id="custom", name="", description="")
-    custom_snapshot = MarketSnapshot(
-        date=date(2000, 1, 1),
-        index_levels={custom_asset: Decimal(100)},
-        inflation=Decimal(0),
-        inflation_cumulative=Decimal(0),
-        is_ath=True,
-        is_underwater=True,
-        running_ath=Decimal(999),
-    )
-    custom = Dataset(snapshots=(custom_snapshot,), frequency="monthly")
-    assert custom[0].is_ath is True
-    assert custom[0].is_underwater is True
 
 
 def test_malformed_csv_header_is_rejected(tmp_path: Path) -> None:
@@ -452,7 +267,7 @@ def test_default_cutoff_uses_earliest_validated_series_maximum(tmp_path: Path) -
     assert prepared.metadata.projection_start == date(1871, 4, 1)
 
 
-def test_historical_inflation_is_zero_and_cumulative_is_cpi_level(
+def test_historical_cumulative_inflation_is_the_cpi_level(
     tmp_path: Path,
 ) -> None:
     prepared = _prepare(_make_data_dir(tmp_path))
@@ -463,7 +278,6 @@ def test_historical_inflation_is_zero_and_cumulative_is_cpi_level(
 
     for snapshot_date, cpi_value in cpi_by_date.items():
         snapshot = snapshots[snapshot_date]
-        assert snapshot.inflation == Decimal(0)
         assert snapshot.inflation_cumulative == cpi_value
 
 
@@ -474,8 +288,6 @@ def test_zero_inflation_projection_keeps_cumulative_cpi_flat(tmp_path: Path) -> 
     may = snapshots[date(1871, 5, 1)]
     june = snapshots[date(1871, 6, 1)]
 
-    assert may.inflation == Decimal(0)
-    assert june.inflation == Decimal(0)
     assert may.inflation_cumulative == Decimal("100.3")
     assert june.inflation_cumulative == Decimal("100.3")
 
@@ -505,7 +317,5 @@ def test_constant_inflation_projection_compounds_from_last_historical_cpi(
     may = snapshots[date(1871, 5, 1)]
     june = snapshots[date(1871, 6, 1)]
 
-    assert may.inflation == monthly
     assert may.inflation_cumulative == first_cumulative
-    assert june.inflation == monthly
     assert june.inflation_cumulative == second_cumulative

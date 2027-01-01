@@ -342,8 +342,6 @@ class TestCorrectedMethodology:
                     horizon_months=60 * 12 + 1,
                     initial_wealth=PART20_INITIAL_WEALTH,
                     cohorts=(cohort,),
-                    allocation_policies=(alloc,),
-                    withdrawal_policies=(withdrawal,),
                 ),
                 units=(unit,),
             )

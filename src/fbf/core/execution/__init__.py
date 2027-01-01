@@ -7,12 +7,12 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from fbf.core.errors import UnsupportedConfigurationError
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.deterministic import (
     DeterministicResult,
     DeterministicTrajectory,
     execute_deterministic_trajectory,
 )
-from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.pipeline.simulation import MonthlyResult
 from fbf.core.execution.plan_executor import execute_plan
 from fbf.core.execution.profiling import (
@@ -129,30 +129,11 @@ class ExecutionOptions:
         return ExecutionOptions(profiler=ExecutionProfiler(), **kwargs)
 
 
-def _extract_simulation_contexts(
-    plan: Any,
-) -> tuple[SimulationContext, ...]:
-    """Extract SimulationContext objects from a plan for eligibility checking.
-
-    This is a lightweight check that creates minimal contexts to test
-    eligibility without running the full execution pipeline.
-    """
-    from fbf.core.execution._unit_context import simulation_context_for_unit
-
-    if hasattr(plan, "units"):
-        contexts = []
-        for unit in plan.units:
-            ctx = simulation_context_for_unit(
-                plan.experiment_definition,
-                unit,
-                experiment_name="eligibility_check",
-            )
-            contexts.append(ctx)
-        return tuple(contexts)
-    return ()
-
-
-def _select_numba_executor(built: Any, opt: ExecutionOptions) -> Any:
+def _select_numba_executor(
+    built: Any,
+    opt: ExecutionOptions,
+    contexts: tuple[SimulationContext, ...] | None = None,
+) -> Any:
     """Select the single validated Numba executor for the complete plan.
 
     Plans made entirely of Part 52, Part 49, or Part 49 buy-and-hold units use
@@ -161,8 +142,12 @@ def _select_numba_executor(built: Any, opt: ExecutionOptions) -> Any:
     generic policy families in one executor.  Otherwise
     ``UnsupportedConfigurationError`` is raised.  There is no fallback to a
     different numerical implementation.
+
+    ``contexts`` are those of ``built.plan``, when the caller has already
+    translated them.
     """
-    contexts = _extract_simulation_contexts(built.plan)
+    if contexts is None:
+        contexts = translate_plan(built.plan)
     # Imported here because these modules load Numba, which `import fbf.core` does not need.
     from fbf.core.execution.strategies.loans_numba_executor import (
         LoansNumbaExecutor,
@@ -273,8 +258,12 @@ def execute_study_plan(
 
     profiler.start("total")
 
+    profiler.start("context_translation")
+    contexts = translate_plan(built.plan)
+    profiler.stop("context_translation")
+
     profiler.start("executor_selection")
-    sim_executor = _select_numba_executor(built, opt)
+    sim_executor = _select_numba_executor(built, opt, contexts)
     profiler.stop("executor_selection")
 
     profiler.start("execution_dispatch")
@@ -285,6 +274,7 @@ def execute_study_plan(
         summary_only=opt.summary_only,
         profiler=profiler,
         provenance=built.provenance,
+        contexts=contexts,
     )
     profiler.stop("execution_dispatch")
 
@@ -317,8 +307,8 @@ def iter_execute_study_plan(
     """Execute a study plan lazily in cohort-aligned slices.
 
     The Numba executor is resolved once for the complete plan.  Every unit is
-    validated before the first slice is yielded, preserving the full-plan
-    fail-fast guarantee without retaining translated contexts.  Each
+    translated, and so validated, before the first slice is yielded.  The
+    iterator releases the contexts of each slice when it runs it.  Each
     yielded slice holds only its own results; the iterator never accumulates
     slices internally.
 
@@ -349,13 +339,17 @@ def iter_execute_study_plan(
 
     profiler.start("total")
     try:
+        profiler.start("context_translation")
+        contexts = translate_plan(built.plan)
+        profiler.stop("context_translation")
+
         profiler.start("executor_selection")
-        sim_executor = _select_numba_executor(built, opt)
+        sim_executor = _select_numba_executor(built, opt, contexts)
         profiler.stop("executor_selection")
 
-        profiler.start("context_translation")
-        ResearchExecutor(sim_executor).validate_units(built.plan)
-        profiler.stop("context_translation")
+        # Reversed, so that each slice takes its contexts from the end.
+        pending = list(reversed(contexts))
+        del contexts
 
         total_units = len(built.plan.units)
         provenance = built.provenance
@@ -375,6 +369,7 @@ def iter_execute_study_plan(
                 summary_only=opt.summary_only,
                 profiler=profiler,
                 provenance=provenance,
+                contexts=tuple(pending.pop() for _ in units),
             )
             completed += len(units)
             if opt.progress_callback is not None:

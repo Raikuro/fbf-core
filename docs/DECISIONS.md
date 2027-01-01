@@ -296,7 +296,7 @@ the S&P 500 TR index, not the simulated portfolio.
 
 **Consequence:** No portfolio-peak state is needed. The kernel compounds the drawdown
 from the equity index levels, starting at zero in the first month of each trajectory, and
-repays when it returns to zero. It does not read `MarketSnapshot.running_ath` or `is_ath`,
+repays when it returns to zero. It does not read `MarketSnapshot.running_ath`,
 so a peak before retirement does not count.
 
 ---

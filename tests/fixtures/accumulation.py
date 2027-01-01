@@ -27,10 +27,7 @@ def _snapshot(
     return MarketSnapshot(
         date=d,
         index_levels={EQUITY: equity_price, BOND: bond_price},
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=True,
-        is_underwater=False,
         running_ath=equity_price,
     )
 

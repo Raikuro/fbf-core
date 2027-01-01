@@ -38,10 +38,7 @@ def _make_flat_dataset(n_months: int, price: Decimal = Decimal(100)) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: price, BD: price},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=price,
             )
         )
@@ -66,10 +63,7 @@ def _make_constant_return_dataset(
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: pe, BD: pb},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=pe,
             )
         )
@@ -94,10 +88,7 @@ def _make_random_dataset(
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: pe, BD: pb},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=pe,
             )
         )

@@ -21,11 +21,8 @@ class MarketSnapshot:
 
     date: date
     index_levels: Mapping[AssetClass, Decimal]
-    inflation: Decimal
     inflation_cumulative: Decimal
-    # ATH/underwater based on CPI-adjusted real total-return equity index
-    is_ath: bool
-    is_underwater: bool
+    # Highest level so far of the CPI-adjusted real total-return equity index
     running_ath: Decimal
     cape: Decimal | None = None
 
@@ -59,7 +56,6 @@ class MarketSnapshot:
                     "MarketSnapshot index_levels values must be non-negative"
                 )
         for field_name, value in (
-            ("inflation", self.inflation),
             ("inflation_cumulative", self.inflation_cumulative),
             ("running_ath", self.running_ath),
         ):
@@ -71,10 +67,6 @@ class MarketSnapshot:
                 raise ValueError(
                     f"MarketSnapshot {field_name} must be finite"
                 )
-        if not isinstance(self.is_ath, bool):
-            raise TypeError("MarketSnapshot is_ath must be a bool")
-        if not isinstance(self.is_underwater, bool):
-            raise TypeError("MarketSnapshot is_underwater must be a bool")
         if self.cape is not None:
             if not isinstance(self.cape, Decimal):
                 raise TypeError(

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
-from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
@@ -35,10 +35,7 @@ def flat_dataset(
         MarketSnapshot(
             date=start + timedelta(days=30 * month),
             index_levels={EQUITY: equity_price, BOND: bond_price},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=equity_price,
         )
         for month in range(months)
@@ -59,7 +56,7 @@ def execute_withdrawal(
         DeterministicTrajectory(
             name="withdrawal-policy-test",
             initial_wealth=Money(initial_wealth, Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={
                     EQUITY: initial_equity,
                     BOND: Decimal(1) - initial_equity,
@@ -94,7 +91,7 @@ def execute_allocation(
         DeterministicTrajectory(
             name="allocation-policy-test",
             initial_wealth=Money(Decimal(1000000), Currency.EUR),
-            initial_allocation=AllocationTarget(
+            initial_allocation=Allocation(
                 weights={
                     EQUITY: initial_equity,
                     BOND: Decimal(1) - initial_equity,

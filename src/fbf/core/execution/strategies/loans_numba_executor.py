@@ -23,7 +23,7 @@ from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.profiling import NoOpProfiler, Profiler
 from fbf.core.execution.strategies._debt_execution import DebtFamily, execute_debt_study
 from fbf.core.execution.strategies._market_cache import MarketCache, gf_cache_key
-from fbf.core.execution.strategies._numba_results import NumbaReport, SimulatedPath
+from fbf.core.execution.strategies._numba_results import SimulatedPath
 from fbf.core.execution.strategies.drawdown import FlowTiming
 from fbf.core.execution.strategies.eligibility import (
     _initial_portfolio_value,
@@ -199,8 +199,6 @@ _FAMILY = DebtFamily(
 class LoansNumbaExecutor(SimulationExecutor):
     """Numba executor for investment loans."""
 
-    processes_whole_definition = True
-
     def __init__(
         self,
         profiler: Profiler | None = None,
@@ -208,19 +206,13 @@ class LoansNumbaExecutor(SimulationExecutor):
     ) -> None:
         self._profiler = profiler or NoOpProfiler()
         self._materialize_timeline = materialize_timeline
-        self._last_report: NumbaReport | None = None
         self._market = MarketCache()
 
-    @property
-    def report(self) -> NumbaReport | None:
-        return self._last_report
-
     def execute(self, definition: EngineExperimentDefinition) -> ExperimentRun:
-        run, self._last_report = execute_debt_study(
+        return execute_debt_study(
             _FAMILY,
             definition,
             self._market,
             self._profiler,
             self._materialize_timeline,
         )
-        return run

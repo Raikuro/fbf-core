@@ -28,16 +28,17 @@ from fbf.core.execution import (
     ExecutionOptions,
     NoOpProfiler,
     UnsupportedConfigurationError,
-    _extract_simulation_contexts,
     _select_numba_executor,
     execute_study_plan,
 )
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
     SimulationResult,
     SimulationStatistics,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.part49_numba_executor import (
     Part49NumbaExecutor,
     _compute_part49_monthly_rates,
@@ -87,10 +88,7 @@ def _create_growth_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: bd_price},
-                inflation=monthly_inflation,
                 inflation_cumulative=cpi,
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )
@@ -121,10 +119,7 @@ def _create_varying_dataset(horizon_months: int) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: bd_price},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )
@@ -390,17 +385,16 @@ class TestPart49NumbaExecutorDirect:
             _make_context(dataset, 12),
             _make_context(dataset, 24),
         )
-        executor = Part49NumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part49NumbaExecutor(profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=contexts
             )
         )
         assert len(run.simulation_results) == 2
-        report = executor.report
-        assert report is not None
-        assert report.logical_units == 2
-        assert report.month_work == 12 + 24
+        report = profiler.get_report().metrics
+        assert report["part49_month_work"] == 12 + 24
 
     def test_executor_accepts_expense_ratio(self) -> None:
         ctx = _make_context(_create_flat_dataset(12), 12, expense_ratio=Decimal("0.005"))
@@ -783,8 +777,6 @@ def _built_plan(
         horizon_months=horizon_months,
         initial_wealth=INITIAL_WEALTH,
         cohorts=tuple(unit.cohort for unit in units),
-        allocation_policies=tuple(unit.allocation_policy for unit in units),
-        withdrawal_policies=tuple(unit.withdrawal_policy for unit in units),
     )
     plan = ResearchPlan(experiment_definition=experiment, units=units)
     return BuiltStudy(
@@ -864,7 +856,7 @@ class TestPart49DispatchContract:
             _non_part49_unit(date(1966, 1, 1), dataset),
         )
         built = _built_plan(units)
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
         assert not all(is_part49_eligible(ctx) for ctx in contexts)
         with pytest.raises(UnsupportedConfigurationError):
             _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))

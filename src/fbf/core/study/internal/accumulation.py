@@ -21,13 +21,9 @@ from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 
 @dataclass(frozen=True)
 class AccumulationResult:
-    """Result of the accumulation phase.
-
-    ``month_by_month[m]`` is the portfolio at dataset snapshot ``m + 1``.
-    """
+    """Result of the accumulation phase."""
 
     final_portfolio: Portfolio
-    month_by_month: tuple[Portfolio, ...]
 
 
 def _find_holding(portfolio: Portfolio, asset: AssetClass) -> Decimal:
@@ -84,8 +80,7 @@ def run_accumulation_phase(
     Returns
     -------
     AccumulationResult
-        Final portfolio and monthly portfolios, with month ``m`` valued at
-        dataset snapshot ``m + 1``.
+        Final portfolio, valued at the last dataset snapshot.
 
     Raises
     ------
@@ -102,8 +97,6 @@ def run_accumulation_phase(
     bd_units = _find_holding(initial_portfolio, bond_asset)
 
     contribution_amount = contribution.amount
-
-    month_portfolios: list[Portfolio] = []
 
     for m in range(months):
         eq_price_m = dataset.snapshots[m].index_levels[equity_asset]
@@ -134,12 +127,5 @@ def run_accumulation_phase(
             eq_units *= after_fee
             bd_units *= after_fee
 
-        month_portfolios.append(
-            _build_portfolio({equity_asset: eq_units, bond_asset: bd_units})
-        )
-
     final = _build_portfolio({equity_asset: eq_units, bond_asset: bd_units})
-    return AccumulationResult(
-        final_portfolio=final,
-        month_by_month=tuple(month_portfolios),
-    )
+    return AccumulationResult(final_portfolio=final)

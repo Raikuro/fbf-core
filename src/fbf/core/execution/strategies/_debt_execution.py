@@ -20,7 +20,6 @@ from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.profiling import Profiler
 from fbf.core.execution.strategies._market_cache import MarketCache
 from fbf.core.execution.strategies._numba_results import (
-    NumbaReport,
     SimulatedPath,
     contexts_by_horizon,
     path_drawdown,
@@ -152,7 +151,7 @@ def execute_debt_study(
     market: MarketCache,
     profiler: Profiler,
     materialize_timeline: bool,
-) -> tuple[ExperimentRun, NumbaReport]:
+) -> ExperimentRun:
     """Execute *definition* with the kernel of *family*.
 
     Contexts are grouped by the parameters that drive the trajectory and split
@@ -250,21 +249,9 @@ def execute_debt_study(
     profiler.start(f"{prefix}_assembly")
     ordered = tuple(results[id(context)] for context in contexts)
     profiler.stop(f"{prefix}_assembly")
-    longest = sum(len({context.horizon_months for context in cluster}) for cluster in clusters)
-    report = NumbaReport(
-        logical_units=len(contexts),
-        groups=len(clusters),
-        longest_path_evaluations=longest,
-        derived_results=derived - longest,
-        independent_evaluations=0,
-        month_work=month_work,
-        gf_cache_hits=hits,
-        gf_cache_misses=misses,
-    )
     profiler.record(f"{prefix}_groups", len(clusters))
     profiler.record(f"{prefix}_derived", derived)
-    profiler.record(f"{prefix}_independent", 0)
     profiler.record(f"{prefix}_month_work", month_work)
     profiler.record(f"{prefix}_gf_cache_hits", hits)
     profiler.record(f"{prefix}_gf_cache_misses", misses)
-    return ExperimentRun(definition=definition, simulation_results=ordered), report
+    return ExperimentRun(definition=definition, simulation_results=ordered)

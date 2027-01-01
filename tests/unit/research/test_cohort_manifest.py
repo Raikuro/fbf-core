@@ -30,10 +30,7 @@ def _dataset(start: date, count: int) -> Dataset:
         MarketSnapshot(
             date=_add_months(start, offset),
             index_levels={_ASSET: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(100),
         )
         for offset in range(count)

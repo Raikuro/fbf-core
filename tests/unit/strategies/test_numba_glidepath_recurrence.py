@@ -40,6 +40,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.numba_executor import (
     GlidepathGFKey,
     NumbaSimulationExecutor,
@@ -65,10 +66,7 @@ def _snap(
     return MarketSnapshot(
         date=d,
         index_levels={_EQ: equity_price, _BD: bond_price},
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=not is_underwater,
-        is_underwater=is_underwater,
         running_ath=equity_price if not is_underwater else equity_price * Decimal("1.25"),
     )
 
@@ -354,7 +352,8 @@ def test_fixed_real_glidepath_groups_by_withdrawal_rate() -> None:
     low_rate = _build_context(dataset, policy, Decimal("0.04"), Decimal(0))
     high_rate = _build_context(dataset, policy, Decimal("0.08"), Decimal(0))
 
-    executor = NumbaSimulationExecutor()
+    profiler = ExecutionProfiler()
+    executor = NumbaSimulationExecutor(profiler=profiler)
     definition = EngineExperimentDefinition(
         name="glidepath-recurrence",
         description="withdrawal-rate grouping regression",
@@ -362,9 +361,8 @@ def test_fixed_real_glidepath_groups_by_withdrawal_rate() -> None:
     )
     run = executor.execute(definition)
 
-    report = executor.report
-    assert report is not None
-    assert report.groups == 2
+    report = profiler.get_report().metrics
+    assert report["numba_groups"] == 2
     for context, result in zip(
         (low_rate, high_rate), run.simulation_results, strict=True
     ):
@@ -400,7 +398,8 @@ def test_fixed_real_glidepath_counts_growth_factor_cache_hits() -> None:
     low_rate = _build_context(dataset, policy, Decimal("0.04"), Decimal(0))
     high_rate = _build_context(dataset, policy, Decimal("0.08"), Decimal(0))
 
-    executor = NumbaSimulationExecutor()
+    profiler = ExecutionProfiler()
+    executor = NumbaSimulationExecutor(profiler=profiler)
     definition = EngineExperimentDefinition(
         name="glidepath-recurrence",
         description="glidepath cache counters",
@@ -408,14 +407,14 @@ def test_fixed_real_glidepath_counts_growth_factor_cache_hits() -> None:
     )
     executor.execute(definition)
 
-    report = executor.report
-    assert report is not None
-    assert report.groups == 2
-    assert report.gf_cache_misses == 1
-    assert report.gf_cache_hits == 1
+    report = profiler.get_report().metrics
+    assert report["numba_groups"] == 2
+    assert report["numba_gf_cache_misses"] == 1
+    assert report["numba_gf_cache_hits"] == 1
 
     shared_cache: dict[GlidepathGFKey, NDArray[np.float64]] = {}
-    first = NumbaSimulationExecutor(glidepath_gf_cache=shared_cache)
+    first_profiler = ExecutionProfiler()
+    first = NumbaSimulationExecutor(glidepath_gf_cache=shared_cache, profiler=first_profiler)
     first.execute(
         EngineExperimentDefinition(
             name="glidepath-recurrence",
@@ -423,12 +422,12 @@ def test_fixed_real_glidepath_counts_growth_factor_cache_hits() -> None:
             simulation_contexts=(low_rate,),
         )
     )
-    first_report = first.report
-    assert first_report is not None
-    assert first_report.gf_cache_misses == 1
-    assert first_report.gf_cache_hits == 0
+    first_report = first_profiler.get_report().metrics
+    assert first_report["numba_gf_cache_misses"] == 1
+    assert first_report["numba_gf_cache_hits"] == 0
 
-    second = NumbaSimulationExecutor(glidepath_gf_cache=shared_cache)
+    second_profiler = ExecutionProfiler()
+    second = NumbaSimulationExecutor(glidepath_gf_cache=shared_cache, profiler=second_profiler)
     second.execute(
         EngineExperimentDefinition(
             name="glidepath-recurrence",
@@ -436,10 +435,9 @@ def test_fixed_real_glidepath_counts_growth_factor_cache_hits() -> None:
             simulation_contexts=(high_rate,),
         )
     )
-    second_report = second.report
-    assert second_report is not None
-    assert second_report.gf_cache_misses == 0
-    assert second_report.gf_cache_hits == 1
+    second_report = second_profiler.get_report().metrics
+    assert second_report["numba_gf_cache_misses"] == 0
+    assert second_report["numba_gf_cache_hits"] == 1
 
 
 def test_fixed_real_glidepath_groups_by_cadence() -> None:
@@ -466,7 +464,8 @@ def test_fixed_real_glidepath_groups_by_cadence() -> None:
     monthly_ctx = _build_context(dataset, monthly, withdrawal_rate, Decimal(0))
     annual_ctx = _build_context(dataset, annual, withdrawal_rate, Decimal(0))
 
-    executor = NumbaSimulationExecutor()
+    profiler = ExecutionProfiler()
+    executor = NumbaSimulationExecutor(profiler=profiler)
     definition = EngineExperimentDefinition(
         name="glidepath-recurrence",
         description="cadence grouping regression",
@@ -474,9 +473,8 @@ def test_fixed_real_glidepath_groups_by_cadence() -> None:
     )
     run = executor.execute(definition)
 
-    report = executor.report
-    assert report is not None
-    assert report.groups == 2
+    report = profiler.get_report().metrics
+    assert report["numba_groups"] == 2
     for policy, result in zip(
         (monthly, annual), run.simulation_results, strict=True
     ):
@@ -559,7 +557,8 @@ def test_fixed_real_glidepath_groups_by_expense_ratio() -> None:
         for fee in (Decimal(0), Decimal("0.01"))
     )
 
-    executor = NumbaSimulationExecutor(materialize_timeline=True)
+    profiler = ExecutionProfiler()
+    executor = NumbaSimulationExecutor(materialize_timeline=True, profiler=profiler)
     together = executor.execute(
         EngineExperimentDefinition(
             name="glidepath-recurrence",
@@ -568,8 +567,7 @@ def test_fixed_real_glidepath_groups_by_expense_ratio() -> None:
         )
     ).simulation_results
 
-    assert executor.report is not None
-    assert executor.report.groups == 2
+    assert profiler.get_report().metrics["numba_groups"] == 2
     finals = [result.statistics.final_wealth.amount for result in together]
     assert finals[0] > finals[1]
     assert finals == [_run(context).statistics.final_wealth.amount for context in contexts]

@@ -79,50 +79,35 @@ def test_complete_numerical_trace() -> None:
         MarketSnapshot(
             date=date(1965, 11, 1),
             index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(1),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(100),
         ),
         # Month 1: Market drops 25% (below threshold)
         MarketSnapshot(
             date=date(1965, 12, 1),
             index_levels={EQUITY_ASSET: Decimal(75), BOND_ASSET: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(1),
-            is_ath=False,
-            is_underwater=True,
             running_ath=Decimal(100),
         ),
         # Month 2: Market stays low
         MarketSnapshot(
             date=date(1966, 1, 1),
             index_levels={EQUITY_ASSET: Decimal(70), BOND_ASSET: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(1),
-            is_ath=False,
-            is_underwater=True,
             running_ath=Decimal(100),
         ),
         # Month 3: Market recovers to new ATH
         MarketSnapshot(
             date=date(1966, 2, 1),
             index_levels={EQUITY_ASSET: Decimal(110), BOND_ASSET: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(1),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(110),
         ),
         # Month 4: Normal market (no debt)
         MarketSnapshot(
             date=date(1966, 3, 1),
             index_levels={EQUITY_ASSET: Decimal(115), BOND_ASSET: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(1),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(115),
         ),
     ]
@@ -255,19 +240,13 @@ def test_fixed_rate_compatibility() -> None:
         MarketSnapshot(
             date=date(1965, 11, 1),
             index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(1),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(100),
         ),
         MarketSnapshot(
             date=date(1965, 12, 1),
             index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(1),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(100),
         ),
     ]

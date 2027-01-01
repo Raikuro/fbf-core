@@ -67,10 +67,7 @@ def make_minimal_dataset(year: int = 2000, month: int = 1) -> Dataset:
     snapshot = MarketSnapshot(
         date=date(year, month, 1),
         index_levels={asset: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
     return Dataset(snapshots=[snapshot], frequency="monthly")
@@ -456,10 +453,7 @@ def minimal_experiment_def() -> ExperimentDefinition:
     snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
         index_levels={asset: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
     dataset = Dataset(snapshots=[snapshot], frequency="monthly")
@@ -474,8 +468,6 @@ def minimal_experiment_def() -> ExperimentDefinition:
             CohortSpecification(start_date=date(2000, 1, 1)),
             CohortSpecification(start_date=date(2001, 1, 1)),
         ),
-        allocation_policies=(StubAllocationPolicy(),),
-        withdrawal_policies=(StubWithdrawalPolicy(),),
     )
 
 

@@ -150,6 +150,3 @@ class TestPortfolioHandoff:
         initial_total = sum(h.units for h in KNOWN_PORTFOLIO.holdings)
         final_total = sum(h.units for h in result.final_portfolio.holdings)
         assert final_total > initial_total
-
-        # Must have exactly 12 month-by-month snapshots
-        assert len(result.month_by_month) == 12

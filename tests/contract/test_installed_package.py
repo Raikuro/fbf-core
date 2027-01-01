@@ -25,7 +25,7 @@ import fbf.core.optimization
 import fbf.core.study
 from fbf.core.domain import (
     AssetClass,
-    AllocationTarget,
+    Allocation,
     ConstantAllocationPolicy,
     Currency,
     Dataset,
@@ -51,10 +51,7 @@ dataset = Dataset(
         MarketSnapshot(
             date=start + timedelta(days=30 * month),
             index_levels={equity: Decimal(100), bond: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(100),
         )
         for month in range(13)
@@ -65,7 +62,7 @@ result = execute_deterministic_trajectory(
     DeterministicTrajectory(
         name="installed-package-smoke",
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
-        initial_allocation=AllocationTarget(
+        initial_allocation=Allocation(
             weights={equity: Decimal("0.6"), bond: Decimal("0.4")}
         ),
         dataset=dataset,

@@ -44,10 +44,7 @@ def _study(cohort_count: int, config_count: int) -> OpenStudy:
     snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
         index_levels={asset: Decimal(1)},
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=False,
-        is_underwater=False,
         running_ath=Decimal(1),
     )
     inputs = StudyInputs(

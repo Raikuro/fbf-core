@@ -23,7 +23,7 @@ from decimal import Decimal
 import numpy as np
 from numpy.typing import NDArray
 
-from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Money
@@ -43,7 +43,7 @@ from fbf.core.execution._glidepath import (
     active_glidepath_underwater_flags,
     equity_weight_sequence,
 )
-from fbf.core.execution.pipeline.schedule import ExecutionSchedule, StepCadence
+from fbf.core.execution.pipeline.schedule import StepCadence
 from fbf.core.execution.pipeline.simulation import MonthlyResult
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies.drawdown import FlowTiming
@@ -82,26 +82,19 @@ class DeterministicTrajectory:
         Annual expense ratio as a Decimal fraction (e.g., 0.0005 for 0.05%).
         Defaults to 0 (no expenses).
     rebalance_cadence:
-        Optional rebalance cadence for deterministic execution. When set, it
-        takes precedence over the rebalance entry in ``schedule``. Defaults to
-        None, which preserves the schedule's rebalance cadence or EVERY_PERIOD.
-    schedule:
-        Optional ExecutionSchedule to control step cadence (e.g., annual
-        rebalance). Retained for Tier 1 compatibility; new callers should use
-        ``rebalance_cadence``. Defaults to None (all steps execute every
-        period).
+        Optional rebalance cadence. Defaults to None, which rebalances every
+        period.
     """
 
     name: str
     initial_wealth: Money
-    initial_allocation: AllocationTarget
+    initial_allocation: Allocation
     dataset: Dataset
     allocation_policy: AllocationPolicy
     withdrawal_policy: WithdrawalPolicy
     horizon_months: int
     withdrawal_base: Money | None = None
     expense_ratio: Decimal = Decimal(0)
-    schedule: ExecutionSchedule | None = None
     rebalance_cadence: StepCadence | None = None
 
     def __post_init__(self) -> None:
@@ -125,26 +118,17 @@ class DeterministicTrajectory:
         validate_non_negative_decimal(
             self.expense_ratio, field="DeterministicTrajectory.expense_ratio"
         )
-        if self.rebalance_cadence is not None and self.schedule is not None:
-            scheduled = self.schedule.explicit_rebalance_cadence()
-            if scheduled is not None and scheduled is not self.rebalance_cadence:
-                raise ValueError(
-                    "rebalance_cadence conflicts with the schedule's explicit "
-                    "rebalance cadence"
-                )
 
 
 @dataclass(frozen=True, slots=True)
 class DeterministicResult:
     """Result of a deterministic trajectory execution.
 
-    Contains the full simulation result plus extracted checkpoints at
-    requested period indices. Reuses existing MonthlyResult structures.
+    ``timeline[m]`` is the state at period ``m``.
     """
 
     name: str
     timeline: tuple[MonthlyResult, ...]
-    checkpoints: dict[int, MonthlyResult]
     final_wealth: Money
     success: bool
     failure_period: int | None = None
@@ -170,9 +154,9 @@ class _KernelInputs:
 
 def _build_initial_portfolio(
     initial_wealth: Money,
-    initial_allocation: AllocationTarget,
+    initial_allocation: Allocation,
     dataset: Dataset,
-) -> tuple[Portfolio, list[AssetHolding]]:
+) -> Portfolio:
     """Build initial portfolio matching the initial_allocation weights.
 
     Computes holdings such that the portfolio value at the first dataset
@@ -180,8 +164,8 @@ def _build_initial_portfolio(
 
     Returns
     -------
-    tuple
-        (Portfolio, list of AssetHolding) for the constructed portfolio.
+    Portfolio
+        The constructed portfolio.
     """
     initial_snapshot = dataset[0]
     holdings = []
@@ -198,20 +182,7 @@ def _build_initial_portfolio(
         units = (initial_wealth.amount * weight) / price
         holdings.append(AssetHolding(asset_class=asset_class, units=units))
 
-    return Portfolio(holdings=tuple(holdings)), holdings
-
-
-def _unsupported_schedule_reason(schedule: ExecutionSchedule | None) -> str | None:
-    """Return a reason when non-rebalance steps have non-default cadence."""
-    if schedule is None:
-        return None
-
-    custom = schedule.custom_non_rebalance_cadences()
-    if not custom:
-        return None
-
-    step_name, cadence = custom[0]
-    return f"non-rebalance step {step_name} uses {cadence.value} cadence"
+    return Portfolio(holdings=tuple(holdings))
 
 
 def _unsupported_kernel_reason(trajectory: DeterministicTrajectory) -> str | None:
@@ -270,10 +241,6 @@ def _unsupported_kernel_reason(trajectory: DeterministicTrajectory) -> str | Non
             f"{type(trajectory.withdrawal_policy).__name__}"
         )
 
-    schedule_reason = _unsupported_schedule_reason(trajectory.schedule)
-    if schedule_reason is not None:
-        return schedule_reason
-
     if trajectory.initial_wealth.amount < 0:
         raise ValueError("initial_wealth must be non-negative")
 
@@ -315,18 +282,9 @@ def _target_equity_weights(
     raise TypeError("unsupported allocation policy")
 
 
-def _effective_rebalance_cadence(trajectory: DeterministicTrajectory) -> StepCadence:
-    """Resolve the rebalance cadence without importing a pipeline step class."""
-    if trajectory.rebalance_cadence is not None:
-        return trajectory.rebalance_cadence
-    if trajectory.schedule is None:
-        return StepCadence.EVERY_PERIOD
-    return trajectory.schedule.rebalance_cadence()
-
-
 def _rebalance_flags(trajectory: DeterministicTrajectory) -> NDArray[np.bool_]:
     horizon = trajectory.horizon_months
-    if _effective_rebalance_cadence(trajectory) is StepCadence.ANNUAL:
+    if trajectory.rebalance_cadence is StepCadence.ANNUAL:
         return np.array(
             [month % 12 == 0 for month in range(horizon)], dtype=np.bool_
         )
@@ -430,7 +388,7 @@ def _prepare_kernel_inputs(trajectory: DeterministicTrajectory) -> _KernelInputs
 
 
 def _build_context(trajectory: DeterministicTrajectory) -> SimulationContext:
-    initial_portfolio, _ = _build_initial_portfolio(
+    initial_portfolio = _build_initial_portfolio(
         trajectory.initial_wealth,
         trajectory.initial_allocation,
         trajectory.dataset,
@@ -461,7 +419,6 @@ def _execute_deterministic_kernel(
     horizon = trajectory.horizon_months
     out_values = np.empty(horizon, dtype=np.float64)
     out_actual_weights = np.empty(horizon, dtype=np.float64)
-    out_target_weights = np.empty(horizon, dtype=np.float64)
     out_withdrawals = np.empty(horizon, dtype=np.float64)
 
     initial_equity_weight = float(
@@ -483,7 +440,6 @@ def _execute_deterministic_kernel(
             horizon,
             out_values,
             out_actual_weights,
-            out_target_weights,
             out_withdrawals,
         )
     )
@@ -523,12 +479,10 @@ def _execute_deterministic_kernel(
         drawdowns=drawdown_result.drawdowns,
     )
     monthly_results = tuple(timeline.monthly_results)
-    checkpoints = {result.period_index: result for result in monthly_results}
 
     return DeterministicResult(
         name=trajectory.name,
         timeline=monthly_results,
-        checkpoints=checkpoints,
         final_wealth=final_wealth,
         success=success,
         failure_period=failure_period,
@@ -554,7 +508,7 @@ def execute_deterministic_trajectory(
     Returns
     -------
     DeterministicResult
-        Result containing the full timeline and checkpoints.
+        Result containing the full timeline.
     """
     reason = _unsupported_kernel_reason(trajectory)
     if reason is None:

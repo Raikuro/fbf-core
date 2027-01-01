@@ -31,10 +31,10 @@ from fbf.core.execution import (
     ExecutionOptions,
     NoOpProfiler,
     UnsupportedConfigurationError,
-    _extract_simulation_contexts,
     _select_numba_executor,
     execute_study_plan,
 )
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
 from fbf.core.study.builder import BuiltStudy
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -63,10 +63,7 @@ def _make_dataset(months: int) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY: Decimal(100), BOND: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -138,8 +135,6 @@ def _built_plan(
         horizon_months=horizon_months,
         initial_wealth=INITIAL_WEALTH,
         cohorts=tuple(unit.cohort for unit in units),
-        allocation_policies=tuple(unit.allocation_policy for unit in units),
-        withdrawal_policies=tuple(unit.withdrawal_policy for unit in units),
     )
     plan = ResearchPlan(experiment_definition=experiment, units=units)
     return BuiltStudy(
@@ -158,7 +153,7 @@ class TestHorizonAgreement:
         unit = _part52_unit(date(1965, 11, 1), None, dataset)
         built = _built_plan((unit,), horizon_months=12)
 
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
         assert contexts[0].horizon_months == 12
 
         # A schedule of exactly ``experiment.horizon_months`` entries must be

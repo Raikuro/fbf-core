@@ -33,15 +33,16 @@ from fbf.core.execution import (
     ExecutionOptions,
     NoOpProfiler,
     UnsupportedConfigurationError,
-    _extract_simulation_contexts,
     _select_numba_executor,
     execute_study_plan,
 )
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
     Part49BuyAndHoldNumbaExecutor,
     is_part49_buy_and_hold_eligible,
@@ -91,10 +92,7 @@ def _create_growth_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: bd_price},
-                inflation=monthly_inflation,
                 inflation_cumulative=cpi,
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )
@@ -128,10 +126,7 @@ def _create_varying_dataset(horizon_months: int) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: bd_price},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )
@@ -782,17 +777,16 @@ class TestPart49BuyAndHoldExecutor:
             _make_context(dataset, 12),
             _make_context(dataset, 24),
         )
-        executor = Part49BuyAndHoldNumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=contexts
             )
         )
         assert len(run.simulation_results) == 2
-        report = executor.report
-        assert report is not None
-        assert report.logical_units == 2
-        assert report.month_work == 12 + 24
+        report = profiler.get_report().metrics
+        assert report["part49_bh_month_work"] == 12 + 24
 
     def test_executor_accepts_expense_ratio(self) -> None:
         ctx = _make_context(
@@ -809,29 +803,29 @@ class TestPart49BuyAndHoldExecutor:
         base = _create_growth_dataset(121, Decimal("0.006"), Decimal("0.002"))
         long_ctx = _make_context(base, 120)
         short_ctx = _make_context(base, 60)
-        executor = Part49BuyAndHoldNumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(long_ctx, short_ctx)
             )
         )
-        report = executor.report
-        assert report is not None
-        assert report.groups == 1
+        report = profiler.get_report().metrics
+        assert report["part49_bh_groups"] == 1
 
     def test_different_allocations_are_separate_groups(self) -> None:
         base = _create_growth_dataset(61, Decimal("0.006"), Decimal("0.002"))
         a = _make_context(base, 60, equity_weight=Decimal("0.25"))
         b = _make_context(base, 60, equity_weight=Decimal("0.75"))
-        executor = Part49BuyAndHoldNumbaExecutor()
+        profiler = ExecutionProfiler()
+        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(a, b)
             )
         )
-        report = executor.report
-        assert report is not None
-        assert report.groups == 2
+        report = profiler.get_report().metrics
+        assert report["part49_bh_groups"] == 2
 
 
 class TestPart49BuyAndHoldEligibility:
@@ -964,8 +958,6 @@ def _built_plan(
         horizon_months=horizon_months,
         initial_wealth=INITIAL_WEALTH,
         cohorts=tuple(unit.cohort for unit in units),
-        allocation_policies=tuple(unit.allocation_policy for unit in units),
-        withdrawal_policies=tuple(unit.withdrawal_policy for unit in units),
     )
     plan = ResearchPlan(experiment_definition=experiment, units=units)
     return BuiltStudy(
@@ -1041,7 +1033,7 @@ class TestPart49BuyAndHoldDispatchContract:
             horizon_months=12,
         )
         built = _built_plan((bh_unit, constant_unit))
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
         assert not all(is_part49_buy_and_hold_eligible(ctx) for ctx in contexts)
         with pytest.raises(UnsupportedConfigurationError):
             _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))

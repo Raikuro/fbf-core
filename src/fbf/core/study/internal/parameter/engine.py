@@ -31,8 +31,3 @@ class ParameterSweepEngine:
             ParameterConfiguration(dict(zip(names, combination, strict=True)))
             for combination in product(*(axis.values for axis in axis_tuple))
         )
-
-    @staticmethod
-    def generate(axes: Sequence[ParameterAxis]) -> tuple[ParameterConfiguration, ...]:
-        """Ergonomic alias for :meth:`cartesian_product`."""
-        return ParameterSweepEngine.cartesian_product(axes)

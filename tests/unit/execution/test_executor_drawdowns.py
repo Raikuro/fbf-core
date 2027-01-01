@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.domain.model.allocation import AllocationTarget
+from fbf.core.domain.model.allocation import Allocation
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
@@ -58,10 +58,7 @@ def _dataset(returns: list[Decimal]) -> Dataset:
         MarketSnapshot(
             date=current,
             index_levels={EQ: eq_price, BD: bd_price},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=eq_price,
         )
     ]
@@ -77,10 +74,7 @@ def _dataset(returns: list[Decimal]) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQ: eq_price, BD: bd_price},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )
@@ -270,7 +264,7 @@ def test_deterministic_drawdowns_are_flow_adjusted() -> None:
     trajectory = DeterministicTrajectory(
         name="deterministic",
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
-        initial_allocation=AllocationTarget(
+        initial_allocation=Allocation(
             weights={EQ: Decimal("0.6"), BD: Decimal("0.4")}
         ),
         dataset=dataset,

@@ -58,10 +58,7 @@ def _make_snapshot(month: int) -> MarketSnapshot:
     return MarketSnapshot(
         date=date(2000 + (month - 1) // 12, (month - 1) % 12 + 1, 1),
         index_levels={asset: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
 
@@ -83,10 +80,7 @@ def _make_varied_dataset(num_months: int) -> Dataset:
             MarketSnapshot(
                 date=date(2000 + (month - 1) // 12, (month - 1) % 12 + 1, 1),
                 index_levels={asset: price},
-                inflation=Decimal("0.00"),
                 inflation_cumulative=Decimal("0.00"),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=price,
             )
         )
@@ -103,8 +97,6 @@ def _make_experiment_def(
         horizon_months=horizon_months,
         initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=cohorts,
-        allocation_policies=(StubAllocationPolicy(Decimal("0.75")),),
-        withdrawal_policies=(StubWithdrawalPolicy(Decimal("0.04")),),
     )
 
 

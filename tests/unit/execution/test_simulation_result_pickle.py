@@ -30,10 +30,7 @@ def _make_result() -> SimulationResult:
             _EQUITY: Decimal("100.00"),
             _BOND: Decimal("50.00"),
         },
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
         cape=Decimal("25.5"),
     )

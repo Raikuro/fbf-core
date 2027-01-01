@@ -46,10 +46,7 @@ def make_dataset(start_date: date = date(2000, 1, 1)) -> Dataset:
     snapshot = MarketSnapshot(
         date=start_date,
         index_levels={asset: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
     return Dataset(snapshots=[snapshot], frequency="monthly")
@@ -68,8 +65,6 @@ def make_experiment_def() -> ExperimentDefinition:
         horizon_months=12,
         initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=(CohortSpecification(start_date=date(2000, 1, 1)),),
-        allocation_policies=(DummyAllocationPolicy(),),
-        withdrawal_policies=(DummyWithdrawalPolicy(),),
     )
 
 
@@ -145,7 +140,7 @@ def test_execute_plan_preserves_order_and_plan() -> None:
     )
 
 
-def test_execute_plan_progress_callback_per_unit() -> None:
+def test_execute_plan_reports_progress_when_the_units_are_done() -> None:
     plan = make_test_plan(num_units=8)
     executor = make_mock_simulation_executor(8)
 
@@ -160,7 +155,7 @@ def test_execute_plan_progress_callback_per_unit() -> None:
         progress_callback=callback,
     )
 
-    assert progress_reports == [(i, 8) for i in range(1, 9)]
+    assert progress_reports == [(8, 8)]
     assert len(result.results) == 8
 
 

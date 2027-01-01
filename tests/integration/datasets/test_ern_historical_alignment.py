@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from fbf.core.datasets.ern import load_ern_dataset
+from fbf.core.datasets import load_canonical_dataset
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy
@@ -76,7 +76,7 @@ def _assert_close(
 
 @pytest.fixture(scope="module")
 def dataset() -> Dataset:
-    return load_ern_dataset(_CANONICAL_DATA_DIR)
+    return load_canonical_dataset(_CANONICAL_DATA_DIR)
 
 
 def test_base_snapshot_is_raw_february_implied_level(dataset: Dataset) -> None:

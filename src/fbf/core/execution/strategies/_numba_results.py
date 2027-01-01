@@ -25,20 +25,6 @@ from fbf.core.execution.strategies.trajectory import build_simulation_timeline
 
 
 @dataclass(frozen=True)
-class NumbaReport:
-    """Execution report for one Numba executor run."""
-
-    logical_units: int
-    groups: int
-    longest_path_evaluations: int
-    derived_results: int
-    independent_evaluations: int
-    month_work: int
-    gf_cache_hits: int
-    gf_cache_misses: int
-
-
-@dataclass(frozen=True)
 class SimulatedPath:
     """One simulated trajectory, before any per-context evaluation.
 

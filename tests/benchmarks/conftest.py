@@ -46,10 +46,7 @@ def _snapshot(d: date) -> MarketSnapshot:
     return MarketSnapshot(
         date=d,
         index_levels={BENCHMARK_ASSET: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
 
@@ -101,8 +98,6 @@ def make_benchmark_plan(
             CohortSpecification(start_date=date(2000, 1 + i, 1))
             for i in range(min(num_units, 12))
         ),
-        allocation_policies=(BenchmarkAllocationPolicy(),),
-        withdrawal_policies=(BenchmarkWithdrawalPolicy(),),
     )
     units = tuple(
         PlannedSimulationUnit(

@@ -82,7 +82,7 @@ def test_market_return_is_applied_once() -> None:
         months=1,
     )
 
-    assert _portfolio_value(result.month_by_month[0], dataset, 1) == Decimal(110)
+    assert _portfolio_value(result.final_portfolio, dataset, 1) == Decimal(110)
 
 
 def test_expense_ratio_reduces_monthly_growth() -> None:
@@ -97,7 +97,7 @@ def test_expense_ratio_reduces_monthly_growth() -> None:
         expense_ratio=Decimal("0.012"),
     )
 
-    assert _portfolio_value(result.month_by_month[0], dataset, 1) == Decimal("109.9")
+    assert _portfolio_value(result.final_portfolio, dataset, 1) == Decimal("109.9")
 
 
 def test_contribution_and_rebalanced_market_growth() -> None:
@@ -123,16 +123,19 @@ def test_rebalance_changes_asset_mix_between_months() -> None:
         ]
     )
 
-    result = _run(
-        initial_portfolio=_portfolio("5", "5"),
-        contribution="0",
-        weights={EQUITY: Decimal("0.5"), BOND: Decimal("0.5")},
-        dataset=dataset,
-        months=2,
+    first_month, both_months = (
+        _run(
+            initial_portfolio=_portfolio("5", "5"),
+            contribution="0",
+            weights={EQUITY: Decimal("0.5"), BOND: Decimal("0.5")},
+            dataset=Dataset(snapshots=dataset.snapshots[: months + 1], frequency="monthly"),
+            months=months,
+        )
+        for months in (1, 2)
     )
 
-    assert _portfolio_value(result.month_by_month[0], dataset, 1) == Decimal(1500)
-    assert _portfolio_value(result.month_by_month[1], dataset, 2) == Decimal(1125)
+    assert _portfolio_value(first_month.final_portfolio, dataset, 1) == Decimal(1500)
+    assert _portfolio_value(both_months.final_portfolio, dataset, 2) == Decimal(1125)
 
 
 @pytest.mark.parametrize(("months", "expected"), [(12, "61000"), (24, "121000")])
@@ -153,7 +156,6 @@ def test_flat_prices_add_each_monthly_contribution(
     )
 
     assert _portfolio_value(result.final_portfolio, dataset, months) == Decimal(expected)
-    assert len(result.month_by_month) == months
 
 
 def test_all_equity_value_tracks_market_price_ratio() -> None:

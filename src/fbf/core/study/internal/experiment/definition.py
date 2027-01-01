@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fbf.core.domain import AllocationPolicy, Dataset, Money, WithdrawalPolicy
+from fbf.core.domain import Dataset, Money
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 
 
@@ -21,8 +21,6 @@ class ExperimentDefinition:
     horizon_months: int
     initial_wealth: Money
     cohorts: tuple[CohortSpecification, ...]
-    allocation_policies: tuple[AllocationPolicy, ...]
-    withdrawal_policies: tuple[WithdrawalPolicy, ...]
 
     def __post_init__(self) -> None:
         """Coerces sequence inputs to immutable tuples and validates local intrinsic invariants."""
@@ -76,36 +74,6 @@ class ExperimentDefinition:
 
         object.__setattr__(self, "cohorts", cohorts_tuple)
 
-        # 7. Allocation policies validation & defensive coercion
-        if self.allocation_policies is None:
-            raise ValueError("ExperimentDefinition allocation_policies cannot be empty.")
-        alloc_tuple = tuple(self.allocation_policies)
-        if len(alloc_tuple) == 0:
-            raise ValueError("ExperimentDefinition allocation_policies cannot be empty.")
-
-        for ap in alloc_tuple:
-            if ap is None or not isinstance(ap, AllocationPolicy):
-                raise ValueError(
-                    "ExperimentDefinition allocation_policies contain invalid elements."
-                )
-
-        object.__setattr__(self, "allocation_policies", alloc_tuple)
-
-        # 8. Withdrawal policies validation & defensive coercion
-        if self.withdrawal_policies is None:
-            raise ValueError("ExperimentDefinition withdrawal_policies cannot be empty.")
-        withd_tuple = tuple(self.withdrawal_policies)
-        if len(withd_tuple) == 0:
-            raise ValueError("ExperimentDefinition withdrawal_policies cannot be empty.")
-
-        for wp in withd_tuple:
-            if wp is None or not isinstance(wp, WithdrawalPolicy):
-                raise ValueError(
-                    "ExperimentDefinition withdrawal_policies contain invalid elements."
-                )
-
-        object.__setattr__(self, "withdrawal_policies", withd_tuple)
-
     def __hash__(self) -> int:
         """Deterministic hash implementation."""
         return hash(
@@ -116,7 +84,5 @@ class ExperimentDefinition:
                 self.horizon_months,
                 self.initial_wealth,
                 self.cohorts,
-                self.allocation_policies,
-                self.withdrawal_policies,
             )
         )

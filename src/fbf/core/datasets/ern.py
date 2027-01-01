@@ -10,12 +10,12 @@ The author of the ERN articles compiled these series (see ``DATASETS.md``). The 
 files are the single source of truth for production ERN data.
 
 The loader owns all CSV-specific details: filenames, forward-projection
-rules, derived market state (ATH, underwater), and the Shiller CAPE of each
-historical month.  The dataset contains
+rules, the running all-time high, and the Shiller CAPE of each historical
+month.  The dataset contains
 raw ERN market/index data with no fee embedding; the 0.05% p.a. ERN
 portfolio fee is applied at the portfolio/study level (expense_ratio).
 
-The ATH/underwater state is computed from the real total-return equity index.
+The running all-time high is that of the real total-return equity index.
 Active glidepaths calculate a cohort-relative peak from the nominal index. The
 real-return equity levels are also used for portfolio simulation returns.
 """
@@ -30,13 +30,10 @@ from datetime import date, datetime
 from decimal import Decimal, localcontext
 from itertools import pairwise
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Any, Literal
 
 from fbf.core.datasets._monthly import add_months, normalize_dd_mm_yyyy
 from fbf.core.domain.model.dataset import Dataset
-
-if TYPE_CHECKING:
-    from fbf.core.domain.model.market_snapshot import MarketSnapshot
 
 # ---------------------------------------------------------------------------
 # Canonical CSV filenames
@@ -56,7 +53,6 @@ _SOURCE_FILES = (_EQUITY_CSV, _BOND_CSV, _CPI_CSV, _CAPE_CSV, _FFR_CSV)
 
 _EQUITY_BASE = Decimal(100)
 _BOND_BASE = Decimal(100)
-_CANONICAL_ASSET_IDS = frozenset({"equity", "bond"})
 _FIRST_HISTORICAL_RETURN_DATE = date(1871, 2, 1)
 
 # The dataset is fee-free; expense ratios are applied by the execution layer.
@@ -272,140 +268,6 @@ def _validate_required_historical_dates(
         )
 
 
-def _canonical_asset_ids(snapshot: MarketSnapshot) -> set[str]:
-    return {asset.id for asset in snapshot.index_levels}
-
-
-def _canonical_equity_level(snapshot: MarketSnapshot) -> Decimal:
-    for asset, level in snapshot.index_levels.items():
-        if asset.id == "equity":
-            return level
-    raise ValueError(
-        f"Canonical snapshot {snapshot.date.isoformat()} has no equity level"
-    )
-
-
-def _validate_canonical_assets(dataset: Dataset) -> None:
-    expected = sorted(_CANONICAL_ASSET_IDS)
-    for snapshot in dataset:
-        actual = _canonical_asset_ids(snapshot)
-        if len(snapshot.index_levels) != len(_CANONICAL_ASSET_IDS) or (
-            actual != _CANONICAL_ASSET_IDS
-        ):
-            raise ValueError(
-                "Canonical dataset must contain exactly asset classes "
-                f"{expected}; snapshot {snapshot.date.isoformat()} has "
-                f"{sorted(actual)}"
-            )
-
-
-def _validate_canonical_timeline(
-    dataset: Dataset, *, metadata: PreparedDatasetMetadata, cutoff: date
-) -> None:
-    if len(dataset) < 2:
-        raise ValueError(
-            "Canonical dataset must contain a base snapshot and at least one "
-            "historical return snapshot"
-        )
-
-    historical_dates = [
-        snapshot.date
-        for snapshot in dataset.snapshots[1:]
-        if snapshot.date <= cutoff
-    ]
-    if not historical_dates:
-        raise ValueError(
-            f"Canonical historical return coverage is empty through "
-            f"{cutoff.isoformat()}"
-        )
-    if historical_dates[0] != _FIRST_HISTORICAL_RETURN_DATE:
-        raise ValueError(
-            "Canonical historical return coverage must start at "
-            f"{_FIRST_HISTORICAL_RETURN_DATE.isoformat()}, "
-            f"got {historical_dates[0].isoformat()}"
-        )
-    for previous, current in pairwise(historical_dates):
-        if current != add_months(previous, 1):
-            raise ValueError(
-                "Canonical historical return coverage must be contiguous "
-                f"monthly dates: {previous.isoformat()} -> {current.isoformat()}"
-            )
-    if historical_dates[-1] != cutoff:
-        raise ValueError(
-            "Canonical historical return coverage must include historical "
-            f"cutoff {cutoff.isoformat()}, got {historical_dates[-1].isoformat()}"
-        )
-
-    projection_dates = [
-        snapshot.date
-        for snapshot in dataset
-        if snapshot.date >= metadata.projection_start
-    ]
-    if not projection_dates:
-        raise ValueError(
-            "Canonical projection coverage is empty from "
-            f"{metadata.projection_start.isoformat()}"
-        )
-    if projection_dates[0] != metadata.projection_start:
-        raise ValueError(
-            "Canonical projection coverage must start at "
-            f"{metadata.projection_start.isoformat()}, "
-            f"got {projection_dates[0].isoformat()}"
-        )
-    for previous, current in pairwise(projection_dates):
-        if current != add_months(previous, 1):
-            raise ValueError(
-                "Canonical projection coverage must be contiguous monthly "
-                f"dates: {previous.isoformat()} -> {current.isoformat()}"
-            )
-    if projection_dates[-1] != metadata.projection_end:
-        raise ValueError(
-            "Canonical projection coverage must end at metadata projection "
-            f"end {metadata.projection_end.isoformat()}, "
-            f"got {projection_dates[-1].isoformat()}"
-        )
-
-
-def _validate_canonical_metadata(
-    dataset: Dataset, *, metadata: PreparedDatasetMetadata, cutoff: date
-) -> None:
-    historical_count = sum(1 for snapshot in dataset if snapshot.date <= cutoff)
-    projected_count = len(dataset) - historical_count
-    if metadata.historical_data_cutoff != cutoff:
-        raise ValueError(
-            "Canonical metadata historical cutoff does not match the effective "
-            f"cutoff: {metadata.historical_data_cutoff.isoformat()} != "
-            f"{cutoff.isoformat()}"
-        )
-    if metadata.projection_start != add_months(cutoff, 1):
-        raise ValueError(
-            "Canonical metadata projection start does not match the month after "
-            f"the cutoff: {metadata.projection_start.isoformat()} != "
-            f"{add_months(cutoff, 1).isoformat()}"
-        )
-    if metadata.projection_end != dataset.end_date:
-        raise ValueError(
-            "Canonical metadata projection end does not match dataset end: "
-            f"{metadata.projection_end.isoformat()} != "
-            f"{dataset.end_date.isoformat()}"
-        )
-    if metadata.historical_snapshot_count != historical_count:
-        raise ValueError(
-            "Canonical metadata historical snapshot count does not match the "
-            f"dataset: {metadata.historical_snapshot_count} != {historical_count}"
-        )
-    if metadata.projected_snapshot_count != projected_count:
-        raise ValueError(
-            "Canonical metadata projected snapshot count does not match the "
-            f"dataset: {metadata.projected_snapshot_count} != {projected_count}"
-        )
-    if metadata.snapshot_count != len(dataset):
-        raise ValueError(
-            "Canonical metadata snapshot count does not match the dataset: "
-            f"{metadata.snapshot_count} != {len(dataset)}"
-        )
-
-
 def _validate_canonical_cpi(
     dataset: Dataset, *, cutoff: date, cpi_levels: Mapping[str, Decimal]
 ) -> None:
@@ -417,45 +279,6 @@ def _validate_canonical_cpi(
             raise ValueError(
                 f"Canonical historical snapshot {date_key} has no CPI observation"
             )
-
-
-def _validate_canonical_ath(dataset: Dataset) -> None:
-    expected_ath = _canonical_equity_level(dataset.snapshots[0])
-    for snapshot in dataset:
-        equity = _canonical_equity_level(snapshot)
-        expected_ath = max(expected_ath, equity)
-        if snapshot.running_ath != expected_ath:
-            raise ValueError(
-                f"Canonical running ATH mismatch at {snapshot.date.isoformat()}: "
-                f"expected {expected_ath}, got {snapshot.running_ath}"
-            )
-        expected_is_ath = equity >= expected_ath
-        if snapshot.is_ath is not expected_is_ath:
-            raise ValueError(
-                f"Canonical is_ath mismatch at {snapshot.date.isoformat()}: "
-                f"expected {expected_is_ath}, got {snapshot.is_ath}"
-            )
-        expected_is_underwater = equity < expected_ath
-        if snapshot.is_underwater is not expected_is_underwater:
-            raise ValueError(
-                "Canonical is_underwater mismatch at "
-                f"{snapshot.date.isoformat()}: expected "
-                f"{expected_is_underwater}, got {snapshot.is_underwater}"
-            )
-
-
-def _validate_canonical_dataset(
-    dataset: Dataset,
-    *,
-    metadata: PreparedDatasetMetadata,
-    cutoff: date,
-    cpi_levels: Mapping[str, Decimal],
-) -> None:
-    _validate_canonical_assets(dataset)
-    _validate_canonical_timeline(dataset, metadata=metadata, cutoff=cutoff)
-    _validate_canonical_metadata(dataset, metadata=metadata, cutoff=cutoff)
-    _validate_canonical_cpi(dataset, cutoff=cutoff, cpi_levels=cpi_levels)
-    _validate_canonical_ath(dataset)
 
 
 # ---------------------------------------------------------------------------
@@ -522,11 +345,10 @@ def _build_ern_dataset(
     month before ``historical_end``; projection begins at ``historical_end``.
 
     The synthetic base snapshot uses the CPI observation dated 1871-01-01.
-    Historical snapshots store ``inflation=0`` because the canonical equity and
-    bond inputs are real returns; ``inflation_cumulative`` carries the observed
-    CPI level used for nominal-rate deflation.  Projected snapshots store the
-    configured forward inflation assumption in ``inflation`` and compound
-    ``inflation_cumulative`` from the last historical CPI observation.
+    The canonical equity and bond inputs are real returns.
+    ``inflation_cumulative`` carries the observed CPI level used for nominal-rate
+    deflation.  Projected snapshots compound it from the last historical CPI
+    observation with the configured forward inflation.
     ``cape_by_month`` gives the CAPE by ``YYYY-MM``; a month without one has None.
     """
     from fbf.core.domain.model.asset import AssetClass
@@ -558,10 +380,7 @@ def _build_ern_dataset(
         eq: Decimal,
         bond: Decimal,
         running_ath_val: Decimal,
-        is_ath_val: bool,
-        is_uw_val: bool,
         *,
-        inflation_value: Decimal = Decimal(0),
         inflation_cumulative_value: Decimal | None = None,
     ) -> None:
         cpi_value = (
@@ -572,10 +391,7 @@ def _build_ern_dataset(
         snapshots.append(
             MarketSnapshot(
                 date=date.fromisoformat(date_str),
-                inflation=inflation_value,
                 inflation_cumulative=cpi_value,
-                is_ath=is_ath_val,
-                is_underwater=is_uw_val,
                 running_ath=running_ath_val,
                 cape=cape_map.get(date_str[:7]),
                 index_levels={
@@ -596,8 +412,6 @@ def _build_ern_dataset(
         equity_base_snapshot,
         bond_base_snapshot,
         equity_base_snapshot,
-        True,
-        False,
         inflation_cumulative_value=cpi_map.get("1871-01-01", Decimal(0)),
     )
 
@@ -610,8 +424,6 @@ def _build_ern_dataset(
         eq_level,
         bond_level,
         running_ath,
-        eq_level >= running_ath,
-        eq_level < running_ath,
     )
 
     # Historical period (1871-03 through the month before historical_end).
@@ -630,17 +442,7 @@ def _build_ern_dataset(
         bond_level *= (_ONE + r_bond)
 
         running_ath = max(running_ath, eq_level)
-        is_ath = eq_level >= running_ath
-        is_underwater = eq_level < running_ath
-
-        _append(
-            date_key,
-            eq_level,
-            bond_level,
-            running_ath,
-            is_ath,
-            is_underwater,
-        )
+        _append(date_key, eq_level, bond_level, running_ath)
 
         if current_date.month == 12:
             current_date = current_date.replace(year=current_date.year + 1, month=1)
@@ -698,17 +500,12 @@ def _build_ern_dataset(
 
         projected_cpi_cumulative *= (_ONE + monthly_inflation)
         running_ath = max(running_ath, eq_level)
-        is_ath = eq_level >= running_ath
-        is_underwater = eq_level < running_ath
 
         _append(
             current_date.strftime("%Y-%m-%d"),
             eq_level,
             bond_level,
             running_ath,
-            is_ath,
-            is_underwater,
-            inflation_value=monthly_inflation,
             inflation_cumulative_value=projected_cpi_cumulative,
         )
 
@@ -888,20 +685,5 @@ def prepare_ern_dataset(
             if (data_dir / name).is_file()
         ),
     )
-    _validate_canonical_dataset(
-        dataset,
-        metadata=metadata,
-        cutoff=cutoff,
-        cpi_levels=cpi_map,
-    )
+    _validate_canonical_cpi(dataset, cutoff=cutoff, cpi_levels=cpi_map)
     return PreparedErnDataset(dataset=dataset, metadata=metadata)
-
-
-def load_ern_dataset(data_dir: Path) -> Dataset:
-    """Load the ERN dataset using canonical runtime defaults.
-
-    This is the compatibility loader for callers that only need a ready
-    dataset.  Study planning uses :func:`prepare_ern_dataset` so the projection
-    end can be derived from the study's cohort and horizon requirements.
-    """
-    return prepare_ern_dataset(data_dir).dataset

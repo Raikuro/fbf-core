@@ -3,8 +3,6 @@
 Provides:
 - ``load_canonical_dataset`` — the single entry point from a CSV directory
   to a runtime ``Dataset``.
-- ``build_prescribed_dataset`` — builds a Dataset from a prescribed
-  deterministic ReturnSequence for research/experiment use.
 
 The canonical production source is the CSV files described in ``DATASETS.md``.
 """
@@ -12,7 +10,6 @@ The canonical production source is the CSV files described in ``DATASETS.md``.
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
 from pathlib import Path
 
 from fbf.core.datasets.ern import (
@@ -21,7 +18,6 @@ from fbf.core.datasets.ern import (
     prepare_ern_dataset,
 )
 from fbf.core.domain.model.dataset import Dataset
-from fbf.core.domain.model.return_sequence import ReturnSequence
 
 
 def load_canonical_dataset(
@@ -58,36 +54,9 @@ def load_canonical_dataset(
     ).dataset
 
 
-def build_prescribed_dataset(
-    seq: ReturnSequence,
-    initial_equity_level: Decimal = Decimal(100),
-    initial_bond_level: Decimal = Decimal(100),
-) -> Dataset:
-    """Build a Dataset from prescribed monthly returns.
-
-    Parameters
-    ----------
-    seq:
-        ReturnSequence containing 120 monthly equity and bond returns.
-    initial_equity_level:
-        Starting index level for equity (default 100).
-    initial_bond_level:
-        Starting index level for bond (default 100).
-
-    Returns
-    -------
-    Dataset
-        Immutable dataset with 120 monthly snapshots ready for engine consumption.
-    """
-    from fbf.core.datasets.prescribed import build_prescribed_dataset as _build
-
-    return _build(seq, initial_equity_level, initial_bond_level)
-
-
 __all__ = [
     "PreparedErnDataset",
     "ProjectionConfig",
-    "build_prescribed_dataset",
     "load_canonical_dataset",
     "prepare_ern_dataset",
 ]

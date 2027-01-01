@@ -14,18 +14,14 @@ from fbf.core.domain.model.market_snapshot import MarketSnapshot
 
 _ASSET = AssetClass(id="equity", name="", description="")
 
-_AUXILIARY_DECIMAL_FIELDS = ("inflation", "inflation_cumulative", "running_ath")
-_BOOLEAN_FIELDS = ("is_ath", "is_underwater")
+_AUXILIARY_DECIMAL_FIELDS = ("inflation_cumulative", "running_ath")
 
 
 def _snapshot(*, cape: Any = None) -> MarketSnapshot:
     return MarketSnapshot(
         date=date(2000, 1, 1),
         index_levels={_ASSET: Decimal(100)},
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal(100),
         cape=cape,
     )
@@ -35,10 +31,7 @@ def _snapshot_with(**overrides: Any) -> MarketSnapshot:
     fields: dict[str, Any] = {
         "date": date(2000, 1, 1),
         "index_levels": {_ASSET: Decimal(100)},
-        "inflation": Decimal(0),
         "inflation_cumulative": Decimal(0),
-        "is_ath": True,
-        "is_underwater": False,
         "running_ath": Decimal(100),
         "cape": None,
     }
@@ -258,38 +251,6 @@ def test_non_finite_auxiliary_field_is_rejected(
         match=f"MarketSnapshot {field} must be finite",
     ):
         _snapshot_with(**{field: invalid_value})
-
-
-@pytest.mark.parametrize("field", _BOOLEAN_FIELDS)
-@pytest.mark.parametrize("value", [True, False], ids=["true", "false"])
-def test_boolean_flag_accepts_bool(field: str, value: bool) -> None:
-    snapshot = _snapshot_with(**{field: value})
-
-    assert getattr(snapshot, field) is value
-
-
-@pytest.mark.parametrize("field", _BOOLEAN_FIELDS)
-@pytest.mark.parametrize("value", [0, 1], ids=["int_zero", "int_one"])
-def test_boolean_flag_rejects_integers(field: str, value: int) -> None:
-    with pytest.raises(
-        TypeError,
-        match=f"MarketSnapshot {field} must be a bool",
-    ):
-        _snapshot_with(**{field: value})
-
-
-@pytest.mark.parametrize("field", _BOOLEAN_FIELDS)
-@pytest.mark.parametrize(
-    "value",
-    ["true", None, 0.0, 1.0],
-    ids=["str", "none", "float_zero", "float_one"],
-)
-def test_boolean_flag_rejects_non_boolean(field: str, value: Any) -> None:
-    with pytest.raises(
-        TypeError,
-        match=f"MarketSnapshot {field} must be a bool",
-    ):
-        _snapshot_with(**{field: value})
 
 
 def test_index_levels_are_defensively_copied_from_original_mapping() -> None:

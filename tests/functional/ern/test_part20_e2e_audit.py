@@ -228,7 +228,7 @@ class T21AuditState:
         if metric in _EXPERIMENT_E_METRIC_CHECKPOINT:
             source = (
                 "portfolio_value("
-                f"checkpoints[{_EXPERIMENT_E_METRIC_CHECKPOINT[metric]}])"
+                f"timeline[{_EXPERIMENT_E_METRIC_CHECKPOINT[metric]}])"
             )
         elif metric == "total_withdrawals":
             source = "withdrawal_source_totals.total_withdrawals"
@@ -285,7 +285,7 @@ class T21AuditState:
             deterministic, totals = case_results[research_case]
             metric = anchor.metric
             if metric in _EXPERIMENT_E_METRIC_CHECKPOINT:
-                checkpoint = deterministic.checkpoints[
+                checkpoint = deterministic.timeline[
                     _EXPERIMENT_E_METRIC_CHECKPOINT[metric]
                 ]
                 raw = _experiment_e_portfolio_value(checkpoint)
@@ -1195,7 +1195,7 @@ class TestPart20ExperimentEObservationIntegration:
                 (anchor.scenario, anchor.strategy, anchor.metric)
             ]
             if anchor.metric in _EXPERIMENT_E_METRIC_CHECKPOINT:
-                checkpoint = deterministic.checkpoints[
+                checkpoint = deterministic.timeline[
                     _EXPERIMENT_E_METRIC_CHECKPOINT[anchor.metric]
                 ]
                 expected = _experiment_e_portfolio_value(checkpoint)

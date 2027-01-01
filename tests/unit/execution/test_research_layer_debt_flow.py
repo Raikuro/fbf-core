@@ -46,10 +46,7 @@ def _make_dataset(n_months: int = 13) -> Dataset:
         snapshots.append(MarketSnapshot(
             date=d,
             index_levels={EQUITY: pe, BOND: pb},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=pe,
         ))
         d = date(d.year + (d.month // 12), (d.month % 12) + 1, 1)
@@ -66,8 +63,6 @@ def _make_experiment_def() -> ExperimentDefinition:
         horizon_months=13,
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=(CohortSpecification(start_date=dataset[0].date),),
-        allocation_policies=(ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),),
-        withdrawal_policies=(Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),),
     )
 
 
@@ -97,10 +92,7 @@ def _make_inflation_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY: equity_price, BOND: bond_price},
-                inflation=monthly_inflation,
                 inflation_cumulative=cpi,
-                is_ath=True,
-                is_underwater=False,
                 running_ath=equity_price,
             )
         )
@@ -131,12 +123,6 @@ def _make_debt_study(*, debt_interest_rate_is_real: bool) -> BuiltStudy:
         horizon_months=3,
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=cohorts,
-        allocation_policies=(
-            ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
-        ),
-        withdrawal_policies=(
-            Part49WithdrawalPolicy(withdrawal_rate=Decimal(0)),
-        ),
     )
     plan = materialize_research_plan(
         experiment_def=exp_def,
@@ -148,7 +134,7 @@ def _make_debt_study(*, debt_interest_rate_is_real: bool) -> BuiltStudy:
             ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
             Part49WithdrawalPolicy(withdrawal_rate=Decimal(0)),
         ),
-        interest_rate=Decimal("0.12"),
+        interest_rate_resolver=lambda pc: Decimal("0.12"),
         ltv_limit=Decimal("0.75"),
         ltv_enforcement=False,
         loan_draw_rate=Decimal("0.12"),
@@ -367,7 +353,7 @@ class TestMaterializeResearchPlanDebt:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal("0.05"),
+            interest_rate_resolver=lambda pc: Decimal("0.05"),
             ltv_limit=Decimal("0.75"),
             loan_draw_rate=Decimal("0.01"),
         )
@@ -402,15 +388,15 @@ class TestMaterializeResearchPlanDebt:
 
 
 # ---------------------------------------------------------------------------
-# ResearchExecutor context translation
+# Context translation
 # ---------------------------------------------------------------------------
 
 
-class TestResearchExecutorContextTranslation:
-    """ResearchExecutor must pass debt params to SimulationContext."""
+class TestContextTranslation:
+    """The translation must pass debt params to SimulationContext."""
 
     def test_debt_params_in_context(self) -> None:
-        from fbf.core.execution.executor import ResearchExecutor
+        from fbf.core.execution._unit_context import context_for_unit
 
         dataset = _make_dataset()
         exp_def = _make_experiment_def()
@@ -429,23 +415,20 @@ class TestResearchExecutorContextTranslation:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal("0.05"),
+            interest_rate_resolver=lambda pc: Decimal("0.05"),
             ltv_limit=Decimal("0.75"),
             loan_draw_rate=Decimal("0.01"),
         )
 
-        executor = ResearchExecutor(
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
-        )
         unit = plan.units[0]
-        ctx = executor._create_context_for_unit(plan.experiment_definition, unit)
+        ctx = context_for_unit(plan.experiment_definition, unit)
         assert isinstance(ctx, SimulationContext)
         assert ctx.interest_rate == Decimal("0.05")
         assert ctx.ltv_limit == Decimal("0.75")
         assert ctx.loan_draw_rate == Decimal("0.01")
 
     def test_debt_params_none_when_omitted(self) -> None:
-        from fbf.core.execution.executor import ResearchExecutor
+        from fbf.core.execution._unit_context import context_for_unit
 
         dataset = _make_dataset()
         exp_def = _make_experiment_def()
@@ -466,11 +449,8 @@ class TestResearchExecutorContextTranslation:
             ),
         )
 
-        executor = ResearchExecutor(
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
-        )
         unit = plan.units[0]
-        ctx = executor._create_context_for_unit(plan.experiment_definition, unit)
+        ctx = context_for_unit(plan.experiment_definition, unit)
         assert isinstance(ctx, SimulationContext)
         assert ctx.interest_rate is None
         assert ctx.ltv_limit is None
@@ -481,15 +461,12 @@ class TestDebtInterestRateRealProductionPropagation:
     """The real/nominal debt-rate flag must survive plan-to-context translation."""
 
     @pytest.mark.parametrize("is_real", [True, False])
-    def test_research_executor_context_preserves_flag(self, is_real: bool) -> None:
-        from fbf.core.execution.executor import ResearchExecutor
+    def test_context_preserves_flag(self, is_real: bool) -> None:
+        from fbf.core.execution._unit_context import context_for_unit
 
         built = _make_debt_study(debt_interest_rate_is_real=is_real)
-        executor = ResearchExecutor(
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
-        )
 
-        ctx = executor._create_context_for_unit(
+        ctx = context_for_unit(
             built.experiment_definition, built.plan.units[0]
         )
 
@@ -501,11 +478,11 @@ class TestDebtInterestRateRealProductionPropagation:
 
     @pytest.mark.parametrize("is_real", [True, False])
     def test_dispatch_context_extraction_preserves_flag(self, is_real: bool) -> None:
-        from fbf.core.execution import _extract_simulation_contexts
+        from fbf.core.execution._unit_context import translate_plan
 
         built = _make_debt_study(debt_interest_rate_is_real=is_real)
 
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
 
         assert len(contexts) == 1
         ctx = contexts[0]
@@ -573,7 +550,7 @@ class TestPart49ResearchLayerEndToEnd:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal("0.05"),
+            interest_rate_resolver=lambda pc: Decimal("0.05"),
             ltv_limit=Decimal("0.75"),
             loan_draw_rate=Decimal("0.01"),
         )
@@ -613,7 +590,7 @@ class TestPart49ResearchLayerEndToEnd:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal(0),
+            interest_rate_resolver=lambda pc: Decimal(0),
         )
 
         executor = ResearchExecutor(

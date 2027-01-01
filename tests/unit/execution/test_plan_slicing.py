@@ -33,10 +33,7 @@ def _make_dataset(months: int = 12) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={_EQUITY: Decimal(100), _BOND: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -88,8 +85,6 @@ def _make_plan(groups: tuple[tuple[date, int], ...]) -> ResearchPlan:
         horizon_months=12,
         initial_wealth=_WEALTH,
         cohorts=cohort_specs,
-        allocation_policies=(ConstantAllocationPolicy(Decimal("0.5")),),
-        withdrawal_policies=(FixedRealWithdrawalPolicy(Decimal("0.04")),),
     )
     return ResearchPlan(experiment_definition=experiment, units=tuple(units))
 

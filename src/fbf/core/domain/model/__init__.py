@@ -3,7 +3,7 @@
 Contains core domain concepts and value objects such as assets, allocations, portfolios, and money.
 """
 
-from .allocation import Allocation, AllocationTarget
+from .allocation import Allocation
 from .asset import AssetClass
 from .cash_flow import ExternalCashFlowSchedule
 from .dataset import Dataset
@@ -16,11 +16,9 @@ from .loan import (
 from .market_snapshot import MarketSnapshot
 from .money import Money
 from .portfolio import AssetHolding, Portfolio
-from .return_sequence import ReturnSequence
 
 __all__ = [
     "Allocation",
-    "AllocationTarget",
     "AssetClass",
     "AssetHolding",
     "Dataset",
@@ -31,6 +29,5 @@ __all__ = [
     "Money",
     "Portfolio",
     "ReferenceRate",
-    "ReturnSequence",
     "VariableRate",
 ]

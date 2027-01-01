@@ -1,6 +1,6 @@
 """Allocation model objects for the Engine domain.
 
-Contains allocation-related value objects and targets.
+Contains the allocation value object, both for held weights and for targets.
 """
 
 from __future__ import annotations
@@ -38,39 +38,6 @@ class Allocation:
             raise ValueError("Allocation weights must sum to 1.00")
         if any(value < Decimal(0) for value in weights.values()):
             raise ValueError("Allocation weights must not be negative")
-
-    def __getitem__(self, asset_class: AssetClass) -> Decimal:
-        return self.weights[asset_class]
-
-    def __getstate__(self) -> dict[str, Any]:
-        return {"weights": dict(self.weights)}
-
-    def __setstate__(self, state: dict[str, Any]) -> None:
-        type(self).__init__(self, **state)
-
-
-@dataclass(frozen=True)
-class AllocationTarget:
-    """Immutable target allocation for a policy decision.
-
-    Construction takes a defensive copy of *weights* and exposes them through
-    a read-only mapping, so shared cached targets cannot be mutated indirectly.
-    """
-
-    weights: Mapping[AssetClass, Decimal]
-
-    def __post_init__(self) -> None:
-        weights = MappingProxyType(dict(self.weights))
-        object.__setattr__(self, "weights", weights)
-        for asset_class, value in weights.items():
-            validate_unit_interval_decimal(
-                value, field=f"AllocationTarget weights[{asset_class.id!r}]"
-            )
-        total = sum(weights.values())
-        if total != Decimal(1):
-            raise ValueError("AllocationTarget weights must sum to 1.00")
-        if any(value < Decimal(0) for value in weights.values()):
-            raise ValueError("AllocationTarget weights must not be negative")
 
     def __getitem__(self, asset_class: AssetClass) -> Decimal:
         return self.weights[asset_class]

@@ -20,10 +20,7 @@ def _month(units: dict[AssetClass, str], allocation: Allocation | None) -> Month
     snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
         index_levels={asset: Decimal(1) for asset in units},
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal(1),
         cape=None,
     )

@@ -47,7 +47,6 @@ from fbf.core.study.policy_resolution import (
     _make_interest_rate_resolver,
     _make_policy_resolver,
     _make_target_resolver,
-    _representative_policies,
 )
 
 if TYPE_CHECKING:
@@ -62,7 +61,6 @@ __all__ = [
     "_build_unified_parameter_configs",
     "_make_policy_resolver",
     "_prepare_ffr_rates",
-    "_representative_policies",
     "build_cohort_plan",
     "build_cohort_specs",
     "build_initial_portfolio",
@@ -369,7 +367,6 @@ def _build_standard_cohort_plan(
     ffr_rates, ffr_forward_fill, ffr_forward_rate = inputs.ffr or (None, True, None)
     if param_configs is None:
         param_configs = _build_unified_parameter_configs(config)
-    representative_allocation, representative_withdrawal = _representative_policies(config)
 
     external_cash_flow_schedule_resolver = None
     if (
@@ -398,8 +395,6 @@ def _build_standard_cohort_plan(
         horizon_months=_cohort_horizon_months(config),
         initial_wealth=initial_wealth,
         cohorts=cohorts,
-        allocation_policies=(representative_allocation,),
-        withdrawal_policies=(representative_withdrawal,),
     )
     plan = materialize_research_plan(
         experiment_def=experiment_def,
@@ -673,10 +668,6 @@ def _build_omy_retirement_plan(
 
     retirement_horizon_months = timeline.retirement_snapshots
 
-    representative_allocation, representative_withdrawal = _representative_policies(
-        config.base_config
-    )
-
     experiment_def = ExperimentDefinition(
         name=config.base_config.name,
         description=config.base_config.description or config.base_config.name,
@@ -684,8 +675,6 @@ def _build_omy_retirement_plan(
         horizon_months=retirement_horizon_months,
         initial_wealth=config.original_initial_wealth,
         cohorts=cohorts,
-        allocation_policies=(representative_allocation,),
-        withdrawal_policies=(representative_withdrawal,),
     )
 
     # Build units: for each (cohort, param_config), the initial_portfolio

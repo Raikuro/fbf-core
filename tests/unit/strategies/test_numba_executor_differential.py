@@ -35,6 +35,7 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.profiling import ExecutionProfiler
 from fbf.core.execution.strategies._market_cache import MarketCache
 from fbf.core.execution.strategies.eligibility import (
     _index_series,
@@ -72,10 +73,7 @@ def _make_dataset(n_months: int) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -99,10 +97,7 @@ def _make_dataset_with_returns(
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -549,10 +544,7 @@ class TestGrowthFactorCache:
             MarketSnapshot(
                 date=date(2000, 1, 1),
                 index_levels={_EQ: Decimal(100), _BD: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             ),
             *[
@@ -562,10 +554,7 @@ class TestGrowthFactorCache:
                         _EQ: Decimal(100) * Decimal("1.006") ** (m + 1),
                         _BD: Decimal(100) * Decimal("1.002") ** (m + 1),
                     },
-                    inflation=Decimal(0),
                     inflation_cumulative=Decimal(0),
-                    is_ath=True,
-                    is_underwater=False,
                     running_ath=Decimal(100),
                 )
                 for m in range(120)
@@ -662,14 +651,14 @@ class TestGrowthFactorCache:
             result = NumbaSimulationExecutor().execute(definition).simulation_results[0]
             alone.append(result.statistics.final_wealth.amount)
 
-        executor = NumbaSimulationExecutor()
+        profiler = ExecutionProfiler()
+        executor = NumbaSimulationExecutor(profiler=profiler)
         definition = EngineExperimentDefinition(
             name="t", description="t", simulation_contexts=(no_fee, with_fee)
         )
         run = executor.execute(definition)
 
-        assert executor.report is not None
-        assert executor.report.groups == 2
+        assert profiler.get_report().metrics["numba_groups"] == 2
         assert len(executor.gf_cache) == 2
         assert [result.statistics.final_wealth.amount for result in run.simulation_results] == alone
         assert alone[0] > alone[1]
@@ -756,10 +745,7 @@ class TestPriceFloatCache:
             shifted_snaps.append(MarketSnapshot(
                 date=s.date + timedelta(days=365),
                 index_levels=s.index_levels,
-                inflation=s.inflation,
                 inflation_cumulative=s.inflation_cumulative,
-                is_ath=s.is_ath,
-                is_underwater=s.is_underwater,
                 running_ath=s.running_ath,
             ))
         ds2_shifted = Dataset(snapshots=shifted_snaps, frequency="monthly")
@@ -783,10 +769,7 @@ class TestPriceFloatCache:
             MarketSnapshot(
                 date=s.date + timedelta(days=365),
                 index_levels=s.index_levels,
-                inflation=s.inflation,
                 inflation_cumulative=s.inflation_cumulative,
-                is_ath=s.is_ath,
-                is_underwater=s.is_underwater,
                 running_ath=s.running_ath,
             )
             for s in ds_long.snapshots
