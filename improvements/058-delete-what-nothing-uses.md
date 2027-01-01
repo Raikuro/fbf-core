@@ -1,6 +1,6 @@
 # 058 - Delete What Nothing Uses
 
-- **Status:** in progress
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31
@@ -41,5 +41,5 @@ Ask before deleting the profilers of CPU and memory (about 390 lines more): `doc
 
 ## Acceptance criteria
 
-- [ ] Nothing in the list remains without a use in production, or the card says why
-- [ ] No result changes, and the memory estimate stays true
+- [x] Nothing in the list remains without a use in production, or the card says why
+- [x] No result changes, and the memory estimate stays true
