@@ -3,12 +3,13 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** 058, the code that nothing used; `fbf-api` 014: the service reads the studies, and the clients do not install Core (D055); 059, 056, 060; `fbf-ui` 019 and 020, `fbf-api` 015 and 016, and `fbf-cli` 013.
-- **In progress:** 057, in `fbf-core_wt_core-057`, by a Claude Sonnet agent.
+- **Done last:** 057, one executor for the debt studies; 058, the code that nothing used; `fbf-api` 014: the service reads the studies, and the clients do not install Core (D055); 059, 056, 060; `fbf-ui` 019 and 020, `fbf-api` 015 and 016, and `fbf-cli` 013.
+- **In progress:** 055. Done in `fbf-api` and `fbf-data`; in branches `v0.1-docs-055` of `fbf-cli` and `fbf-ui`, to integrate; the documents of Core
+  are in the worktrees `fbf-core_wt_docs-055*`, one for the articles. Then the second reviewer and the sample of 30.
 - **Waiting for the owner:**
   - Join `fbf-core` and `fbf-api` in one GitHub repository, as two packages? It changes the repositories in GitHub, so it was not done. Only the service uses Core now.
   - Delete `CpuProfiler` and `MemoryProfiler`, which nothing uses? It was asked to ask first.
-- **Approved, in this order:** 057 and 055.
+- **Approved:** 055.
 - **After this update:** a running `fbf-api` must be restarted for the new routes. Runs made before card 060 have no states at the start.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and

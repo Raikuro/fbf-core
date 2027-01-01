@@ -1,6 +1,6 @@
 # 055 - Check Every Statement of the Documents
 
-- **Status:** approved
+- **Status:** in progress
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
