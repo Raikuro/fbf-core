@@ -538,37 +538,36 @@ def _is_positive_integer(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
-def _given_debt_or_ffr_settings(config: StudyConfiguration) -> list[str]:
+# Every debt and FFR field of ``StudyConfiguration``, and the setting that gives it.
+_DEBT_SETTINGS = (
+    ("debt_interest_rate", "debt.interest_rate"),
+    ("debt_interest_rate_values", "debt.interest_rate"),
+    ("debt_ltv_limit", "debt.ltv_limit"),
+    ("debt_loan_draw_rate", "debt.loan_draw_rate"),
+    ("debt_borrow_pct", "debt.borrow_pct"),
+    ("debt_borrow_pct_values", "debt.borrow_pct"),
+    ("debt_drawdown_threshold", "debt.drawdown_threshold"),
+    ("debt_drawdown_threshold_values", "debt.drawdown_threshold"),
+    ("debt_on_track", "debt.on_track"),
+    ("ffr_spread", "debt.variable_rate"),
+    ("ffr_inflation_adjustment", "debt.variable_rate.inflation_adjustment"),
+    ("debt_interest_rate_is_real", "debt.interest_rate_is_real"),
+    ("debt_repays", "debt.repays"),
+    ("debt_ltv_enforcement", "debt.ltv_enforcement"),
+    ("debt_ltv_is_failure", "debt.ltv_is_failure"),
+)
+
+
+def given_debt_settings(config: StudyConfiguration) -> list[str]:
     """Name the debt settings of a study that differ from their defaults."""
-    given: list[str] = []
-    if config.debt_interest_rate is not None or config.debt_interest_rate_values is not None:
-        given.append("debt.interest_rate")
-    if config.debt_ltv_limit is not None:
-        given.append("debt.ltv_limit")
-    if config.debt_loan_draw_rate is not None:
-        given.append("debt.loan_draw_rate")
-    if config.debt_borrow_pct is not None or config.debt_borrow_pct_values is not None:
-        given.append("debt.borrow_pct")
-    if (
-        config.debt_drawdown_threshold is not None
-        or config.debt_drawdown_threshold_values is not None
-    ):
-        given.append("debt.drawdown_threshold")
-    if config.debt_on_track is not None:
-        given.append("debt.on_track")
-    if config.ffr_spread is not None:
-        given.append("debt.variable_rate")
-    if config.ffr_inflation_adjustment is not None:
-        given.append("debt.variable_rate.inflation_adjustment")
-    if config.debt_interest_rate_is_real:
-        given.append("debt.interest_rate_is_real")
-    if not config.debt_repays:
-        given.append("debt.repays")
-    if not config.debt_ltv_enforcement:
-        given.append("debt.ltv_enforcement")
-    if not config.debt_ltv_is_failure:
-        given.append("debt.ltv_is_failure")
-    return given
+    defaults = {field.name: field.default for field in fields(config)}
+    return list(
+        dict.fromkeys(
+            setting
+            for name, setting in _DEBT_SETTINGS
+            if getattr(config, name) != defaults[name]
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -848,7 +847,7 @@ class StudyConfiguration:
 
     @property
     def _has_debt_or_ffr_settings(self) -> bool:
-        return bool(_given_debt_or_ffr_settings(self))
+        return bool(given_debt_settings(self))
 
     def _validate_debt_and_policy_settings(self) -> None:
         """Refuse the debt settings that the mode or the policy of the study would ignore."""
@@ -905,7 +904,7 @@ class StudyConfiguration:
                     "Part52WithdrawalPolicy does not use debt.loan_draw_rate; remove it."
                 )
         else:
-            ignored = _given_debt_or_ffr_settings(self)
+            ignored = given_debt_settings(self)
             for index, entry in enumerate(entries):
                 for name in ("borrow_pct", "drawdown_threshold", "interest_rate"):
                     if entry.get(name) is not None:
