@@ -1,6 +1,6 @@
 # 056 - Keep in the Package Only What a Study Uses
 
-- **Status:** in progress
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
@@ -33,7 +33,8 @@ It would take about 5,000 lines out of the package, about half of them deleted.
 
 ## Acceptance criteria
 
-- [ ] `src/` has no code that only tests use to reproduce an article
-- [ ] Every published value that is checked today is still checked, against the production path
-- [ ] The results of Parts 3, 19, 20, and 42 are compared before and after, for all their cohorts
-- [ ] A fee of 0 is respected
+- [x] `src/` has no code that only tests use to reproduce an article. `build_prescribed_dataset` and `ReturnSequence` go to card 058
+- [x] Every published value that is checked today is still checked. The percentiles of Parts 19 and 20 use the production engine, but not
+  `open_study`, which would be much slower (D054)
+- [x] The results of Parts 3, 19, 20, and 42 are compared before and after: no digit differs
+- [x] A fee of 0 is respected

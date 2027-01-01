@@ -4,7 +4,7 @@
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31
-- **Related:** 054, 056
+- **Related:** 054
 
 ## Motivation
 
@@ -23,12 +23,14 @@ Public names, fields, and checks without a use in production in the four reposit
 - **Small ones:** `CohortGenerator.from_start_dates`, `ParameterSweepEngine.generate`, `load_ern_dataset`, the `Evaluator` of the
   comparator, `month_by_month`, and one of the twins `Allocation` and `AllocationTarget`. About 230 lines.
 
+- **Only for an article:** `build_prescribed_dataset` and `ReturnSequence`, used only by Experiment E of Part 20, in `tests/support/ern/`.
+
 Each unit is also translated to a context twice, or three times when streaming, only to choose the executor
 (`execution/__init__.py:132-152`).
 
 ## Proposal
 
-Delete them with their tests, after 056, which removes some of the callers. Translate each unit once.
+Delete them with their tests. Translate each unit once.
 Ask before deleting the profilers of CPU and memory (about 390 lines more): `docs/PROFILING.md` offers them for manual use.
 
 ## Risks
