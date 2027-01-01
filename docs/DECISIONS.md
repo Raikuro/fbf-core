@@ -377,15 +377,8 @@ plan. Unsupported configurations raise `UnsupportedConfigurationError`.
 
 ## D040. CI Trigger and Development Version
 
-**Decision:** `.github/workflows/ci.yml` runs on `v*` tags and by manual start, not on
-pushes or pull requests. The FBF packages stay at `0.1.0.dev0` until the owner
-releases 0.1.0.
-
-**Why:** The shared way of working (H003 in `superagente-web`) runs CI only for releases,
-because the local gate already checks each change.
-
-**Consequence:** Between releases nothing checks a clean environment
-automatically. Start the workflow by hand after a risky dependency or packaging change.
+**Decision:** H003 of `superagente-web` applies: `.github/workflows/ci.yml` runs only on `v*` tags and by
+manual start. The FBF packages stay at `0.1.0.dev0` until the owner releases 0.1.0.
 
 ---
 
@@ -1001,8 +994,8 @@ for its results or highest rates gives its own conditions on them, and the servi
 chosen cohorts from the outcomes, without saving them. A database without these columns is upgraded when it is opened.
 
 **Why:** The limits belong to the question: a CAPE of exactly 20 is high in one article and low in another
-(D054), so the service has no named groups. Upgrading only adds two columns, and keeps the saved
-runs, which cost time to run again; those runs have no states, and answer only for all their cohorts. There
+(D054), so the service has no named groups. Upgrading a database only adds what it lacks, columns or a
+table, and keeps the saved runs, which cost time to run again; those runs have no states, and answer only for all their cohorts. There
 are too many possible groups to save them all, and one takes seconds at most: on 2027-01-01, with 6,573,420
 simulations, 1.6 s for 416 cohorts and 6.2 s for all 1,739, with the database in memory. Comparisons are of
 `Decimal`, in the service, so a value at a limit is not moved by `float`.

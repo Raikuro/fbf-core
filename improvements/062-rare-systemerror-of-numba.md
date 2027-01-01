@@ -25,12 +25,14 @@ Python and Numba, and tell the owner. A run of the service that fails with it co
 
 ## Proposal
 
-Look for it in the issues of Numba. If it returns, pass those values as separate arguments, or as arrays, and measure the time.
+Look for it in the issues of Numba. If it returns, pass those values as separate arguments, or as arrays, and measure the time. Correctness goes before speed ([design](../docs/DESIGN.md#priority-hierarchy)):
+choose the fastest form that does not fail, whatever it costs.
 
 ## Risks
 
-- D053 rejects other forms of the call because each costs time.
+- D053 rejects other forms of the call because each costs time. If this error returns, that reason is not enough to keep the tuples:
+  change D053 too.
 
 ## Acceptance criteria
 
-- [ ] The cause is known, or the kernels receive no tuple and the time does not grow by more than 2 %
+- [ ] The cause is known, or the kernels receive no tuple, and the time that it costs is measured and written in D053
