@@ -5,7 +5,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 
 - **Done last:** the service and the engine are one package, with one environment, gate, and set of documents (D055).
 - **In progress:** nothing.
-- **Waiting for the owner:** nothing.
+- **Waiting for the owner:** the design of [064](improvements/064-own-data-files-in-a-study.md). Then 038, whose findings are in the branch `v0.1-038-unexplained`.
 - **After this update:** start `fbf-api` from the root, with `.venv` and `.env`. `api/` no longer exists. Runs made before card 060 have no states at the start.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
