@@ -12,6 +12,7 @@ Verifies:
 
 from __future__ import annotations
 
+import shutil
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -342,8 +343,8 @@ class TestRealAthRegression:
 
     def test_running_ath_tracks_real_equity(self, dataset: Dataset) -> None:
         """Running ATH is the maximum real equity level observed so far."""
-        expected_ath = self._eq_level(dataset.snapshots[1])
-        for snapshot in dataset.snapshots[1:]:
+        expected_ath = self._eq_level(dataset.snapshots[0])
+        for snapshot in dataset.snapshots:
             expected_ath = max(expected_ath, self._eq_level(snapshot))
             assert snapshot.running_ath == expected_ath
 
@@ -367,13 +368,50 @@ class TestRealAthRegression:
         )
 
     def test_running_ath_monotonic(self, dataset: Dataset) -> None:
-        """Running ATH must be monotonically non-decreasing after the first data point."""
-        prev_ath = dataset.snapshots[1].running_ath
-        for snap in dataset.snapshots[1:]:
+        """Running ATH must be monotonically non-decreasing."""
+        prev_ath = dataset.snapshots[0].running_ath
+        for snap in dataset.snapshots:
             assert snap.running_ath >= prev_ath, (
                 f"Running ATH decreased at {snap.date}: {prev_ath} -> {snap.running_ath}"
             )
             prev_ath = snap.running_ath
+
+
+class TestMarketStateAtTheStart:
+    """The peak counts the base snapshot, and historical months have their CAPE."""
+
+    def test_base_snapshot_is_the_first_peak(self) -> None:
+        # February 1871 fell, so the base level stays the peak.
+        base, first = load_ern_dataset(_DATA_DIR).snapshots[:2]
+        level = next(v for a, v in base.index_levels.items() if a.id == "equity")
+        assert level > 100
+        assert (base.is_ath, base.is_underwater, base.running_ath) == (True, False, level)
+        assert (first.is_ath, first.is_underwater, first.running_ath) == (False, True, level)
+
+    def test_cape_of_each_historical_month(self) -> None:
+        snapshots = {
+            (s.date.year, s.date.month): s for s in load_ern_dataset(_DATA_DIR).snapshots
+        }
+        # The base snapshot is dated 1871-01-31; its CAPE row is 1871-01-01.
+        assert snapshots[(1871, 1)].cape == Decimal("11.09725")
+        assert snapshots[(2026, 6)].cape == Decimal("40.62325499")
+        assert snapshots[(2026, 7)].cape is None
+        for month, snapshot in snapshots.items():
+            assert (snapshot.cape is None) == (month > (2026, 6)), month
+
+    def test_month_without_a_cape_has_none(self, tmp_path: Path) -> None:
+        shutil.copytree(_DATA_DIR, tmp_path, dirs_exist_ok=True)
+        path = tmp_path / "cape_shiller.csv"
+        rows = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        path.write_text(
+            "".join(row for row in rows if not row.startswith("1900-01-01")),
+            encoding="utf-8",
+        )
+        snapshots = {
+            (s.date.year, s.date.month): s for s in load_ern_dataset(tmp_path).snapshots
+        }
+        assert snapshots[(1900, 1)].cape is None
+        assert snapshots[(1900, 2)].cape is not None
 
 
 class TestProjectedAthUnits:

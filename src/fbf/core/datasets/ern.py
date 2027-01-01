@@ -10,7 +10,8 @@ The author of the ERN articles compiled these series (see ``DATASETS.md``). The 
 files are the single source of truth for production ERN data.
 
 The loader owns all CSV-specific details: filenames, forward-projection
-rules, and derived market state (ATH, underwater).  The dataset contains
+rules, derived market state (ATH, underwater), and the Shiller CAPE of each
+historical month.  The dataset contains
 raw ERN market/index data with no fee embedding; the 0.05% p.a. ERN
 portfolio fee is applied at the portfolio/study level (expense_ratio).
 
@@ -419,8 +420,8 @@ def _validate_canonical_cpi(
 
 
 def _validate_canonical_ath(dataset: Dataset) -> None:
-    expected_ath = _canonical_equity_level(dataset.snapshots[1])
-    for snapshot in dataset.snapshots[1:]:
+    expected_ath = _canonical_equity_level(dataset.snapshots[0])
+    for snapshot in dataset:
         equity = _canonical_equity_level(snapshot)
         expected_ath = max(expected_ath, equity)
         if snapshot.running_ath != expected_ath:
@@ -511,6 +512,7 @@ def _build_ern_dataset(
     forward_phase_months: int,
     cpi_levels: Mapping[str, Decimal] | None = None,
     inflation_policy: InflationProjectionPolicy | None = None,
+    cape_by_month: Mapping[str, Decimal] | None = None,
 ) -> Dataset:
     """Build an ERN dataset from historical return rows and projection rules.
 
@@ -525,6 +527,7 @@ def _build_ern_dataset(
     CPI level used for nominal-rate deflation.  Projected snapshots store the
     configured forward inflation assumption in ``inflation`` and compound
     ``inflation_cumulative`` from the last historical CPI observation.
+    ``cape_by_month`` gives the CAPE by ``YYYY-MM``; a month without one has None.
     """
     from fbf.core.domain.model.asset import AssetClass
     from fbf.core.domain.model.market_snapshot import MarketSnapshot
@@ -541,6 +544,7 @@ def _build_ern_dataset(
     eq_return_map: dict[str, Decimal] = dict(equity_returns)
     bond_return_map: dict[str, Decimal] = dict(bond_returns)
     cpi_map: Mapping[str, Decimal] = cpi_levels or {}
+    cape_map: Mapping[str, Decimal] = cape_by_month or {}
 
     eq_asset = AssetClass(id="equity", name="", description="")
     bond_asset = AssetClass(id="bond", name="", description="")
@@ -573,6 +577,7 @@ def _build_ern_dataset(
                 is_ath=is_ath_val,
                 is_underwater=is_uw_val,
                 running_ath=running_ath_val,
+                cape=cape_map.get(date_str[:7]),
                 index_levels={
                     eq_asset: eq,
                     bond_asset: bond,
@@ -591,16 +596,23 @@ def _build_ern_dataset(
         equity_base_snapshot,
         bond_base_snapshot,
         equity_base_snapshot,
-        False,
         True,
+        False,
         inflation_cumulative_value=cpi_map.get("1871-01-01", Decimal(0)),
     )
 
     # First data point (index 1, 1871-02-01)
     eq_level = _EQUITY_BASE
     bond_level = _BOND_BASE
-    running_ath = eq_level
-    _append("1871-02-01", eq_level, bond_level, running_ath, True, False)
+    running_ath = max(equity_base_snapshot, eq_level)
+    _append(
+        "1871-02-01",
+        eq_level,
+        bond_level,
+        running_ath,
+        eq_level >= running_ath,
+        eq_level < running_ath,
+    )
 
     # Historical period (1871-03 through the month before historical_end).
     # Each snapshot interval uses the return dated the same month as the
@@ -840,6 +852,14 @@ def prepare_ern_dataset(
         forward_phase_months=effective_config.phase_months,
         cpi_levels=cpi_map,
         inflation_policy=effective_config.inflation,
+        # Only up to the cutoff: projected months have no CAPE.
+        cape_by_month={
+            day[:7]: value
+            for day, value in (
+                load_cape_rows(data_dir) if (data_dir / _CAPE_CSV).is_file() else ()
+            )
+            if day <= cutoff_key
+        },
     )
 
     historical_snapshot_count = sum(

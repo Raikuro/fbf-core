@@ -103,7 +103,9 @@ guarantee that consecutive snapshot dates are exactly one calendar month apart.
 A **MarketSnapshot** is an immutable point-in-time market state for a single
 month: date, per-AssetClass index levels used to value holdings, inflation
 rate/assumption, cumulative CPI level, running all-time-high, underwater
-status, and optional CAPE. Never contains portfolio information.
+status, and optional CAPE. Never contains portfolio information. In the canonical
+dataset, the all-time high starts with the first snapshot, and a month of the
+projection has no CAPE.
 
 ---
 
