@@ -34,8 +34,9 @@ library, and ERN oracle. The code that only checks the articles is test support,
 6. **No legacy imports** (`engine.*`, `research.*`, `infrastructure.*`, old
    `cli.*`) may appear in any production source file.
 7. **Do not add `argparse`, `sys.argv`, or presentation logic to Core.**
-8. **Do not modify `tests/functional/ern/` constants** without updating the
-   canonical ERN acceptance matrix and obtaining explicit user approval.
+8. **Do not modify the ERN constants** of `tests/functional/ern/` and
+   `tests/support/ern/constants.py` without updating the canonical ERN acceptance
+   matrix and obtaining explicit user approval.
 9. **Datasets are external to the wheel and Core repository.** Never embed
    datasets or hardcode dataset paths; discovery is explicit via `data_dir`
    (see `DATASETS.md`). Obtain this repository's pinned research data with
@@ -79,10 +80,10 @@ set `RUN_ERN_E2E`.
 
 ### Heavyweight ERN Workloads
 
-Canonical E2E and research-validation suites live in `tests/functional/ern/`
-and are controlled by `RUN_ERN_E2E=1`. They are manual verification tools, not
-part of routine validation. Do not run them with E2E variables during ordinary
-changes. Commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
+Canonical E2E and research-validation tests are mostly in `tests/functional/ern/`,
+with a few in `tests/integration/`. `RUN_ERN_E2E=1` enables them. They are
+manual verification tools, not part of routine validation. Do not run them with
+E2E variables during ordinary changes. Commands are in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
 
 ---
 
@@ -160,8 +161,9 @@ Stop. Record the state in `HANDOFF.md` and do nothing else first.
 
 ## Breaking API Changes
 
-Breaking changes to Tier 1 or Tier 2 API require a Core minor version increment
-and corresponding consumer dependency-pin updates.
+Breaking changes to Tier 1 or Tier 2 API require a Core minor version increment.
+The dependency of the consumer is in
+[`ARCHITECTURE.md`](ARCHITECTURE.md#8-repository-interaction).
 
 ---
 
