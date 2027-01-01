@@ -114,8 +114,8 @@ one. To lose little work, a caller runs the study in batches and keeps those tha
 ## Policy Abstraction
 
 Policies are configuration and validation only, and the executors compute the
-amounts. This keeps strategies swappable without touching execution logic and
-lets policy validation be tested in isolation. The contract is in
+amounts. This keeps the calculation in the kernels and lets policy validation be
+tested in isolation. A new policy also needs support in an executor. The contract is in
 [`DOMAIN.md`](./DOMAIN.md#policies).
 
 ---
@@ -125,8 +125,9 @@ lets policy validation be tested in isolation. The contract is in
 * Profile before optimising; measure benchmarks and change one thing at a time.
 * Correctness is never traded for speed.
 * Optimisations are empirically validated and never change simulation results.
-* Memory is bounded by slice sizing; whole-plan materialization is prohibited
-  when extrapolation exceeds available RAM.
+* Memory is bounded by batch size. `estimate_memory()` and `plan_workers()` fit
+  batches in a memory limit, and `execute_study_plan()` refuses monthly values
+  for a plan above `max_materialized_units`.
 
 See [`ARCHITECTURE.md#12-execution-flow-and-semantics`](../ARCHITECTURE.md#12-execution-flow-and-semantics) for the
 current execution and performance categories; [`docs/PROFILING.md`](./PROFILING.md)

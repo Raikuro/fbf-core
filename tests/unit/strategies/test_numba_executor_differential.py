@@ -2,7 +2,7 @@
 
 Verifies that the NumbaSimulationExecutor produces results matching the
 independent SCR methodology for fixed-real withdrawals through the real execution
-architecture, and that constant-nominal withdrawals match an independent
+architecture, and that constant-percentage withdrawals match an independent
 Decimal recurrence. The oracle implements the exact formulas
 for static allocations (ConstantAllocationPolicy +
 FixedRealWithdrawalPolicy, FV=0).
@@ -313,7 +313,7 @@ class TestNumbaExecutorRandomizedVsOracle:
 def _constant_nominal_recurrence(
     context: SimulationContext,
 ) -> tuple[Decimal, bool, int | None]:
-    """Independent Decimal recurrence for two-asset constant-nominal withdrawal.
+    """Independent Decimal recurrence for two-asset constant-percentage withdrawal.
 
     Each period withdraws ``value * rate / 12`` from the current value, then
     grows the remainder by the weighted asset return minus the additive
@@ -622,7 +622,7 @@ class TestGrowthFactorCache:
                 FixedRealWithdrawalPolicy(Decimal("0.04")), id="fixed-real"
             ),
             pytest.param(
-                ConstantWithdrawalPolicy(Decimal("0.04")), id="constant-nominal"
+                ConstantWithdrawalPolicy(Decimal("0.04")), id="constant-percentage"
             ),
         ],
     )

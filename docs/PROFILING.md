@@ -78,15 +78,14 @@ With `iter_execute_study_plan()`, that includes what the caller does between two
 
 ### Memory Profiling
 
-`MemoryProfiler` uses `resource.getrusage(RUSAGE_SELF)` for peak RSS
-and `/proc/self/status` for current RSS (Linux). With
+`MemoryProfiler` uses `resource.getrusage(RUSAGE_SELF)` for peak RSS. With
 `CompositeProfiler(memory_profiling=True)`, the peak is read at the start and end of
 each phase, and the enhanced report gives it as `peak_rss_bytes` and `peak_rss_mib`.
 
 ## Comparing Ways to Split a Study
 
-`tools/benchmark_split.py` runs one study for each executor family, whole and split by cohorts
-and by each parameter. It checks that the results are equal, and reports time, peak memory,
+`tools/benchmark_split.py` runs studies of the generic, Part 49, and Part 52 executors, whole
+and split by cohorts and by each parameter. It checks that the results are equal, and reports time, peak memory,
 repeated work, and the fixed cost of a worker. All cases take about 4 minutes with 60 cohorts:
 
 ```bash

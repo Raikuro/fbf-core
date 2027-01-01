@@ -91,7 +91,7 @@ _SAME_AMOUNT = {
         context=_NO_LOAN,
     ),
 }
-_ALL = {**_SAME_AMOUNT, "constant-nominal": _Policy(_CONSTANT, ConstantWithdrawalPolicy)}
+_ALL = {**_SAME_AMOUNT, "constant-percentage": _Policy(_CONSTANT, ConstantWithdrawalPolicy)}
 
 
 @dataclass(frozen=True)
