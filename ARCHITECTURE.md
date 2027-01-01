@@ -31,9 +31,9 @@ The FBF ecosystem is split into four standalone Git repositories that are
 └── fbf-api/           — background study storage and execution service
 ```
 
-`fbf-cli`, `fbf-ui`, and `fbf-api` depend directly on `fbf-core`, and none imports
-another. `fbf-api` runs studies in the background and stores them in PostgreSQL.
-`fbf-cli` and `fbf-ui` are its clients over HTTP. There is **no umbrella `fbf/.git`**
+Only `fbf-api` depends on `fbf-core`. It reads the studies, runs them in the background, and
+stores them in PostgreSQL. `fbf-cli` and `fbf-ui` are its clients over HTTP, and do not install
+Core ([D055](./docs/DECISIONS.md#d055-only-the-service-uses-core)). There is **no umbrella `fbf/.git`**
 and no monorepo layer. Research data is in a separate repository
 ([D049](./docs/DECISIONS.md#d049-research-data-lives-in-its-own-repository)).
 
@@ -131,13 +131,13 @@ which the tests and `tools/` use. Their independent oracles are in `tests/` and
 ## 6. Dependency Direction
 
 ```
-fbf-cli, fbf-ui, fbf-api ──► fbf-core
+fbf-cli, fbf-ui ──HTTP──► fbf-api ──► fbf-core
 
 fbf-core ──► Python stdlib, NumPy, Numba
 ```
 
-The single production engine needs NumPy and Numba. The consumers read the YAML study
-files and pass a mapping to Core.
+The single production engine needs NumPy and Numba. A consumer passes a study to Core as a
+mapping, with the content of a study file.
 
 ### 6.1 Import Law
 
