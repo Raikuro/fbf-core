@@ -4,9 +4,9 @@ Where things stand now. The coordinator rewrites this file at the end of each bl
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
 - **Done last:** `fbf-ui` 019, `fbf-api` 015 and 016, and `fbf-cli` 013. The cards that were not approved were checked against the eight articles: 056, 057, and 058 are corrected, and 060 is new.
-- **In progress:** 060: Core is done, and steps 3 and 4 remain, in `fbf-api`, `fbf-cli`, and `fbf-ui`. `fbf-ui` 020, by DeepSeek in `fbf-ui_wt_ui-020`: review it and integrate it before the page of 060.
+- **In progress:** 060: Core, the service, and the CLI are done. The results page remains, in `fbf-ui_wt_start-060`.
 - **Waiting for the owner:** nothing.
-- **Approved, in this order:** 060, 056, 058, 057, 059, `fbf-ui` 020, and `fbf-api` 014, after the other cards: the clients stop using Core, and then Core and the service may share a repository, as two packages.
+- **Approved, in this order:** 060, 056, 058, 057, 059, and `fbf-api` 014, after the other cards: the clients stop using Core, and then Core and the service may share a repository, as two packages.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
