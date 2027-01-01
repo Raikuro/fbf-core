@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from decimal import Decimal
 from typing import Any
 
@@ -28,8 +28,10 @@ class _OtherDefaults(ProjectionConfig):
     equity_annual_after: Decimal = Decimal("0.12")
     bond_annual: Decimal = Decimal("0.13")
     bond_annual_after: Decimal = Decimal("0.14")
-    inflation: InflationProjectionPolicy = InflationProjectionPolicy("constant", Decimal("0.15"))
-    ffr: FfrFuturePolicy = FfrFuturePolicy("fail")
+    inflation: InflationProjectionPolicy = field(
+        default_factory=lambda: InflationProjectionPolicy("constant", Decimal("0.15"))
+    )
+    ffr: FfrFuturePolicy = field(default_factory=lambda: FfrFuturePolicy("fail"))
 
 
 @pytest.mark.parametrize("dataset", [{}, {"projection": {"equity": {}, "inflation": {}}}])
@@ -40,8 +42,8 @@ def test_defaults_come_from_projection_config(
 
     parsed = StudyConfiguration.from_mapping(_study(dataset)).projection_config
 
-    for field in fields(ProjectionConfig):
-        assert getattr(parsed, field.name) == getattr(_OtherDefaults(), field.name), field.name
+    for item in fields(ProjectionConfig):
+        assert getattr(parsed, item.name) == getattr(_OtherDefaults(), item.name), item.name
 
 
 def test_an_empty_dataset_section_equals_no_section() -> None:
