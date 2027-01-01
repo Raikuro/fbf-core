@@ -149,7 +149,7 @@ Stop. Record the state in `HANDOFF.md` and do nothing else first.
 
 * Unit: `tests/unit/<layer>/test_<module>.py`
 * Integration: `tests/integration/`
-* Functional: `tests/functional/` (public Core API; canonical ERN scenarios in
+* Functional: `tests/functional/` (whole studies; canonical ERN scenarios in
   `tests/functional/ern/`)
 * Contract: `tests/contract/`
 * Benchmarks: `tests/benchmarks/`

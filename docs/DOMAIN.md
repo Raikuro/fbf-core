@@ -78,8 +78,8 @@ level for each asset; the `Portfolio` itself stores no monetary values.
 An `Allocation` has weights from 0 to 1 that add up to exactly 1.
 
 `Portfolio` and `AssetHolding` are frozen dataclasses and are never mutated.
-The Numba kernels calculate the value and the weights month by month; the domain
-layer performs no portfolio operations.
+The domain layer only values a portfolio. The Numba kernels calculate the value and
+the weights month by month.
 
 ### AssetClass
 
@@ -93,8 +93,8 @@ A **Dataset** is a collection of historical time series (one per AssetClass),
 loaded and validated before simulation begins. Every snapshot must contain
 exactly the same set of AssetClass index levels; adding or omitting an asset
 class in any snapshot is rejected. Consistently empty asset sets are
-structurally valid at the domain-model level. Completely immutable and shared
-by all simulations. `Dataset.frequency` is always `"monthly"`; any other value
+structurally valid at the domain-model level. It is immutable. Each simulation has
+its own slice, and the slices share the snapshots. `Dataset.frequency` is always `"monthly"`; any other value
 is rejected at construction. Monthly is a semantic frequency contract, not a
 guarantee that consecutive snapshot dates are exactly one calendar month apart.
 
@@ -110,8 +110,8 @@ projection has no CAPE.
 
 ### What Policies Do
 
-Allocation and withdrawal policies are immutable configuration objects consumed
-by the production executors. Active policy classes validate their parameters at
+Allocation and withdrawal policies are configuration objects that the production
+executors read and never change. Active policy classes validate their parameters at
 construction and expose them as attributes. The executors record
 each month's amounts in a `WithdrawalDecision`.
 
@@ -267,7 +267,7 @@ It contains the information needed to reconstruct the simulation at that point.
 
 ### SimulationResult
 
-The final immutable result of one simulation, containing a
+The final result of one simulation, a frozen object with a
 `SimulationTimeline` and `SimulationStatistics`. An `ExperimentRun` aggregates
 results for an `ExperimentDefinition`.
 

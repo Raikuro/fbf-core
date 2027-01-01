@@ -64,12 +64,12 @@ repository, `fbf-data`
 * **Simulation executor** — `SimulationExecutor` is the abstract interface of the
   Numba executors. It has one operation:
   `execute(definition: ExperimentDefinition) -> ExperimentRun`.
-* **Study identity** — `StudyDefinition` stores a study as text and rebuilds its
-  plan; the results of a study built from its files carry their provenance
+* **Study identity** — `StudyDefinition` holds a study, turns it into canonical text and back,
+  and the same text gives the same plan; the results of a study built from its files carry their provenance
   ([D001](./docs/DECISIONS.md#d001-identity-of-a-study-its-data-and-its-runs)).
 * **Study planning** — cohort generation, parameter sweeps, experiment
   definitions. The plan of a call, a whole study or one batch of cohorts, is fully
-  materialized before its execution; no plan construction during execution.
+  materialized before its execution. A plan that runs in slices is only divided then.
 * **Withdrawal-rate search** — the highest rate of a study that ran a grid of
   rates, for all cohorts or for one
   ([D048](./docs/DECISIONS.md#d048-one-rate-for-every-cohort-is-a-study)).
@@ -121,8 +121,8 @@ complete symbol list.
 
 ### 5.2 Code of the Articles
 
-The package has no code of its own for the ERN articles: a consumer runs them as
-studies. The code that only checks them is test support, in `tests/support/ern/`,
+A consumer runs the ERN articles as studies. The package has the withdrawal policies
+and debt families that the loans of Parts 49 and 52 need. The code that only checks the articles is test support, in `tests/support/ern/`,
 which the tests and `tools/` use. Their independent oracles are in `tests/` and
 `tools/ern/`.
 
@@ -161,8 +161,8 @@ mapping, with the content of a study file.
 4. **No legacy imports:** No `engine.*`, `research.*`, `infrastructure.*`, or
    old `cli.*` imports may appear in the package or its tests.
 
-These rules are enforced by automated AST contract tests in each repository's
-`tests/contract/` directory.
+Contract tests in `tests/contract/` read the imports. Those of Core check rules 1, 2, and 4; those
+of `fbf-api`, rule 3 in its `src/`; and those of `fbf-cli` and `fbf-ui`, that they do not import Core.
 
 ---
 
@@ -260,8 +260,9 @@ Every policy of a study follows one set of timing rules, with or without a loan:
 5. A withdrawal that pays everything and leaves 0 is not a failure; the next
    withdrawal is, if there is one. With a loan outstanding, 0 is a failure.
 
-`tests/unit/strategies/test_one_set_of_rules.py` runs every policy through the
-same cases. A new policy must be added to it.
+`tests/unit/strategies/test_one_set_of_rules.py` runs the policies with a
+fixed amount through the same cases, and `ConstantWithdrawalPolicy` through the recurrence. A new
+policy of a study must be added to it.
 
 For fixed-real withdrawals, a monthly withdrawal is
 `withdrawal_base * withdrawal_rate / 12` in every period. An annual withdrawal
