@@ -22,7 +22,7 @@ before another run deletes the logs.
 
 - A checkout without the research data fails in `tests/integration` and `tests/functional`: run `tools/fetch_data.py`.
   `tools/create-worktree.sh` does it.
-- The gate last passed on 2027-01-01. The full gated suite last passed on 2026-12-30, with the memory benchmark (`RUN_MEMORY_BENCH=1`). Time and memory are in
+- The gate last passed on 2027-01-01. The full gated suite last passed on 2027-01-01, with the memory benchmark (`RUN_MEMORY_BENCH=1`). Time and memory are in
   [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#5-functional-validation).
 - Ruff and mypy have a fixed version in `pyproject.toml`, the same in every repository. Change it in all of them at once.
 - The `.venv` uses Python 3.14, and CI uses 3.13 and 3.14. CI runs only for releases (D040).
