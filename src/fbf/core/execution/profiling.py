@@ -4,9 +4,6 @@ Provides a ``Profiler`` protocol and several implementations:
 
 - ``NoOpProfiler``: zero overhead, used by default.
 - ``ExecutionProfiler``: collects wall-clock timings and execution statistics.
-- ``CpuProfiler``: optional cProfile integration for CPU hotspot analysis.
-- ``MemoryProfiler``: optional process RSS tracking.
-- ``CompositeProfiler``: orchestrates wall-clock, CPU, and memory profiling.
 
 Architecture::
 
@@ -23,7 +20,6 @@ Architecture::
                ├── NoOpProfiler → no-op (zero overhead)
                │
                └── ExecutionProfiler → collects timings
-                   (optionally composed with CpuProfiler, MemoryProfiler)
 
 Nested Phases
 -------------
@@ -36,10 +32,6 @@ compatible), while ``nested_report`` returns the full tree.
 
 from __future__ import annotations
 
-import cProfile
-import io
-import pstats
-import resource
 import sys
 import time
 from dataclasses import dataclass, field
@@ -210,14 +202,11 @@ class EnhancedProfileReport:
         Scalar metrics keyed by name.
     environment:
         Metadata about the profiling environment (Python version, platform, etc.).
-    cpu_hotspots:
-        Text with the functions that took most time, or ``None`` without CPU profiling.
     """
 
     root_phases: tuple[NestedPhaseTiming, ...] = ()
     metrics: dict[str, int | float] = field(default_factory=dict)
     environment: dict[str, str] = field(default_factory=dict)
-    cpu_hotspots: str | None = None
 
     @property
     def total_seconds(self) -> float:
@@ -250,24 +239,17 @@ class EnhancedProfileReport:
                 else:
                     lines.append(f"  {metric_name:<{max_key}}  {metric_value:>10,}")
 
-        if self.cpu_hotspots is not None:
-            lines.append("\nCPU Hotspots:")
-            lines.append(self.cpu_hotspots.strip())
-
         lines.append("=" * 72)
         return "\n".join(lines)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the report to a JSON-compatible dictionary."""
-        document = {
+        return {
             "total_seconds": self.total_seconds,
             "environment": self.environment,
             "metrics": self.metrics,
             "phases": [_nested_to_dict(t) for t in self.root_phases],
         }
-        if self.cpu_hotspots is not None:
-            document["cpu_hotspots"] = self.cpu_hotspots
-        return document
 
 
 def _nested_to_dict(t: NestedPhaseTiming) -> dict[str, Any]:
@@ -405,258 +387,4 @@ class ExecutionProfiler:
         return ProfileReport(
             phase_timings=list(self._timings),
             metrics=dict(self._metrics),
-        )
-
-
-class CpuProfiler:
-    """Optional cProfile integration for CPU hotspot analysis.
-
-    When enabled, wraps execution in a ``cProfile.Profile`` and captures
-    CPU time distribution.  Disabled by default — pass ``enabled=True``
-    to activate.
-
-    Usage::
-
-        cpu = CpuProfiler(enabled=True)
-        cpu.enable()
-        # ... execution ...
-        cpu.disable()
-        stats = cpu.get_stats()
-    """
-
-    __slots__ = ("_enabled", "_is_running", "_profile")
-
-    def __init__(self, enabled: bool = False) -> None:
-        self._enabled = enabled
-        self._profile: cProfile.Profile | None = None
-        self._is_running = False
-
-    @property
-    def enabled(self) -> bool:
-        return self._enabled
-
-    def enable(self) -> None:
-        """Start CPU profiling, or continue it: every section goes to the same profile."""
-        if self._enabled and not self._is_running:
-            if self._profile is None:
-                self._profile = cProfile.Profile()
-            self._profile.enable()
-            self._is_running = True
-
-    def disable(self) -> None:
-        """Stop CPU profiling."""
-        if self._is_running and self._profile is not None:
-            self._profile.disable()
-            self._is_running = False
-
-    def get_stats(self) -> pstats.Stats | None:
-        """Return pstats.Stats for the profiled sections, or None if disabled."""
-        if self._profile is None:
-            return None
-        return self._read_stats(self._profile, io.StringIO())
-
-    def _read_stats(self, profile: cProfile.Profile, stream: io.StringIO) -> pstats.Stats:
-        """Read the profile, which stops it, and continue it if it was running."""
-        was_running = self._is_running
-        self.disable()
-        stats = pstats.Stats(profile, stream=stream)
-        if was_running:
-            self.enable()
-        return stats
-
-    def format_stats(self, top_n: int = 20) -> str:
-        """Format the top N CPU hotspots as a human-readable string."""
-        if self._profile is None:
-            return "CPU profiling not active"
-        stream = io.StringIO()
-        stats = self._read_stats(self._profile, stream)
-        stats.sort_stats("cumulative")
-        stats.print_stats(top_n)
-        return stream.getvalue()
-
-
-class MemoryProfiler:
-    """Optional process RSS tracking using resource.getrusage().
-
-    Captures peak RSS at points of interest.  On Linux, also reads
-    /proc/self/status for VmRSS when available.
-
-    Usage::
-
-        mem = MemoryProfiler(enabled=True)
-        mem.snapshot("before_work")
-        # ... work ...
-        mem.snapshot("after_work")
-        report = mem.get_report()
-    """
-
-    __slots__ = ("_enabled", "_snapshots", "_start_rss_bytes")
-
-    def __init__(self, enabled: bool = False) -> None:
-        self._enabled = enabled
-        self._snapshots: list[tuple[str, int]] = []
-        self._start_rss_bytes: int | None = None
-        if enabled:
-            self._start_rss_bytes = _get_peak_rss_bytes()
-
-    @property
-    def enabled(self) -> bool:
-        return self._enabled
-
-    def snapshot(self, label: str) -> None:
-        """Record a memory snapshot with the given label."""
-        if self._enabled:
-            rss = _get_peak_rss_bytes()
-            self._snapshots.append((label, rss))
-
-    def get_peak_rss_bytes(self) -> int | None:
-        """Return peak RSS in bytes, or None if disabled."""
-        if not self._enabled or not self._snapshots:
-            return None
-        return max(rss for _, rss in self._snapshots)
-
-    def get_current_rss_bytes(self) -> int | None:
-        """Return current RSS in bytes, or None if disabled."""
-        if not self._enabled:
-            return None
-        return _get_current_rss_bytes()
-
-    def get_report(self) -> dict[str, Any]:
-        """Return memory profiling data."""
-        if not self._enabled:
-            return {}
-        peak = self.get_peak_rss_bytes()
-        return {
-            "enabled": True,
-            "peak_rss_bytes": peak,
-            "peak_rss_mib": peak / (1024 * 1024) if peak is not None else None,
-            "start_rss_bytes": self._start_rss_bytes,
-            "snapshots": [
-                {"label": label, "rss_bytes": rss}
-                for label, rss in self._snapshots
-            ],
-        }
-
-
-def _get_peak_rss_bytes() -> int:
-    """Get peak RSS in bytes from the operating system."""
-    usage = resource.getrusage(resource.RUSAGE_SELF)
-    # ru_maxrss is in KB on Linux, bytes on macOS
-    if sys.platform == "linux":
-        return usage.ru_maxrss * 1024
-    return usage.ru_maxrss
-
-
-def _get_current_rss_bytes() -> int:
-    """Get current RSS in bytes. Falls back to peak RSS on unsupported platforms."""
-    if sys.platform == "linux":
-        try:
-            with open("/proc/self/status") as f:
-                for line in f:
-                    if line.startswith("VmRSS:"):
-                        return int(line.split()[1]) * 1024
-        except (OSError, ValueError, IndexError):
-            pass
-    # Fallback: use peak RSS (not ideal, but available)
-    return _get_peak_rss_bytes()
-
-
-class CompositeProfiler:
-    """Orchestrates wall-clock, CPU, and memory profiling.
-
-    Implements the ``Profiler`` protocol and delegates to the individual
-    profiler components.  The wall-clock profiler is always active; CPU
-    and memory profilers are opt-in.
-
-    Usage::
-
-        profiler = CompositeProfiler(
-            wall_clock=True,
-            cpu_profiling=True,
-            memory_profiling=True,
-        )
-        profiler.start("total")
-        # ... execution ...
-        profiler.stop("total")
-        report = profiler.get_report()
-        enhanced = profiler.get_enhanced_report()
-    """
-
-    __slots__ = (
-        "_cpu",
-        "_cpu_enabled",
-        "_memory",
-        "_memory_enabled",
-        "_open_phases",
-        "_wall_clock",
-    )
-
-    def __init__(
-        self,
-        wall_clock: bool = True,
-        cpu_profiling: bool = False,
-        memory_profiling: bool = False,
-    ) -> None:
-        self._wall_clock = ExecutionProfiler() if wall_clock else None
-        self._cpu = CpuProfiler(enabled=cpu_profiling)
-        self._memory = MemoryProfiler(enabled=memory_profiling)
-        self._cpu_enabled = cpu_profiling
-        self._memory_enabled = memory_profiling
-        # The CPU profile runs while one is open, whatever the phases inside it do.
-        self._open_phases: list[str] = []
-
-    def start(self, phase: str) -> None:
-        """Begin timing a named phase."""
-        if self._wall_clock is not None:
-            self._wall_clock.start(phase)
-        _forget_unfinished(self._open_phases, phase)
-        self._open_phases.append(phase)
-        self._cpu.enable()
-        if self._memory_enabled:
-            self._memory.snapshot(f"{phase}_start")
-
-    def stop(self, phase: str) -> None:
-        """End timing a named phase."""
-        if self._memory_enabled:
-            self._memory.snapshot(f"{phase}_end")
-        if phase in self._open_phases:
-            self._open_phases.remove(phase)
-        if not self._open_phases:
-            self._cpu.disable()
-        if self._wall_clock is not None:
-            self._wall_clock.stop(phase)
-
-    def record(self, key: str, value: int | float) -> None:
-        """Record a scalar metric."""
-        if self._wall_clock is not None:
-            self._wall_clock.record(key, value)
-
-    def get_report(self) -> ProfileReport:
-        """Return the collected profiling report (backward compatible)."""
-        if self._wall_clock is not None:
-            return self._wall_clock.get_report()
-        return ProfileReport()
-
-    def get_enhanced_report(self) -> EnhancedProfileReport:
-        """Return the enhanced hierarchical profiling report."""
-        wall_report = (
-            self._wall_clock.nested_report
-            if self._wall_clock is not None
-            else EnhancedProfileReport()
-        )
-        # Enrich with CPU and memory data
-        memory_data = self._memory.get_report() if self._memory_enabled else None
-
-        metrics = dict(wall_report.metrics)
-        if memory_data is not None:
-            peak = memory_data.get("peak_rss_bytes")
-            if peak is not None:
-                metrics["peak_rss_bytes"] = peak
-                metrics["peak_rss_mib"] = memory_data["peak_rss_mib"]
-
-        return EnhancedProfileReport(
-            root_phases=wall_report.root_phases,
-            metrics=metrics,
-            environment=wall_report.environment,
-            cpu_hotspots=self._cpu.format_stats() if self._cpu_enabled else None,
         )
