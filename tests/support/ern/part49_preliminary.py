@@ -4,15 +4,14 @@ Reproduces the analytical relationship behind the article's Table 01.  The
 table reports an implied annual spending rate for a fixed real margin loan,
 given an initial portfolio, a final portfolio target, and a final loan target.
 
-The published cells are reproduced within the table's 0.01 percentage-point
-display precision by a constant annual loan draw with continuous compounding:
+The rule is the one that reproduces the charts of the article: each month draws
+first, and the whole loan then pays an interest of ``r / 12``.  With ``i = r / 12``
+and ``n`` months, a constant monthly draw ``d`` leaves a loan of
 
-    annual_loan_draw = loan_target * rate / (exp(rate * horizon) - 1)
+    d * (1 + i) * ((1 + i) ** n - 1) / i
 
-At a zero real rate the limit is ``loan_target / horizon``.  Sixteen of the 18
-published cells match after rounding to two decimal percentage points; two
-three-percent cells differ by one display unit, so the tests use the table's
-display precision rather than a fabricated tighter tolerance.
+and, at a zero real rate, of ``d * n``.  All 18 published cells are equal after
+rounding to two decimals of a percentage point.
 
 This module is an analytical reconstruction of published methodology.  It does
 not execute a simulation and does not validate the current canonical dataset.
@@ -24,6 +23,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 _ONE = Decimal(1)
+_MONTHS_PER_YEAR = 12
 
 
 @dataclass(frozen=True)
@@ -61,14 +61,13 @@ def calculate_preliminary_leverage(
     if horizon_years <= 0:
         raise ValueError("horizon_years must be positive")
 
-    horizon = Decimal(horizon_years)
     if real_interest_rate == 0:
-        annual_loan_draw = final_loan_target / horizon
+        annual_loan_draw = final_loan_target / horizon_years
     else:
-        growth = (real_interest_rate * horizon).exp()
-        annual_loan_draw = (
-            final_loan_target * real_interest_rate / (growth - _ONE)
-        )
+        monthly_rate = real_interest_rate / _MONTHS_PER_YEAR
+        growth = (_ONE + monthly_rate) ** (horizon_years * _MONTHS_PER_YEAR)
+        loan_per_unit_drawn = (_ONE + monthly_rate) * (growth - _ONE) / monthly_rate
+        annual_loan_draw = final_loan_target / loan_per_unit_drawn * _MONTHS_PER_YEAR
 
     return Part49PreliminaryLeverage(
         initial_capital=initial_capital,

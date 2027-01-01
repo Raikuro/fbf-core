@@ -506,8 +506,8 @@ and is rejected before planning or execution.
 ### Part 49 — Using Leverage in Retirement
 
 Part 49.1 (Experiment A) reconstructs the published Table 01 analytically. The
-18 annual spending cells are reproduced within the table's `0.01` percentage
-point display precision. It is an analytical reproduction with hardcoded inputs, not
+18 annual spending cells are equal to the published ones after rounding, with the same monthly rule as
+the charts below: the draw first, and then an interest of `r / 12`. It is an analytical reproduction with hardcoded inputs, not
 canonical market-data validation.
 
 The article calls the portfolio "buy-and-hold" when nothing is withdrawn, but it is
@@ -861,6 +861,7 @@ limit 50 %. The author's own results for each scenario, with more decimals than 
 | 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | 4 % with a 25 % share; the largest rate with no timing, with triggers of 20, 25, 30, and 35 %, with 20 % and no repayment, and with the on-track test | Largest rates from 3.73 to 3.94 %, borrowed share, balances, months | Debt executor | `test_part52_published_pairs.py`, rates and shares; `test_part52_replication.py`, balances |
 | 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | Debt executor | `test_part52_published_pairs.py` |
 | 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Largest rates from 4.39 to 4.93 % | Debt executor | Same as 52.2 |
+| 52.5 Without a loan | 1965-11 and 1929-09 | Largest rates of 3.58 and 3.61 % | Debt executor | `test_part52_published_pairs.py`: 3.583 and 3.614 % |
 
 `ern_part52.yaml` is a grid of our own: 3.58 %, the rate of the article without a loan for 1965-11, with
 shares of 0 and 41.08 % and three triggers.
@@ -874,5 +875,4 @@ shares of 0 and 41.08 % and three triggers.
 | Part 19, charts of the passive glidepaths and of other authors | They are inputs or belong to others |
 | Parts 1, 2, and 20, charts of a table already listed | Same values |
 | Part 20, tables 01 and 05, the other balances of each year | They lead to the 18 chosen values |
-| Part 52, rates without a loan: 3.58 and 3.61 % | No test compares them; the independent calculation gives 3.583 and 3.614 % |
 | Part 52, "Improvement" and "Real IRR" | Derived from the results of the same scenarios |

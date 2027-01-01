@@ -154,7 +154,8 @@ anchors:
   - { experiment: B, strategy: "gp_030_070_0.00111_passive", metric: "failsafe", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "3.56", unit: percent }
 
   # --- Experiment C: fixed-SWR failure rates (Table 04, CAPE > 20) ---
-  # 60-year horizon (22 non-dash cells)
+  # 60-year horizon (22 cells). At 4 % it leaves out 40.0 and 37.6 (75 and 80 % fixed) and 27.2
+  # (60 to 100 %, 0.3 %, passive).
   - { experiment: C, strategy: "static_075", metric: "failure_rate", withdrawal_rate: "0.03", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
   - { experiment: C, strategy: "static_075", metric: "failure_rate", withdrawal_rate: "0.0325", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
   - { experiment: C, strategy: "static_075", metric: "failure_rate", withdrawal_rate: "0.035", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "8.4", unit: percent_1dp }
@@ -177,7 +178,7 @@ anchors:
   - { experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", withdrawal_rate: "0.035", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "27.0", unit: percent_1dp }
   - { experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", withdrawal_rate: "0.0375", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "31.1", unit: percent_1dp }
   - { experiment: C, strategy: "gp_030_070_0.00111_passive", metric: "failure_rate", withdrawal_rate: "0.04", horizon_years: 60, final_value_target: "0", cape_regime: "HIGH", published: "32.5", unit: percent_1dp }
-  # 30-year horizon (20 non-dash cells)
+  # 30-year horizon (20 cells). It leaves out the five of 60 to 100 %, 0.3 %, passive.
   - { experiment: C, strategy: "static_075", metric: "failure_rate", withdrawal_rate: "0.03", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
   - { experiment: C, strategy: "static_075", metric: "failure_rate", withdrawal_rate: "0.0325", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }
   - { experiment: C, strategy: "static_075", metric: "failure_rate", withdrawal_rate: "0.035", horizon_years: 30, final_value_target: "0", cape_regime: "HIGH", published: "0.0", unit: percent_1dp }

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 
@@ -13,7 +13,7 @@ from tests.support.ern.part49_preliminary import (
 _INITIAL_CAPITAL = Decimal(1000000)
 _FINAL_PORTFOLIO_TARGET = Decimal(3000000)
 _HORIZON_YEARS = 30
-_TABLE_DISPLAY_PRECISION = Decimal("0.0001")
+_PUBLISHED_DECIMALS = Decimal("0.0001")
 
 _TABLE_01: dict[tuple[Decimal, Decimal], Decimal] = {
     (Decimal(2250000), Decimal(0)): Decimal("0.0750"),
@@ -71,7 +71,22 @@ def test_reproduces_published_table_01(
     expected_spending_rate: Decimal,
 ) -> None:
     actual = _calculate(final_loan_target, real_interest_rate)
-    assert abs(actual - expected_spending_rate) <= _TABLE_DISPLAY_PRECISION
+    assert actual.quantize(_PUBLISHED_DECIMALS, ROUND_HALF_UP) == expected_spending_rate
+
+
+def test_the_draw_reaches_the_loan_target_month_by_month() -> None:
+    result = calculate_preliminary_leverage(
+        initial_capital=_INITIAL_CAPITAL,
+        final_portfolio_target=_FINAL_PORTFOLIO_TARGET,
+        final_loan_target=Decimal(1750000),
+        real_interest_rate=Decimal("0.03"),
+        horizon_years=_HORIZON_YEARS,
+    )
+    loan = Decimal(0)
+    for _ in range(_HORIZON_YEARS * 12):
+        loan = (loan + result.annual_loan_draw / 12) * (1 + Decimal("0.03") / 12)
+
+    assert abs(loan - Decimal(1750000)) < Decimal("0.01")
 
 
 def test_zero_rate_limit_is_linear_amortization() -> None:
