@@ -15,9 +15,9 @@ from psycopg_pool import ConnectionPool
 
 from fbf.api.settings import Settings
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 # The older versions that are upgraded (D068).
-_UPGRADABLE_VERSIONS = (2, 3)
+_UPGRADABLE_VERSIONS = (2, 3, 4)
 
 # Keys of the advisory locks of this service. They are arbitrary, but must not change.
 _SCHEMA_LOCK = 4_602_001
@@ -119,7 +119,7 @@ def connect(database_url: str) -> psycopg.Connection:
 
 
 def prepare_schema(connection: psycopg.Connection) -> None:
-    """Create the tables in an empty database, upgrade versions 2 and 3, or check the version."""
+    """Create the tables in an empty database, upgrade versions 2 to 4, or check the version."""
     with connection.transaction():
         # Two processes may start at once with an empty database.
         connection.execute("SELECT pg_advisory_xact_lock(%s)", [_SCHEMA_LOCK])
@@ -147,6 +147,7 @@ def prepare_schema(connection: psycopg.Connection) -> None:
                 "CREATE TABLE IF NOT EXISTS data_files ("
                 " sha256 text PRIMARY KEY, content bytea NOT NULL)"
             )
+            connection.execute("ALTER TABLE runs ADD COLUMN core_source_hash text")
             connection.execute("UPDATE schema_version SET version = %s", [SCHEMA_VERSION])
         elif found != [SCHEMA_VERSION]:
             raise SchemaError(

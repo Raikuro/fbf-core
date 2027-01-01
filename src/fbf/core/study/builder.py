@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 from fbf.core.datasets import prepare_ern_dataset
 from fbf.core.datasets._monthly import add_months
-from fbf.core.datasets.ern import FfrFuturePolicy, PreparedDatasetMetadata
+from fbf.core.datasets.ern import FFR_FILE, FfrFuturePolicy, PreparedDatasetMetadata
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.cash_flow import ExternalCashFlowSchedule
 from fbf.core.domain.model.dataset import Dataset
@@ -182,8 +182,15 @@ def study_provenance(
     definition: StudyDefinition,
     metadata: PreparedDatasetMetadata,
 ) -> StudyProvenance:
-    """Return the identity of a study definition, its source files, and Core."""
-    source_hashes = sorted(metadata.source_sha256, key=lambda pair: pair[0])
+    """Return the identity of a study definition, the source files that it reads, and Core.
+
+    Every study reads the returns, the CPI, and the CAPE, which groups its results.
+    """
+    source_hashes = sorted(
+        pair
+        for pair in metadata.source_sha256
+        if pair[0] != FFR_FILE or definition.config.uses_federal_funds_rate
+    )
     data_json = json.dumps(source_hashes, separators=(",", ":"), allow_nan=False)
     from fbf.core import __version__
     from fbf.core.study.definition import StudyProvenance

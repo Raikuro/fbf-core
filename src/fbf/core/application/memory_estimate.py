@@ -12,7 +12,7 @@ from enum import Enum
 from fractions import Fraction
 from math import ceil, floor
 
-from fbf.core.application.cohort_batches import OpenStudy, split_cohorts
+from fbf.core.application.cohort_batches import NOT_IN_PATH, OpenStudy, split_cohorts
 from fbf.core.domain.policies.types import AllocationPolicyType, WithdrawalPolicyType
 from fbf.core.execution import (
     _DEFAULT_MATERIALIZED_SLICE_UNITS,
@@ -39,9 +39,8 @@ _MONTHLY_GENERAL_PATH_BYTES = 2310  # materialized general path
 _MONTHLY_PART49_PATH_BYTES = 3150  # materialized Part 49 path
 _MONTHLY_PART52_PATH_BYTES = 2340  # materialized Part 52 path
 
-# Parameters that do not change the path, and those that do not change its growth factors.
-_NOT_IN_PATH = frozenset({"final_value_target", "experiment_id"})
-_NOT_IN_GROWTH = _NOT_IN_PATH | {
+# Parameters that do not change the growth factors of a path.
+_NOT_IN_GROWTH = NOT_IN_PATH | {
     "withdrawal_rate",
     "horizon_years",
     "interest_rate",
@@ -121,7 +120,7 @@ def _cohort_bytes(study: OpenStudy, mode: OutputMode) -> Fraction:
     paths: dict[tuple[tuple[str, object], ...], int] = {}
     for values in configurations:
         path = tuple(
-            (name, value) for name, value in values.items() if name not in _NOT_IN_PATH
+            (name, value) for name, value in values.items() if name not in NOT_IN_PATH
         )
         paths[path] = months_by_horizon[_horizon_years(values)]
     interest_rates = {values.get("interest_rate") for values in configurations}

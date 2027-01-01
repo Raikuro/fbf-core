@@ -20,6 +20,7 @@ from psycopg import errors
 from psycopg.rows import namedtuple_row
 from psycopg.types.json import Json
 
+from fbf.api.core_source import CORE_SOURCE_HASH
 from fbf.api.files import get_study_files
 from fbf.api.settings import Settings
 from fbf.api.start_states import Condition, choose_cohorts
@@ -159,8 +160,8 @@ def create_run(connection: psycopg.Connection, study: OpenStudy, settings: Setti
                 INSERT INTO runs (
                     uuid, definition_hash, data_hash, core_version, currency, cohort_dates,
                     configurations, units, run_bytes, batch_units, worker_bytes, workers,
-                    start_capes, start_drawdowns
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    start_capes, start_drawdowns, core_source_hash
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
             )
             INSERT INTO batches (run_id, batch_index, first_cohort, end_cohort)
@@ -183,6 +184,7 @@ def create_run(connection: psycopg.Connection, study: OpenStudy, settings: Setti
                 plan.workers,
                 [state.cape for state in start_states],
                 [state.drawdown for state in start_states],
+                CORE_SOURCE_HASH,
                 [batch.start for batch in batches],
                 [batch.stop for batch in batches],
             ],
@@ -611,6 +613,24 @@ def get_definition_text(connection: psycopg.Connection, uuid: UUID) -> str:
         raise RunNotFound(uuid)
     text: str = row[0]
     return text
+
+
+def require_same_core_source(connection: psycopg.Connection, uuid: UUID) -> None:
+    """Raise ``RunStudyChanged`` unless this process runs the code of Core that created the run.
+
+    Only for running batches: a run must not mix the results of two codes. A trajectory needs no
+    such check, because its outcome is compared with the stored one (D057).
+    """
+    row = connection.execute(
+        "SELECT core_source_hash FROM runs WHERE uuid = %s", [uuid]
+    ).fetchone()
+    if row is None:
+        raise RunNotFound(uuid)
+    if row[0] != CORE_SOURCE_HASH:
+        raise RunStudyChanged(
+            "the code of fbf-core is not the one that created this run. Restart fbf-api if it was "
+            "running during the change, and run the study again"
+        )
 
 
 def open_run_study(connection: psycopg.Connection, uuid: UUID, data_dir: Path) -> OpenStudy:

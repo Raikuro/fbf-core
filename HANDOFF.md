@@ -3,7 +3,8 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** a study can bring its own data files (D070), and the studies of the articles use the data of their date. 2,826 of 3,143
+- **Done last:** final targets share one simulation (D009), a run is not continued with other code of Core (D057), and the data hash leaves
+  out the federal funds rate when a study does not read it (D001). 2,826 of 3,143
   published values are reproduced, and the rest have a [probable cause](docs/ERN_METHODOLOGY.md#what-is-left-and-why).
 - **In progress:** nothing.
 - **Waiting for the owner:** nothing.
@@ -35,5 +36,4 @@ before another run deletes the logs.
 - On the owner's computer `.env` puts the database in a directory of the SATA SSD (D064). It is empty, and stopped.
 - On the owner's computer a VPN takes the route to the ports that Docker publishes. This is why PostgreSQL uses
   the network of the computer and listens on 127.0.0.1.
-- The version of Core does not change during development, so a run does not notice a change in its code. The
-  comparison of outcomes in a trajectory does (D057). After changing Core, do not resume a run: run the study again.
+- After changing Core, restart `fbf-api` and run the unfinished studies again: a run is not continued with other code (D057).
