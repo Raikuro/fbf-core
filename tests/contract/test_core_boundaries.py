@@ -274,6 +274,8 @@ def test_public_facade_symbols() -> None:
         "UnitOutcome",
         "CohortBatchResult",
         "CohortTrajectory",
+        "CohortStartState",
+        "cohort_start_states",
         "open_study",
         "split_cohorts",
         "run_cohort_batch",

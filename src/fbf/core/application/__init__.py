@@ -6,9 +6,11 @@ from collections.abc import Callable
 
 from fbf.core.application.cohort_batches import (
     CohortBatchResult,
+    CohortStartState,
     CohortTrajectory,
     OpenStudy,
     UnitOutcome,
+    cohort_start_states,
     combine_cohort_batches,
     open_study,
     run_cohort_batch,
@@ -81,6 +83,7 @@ def run_study(
 
 __all__ = [
     "CohortBatchResult",
+    "CohortStartState",
     "CohortTrajectory",
     "ExecutionOptions",
     "MemoryEstimate",
@@ -90,6 +93,7 @@ __all__ = [
     "StudyConfiguration",
     "UnitOutcome",
     "WorkerPlan",
+    "cohort_start_states",
     "combine_cohort_batches",
     "estimate_memory",
     "open_study",
