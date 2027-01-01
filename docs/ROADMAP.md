@@ -16,6 +16,6 @@ different repositories that do not depend on each other can run at the same time
 |---:|---|---|---|
 | 38 | `fbf-ui` 013: the owner tries the UI | | deferred |
 | 39 | `fbf-core` [038](../improvements/038-break-down-unexplained-differences.md): break down the unexplained differences | | deferred to the end |
-| 54 | `fbf-core` [054](../improvements/054-review-what-to-join.md): review what to join and what to keep abstract, in every repository | | in progress: one decision of the owner is left (`HANDOFF.md`) |
+| 62 | `fbf-core` [062](../improvements/062-rare-systemerror-of-numba.md): a rare `SystemError` of Numba | | deferred until it happens again |
 
 The owner has decided not to publish 0.1 for now.

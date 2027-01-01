@@ -13,8 +13,6 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
-| [054 - Review what to join and what to keep abstract](054-review-what-to-join.md) | done | high |
-| [061 - Part 49, table 01, with the monthly rule](061-part-49-table-with-the-monthly-rule.md) | done | low |
 | [062 - A rare SystemError when a Numba kernel receives a tuple](062-rare-systemerror-of-numba.md) | deferred | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
