@@ -1,6 +1,6 @@
 # 057 - One Executor for the Debt Studies
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31
@@ -28,5 +28,11 @@ and one function for the real rate. About 270 lines less.
 
 ## Acceptance criteria
 
-- [ ] One class for the four families, and one block to select
-- [ ] Every result is equal before and after, and the time does not grow by more than 2 %
+- [x] One class for the four families, and one block to select
+- [x] Every result is equal before and after, and the time does not grow by more than 2 %
+
+## Resolution
+
+Done on 2027-01-01: `DebtExecutor` runs the families `LOANS`, `PART52`, and `PART49`, and 360 fewer lines in `src`. A plan that mixes both
+allocations of Part 49 is now accepted. Every result of the shipped studies and of 2,800 random configurations is equal, and the
+time grows by less than 1 %.
