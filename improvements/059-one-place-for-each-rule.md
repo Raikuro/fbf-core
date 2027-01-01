@@ -1,6 +1,6 @@
 # 059 - One Place for Each Rule of a Study
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31

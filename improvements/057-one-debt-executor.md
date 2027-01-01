@@ -1,6 +1,6 @@
 # 057 - One Executor for the Debt Studies
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31
@@ -22,8 +22,8 @@ and one function for the real rate. About 270 lines less.
 ## Risks
 
 - The arguments of the kernels must not change, so that no digit does.
-- A plan that mixes both allocations of Part 49 is refused today: decide whether to keep that. No article needs the one that never
-  rebalances: Part 49 calls its portfolio "buy-and-hold", but [rebalances it every month](../docs/ERN_METHODOLOGY.md#part-49--using-leverage-in-retirement).
+- A plan that mixes both allocations of Part 49 is refused today: decide whether to keep that. Keep the one that never rebalances, for
+  studies of the owner (2027-01-01), although no article needs it: Part 49 calls its portfolio "buy-and-hold", but [rebalances it every month](../docs/ERN_METHODOLOGY.md#part-49--using-leverage-in-retirement).
 - `tools/benchmark_split.py` reads the names of the metrics.
 
 ## Acceptance criteria
