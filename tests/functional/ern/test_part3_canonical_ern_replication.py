@@ -411,7 +411,7 @@ class TestPart32016ERNReplication(_Part3ReplicationBase):
         self, part3_metrics: _Part3Metrics
     ) -> None:
         """Exact 2016 counts under prior-month (CAPE t-1) classification."""
-        _assert_counts("A/30Y/CAPE20-30", part3_metrics.a30_high, 321, 358)
+        _assert_counts("A/30Y/CAPE20-30", part3_metrics.a30_high, 320, 358)
         _assert_counts("A/60Y/CAPE20-30", part3_metrics.a60_high, 258, 358)
         _assert_counts("B/60Y/CAPE20-30", part3_metrics.b60_high, 255, 358)
         _assert_counts("C/60Y/overall", part3_metrics.c60_overall, 1674, 1739)

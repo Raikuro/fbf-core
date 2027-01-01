@@ -98,7 +98,8 @@ def test_glidepath_failure_rates_match_part20_and_the_independent_calculation() 
     for (name,), shares in published["rows"]:
         if name.endswith("fixed"):
             continue
-        rates_of_cohorts = glidepaths.rates(name)
+        # The study writes the slope of 40 points in 30 years as 0.00111, which decides one cohort.
+        rates_of_cohorts = glidepaths.rates(name.replace(" 0.11%", " 0.111%"))
         for column, rate in zip(published["columns"], shares, strict=True):
             horizon, withdrawal = column.split(" ")
             failed, total = counts[name, int(horizon[:-1]), float(withdrawal[:-1])]
