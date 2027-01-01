@@ -4,14 +4,15 @@
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31
-- **Related:** 054, 056
+- **Related:** 054, 056, 060
 
 ## Motivation
 
 Public names, fields, and checks without a use in production in the four repositories:
 
-- **Market data:** `is_ath`, `is_underwater`, `running_ath`, `inflation`, and `cape` of `MarketSnapshot` are written and never read,
-  except by the check that calculates them again (`datasets/ern.py:421-443`). About 110 lines.
+- **Market data:** `inflation` of `MarketSnapshot` is 0 in every historical month, and nothing reads it. `is_ath` and `is_underwater` only
+  repeat the comparison of the level with `running_ath`, and `datasets/ern.py:421-443` calculates the three again to check them.
+  Keep `running_ath` and `cape`: Parts 3, 19, 20, and 42 need them, and card 060 uses them.
 - **Checks that cannot fail:** `datasets/ern.py:287-405` counts again what the lines before have counted. Keep
   `_validate_canonical_cpi`, the only one that finds a gap in the CPI file. About 140 lines.
 - **Plans:** the representative policies of `ExperimentDefinition`, two parameters of `materialize_research_plan`, and the branches
@@ -27,7 +28,7 @@ Each unit is also translated to a context twice, or three times when streaming, 
 
 ## Proposal
 
-Delete them with their tests, after 056, which removes some of the callers. Translate each unit once.
+Delete them with their tests, after 056, which removes some of the callers, and 060, which fixes what a snapshot holds. Translate each unit once.
 Ask before deleting the profilers of CPU and memory (about 390 lines more): `docs/PROFILING.md` offers them for manual use.
 
 ## Risks

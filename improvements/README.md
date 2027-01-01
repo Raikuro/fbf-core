@@ -19,7 +19,8 @@ reused.
 | [057 - One executor for the debt studies](057-one-debt-executor.md) | proposed | medium |
 | [058 - Delete what nothing uses](058-delete-what-nothing-uses.md) | proposed | medium |
 | [059 - One place for each rule of a study](059-one-place-for-each-rule.md) | proposed | medium |
+| [060 - Results by the state of the market at the start](060-results-by-market-at-start.md) | proposed | high |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
-The next number is 060.
+The next number is 061.
