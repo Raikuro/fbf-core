@@ -72,10 +72,7 @@ def _make_dataset(n_months: int) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -99,10 +96,7 @@ def _make_dataset_with_returns(
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -549,10 +543,7 @@ class TestGrowthFactorCache:
             MarketSnapshot(
                 date=date(2000, 1, 1),
                 index_levels={_EQ: Decimal(100), _BD: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             ),
             *[
@@ -562,10 +553,7 @@ class TestGrowthFactorCache:
                         _EQ: Decimal(100) * Decimal("1.006") ** (m + 1),
                         _BD: Decimal(100) * Decimal("1.002") ** (m + 1),
                     },
-                    inflation=Decimal(0),
                     inflation_cumulative=Decimal(0),
-                    is_ath=True,
-                    is_underwater=False,
                     running_ath=Decimal(100),
                 )
                 for m in range(120)
@@ -756,10 +744,7 @@ class TestPriceFloatCache:
             shifted_snaps.append(MarketSnapshot(
                 date=s.date + timedelta(days=365),
                 index_levels=s.index_levels,
-                inflation=s.inflation,
                 inflation_cumulative=s.inflation_cumulative,
-                is_ath=s.is_ath,
-                is_underwater=s.is_underwater,
                 running_ath=s.running_ath,
             ))
         ds2_shifted = Dataset(snapshots=shifted_snaps, frequency="monthly")
@@ -783,10 +768,7 @@ class TestPriceFloatCache:
             MarketSnapshot(
                 date=s.date + timedelta(days=365),
                 index_levels=s.index_levels,
-                inflation=s.inflation,
                 inflation_cumulative=s.inflation_cumulative,
-                is_ath=s.is_ath,
-                is_underwater=s.is_underwater,
                 running_ath=s.running_ath,
             )
             for s in ds_long.snapshots

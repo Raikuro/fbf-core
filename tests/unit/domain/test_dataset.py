@@ -19,10 +19,7 @@ def _make_snapshot(day: date, level: str = "100.00") -> MarketSnapshot:
     return MarketSnapshot(
         date=day,
         index_levels={_ASSET: Decimal(level)},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
 
@@ -33,10 +30,7 @@ def _make_snapshot_with_assets(
     return MarketSnapshot(
         date=day,
         index_levels={asset: Decimal(level) for asset, level in assets.items()},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
 
@@ -46,19 +40,13 @@ def test_dataset_ordering_validation() -> None:
     snapshot_a = MarketSnapshot(
         date=date(2000, 1, 1),
         index_levels={asset: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
     snapshot_b = MarketSnapshot(
         date=date(1999, 12, 1),
         index_levels={asset: Decimal("98.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=False,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
 
@@ -71,10 +59,7 @@ def test_dataset_unique_dates_validation() -> None:
     snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
         index_levels={asset: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
 
@@ -87,10 +72,7 @@ def test_dataset_slice_access() -> None:
     snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
         index_levels={asset: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
     dataset = Dataset(snapshots=[snapshot], frequency="monthly")

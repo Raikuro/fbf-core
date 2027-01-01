@@ -47,10 +47,7 @@ def _make_equity_bond_dataset(months: int = 36) -> Dataset:
                     _loader_asset("equity"): Decimal("100.00"),
                     _loader_asset("bond"): Decimal("50.00"),
                 },
-                inflation=Decimal("0.00"),
                 inflation_cumulative=Decimal("0.00"),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal("100.00"),
             )
         )

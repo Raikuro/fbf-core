@@ -87,10 +87,7 @@ def _create_growth_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: bd_price},
-                inflation=monthly_inflation,
                 inflation_cumulative=cpi,
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )
@@ -121,10 +118,7 @@ def _create_varying_dataset(horizon_months: int) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: bd_price},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )

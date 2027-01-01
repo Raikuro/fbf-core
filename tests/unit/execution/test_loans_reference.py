@@ -303,10 +303,7 @@ def _dataset(case: _Case) -> Dataset:
             MarketSnapshot(
                 date=date(1970 + month // 12, month % 12 + 1, 1),
                 index_levels={_EQ: equity, _BD: bond},
-                inflation=_ZERO,
                 inflation_cumulative=cpi if case.inflation else _ZERO,
-                is_ath=True,
-                is_underwater=False,
                 running_ath=equity,
             )
         )

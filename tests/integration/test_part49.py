@@ -37,14 +37,11 @@ def _make_dataset(n_months: int = 12) -> Dataset:
     snapshots = []
     pe = pb = Decimal(100)
     d = date(2020, 1, 1)
-    for i in range(n_months + 1):
+    for _i in range(n_months + 1):
         snapshots.append(MarketSnapshot(
             date=d,
             index_levels={EQUITY: pe, BOND: pb},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=(i % 3 == 0),
             running_ath=pe,
         ))
         pe *= Decimal("1.006")

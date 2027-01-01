@@ -51,10 +51,7 @@ dataset = Dataset(
         MarketSnapshot(
             date=start + timedelta(days=30 * month),
             index_levels={equity: Decimal(100), bond: Decimal(100)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(100),
         )
         for month in range(13)

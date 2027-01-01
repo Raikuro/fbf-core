@@ -79,10 +79,7 @@ def _make_dataset(
             MarketSnapshot(
                 date=date(year, month, 1),
                 index_levels={EQUITY: ep, BOND: bp},
-                inflation=Decimal("0.002"),
                 inflation_cumulative=Decimal(str(round(i * 0.002, 6))),
-                is_ath=(i == 0),
-                is_underwater=False,
                 running_ath=ep,
             )
         )

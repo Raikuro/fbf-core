@@ -39,10 +39,7 @@ def _make_flat_dataset(horizon_months: int = 120) -> Dataset:
             MarketSnapshot(
                 date=current_date,
                 index_levels={_EQUITY: Decimal(100), _BOND: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -72,10 +69,7 @@ def _make_rising_dataset(horizon_months: int = 120) -> Dataset:
             MarketSnapshot(
                 date=current_date,
                 index_levels={_EQUITY: eq_level, _BOND: bond_level},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=(eq_level >= running_ath),
-                is_underwater=(eq_level < running_ath),
                 running_ath=running_ath,
             )
         )

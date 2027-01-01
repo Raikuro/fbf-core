@@ -146,18 +146,13 @@ def build_prescribed_dataset(
             ) from exc
         _validate_generated_level(bond_level, "bond", current_date, i)
 
-        # Track ATH/underwater from equity trajectory
+        # Track the highest level of the equity trajectory
         running_ath = max(running_ath, eq_level)
-        is_ath = eq_level >= running_ath
-        is_underwater = eq_level < running_ath
 
         snapshots.append(
             MarketSnapshot(
                 date=current_date,
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=is_ath,
-                is_underwater=is_underwater,
                 running_ath=running_ath,
                 index_levels={
                     eq_asset: eq_level,

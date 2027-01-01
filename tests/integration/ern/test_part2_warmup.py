@@ -60,10 +60,7 @@ def _constant_return_dataset() -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={equity: level, bond: level},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=level,
             )
         )

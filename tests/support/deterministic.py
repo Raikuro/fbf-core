@@ -35,10 +35,7 @@ def flat_dataset(
         MarketSnapshot(
             date=start + timedelta(days=30 * month),
             index_levels={EQUITY: equity_price, BOND: bond_price},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=equity_price,
         )
         for month in range(months)

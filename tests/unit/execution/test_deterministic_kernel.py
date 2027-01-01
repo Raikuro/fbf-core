@@ -65,10 +65,7 @@ def _make_dataset(horizon: int, *, pattern: str = "volatile") -> Dataset:
             MarketSnapshot(
                 date=current_date,
                 index_levels={_EQUITY: equity, _BOND: bond},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=equity >= running_ath,
-                is_underwater=equity < running_ath,
                 running_ath=running_ath,
             )
         )
@@ -141,7 +138,8 @@ def _target_weights(trajectory: DeterministicTrajectory) -> tuple[Decimal, ...]:
             advancement = sum(
                 1
                 for index in range(month + 1)
-                if trajectory.dataset[index].is_underwater
+                if trajectory.dataset[index].index_levels[_EQUITY]
+                < trajectory.dataset[index].running_ath
             )
         result.append(
             min(policy.start_equity + policy.slope * advancement, policy.end_equity)

@@ -36,10 +36,7 @@ def make_test_dataset(num_months: int = 48, start_year: int = 2000) -> Dataset:
             MarketSnapshot(
                 date=date(year, month, 1),
                 index_levels={_ASSET: Decimal(100 + i)},
-                inflation=Decimal("0.00"),
                 inflation_cumulative=Decimal("0.00"),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100 + i),
             )
         )

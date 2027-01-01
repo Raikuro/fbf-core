@@ -39,10 +39,7 @@ def _make_dataset() -> Dataset:
             _loader_asset("equity"): Decimal(1),
             _loader_asset("bond"): Decimal(1),
         },
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal(100),
     )
     return Dataset(snapshots=(snapshot,), frequency="monthly")
@@ -84,10 +81,7 @@ def _make_priced_dataset(equity_price: Decimal, bond_price: Decimal) -> Dataset:
             _loader_asset("equity"): equity_price,
             _loader_asset("bond"): bond_price,
         },
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal(100),
     )
     return Dataset(snapshots=(snapshot,), frequency="monthly")
@@ -529,10 +523,7 @@ class TestInitialWealthReconciliation:
         snapshot = MarketSnapshot(
             date=date(2020, 1, 1),
             index_levels={equity: price_eq, bond: price_bd},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=price_eq,
         )
         dataset = Dataset(snapshots=(snapshot,), frequency="monthly")
@@ -1339,10 +1330,7 @@ def _make_monthly_dataset(num_months: int = 120) -> Dataset:
                     _loader_asset("equity"): Decimal(100),
                     _loader_asset("bond"): Decimal(100),
                 },
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )

@@ -62,10 +62,7 @@ def _synthetic_dataset(count: int) -> Dataset:
         MarketSnapshot(
             date=date(2000 + (index // 12), index % 12 + 1, 1),
             index_levels={equity: Decimal(1)},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=Decimal(1),
         )
         for index in range(count)

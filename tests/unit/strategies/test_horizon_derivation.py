@@ -103,10 +103,7 @@ def _market(
             MarketSnapshot(
                 date=current,
                 index_levels={_EQ: equity_price, _BD: bond_price},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=not underwater,
-                is_underwater=underwater,
                 running_ath=(
                     equity_price if not underwater else equity_price * Decimal("1.25")
                 ),
@@ -525,10 +522,7 @@ def _growth_dataset(growths: Sequence[Decimal]) -> Dataset:
         MarketSnapshot(
             date=current,
             index_levels={_EQ: equity, _BD: bond},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=equity,
         )
     )
@@ -542,10 +536,7 @@ def _growth_dataset(growths: Sequence[Decimal]) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={_EQ: equity, _BD: bond},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=equity,
             )
         )

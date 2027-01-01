@@ -46,10 +46,7 @@ def _make_dataset(n_months: int = 13) -> Dataset:
         snapshots.append(MarketSnapshot(
             date=d,
             index_levels={EQUITY: pe, BOND: pb},
-            inflation=Decimal(0),
             inflation_cumulative=Decimal(0),
-            is_ath=True,
-            is_underwater=False,
             running_ath=pe,
         ))
         d = date(d.year + (d.month // 12), (d.month % 12) + 1, 1)
@@ -97,10 +94,7 @@ def _make_inflation_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY: equity_price, BOND: bond_price},
-                inflation=monthly_inflation,
                 inflation_cumulative=cpi,
-                is_ath=True,
-                is_underwater=False,
                 running_ath=equity_price,
             )
         )

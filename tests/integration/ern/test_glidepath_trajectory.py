@@ -46,10 +46,7 @@ def _snap(
             _EQUITY: Decimal(equity_price),
             _BOND: Decimal("50.00"),
         },
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(cpi),
-        is_ath=not is_underwater,
-        is_underwater=is_underwater,
         running_ath=Decimal(equity_price) if not is_underwater else Decimal(100),
     )
 

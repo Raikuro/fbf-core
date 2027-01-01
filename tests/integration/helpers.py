@@ -27,10 +27,7 @@ def make_snapshot(d: date) -> MarketSnapshot:
     return MarketSnapshot(
         date=d,
         index_levels={_HELPER_ASSET: Decimal("100.00")},
-        inflation=Decimal("0.00"),
         inflation_cumulative=Decimal("0.00"),
-        is_ath=True,
-        is_underwater=False,
         running_ath=Decimal("100.00"),
     )
 

@@ -34,10 +34,7 @@ def make_dataset(n_months: int) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={EQ: pe, BD: pb},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )

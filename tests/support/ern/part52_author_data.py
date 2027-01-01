@@ -69,10 +69,7 @@ def author_context(
             MarketSnapshot(
                 date=date.fromisoformat(row["date"]),
                 index_levels={asset: values[month] for asset, values in levels.items()},
-                inflation=cpi[month] / cpi[month - 1] - 1 if month else Decimal(0),
                 inflation_cumulative=cpi[month],
-                is_ath=equity[month] == high,
-                is_underwater=equity[month] < high,
                 running_ath=high,
             )
         )

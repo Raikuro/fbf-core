@@ -71,10 +71,7 @@ def _create_dataset(horizon_months: int) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -100,10 +97,7 @@ def _create_growth_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: bd_price},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=eq_price,
             )
         )
@@ -148,10 +142,7 @@ def _create_decline_inflation_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: equity, BOND_ASSET: bond},
-                inflation=monthly_inflation,
                 inflation_cumulative=cpi,
-                is_ath=True,
-                is_underwater=False,
                 running_ath=equity,
             )
         )
@@ -200,10 +191,7 @@ def _create_repayment_dataset(draw_months: int) -> Dataset:
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: price, BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=price >= running_ath,
-                is_underwater=price < running_ath,
                 running_ath=running_ath,
             )
         )
@@ -231,10 +219,7 @@ def _create_ffr_dataset(horizon_months: int, ffr_schedule: tuple[Decimal, ...]) 
             MarketSnapshot(
                 date=current,
                 index_levels={EQUITY_ASSET: eq_price, BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=(i in (0, 3, 4)),
-                is_underwater=(i in (1, 2)),
                 running_ath=max(Decimal(100), eq_price),
             )
         )

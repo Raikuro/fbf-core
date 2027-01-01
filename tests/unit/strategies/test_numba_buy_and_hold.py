@@ -72,10 +72,7 @@ def _bh_dataset(
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: pe, _BD: pb},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )
@@ -94,10 +91,7 @@ def _clone_dataset(dataset: Dataset) -> Dataset:
         MarketSnapshot(
             date=snap.date,
             index_levels=dict(snap.index_levels),
-            inflation=snap.inflation,
             inflation_cumulative=snap.inflation_cumulative,
-            is_ath=snap.is_ath,
-            is_underwater=snap.is_underwater,
             running_ath=snap.running_ath,
         )
         for snap in dataset.snapshots

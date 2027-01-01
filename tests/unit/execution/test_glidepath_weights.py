@@ -30,10 +30,7 @@ def _dataset(prices: list[str], cpi: list[str]) -> Dataset:
             MarketSnapshot(
                 date=date(2000 + i // 12, i % 12 + 1, 1),
                 index_levels={_EQUITY: Decimal(price), _BOND: Decimal(50)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(level),
-                is_ath=False,
-                is_underwater=True,
                 running_ath=Decimal(1000),
             )
             for i, (price, level) in enumerate(zip(prices, cpi, strict=True))

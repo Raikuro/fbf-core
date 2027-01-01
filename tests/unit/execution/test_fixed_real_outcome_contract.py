@@ -55,10 +55,7 @@ def _flat_dataset(n_months: int) -> Dataset:
             MarketSnapshot(
                 date=d,
                 index_levels={_EQ: Decimal(100), _BD: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=Decimal(100),
             )
         )

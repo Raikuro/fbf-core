@@ -85,8 +85,6 @@ class TestBuildPrescribedDataset:
 
         for i in range(120):
             snap = ds[i]
-            assert snap.is_ath is True
-            assert snap.is_underwater is False
             assert snap.running_ath == snap.index_levels[
                 AssetClass(id="equity", name="", description="")
             ]
@@ -99,12 +97,11 @@ class TestBuildPrescribedDataset:
         ds = build_prescribed_dataset(seq)
 
         # Month 11 (end of year 1): at ATH
-        assert ds[11].is_ath is True
-        assert ds[11].is_underwater is False
+        equity = AssetClass(id="equity", name="", description="")
+        assert ds[11].index_levels[equity] == ds[11].running_ath
 
         # Month 12 (start of year 2): underwater (declined from peak)
-        assert ds[12].is_ath is False
-        assert ds[12].is_underwater is True
+        assert ds[12].index_levels[equity] < ds[12].running_ath
 
     def test_custom_initial_levels(self) -> None:
         seq = _make_sequence([Decimal("0.00")] * 120, [Decimal("0.00")] * 120)
@@ -383,5 +380,4 @@ class TestPrescribedDatasetMetadata:
         ds = build_prescribed_dataset(seq)
 
         for snap in ds.snapshots:
-            assert snap.inflation == Decimal(0)
             assert snap.inflation_cumulative == Decimal(0)

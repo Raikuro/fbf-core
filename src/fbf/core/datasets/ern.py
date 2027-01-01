@@ -10,12 +10,12 @@ The author of the ERN articles compiled these series (see ``DATASETS.md``). The 
 files are the single source of truth for production ERN data.
 
 The loader owns all CSV-specific details: filenames, forward-projection
-rules, derived market state (ATH, underwater), and the Shiller CAPE of each
-historical month.  The dataset contains
+rules, the running all-time high, and the Shiller CAPE of each historical
+month.  The dataset contains
 raw ERN market/index data with no fee embedding; the 0.05% p.a. ERN
 portfolio fee is applied at the portfolio/study level (expense_ratio).
 
-The ATH/underwater state is computed from the real total-return equity index.
+The running all-time high is that of the real total-return equity index.
 Active glidepaths calculate a cohort-relative peak from the nominal index. The
 real-return equity levels are also used for portfolio simulation returns.
 """
@@ -429,19 +429,6 @@ def _validate_canonical_ath(dataset: Dataset) -> None:
                 f"Canonical running ATH mismatch at {snapshot.date.isoformat()}: "
                 f"expected {expected_ath}, got {snapshot.running_ath}"
             )
-        expected_is_ath = equity >= expected_ath
-        if snapshot.is_ath is not expected_is_ath:
-            raise ValueError(
-                f"Canonical is_ath mismatch at {snapshot.date.isoformat()}: "
-                f"expected {expected_is_ath}, got {snapshot.is_ath}"
-            )
-        expected_is_underwater = equity < expected_ath
-        if snapshot.is_underwater is not expected_is_underwater:
-            raise ValueError(
-                "Canonical is_underwater mismatch at "
-                f"{snapshot.date.isoformat()}: expected "
-                f"{expected_is_underwater}, got {snapshot.is_underwater}"
-            )
 
 
 def _validate_canonical_dataset(
@@ -522,11 +509,10 @@ def _build_ern_dataset(
     month before ``historical_end``; projection begins at ``historical_end``.
 
     The synthetic base snapshot uses the CPI observation dated 1871-01-01.
-    Historical snapshots store ``inflation=0`` because the canonical equity and
-    bond inputs are real returns; ``inflation_cumulative`` carries the observed
-    CPI level used for nominal-rate deflation.  Projected snapshots store the
-    configured forward inflation assumption in ``inflation`` and compound
-    ``inflation_cumulative`` from the last historical CPI observation.
+    The canonical equity and bond inputs are real returns.
+    ``inflation_cumulative`` carries the observed CPI level used for nominal-rate
+    deflation.  Projected snapshots compound it from the last historical CPI
+    observation with the configured forward inflation.
     ``cape_by_month`` gives the CAPE by ``YYYY-MM``; a month without one has None.
     """
     from fbf.core.domain.model.asset import AssetClass
@@ -558,10 +544,7 @@ def _build_ern_dataset(
         eq: Decimal,
         bond: Decimal,
         running_ath_val: Decimal,
-        is_ath_val: bool,
-        is_uw_val: bool,
         *,
-        inflation_value: Decimal = Decimal(0),
         inflation_cumulative_value: Decimal | None = None,
     ) -> None:
         cpi_value = (
@@ -572,10 +555,7 @@ def _build_ern_dataset(
         snapshots.append(
             MarketSnapshot(
                 date=date.fromisoformat(date_str),
-                inflation=inflation_value,
                 inflation_cumulative=cpi_value,
-                is_ath=is_ath_val,
-                is_underwater=is_uw_val,
                 running_ath=running_ath_val,
                 cape=cape_map.get(date_str[:7]),
                 index_levels={
@@ -596,8 +576,6 @@ def _build_ern_dataset(
         equity_base_snapshot,
         bond_base_snapshot,
         equity_base_snapshot,
-        True,
-        False,
         inflation_cumulative_value=cpi_map.get("1871-01-01", Decimal(0)),
     )
 
@@ -610,8 +588,6 @@ def _build_ern_dataset(
         eq_level,
         bond_level,
         running_ath,
-        eq_level >= running_ath,
-        eq_level < running_ath,
     )
 
     # Historical period (1871-03 through the month before historical_end).
@@ -630,17 +606,7 @@ def _build_ern_dataset(
         bond_level *= (_ONE + r_bond)
 
         running_ath = max(running_ath, eq_level)
-        is_ath = eq_level >= running_ath
-        is_underwater = eq_level < running_ath
-
-        _append(
-            date_key,
-            eq_level,
-            bond_level,
-            running_ath,
-            is_ath,
-            is_underwater,
-        )
+        _append(date_key, eq_level, bond_level, running_ath)
 
         if current_date.month == 12:
             current_date = current_date.replace(year=current_date.year + 1, month=1)
@@ -698,17 +664,12 @@ def _build_ern_dataset(
 
         projected_cpi_cumulative *= (_ONE + monthly_inflation)
         running_ath = max(running_ath, eq_level)
-        is_ath = eq_level >= running_ath
-        is_underwater = eq_level < running_ath
 
         _append(
             current_date.strftime("%Y-%m-%d"),
             eq_level,
             bond_level,
             running_ath,
-            is_ath,
-            is_underwater,
-            inflation_value=monthly_inflation,
             inflation_cumulative_value=projected_cpi_cumulative,
         )
 

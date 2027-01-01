@@ -48,10 +48,7 @@ def _dataset(months: int) -> Dataset:
             MarketSnapshot(
                 date=_add_months(date(1800, 1, 1), index),
                 index_levels={_EQUITY: equity, _BOND: bond},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=equity,
             )
         )

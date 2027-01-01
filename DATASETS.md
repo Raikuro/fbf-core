@@ -57,10 +57,9 @@ the last row of a file. Explicit projection `end_date` and `required_through` va
 first day of a month; other dates are rejected, not silently changed. The generic `Dataset` model
 checks neither the assets nor the calendar spacing: that is up to whoever builds one.
 
-Historical snapshots store `inflation = 0` because the canonical equity and bond series are real
-returns; `inflation_cumulative` carries the observed CPI level used for nominal-rate deflation.
-Projected snapshots store the configured forward inflation in `inflation` and compound
-`inflation_cumulative` from the last historical CPI observation.
+The canonical equity and bond series are real returns. `inflation_cumulative` carries the observed
+CPI level used for nominal-rate deflation. Projected snapshots compound it from the last historical
+CPI observation with the configured forward inflation.
 
 ### Working-tree data layout
 

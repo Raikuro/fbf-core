@@ -88,8 +88,8 @@ real level of `spx_tr_real.csv` multiplied by the CPI.
 
 Part 52 uses the CPI-adjusted real index, with its peak since the start of the
 trajectory ([decision](DECISIONS.md#part-52-index-level-drawdown-and-repayment-triggers)).
-The state stored in each snapshot (`is_ath`, `is_underwater`, `running_ath`) uses the
-real index and its peak since the base snapshot of 1871-01; neither rule reads it.
+The `running_ath` of each snapshot is the peak of the real index since the base snapshot
+of 1871-01; neither rule reads it.
 
 The published evidence is:
 

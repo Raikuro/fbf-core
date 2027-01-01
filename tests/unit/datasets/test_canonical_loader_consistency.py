@@ -215,32 +215,6 @@ def test_incorrect_running_ath_is_rejected(
         _prepare(data_dir)
 
 
-def test_incorrect_is_ath_flag_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-    _patch_builder(
-        monkeypatch,
-        lambda dataset: _replace_snapshot(dataset, 1, is_ath=False),
-    )
-
-    with pytest.raises(ValueError, match="is_ath mismatch"):
-        _prepare(data_dir)
-
-
-def test_incorrect_is_underwater_flag_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data_dir = _make_data_dir(tmp_path)
-    _patch_builder(
-        monkeypatch,
-        lambda dataset: _replace_snapshot(dataset, 1, is_underwater=True),
-    )
-
-    with pytest.raises(ValueError, match="is_underwater mismatch"):
-        _prepare(data_dir)
-
-
 def test_ath_tie_is_accepted(tmp_path: Path) -> None:
     equity = (
         ("1871-02-01", Decimal("0.01")),
@@ -253,8 +227,8 @@ def test_ath_tie_is_accepted(tmp_path: Path) -> None:
     march = snapshots[date(1871, 3, 1)]
     april = snapshots[date(1871, 4, 1)]
     assert april.running_ath == march.running_ath
-    assert april.is_ath is True
-    assert april.is_underwater is False
+    equity_level = next(v for a, v in april.index_levels.items() if a.id == "equity")
+    assert equity_level == april.running_ath
 
 
 def test_missing_canonical_asset_class_is_rejected(
@@ -354,15 +328,11 @@ def test_canonical_checks_do_not_apply_to_prescribed_or_custom_datasets() -> Non
     custom_snapshot = MarketSnapshot(
         date=date(2000, 1, 1),
         index_levels={custom_asset: Decimal(100)},
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=True,
-        is_underwater=True,
         running_ath=Decimal(999),
     )
     custom = Dataset(snapshots=(custom_snapshot,), frequency="monthly")
-    assert custom[0].is_ath is True
-    assert custom[0].is_underwater is True
+    assert custom[0].running_ath == Decimal(999)
 
 
 def test_malformed_csv_header_is_rejected(tmp_path: Path) -> None:
@@ -452,7 +422,7 @@ def test_default_cutoff_uses_earliest_validated_series_maximum(tmp_path: Path) -
     assert prepared.metadata.projection_start == date(1871, 4, 1)
 
 
-def test_historical_inflation_is_zero_and_cumulative_is_cpi_level(
+def test_historical_cumulative_inflation_is_the_cpi_level(
     tmp_path: Path,
 ) -> None:
     prepared = _prepare(_make_data_dir(tmp_path))
@@ -463,7 +433,6 @@ def test_historical_inflation_is_zero_and_cumulative_is_cpi_level(
 
     for snapshot_date, cpi_value in cpi_by_date.items():
         snapshot = snapshots[snapshot_date]
-        assert snapshot.inflation == Decimal(0)
         assert snapshot.inflation_cumulative == cpi_value
 
 
@@ -474,8 +443,6 @@ def test_zero_inflation_projection_keeps_cumulative_cpi_flat(tmp_path: Path) -> 
     may = snapshots[date(1871, 5, 1)]
     june = snapshots[date(1871, 6, 1)]
 
-    assert may.inflation == Decimal(0)
-    assert june.inflation == Decimal(0)
     assert may.inflation_cumulative == Decimal("100.3")
     assert june.inflation_cumulative == Decimal("100.3")
 
@@ -505,7 +472,5 @@ def test_constant_inflation_projection_compounds_from_last_historical_cpi(
     may = snapshots[date(1871, 5, 1)]
     june = snapshots[date(1871, 6, 1)]
 
-    assert may.inflation == monthly
     assert may.inflation_cumulative == first_cumulative
-    assert june.inflation == monthly
     assert june.inflation_cumulative == second_cumulative

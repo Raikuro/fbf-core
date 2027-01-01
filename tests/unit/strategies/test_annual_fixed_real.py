@@ -56,10 +56,7 @@ def _make_dataset(
             MarketSnapshot(
                 date=current,
                 index_levels=levels,
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=equity,
             )
         )

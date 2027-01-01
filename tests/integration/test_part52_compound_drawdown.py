@@ -144,60 +144,53 @@ class TestCompoundDrawdownPipeline:
             MarketSnapshot(
                 date=date(1965, 11, 1),
                 index_levels={EQUITY_ASSET: Decimal(100), BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(1),
-                is_ath=True, is_underwater=False, running_ath=Decimal(100),
+                running_ath=Decimal(100),
             ),
             # Month 1: 25% drop → compound DD = -0.25 (below -0.20, BORROW)
             MarketSnapshot(
                 date=date(1965, 12, 1),
                 index_levels={EQUITY_ASSET: Decimal(75), BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(1),
-                is_ath=False, is_underwater=True, running_ath=Decimal(100),
+                running_ath=Decimal(100),
             ),
             # Month 2: stays at 75 → compound DD = min(0, 0.75*1.0 - 1) = -0.25 (BORROW)
             MarketSnapshot(
                 date=date(1966, 1, 1),
                 index_levels={EQUITY_ASSET: Decimal(75), BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(1),
-                is_ath=False, is_underwater=True, running_ath=Decimal(100),
+                running_ath=Decimal(100),
             ),
             # Month 3: recovers to 95 → compound DD = min(0, 0.75*(95/75) - 1) = -0.0625
             # cDD > -0.20, so NORMAL (no borrow)
             MarketSnapshot(
                 date=date(1966, 2, 1),
                 index_levels={EQUITY_ASSET: Decimal(95), BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(1),
-                is_ath=False, is_underwater=True, running_ath=Decimal(100),
+                running_ath=Decimal(100),
             ),
             # Month 4: new ATH 110 → compound DD = min(0, 0.9375*(110/95) - 1) ≈ 0.0855 > 0
             # cDD = 0, is_ath=True → REPAY
             MarketSnapshot(
                 date=date(1966, 3, 1),
                 index_levels={EQUITY_ASSET: Decimal(110), BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(1),
-                is_ath=True, is_underwater=False, running_ath=Decimal(110),
+                running_ath=Decimal(110),
             ),
             # Month 5: drops to 80 → compound DD = min(0, 1.0*(80/110) - 1) ≈ -0.2727
             # BORROW again
             MarketSnapshot(
                 date=date(1966, 4, 1),
                 index_levels={EQUITY_ASSET: Decimal(80), BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(1),
-                is_ath=False, is_underwater=True, running_ath=Decimal(110),
+                running_ath=Decimal(110),
             ),
             # Month 6: terminal valuation row (no draw/withdrawal/repayment)
             MarketSnapshot(
                 date=date(1966, 5, 1),
                 index_levels={EQUITY_ASSET: Decimal(80), BOND_ASSET: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(1),
-                is_ath=False, is_underwater=True, running_ath=Decimal(110),
+                running_ath=Decimal(110),
             ),
         ]
         return Dataset(

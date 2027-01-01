@@ -124,10 +124,7 @@ def _run(policy: _Policy, case: _Case) -> SimulationResult:
             MarketSnapshot(
                 date=date(1990 + month // 12, month % 12 + 1, 1),
                 index_levels={_EQ: price, _BD: Decimal(100)},
-                inflation=Decimal(0),
                 inflation_cumulative=Decimal(0),
-                is_ath=True,
-                is_underwater=False,
                 running_ath=price,
             )
         )

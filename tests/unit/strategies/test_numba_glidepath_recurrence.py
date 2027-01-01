@@ -65,10 +65,7 @@ def _snap(
     return MarketSnapshot(
         date=d,
         index_levels={_EQ: equity_price, _BD: bond_price},
-        inflation=Decimal(0),
         inflation_cumulative=Decimal(0),
-        is_ath=not is_underwater,
-        is_underwater=is_underwater,
         running_ath=equity_price if not is_underwater else equity_price * Decimal("1.25"),
     )
 
