@@ -6,8 +6,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 - **Done last:** 054, `fbf-api` is now in the folder `api` of this repository; 061, table 01 of Part 49 without tolerance; and
   the CPU and memory profilers are deleted, with `CompositeProfiler`, which only joined them.
 - **In progress:** nothing.
-- **Waiting for the owner:** archive `Raikuro/fbf-api` in GitHub, and delete the old local checkout `../fbf-api`? Both are
-  copies that no longer change.
+- **Waiting for the owner:** delete the old local checkout `../fbf-api`, which nothing uses. `Raikuro/fbf-api` is archived in GitHub.
 - **After this update:** start `fbf-api` from `api/`, with `api/.venv` and `api/.env`. Runs made before card 060 have no states at the start.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
