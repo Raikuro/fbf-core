@@ -12,9 +12,9 @@ reused.
 
 | Card | Status | Priority |
 |---|---|---|
-| [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | in progress | low |
+| [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | done | low |
 | [062 - A rare SystemError when a Numba kernel receives a tuple](062-rare-systemerror-of-numba.md) | deferred | low |
-| [064 - Own data files in a study](064-own-data-files-in-a-study.md) | approved | high |
+| [064 - Own data files in a study](064-own-data-files-in-a-study.md) | done | high |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 

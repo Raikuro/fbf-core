@@ -1,6 +1,6 @@
 # 064 - Own Data Files in a Study
 
-- **Status:** approved
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2027-01-01
@@ -56,9 +56,17 @@ before publishing it: on 2027-01-01 the owner saw no need for a `v2`, before ask
 - It changes the study format, the tables of the database, and the two clients.
 
 ## Acceptance criteria
-- [ ] A study without files gives the same results and the same hash as before
-- [ ] A study with files gives the same results after the current data changes
-- [ ] `fbf-cli` and `fbf-ui` can run and export a study with files
-- [ ] The studies of the articles use the data of their date
-- [ ] A study that replaces only the CPI gives the returns deflated with it
-- [ ] The files of the articles are in the repository of data, with their origin
+- [x] A study without files gives the same results and the same hash as before
+- [x] A study with files gives the same results after the current data changes
+- [x] `fbf-cli` and `fbf-ui` can run and export a study with files
+- [x] The studies of the articles use the data of their date
+- [x] A study that replaces only the CPI gives the returns deflated with it
+- [x] The files of the articles are in the repository of data, with their origin
+
+## Resolution
+Done on 2027-01-01, in `fbf-core`, `fbf-cli`, `fbf-ui`, and `fbf-data` `v2`. The rules are in
+[D070](../docs/DECISIONS.md#d070-a-study-can-bring-its-data) and [`DATASETS.md`](../DATASETS.md#data-that-a-study-brings).
+
+- The package of a run in `fbf-ui` has the study and its files. `fbf export` of `fbf-cli` saves the results, as for any run.
+- Three counts of the 2016 study of Part 3 change by one cohort: 320, 317, and 1,722 instead of 321, 318, and 1,723. All stay within a point of the article.
+- Only the returns and the CPI have a version for each article. The CAPE is the current one.

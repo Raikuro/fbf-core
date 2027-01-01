@@ -1,11 +1,10 @@
 # 038 - Break Down the Unexplained Differences
 
-- **Status:** in progress
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2026-12-30
-- **Related:** [`docs/UNEXPLAINED_DIFFERENCES.md`](../docs/UNEXPLAINED_DIFFERENCES.md),
-  [every value, with its difference](038-differences.csv)
+- **Related:** [064](064-own-data-files-in-a-study.md)
 
 ## Motivation
 287 of 3,143 published values have no known cause.
@@ -57,5 +56,10 @@ To repeat it: multiply each real return by the ratio of our CPI to the previous 
 The studies and the engine do not change: the production CPI is correct.
 
 ## Acceptance criteria
-- [ ] Each value has a cause, or the reason why it cannot be known
-- [ ] `docs/UNEXPLAINED_DIFFERENCES.md` is updated, or deleted if it is empty
+- [x] Each value has a cause, or the reason why it cannot be known
+- [x] `docs/UNEXPLAINED_DIFFERENCES.md` is updated, or deleted if it is empty
+
+## Resolution
+Done on 2027-01-01. The table above is from before the data of each article was used. With it, of 3,143 values 2,826 are
+reproduced, 5 are mistakes of the articles, 145 need a fitted return, and 167 stay unexplained. They are all small, and
+[`ERN_METHODOLOGY.md`](../docs/ERN_METHODOLOGY.md) says why: the original returns of each date and the decimals of the future returns are not available.
