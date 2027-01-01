@@ -40,7 +40,9 @@ CREATE TABLE runs (
     -- The state of the market at the start of each cohort, in the order of cohort_dates. Both are
     -- NULL in a run saved without them, and a CAPE is NULL in a month that has none.
     start_capes     numeric[],
-    start_drawdowns numeric[]
+    start_drawdowns numeric[],
+    -- The code of Core that created the run (D057). NULL in a run saved without it.
+    core_source_hash text
 );
 
 CREATE INDEX runs_unfinished ON runs (id) WHERE state IN ('queued', 'running', 'paused');

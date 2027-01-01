@@ -408,6 +408,7 @@ need. They are listed in [`README.md`](README.md#settings).
 | `start_states.py` | Conditions on the market at the start, and the cohorts that meet them (D068) |
 | `queue.py` | Batches: claim, save, fail, and return to the queue |
 | `worker.py` | One worker process |
+| `core_source.py` | Hash of the code of Core that the process runs (D057) |
 | `supervisor.py` | Which workers to start and stop |
 | `trajectories.py` | Monthly values, calculated on request |
 | `exports.py` | The summary and the simulations of a completed run as CSV (D067) |
@@ -422,7 +423,7 @@ need. They are listed in [`README.md`](README.md#settings).
 |---|---|
 | `studies` | Study definition, by its hash: the canonical text of `StudyDefinition` |
 | `data_files` | Data file that a study brings, by its hash. Never deleted (D070) |
-| `runs` | Run: UUID, state, data hash, Core version, plan of batches and workers, cohort dates, the state of the market at the start of each cohort, and configurations |
+| `runs` | Run: UUID, state, data hash, version and source hash of Core, plan of batches and workers, cohort dates, the state of the market at the start of each cohort, and configurations |
 | `batches` | Range of cohorts of a run: state, deaths of its workers, current worker and token, and error |
 | `outcomes` | Simulation: the fields of Core's `UnitOutcome`, and nothing that the study already says |
 | `summaries` | Configuration of a completed run: its figures, calculated once from `outcomes` (D057) |
@@ -430,8 +431,8 @@ need. They are listed in [`README.md`](README.md#settings).
 Monthly values are not stored. They are calculated again for one configuration, and their outcomes are
 compared with the stored ones, because Core can change without a new version number (D057).
 
-`schema_version` has a single row. An empty database gets the tables, and one of version 2 or 3 is upgraded
-(D068, D070). One with another schema version, or with the tables of another program, is refused. There are no
+`schema_version` has a single row. An empty database gets the tables, and one of version 2, 3, or 4 is upgraded
+(D057, D068, D070). One with another schema version, or with the tables of another program, is refused. There are no
 other migrations while no version is published.
 
 ### 14.5 Life of a Run
@@ -470,7 +471,7 @@ A worker that the supervisor stops, or that dies with it, does not count as a de
    current token and a run that is `running` or `paused`. So a batch is never saved twice, and a
    worker that lost its batch cannot write.
 3. A run is `completed` only when all its batches are.
-4. All the batches of a run use the data hash and the Core version with which it was created. If they
+4. All the batches of a run use the data hash, and the version and source code of Core, with which it was created. If they
    have changed, the run fails and says so.
 5. The estimates of the workers alive at one time never add up to more than the memory limit of the
    service. No worker can have more private memory than its estimate (D058).

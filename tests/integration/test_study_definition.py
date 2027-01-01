@@ -8,6 +8,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 import fbf.core
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import (
@@ -119,15 +121,11 @@ def _copy_source_csvs(destination: Path) -> None:
         shutil.copy2(path, destination / path.name)
 
 
-def test_source_file_changes_affect_only_data_hash(tmp_path: Path) -> None:
+def test_a_study_with_a_dataset_of_the_caller_has_no_identity() -> None:
     config = _bounded_config(
         StudyConfiguration.from_mapping(load_yaml(Path("examples/studies/ern_part2.yaml")))
     )
-    definition = StudyDefinition(config, WEALTH)
-    original = definition.build(str(DATA_DIR))
-    assert original.provenance is not None
-    assert original.dataset_metadata is not None
-    assert original.provenance.core_version == fbf.core.__version__
+    original = build_study_plan(config, str(DATA_DIR), WEALTH)
     injected = build_study_plan(
         config,
         str(DATA_DIR),
@@ -136,6 +134,22 @@ def test_source_file_changes_affect_only_data_hash(tmp_path: Path) -> None:
     )
     assert injected.definition is None
     assert injected.provenance is None
+
+
+@pytest.mark.parametrize(
+    ("study", "unread"), [("ern_part2.yaml", {"ffr.csv"}), ("ern_part52.yaml", set())]
+)
+def test_changes_of_the_files_that_a_study_reads_affect_only_data_hash(
+    tmp_path: Path, study: str, unread: set[str]
+) -> None:
+    config = _bounded_config(
+        StudyConfiguration.from_mapping(load_yaml(Path("examples/studies") / study))
+    )
+    definition = StudyDefinition(config, WEALTH)
+    original = definition.build(str(DATA_DIR))
+    assert original.provenance is not None
+    assert original.dataset_metadata is not None
+    assert original.provenance.core_version == fbf.core.__version__
     source_names = tuple(name for name, _ in original.dataset_metadata.source_sha256)
 
     for name in source_names:
@@ -145,7 +159,8 @@ def test_source_file_changes_affect_only_data_hash(tmp_path: Path) -> None:
             target.write("\n")
         changed = definition.build(str(changed_dir))
         assert changed.provenance is not None
-        assert changed.provenance.data_hash != original.provenance.data_hash, name
+        same = changed.provenance.data_hash == original.provenance.data_hash
+        assert same is (name in unread), name
         assert changed.provenance.definition_hash == original.provenance.definition_hash
 
 

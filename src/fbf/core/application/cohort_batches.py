@@ -23,6 +23,7 @@ from fbf.core.execution import (
 )
 from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import SimulationResult
+from fbf.core.execution.strategies._numba_results import reaches_target
 from fbf.core.study.builder import (
     StudyInputs,
     build_cohort_plan,
@@ -35,7 +36,10 @@ from fbf.core.study.definition import StudyDefinition, StudyProvenance
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.parameter_grid import _build_unified_parameter_configs
-from fbf.core.study.policy_resolution import _make_policy_resolver
+from fbf.core.study.policy_resolution import _make_policy_resolver, _make_target_resolver
+
+# Parameters that only judge the end of a path, or name it, and do not change it.
+NOT_IN_PATH = frozenset({"final_value_target", "experiment_id"})
 
 
 @dataclass(frozen=True)
@@ -218,19 +222,76 @@ def _to_unit_outcome(
     )
 
 
+def _distinct_paths(
+    param_configs: tuple[ParameterConfiguration, ...],
+) -> tuple[tuple[ParameterConfiguration, ...], tuple[int, ...]]:
+    """Return one configuration for each distinct path, and the path of every configuration."""
+    paths: dict[frozenset[tuple[str, object]], int] = {}
+    chosen: list[ParameterConfiguration] = []
+    path_of = []
+    for configuration in param_configs:
+        key = frozenset(item for item in configuration.items() if item[0] not in NOT_IN_PATH)
+        if key not in paths:
+            paths[key] = len(chosen)
+            chosen.append(configuration)
+        path_of.append(paths[key])
+    return tuple(chosen), tuple(path_of)
+
+
+def _judge(
+    result: SimulationResult,
+    threshold: Decimal | None,
+    *,
+    cohort_index: int,
+    configuration_index: int,
+) -> UnitOutcome:
+    """Return the outcome of a path for one target, whatever the target it was run with."""
+    statistics = result.statistics
+    return UnitOutcome(
+        cohort_index=cohort_index,
+        configuration_index=configuration_index,
+        success=statistics.failure_month is None
+        and (
+            threshold is None
+            or reaches_target(statistics.final_wealth.amount, statistics.final_loan, threshold)
+        ),
+        failure_month=statistics.failure_month,
+        failure_state=statistics.failure_state,
+        final_wealth=statistics.final_wealth,
+        max_drawdown=statistics.max_drawdown,
+        months_simulated=statistics.months_simulated,
+    )
+
+
 def run_cohort_batch(study: OpenStudy, cohorts: range) -> CohortBatchResult:
-    """Build and execute one cohort range, retaining only summary outcomes."""
+    """Build and execute one cohort range, retaining only summary outcomes.
+
+    Configurations that differ only in the final target share one simulation, and each target
+    judges its end (D009).
+    """
     _require_batch_range(study, cohorts)
     selected = study.cohorts[cohorts.start : cohorts.stop]
-    plan = build_cohort_plan(study.definition, study.inputs, selected)
+    path_configs, path_of = _distinct_paths(study.param_configs)
+    plan = build_cohort_plan(
+        study.definition, study.inputs, selected, param_configs=path_configs
+    )
     executed = execute_study_plan(plan, ExecutionOptions(summary_only=True))
+    # The wealth of the plan, because an OMY study uses its own.
+    initial_wealth = plan.experiment_definition.initial_wealth.amount
+    target_of = _make_target_resolver(study.definition.config)
+    thresholds = [
+        None if (target := target_of(configuration)) is None else target * initial_wealth
+        for configuration in study.param_configs
+    ]
     outcomes = tuple(
-        _to_unit_outcome(
-            result,
-            cohort_index=cohorts.start + index // len(study.param_configs),
-            configuration_index=index % len(study.param_configs),
+        _judge(
+            executed.results[position * len(path_configs) + path],
+            threshold,
+            cohort_index=cohorts.start + position,
+            configuration_index=index,
         )
-        for index, result in enumerate(executed.results)
+        for position in range(len(cohorts))
+        for index, (path, threshold) in enumerate(zip(path_of, thresholds, strict=True))
     )
     return CohortBatchResult(
         cohorts=cohorts,

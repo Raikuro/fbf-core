@@ -30,7 +30,12 @@ from fbf.core.domain.model.loan import (
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import WithdrawalFrequency
 from fbf.core.errors import CoreError
-from fbf.core.execution import UnsupportedConfigurationError, execute_study_plan
+from fbf.core.execution import (
+    ExecutionOptions,
+    ResearchExecutionResult,
+    UnsupportedConfigurationError,
+    execute_study_plan,
+)
 from fbf.core.study.builder import (
     BuiltStudy,
     StudyConfiguration,
@@ -178,6 +183,39 @@ def test_batches_of_every_shipped_study_match_the_whole_study(study: str) -> Non
 
     if study not in ("ern_part49.yaml", "ern_part52.yaml"):
         assert {outcome.success for outcome in combined.outcomes} == {True, False}
+
+
+@pytest.mark.parametrize(
+    ("study", "changes"),
+    [
+        ("ern_part2.yaml", {}),
+        ("ern_part2.yaml", LOANS),
+        ("ern_part42.yaml", {}),
+        # A limit that fails some paths, and a loan that the target subtracts from the wealth.
+        ("ern_part49.yaml", {"debt_ltv_limit": Decimal("0.4")}),
+        ("ern_part52.yaml", {}),
+    ],
+    ids=("generic", "loans", "one-more-year", "part49", "part52"),
+)
+def test_final_targets_share_one_simulation(
+    monkeypatch: pytest.MonkeyPatch, study: str, changes: dict[str, Any]
+) -> None:
+    # The first target is not the lowest, so most of its paths miss it.
+    targets = tuple(map(Decimal, ("1.5", "0", "0.5", "1")))
+    definition = _definition(study, **changes, final_value_target_values=targets)
+    combined = _run_in_batches(definition)
+
+    units = []
+
+    def execute(plan: BuiltStudy, options: ExecutionOptions) -> ResearchExecutionResult:
+        units.append(len(plan.plan.units))
+        return execute_study_plan(plan, options)
+
+    monkeypatch.setattr(cohort_batches, "execute_study_plan", execute)
+    opened = open_study(definition, DATA_DIR)
+    assert run_cohort_batch(opened, range(3)) == combined
+    assert units == [len(combined.outcomes) // len(targets)]
+    assert len({outcome.success for outcome in combined.outcomes}) == 2
 
 
 @pytest.mark.parametrize("study", sorted(path.name for path in STUDIES.glob("*.yaml")))

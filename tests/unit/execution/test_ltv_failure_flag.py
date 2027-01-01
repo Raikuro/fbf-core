@@ -133,8 +133,8 @@ def test_final_target_uses_portfolio_minus_loans() -> None:
             initial_wealth=Money(Decimal(100), Currency.EUR),
         ),
     )
-    assert apply_fv_check(base, context, final_loan=20.0).statistics.success is True
-    failed = apply_fv_check(base, context, final_loan=80.0)
+    assert apply_fv_check(base, context, final_loan=Decimal(20)).statistics.success is True
+    failed = apply_fv_check(base, context, final_loan=Decimal(80))
     assert failed.statistics.success is False
     assert failed.statistics.failure_month is None
     assert failed.statistics.failure_state is None

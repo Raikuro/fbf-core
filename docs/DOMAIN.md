@@ -274,7 +274,7 @@ results for an `ExperimentDefinition`.
 ### SimulationStatistics
 
 Final wealth, maximum drawdown, success and failure state, failure month,
-simulated months, and execution time. `SimulationStatistics` is frozen and
+simulated months, final loan, and execution time. `SimulationStatistics` is frozen and
 assembled from the completed simulation; policies never touch it.
 
 Maximum drawdown is optional. `None` means the metric is unavailable for that

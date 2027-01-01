@@ -82,6 +82,7 @@ class SimulationStatistics:
 
     ``failure_month`` is the first failure month and can precede
     ``months_simulated`` when an LTV breach is observed without enforcement.
+    ``final_loan`` is the debt that the final-value check subtracts from ``final_wealth``.
     """
 
     final_wealth: Money
@@ -90,6 +91,7 @@ class SimulationStatistics:
     failure_month: int | None
     failure_state: str | None
     months_simulated: int
+    final_loan: Decimal = Decimal(0)
     execution_time_seconds: float = field(default=0.0, compare=False)
 
 

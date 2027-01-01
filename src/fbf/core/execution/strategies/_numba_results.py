@@ -70,11 +70,16 @@ def money(value: float) -> Money:
     return Money(Decimal(str(value)), Currency.EUR)
 
 
+def reaches_target(final_wealth: Decimal, final_loan: Decimal, threshold: Decimal) -> bool:
+    """Say whether what is left after paying the loan is at least *threshold*."""
+    return final_wealth - final_loan >= threshold
+
+
 def apply_fv_check(
     result: SimulationResult,
     context: SimulationContext,
     *,
-    final_loan: float = 0.0,
+    final_loan: Decimal = Decimal(0),
 ) -> SimulationResult:
     """Return *result* with the final-value success criterion applied.
 
@@ -85,14 +90,11 @@ def apply_fv_check(
     """
     if context.final_value_target is None:
         return result
-    survived = result.statistics.success
-    if survived:
-        threshold = context.final_value_target * context.initial_wealth.amount
-        net_worth = result.statistics.final_wealth.amount - Decimal(
-            str(final_loan)
-        )
-        if net_worth < threshold:
-            survived = False
+    survived = result.statistics.success and reaches_target(
+        result.statistics.final_wealth.amount,
+        final_loan,
+        context.final_value_target * context.initial_wealth.amount,
+    )
     if survived == result.statistics.success:
         return result
     statistics = SimulationStatistics(
@@ -102,6 +104,7 @@ def apply_fv_check(
         failure_month=result.statistics.failure_month,
         failure_state=result.statistics.failure_state,
         months_simulated=result.statistics.months_simulated,
+        final_loan=result.statistics.final_loan,
         execution_time_seconds=result.statistics.execution_time_seconds,
     )
     return SimulationResult(timeline=result.timeline, statistics=statistics)
@@ -195,6 +198,7 @@ def store_results(
             failure_month=path.failure_month,
             failure_state=path.failure_state,
             months_simulated=path.months_simulated,
+            final_loan=Decimal(str(path.final_loan)),
             execution_time_seconds=0.0,
         ),
     )
@@ -204,7 +208,7 @@ def store_results(
         result = dedup.get(key)
         if result is None:
             result = apply_fv_check(
-                base, context, final_loan=path.final_loan
+                base, context, final_loan=base.statistics.final_loan
             )
             dedup[key] = result
         results[id(context)] = result

@@ -74,7 +74,7 @@ Cite decisions by number. A new decision takes the next number, D071, with the h
 - **Study:** `StudyDefinition`, versioned canonical JSON with every parameter, the initial
   wealth, and the hashes of the data files that the study brings (D070). Its identity is the SHA-256 of that text, including the
   name and description.
-- **Inputs:** the SHA-256 of the list of source files, those of the study included, with their own hashes, and the Core version.
+- **Inputs:** the SHA-256 of the list of source files that the study reads, its own included, with their hashes, and the Core version.
   Every result of a repeatable study carries them in `provenance`, with the study hash.
 - **Run:** a UUID assigned by whoever owns the run, not by Core. One study may have many runs, and
   one run many Core calls.
@@ -89,8 +89,8 @@ same definition may give other results in another Core version, so the version b
 
 **Consequence:** A new, removed, or renamed field in a serialized class needs a new
 `format_version` now that `fbf-api` stores definitions; a test pins the fields of the
-current one. The data hash covers every source file,
-so a change in a file that the study does not read also changes it.
+current one. The data hash leaves out the federal funds rate when the study does not read it, so a change in
+that file stops no other run. Every study reads the other files: the returns, the CPI, and the CAPE, which groups its results.
 
 ---
 
@@ -219,13 +219,19 @@ classification check; it does not affect monthly state.
 
 The executor deduplicates contexts that share trajectory parameters but differ
 only in target. The final-value check runs per target after path evaluation.
-More targets add no path, but each simulation still has its plan and its result:
-an ERN grid takes 17 seconds with one target, 313,020 simulations, and 55 with
-five, 1,565,100 (2027-01-01).
+`run_cohort_batch`, which the service uses, goes further: it plans and runs one
+configuration for each path, and then judges its end for each target. Processor time
+with equal results (2027-01-01), against one plan and one result for each target:
 
-**Alternatives rejected:** Separating `TrajectoryPlan` from `EvaluationPlan`
-was rejected because the measured overhead did not justify the API complexity
-and correctness risk.
+| Study | Simulations | One for each target | One for each path |
+|---|---:|---:|---:|
+| `ern_grid`, one target | 313,020 | 19.3 s | 18.7 s |
+| `ern_grid`, five targets | 1,565,100 | 59.8 s | 20.0 s |
+| `ern_part49`, three targets | 31,302 | 2.3 s | 1.8 s |
+
+**Alternatives rejected:** Separating `TrajectoryPlan` from `EvaluationPlan` in the
+public API. `execute_study_plan` keeps one unit and one result for each target, because
+its callers pair them, and the tests compare the batches with it.
 
 **Consequence:** Future evaluation-only dimensions must follow the same
 pattern. The generic Numba fixed-real path uses the withdrawal-first recurrence for
@@ -439,7 +445,7 @@ smaller batch, of 500 ([D046](#d046-estimate-memory-from-fitted-costs)). A study
 simulations is one batch.
 `open_study`, `split_cohorts`, and `run_cohort_batch` apply the split to a study definition. Every shipped
 study gives in batches exactly the results of the whole one, and the peak memory follows the batch: 782,550
-simulations of Part 2 need 200 MiB instead of 1,500. Combining refuses missing, repeated, or incomplete
+simulations of Part 2 need 178 MiB instead of 630. Combining refuses missing, repeated, or incomplete
 batches, and those of another study, data, or Core version, because a partial result would look complete. The
 percentile search of the articles has no study definition: it splits by passing part of the cohort dates to
 `run_percentile_search`.
@@ -476,13 +482,16 @@ and the error:
 | Study | Default batch | | Whole study | | Monthly values, 500 simulations | |
 |---|---|---|---|---|---|---|
 | Part 1 grid | 272 / 214 | +28 % | 1,033 / 914 | +13 % | 929 / 719 | +29 % |
-| Part 2 | 259 / 200 | +30 % | 1,732 / 1,500 | +16 % | 458 / 351 | +31 % |
-| Part 3 | 285 / 224 | +27 % | 1,157 / 1,029 | +12 % | 717 / 554 | +30 % |
-| Part 19 | 375 / 296 | +27 % | 1,384 / 1,131 | +22 % | 597 / 458 | +30 % |
+| Part 2 | 259 / 178 | +45 % | 1,732 / 630 | +175 % | 458 / 351 | +31 % |
+| Part 3 | 285 / 218 | +31 % | 1,157 / 939 | +23 % | 717 / 554 | +30 % |
+| Part 19 | 375 / 269 | +39 % | 1,384 / 916 | +51 % | 597 / 458 | +30 % |
 | Part 20 | 341 / 270 | +26 % | 1,958 / 1,769 | +11 % | 1,121 / 870 | +29 % |
 | Part 42 | 278 / 217 | +28 % | 492 / 419 | +17 % | 678 / 521 | +30 % |
 | Part 49 | 303 / 234 | +29 % | 303 / 235 | +29 % | 825 / 647 | +28 % |
 | Part 52 | 377 / 300 | +26 % | 377 / 299 | +26 % | 674 / 543 | +24 % |
+
+Parts 2, 3, and 19 have several final targets, which share one simulation (D009). The estimate still counts one for
+each target, so it is higher there; their batches already fit, and the costs were not fitted again.
 
 The studies with the data of each article's date differ by less than 1 % from these, except that of Part
 42, which has fewer cohorts: 445 / 371 whole.
@@ -514,12 +523,12 @@ equals the separate studies in every common cell and cohort. Measured on 2027-01
 
 | Run | Simulations | Processor time | Time with 4 workers | Peak of a worker |
 |---|---:|---:|---:|---:|
-| Success grid | 6,573,420 | 245 s | 61 s | 199 MiB, estimated 261 |
-| The three separate studies | 1,387,722 | 70 s | 18 s | 220 MiB |
+| Success grid | 6,573,420 | 81 s | 21 s | 182 MiB, estimated 261 |
+| The three separate studies | 1,387,722 | 47 s | 14 s | 220 MiB |
 
 **Consequence:** The cells that no separate study has, 3,112 of 3,780, have no other check.
 The grid does not replace a separate study to save time: for the cells of the articles
-alone, the three studies take less than a third of the time. Whole, it would need about 12 GiB, so it
+alone, the three studies take about 60 % of the time. Whole, it would need about 12 GiB, so it
 runs in [batches](#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations). The outcomes of all
 the simulations do not fit in most computers either, so each worker must return only what its reader
 needs, such as the successes.
@@ -768,12 +777,15 @@ of the time of a run. `double precision` for the wealth saves 7 % of the space, 
 The primary key stays, although the token already stops a batch from being saved twice: its index serves the pages
 of the outcomes, and it is a second guard.
 
-A run stores the version of Core that it was created with, and no other version runs its batches or its trajectories. A
-hash of the source files of Core was rejected, because a released version always names the same code.
+A run stores the version of Core that it was created with, and no other version runs its batches or its trajectories. It
+also stores a hash of the source files of Core, and a worker with other code runs none of its batches: during development the
+version is always `0.1.0.dev0`, and a run would mix the results of two codes. Each process calculates the hash when it starts, in
+about 3 ms. Trajectories do not need the same code, because their outcomes are compared with the stored ones.
 
 **Consequence:** After a change of data or of Core, the trajectories of an old run may be refused. Run the
-study again. During development the version is always `0.1.0.dev0`, so a run that is resumed after changing Core mixes
-the results of both. After such a change, run the study again instead of resuming it.
+study again. Any change in a source file of Core, even in a comment, stops the unfinished runs, and a server that was running
+during the change must be restarted, or its new runs fail too. A run saved without the hash cannot be continued,
+and, if its study does not read the federal funds rate, its data hash followed another rule and its trajectories are refused.
 
 ---
 
@@ -1044,6 +1056,6 @@ Deleting a file with its last run: files are small and shared, and a study that 
 
 **Consequences:** Only a definition with files has format version 4, so the other studies keep their hashes. A change in the
 data directory still changes the data hash of a study with files, if only in a series that it does not read (D001): its results are
-the same, but an unfinished run fails and must be sent again.
+the same, but an unfinished run fails and must be sent again. The federal funds rate is the exception (D001).
 
 **Tests:** `tests/integration/test_article_data_studies.py` and `tests/api/integration/test_data_files.py`.

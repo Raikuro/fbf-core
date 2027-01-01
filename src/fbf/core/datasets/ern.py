@@ -45,9 +45,9 @@ _EQUITY_CSV = "spx_tr_real.csv"
 _BOND_CSV = "bond_10y_tr_real.csv"
 _CPI_CSV = "cpi.csv"
 _CAPE_CSV = "cape_shiller.csv"
-_FFR_CSV = "ffr.csv"
+FFR_FILE = "ffr.csv"
 
-_SOURCE_FILES = (_EQUITY_CSV, _BOND_CSV, _CPI_CSV, _CAPE_CSV, _FFR_CSV)
+_SOURCE_FILES = (_EQUITY_CSV, _BOND_CSV, _CPI_CSV, _CAPE_CSV, FFR_FILE)
 
 # ---------------------------------------------------------------------------
 # First data point constants (index 1, 1871-02-01)
@@ -710,7 +710,7 @@ def _source_hashes(
         _BOND_CSV: "bonds",
         _CPI_CSV: "cpi",
         _CAPE_CSV: "cape",
-        _FFR_CSV: "ffr",
+        FFR_FILE: "ffr",
     }
     hashes: list[tuple[str, str]] = []
     for filename in _SOURCE_FILES:

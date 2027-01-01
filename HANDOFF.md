@@ -4,8 +4,9 @@ Where things stand now. The coordinator rewrites this file at the end of each bl
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
 - **Done last:** 20 more studies show what Parts 20, 42, 49, and 52 conclude; the [methodology](docs/ERN_METHODOLOGY.md#4-article-experiments)
-  says which one shows each experiment. The existing studies did not change. 2,826 of 3,143 published values are reproduced, and the
-  rest have a [probable cause](docs/ERN_METHODOLOGY.md#what-is-left-and-why).
+  says which one shows each experiment. Final targets share one simulation (D009), a run is not continued with other code of Core (D057),
+  and the data hash leaves out the federal funds rate when a study does not read it (D001). 2,826 of 3,143
+  published values are reproduced, and the rest have a [probable cause](docs/ERN_METHODOLOGY.md#what-is-left-and-why).
 - **In progress:** nothing.
 - **Waiting for the owner:** if [066](improvements/066-slow-studies-with-a-pension.md), which could make the studies with a pension several times faster, is approved.
 - **After this update:** run `tools/fetch_data.py` for `v2` of the data. A database of an older version is upgraded when it is opened. Do not
@@ -36,5 +37,4 @@ before another run deletes the logs.
 - On the owner's computer `.env` puts the database in a directory of the SATA SSD (D064). It is empty, and stopped.
 - On the owner's computer a VPN takes the route to the ports that Docker publishes. This is why PostgreSQL uses
   the network of the computer and listens on 127.0.0.1.
-- The version of Core does not change during development, so a run does not notice a change in its code. The
-  comparison of outcomes in a trajectory does (D057). After changing Core, do not resume a run: run the study again.
+- After changing Core, restart `fbf-api` and run the unfinished studies again: a run is not continued with other code (D057).

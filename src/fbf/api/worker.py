@@ -19,7 +19,13 @@ import psycopg
 
 from fbf.api.database import connect
 from fbf.api.queue import BatchLost, claim_batch, fail_batch, save_batch
-from fbf.api.runs import RunNotFound, get_run, open_run_study, store_summary
+from fbf.api.runs import (
+    RunNotFound,
+    get_run,
+    open_run_study,
+    require_same_core_source,
+    store_summary,
+)
 from fbf.core import OpenStudy, run_cohort_batch
 
 _PR_SET_PDEATHSIG = 1
@@ -70,6 +76,7 @@ def _work(connection: psycopg.Connection, data_dir: Path, run: UUID, worker: UUI
         try:
             # After a claim, so a study that kills its worker counts as a death of the batch.
             if study is None:
+                require_same_core_source(connection, run)
                 study = open_run_study(connection, run, data_dir)
             completed = save_batch(connection, batch, run_cohort_batch(study, batch.cohorts))
         except (BatchLost, RunNotFound):
