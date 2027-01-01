@@ -30,8 +30,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Raikuro/fbf-api"
-Repository = "https://github.com/Raikuro/fbf-api"
+Homepage = "https://github.com/Raikuro/fbf-core/tree/main/api"
+Repository = "https://github.com/Raikuro/fbf-core"
 
 [project.optional-dependencies]
 dev = [

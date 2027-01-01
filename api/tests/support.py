@@ -39,12 +39,7 @@ from fbf.api.runs import Run, get_run, list_outcomes
 from fbf.api.settings import Settings
 
 _REPOSITORY = Path(__file__).resolve().parents[1]
-# FBF_CORE_SRC is the variable with which tools/run-tests.sh chooses another checkout of Core.
-_CORE = (
-    Path(os.environ["FBF_CORE_SRC"]).resolve().parent
-    if os.environ.get("FBF_CORE_SRC")
-    else _REPOSITORY.parent / "fbf-core"
-)
+_CORE = Path(__file__).resolve().parents[2]
 STUDIES = _CORE / "examples" / "studies"
 DATA_DIR = _CORE / "data" / "inputs" / "ern"
 DEADLINE_SECONDS = 30.0

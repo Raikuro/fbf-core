@@ -43,7 +43,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-exclude = [".venv", "build", "dist"]
+extend-exclude = ["api"]  # the service has its own settings and gate
 
 [tool.ruff.lint]
 select = [
@@ -82,7 +82,7 @@ skip_covered = false
 [tool.mypy]
 python_version = "3.13"
 mypy_path = "src"
-exclude = ["^build/", "^dist/"]
+exclude = ["^build/", "^dist/", "^api/"]
 explicit_package_bases = true
 strict = true
 warn_return_any = true

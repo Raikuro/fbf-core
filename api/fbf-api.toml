@@ -5,7 +5,7 @@
 # environment variable FBF_API_DATABASE_URL.
 
 # Directory with the datasets of Core. A relative path starts at the directory of this file.
-data_dir = "../fbf-core/data/inputs/ern"
+data_dir = "../data/inputs/ern"
 
 # Port of the server, which listens only on 127.0.0.1.
 port = 8765

@@ -2,10 +2,11 @@
 # Run test files in parallel with a limit, one log per file, retrying failures once.
 #   tools/run-tests.sh [-j N] [test-file-or-directory ...]
 # Defaults: -j 2, the whole tests/ tree. Logs: build/test-logs/.
-# FBF_CORE_SRC=<fbf-core worktree>/src tests against another Core checkout.
+# api/tools/run-tests.sh runs it for the service, with FBF_PACKAGE=api.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repository="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$repository/${FBF_PACKAGE:-.}" && pwd)"
 cd "$root"
 
 jobs=2
@@ -20,15 +21,16 @@ fi
 
 venv="$root/.venv"
 if [[ ! -x "$venv/bin/python" ]]; then
-    venv="$(git worktree list --porcelain | sed -n '1s/^worktree //p')/.venv"
+    venv="$(git worktree list --porcelain | sed -n '1s/^worktree //p')/${FBF_PACKAGE:-.}/.venv"
 fi
 if [[ ! -x "$venv/bin/python" ]]; then
     echo "no .venv here or in the primary checkout; see AGENTS.md" >&2
     exit 2
 fi
 
-# This checkout's src/ must win over the editable install in the shared .venv.
-export PYTHONPATH="$root/src${FBF_CORE_SRC:+:$FBF_CORE_SRC}"
+# This checkout's code must win over the editable installs in the shared .venv. The service also uses
+# the Core of this checkout.
+export PYTHONPATH="$root/src:$repository/src"
 export PATH="$venv/bin:$PATH"
 export LOGS="$root/build/test-logs"
 

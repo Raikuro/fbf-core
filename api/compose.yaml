@@ -6,6 +6,9 @@
 # Without this, a directory set alone would be ignored.
 x-directory-needs-its-file: ${FBF_API_DB_DIRECTORY:+${COMPOSE_FILE:?set it too, as in .env.example}}
 
+# The name of the volume starts with it.
+name: fbf-api
+
 services:
   database:
     image: postgres:18.7-alpine
