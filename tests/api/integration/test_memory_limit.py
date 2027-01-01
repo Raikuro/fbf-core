@@ -10,7 +10,14 @@ import pytest
 from fbf.api import runs
 from fbf.api.settings import Settings
 from tests.api.conftest import StartSupervisor
-from tests.api.support import STUDIES, create_run, shipped_study, small_study, wait_for_state
+from tests.api.support import (
+    STUDIES,
+    create_run,
+    shipped_study,
+    small_study,
+    store_study_files,
+    wait_for_state,
+)
 
 
 def test_a_run_that_no_longer_fits_fails_and_does_not_block_the_queue(
@@ -68,10 +75,11 @@ def test_every_shipped_study_fits_in_its_own_estimate(
     connection: psycopg.Connection, settings: Settings, start_supervisor: StartSupervisor
 ) -> None:
     larger = replace(settings, memory_limit_bytes=1536 * 2**20)
-    created = [
-        runs.create_run(connection, shipped_study(path.name), larger)
-        for path in sorted(STUDIES.glob("*.yaml"))
-    ]
+    created = []
+    for path in sorted(STUDIES.glob("*.yaml")):
+        study = shipped_study(path.name)
+        store_study_files(connection, study)
+        created.append(runs.create_run(connection, study, larger))
     # The first batch of each study is as large as the others, and enough for this test.
     connection.execute("DELETE FROM batches WHERE batch_index > 0")
     start_supervisor(larger)

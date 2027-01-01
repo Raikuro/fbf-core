@@ -9,11 +9,15 @@ from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
+
 from fbf.core.datasets.ern import load_cape_rows, prepare_ern_dataset
 from tests.support.ern.cohort_manifest import build_effective_manifest
+from tools.ern.compare_published_tables import load_series, month_index, month_label
 
 _ROOT = Path(__file__).resolve().parents[2]
 _DATA = _ROOT / "data" / "inputs" / "ern"
+_ARTICLES = _ROOT / "data" / "inputs" / "articles"
 _FIXTURES = _ROOT / "tests" / "fixtures" / "ern"
 
 # Their provenance is described in another file: ``ffr.provenance.json`` for FEDFUNDS, and
@@ -179,6 +183,36 @@ def test_csv_artifacts_are_pinned_and_sidecars_match() -> None:
             assert provenance["artifact_sha256"] == _sha256(path), name
             assert provenance["observation_count"] == len(rows), name
             assert provenance["date_range"] == f"{first} to {last}", name
+
+
+@pytest.mark.parametrize("cutoff", ["2016-09", "2017-07", "2020-12"])
+def test_the_data_of_an_article_is_what_its_provenance_says(cutoff: str) -> None:
+    """The author's returns of 2022, deflated again with the CPI of the date of the article."""
+    directory = _ARTICLES / cutoff
+    cpi = load_series(directory / "cpi.csv")
+    for series, source, column in (
+        ("equity", "spx_tr_real.csv", "equity"),
+        ("bonds", "bond_10y_tr_real.csv", "bond"),
+        ("cpi", "", ""),
+    ):
+        path = directory / f"{series}.csv"
+        provenance = json.loads(path.with_suffix(".provenance.json").read_text(encoding="utf-8"))
+        rows = _rows(path)
+        assert provenance["artifact_sha256"] == _sha256(path)
+        assert provenance["observation_count"] == len(rows)
+        first = "1871-01-01" if series == "cpi" else "1871-02-01"
+        assert _dates(rows) == (first, f"{cutoff}-01")
+        if series == "cpi":
+            continue
+        old_values = {k: float(v) for k, v in provenance.get("old_cpi_values", {}).items()}
+        old = load_series(_DATA / "cpi.csv") | old_values
+        returns = load_series(_DATA / source) | load_series(
+            _FIXTURES / "author_returns_2022.csv", column
+        )
+        for month, value in load_series(path).items():
+            before = month_label(month_index(month) - 1)
+            inflation = (old[month] / old[before]) / (cpi[month] / cpi[before])
+            assert value == pytest.approx((1 + returns[month]) * inflation - 1, abs=1e-11), month
 
 
 def test_cape_samples_are_preserved() -> None:

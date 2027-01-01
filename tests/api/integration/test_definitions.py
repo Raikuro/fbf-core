@@ -25,6 +25,7 @@ from fbf.api.settings import Settings
 from fbf.core import StudyConfiguration, StudyDefinition, count_configurations
 from fbf.core.domain import Currency, Money
 from tests.api.support import STUDIES, create_run, small_study
+from tests.support.yaml import load_yaml
 
 _BASE_URL = "http://127.0.0.1"
 _SHIPPED = sorted(STUDIES.glob("*.yaml"))
@@ -128,7 +129,7 @@ def _check_round_trip(client: TestClient, study: dict[str, Any], wealth: str) ->
 
 @pytest.mark.parametrize("path", _SHIPPED, ids=lambda path: path.name)
 def test_every_study_of_core(path: Path, offline: TestClient) -> None:
-    mapping = yaml.safe_load(path.read_text(encoding="utf-8"))
+    mapping = load_yaml(path)
     study = json.loads(json.dumps(mapping, default=date.isoformat))
     assert _direct(study).to_text() == _direct(mapping).to_text()
     _check_round_trip(offline, study, "1000000")

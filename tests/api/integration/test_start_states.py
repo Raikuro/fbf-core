@@ -104,7 +104,7 @@ def test_the_groups_of_the_articles_have_their_cohorts_and_add_up(
             ("drawdown>0.3",),
         )
     ]
-    assert [group["cohorts"] for group in falls] == [371, 580, 289, 211, 288]
+    assert [group["cohorts"] for group in falls] == [370, 580, 290, 212, 287]
     _assert_adds_up(whole, falls)
 
     states = cohort_start_states(study)

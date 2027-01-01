@@ -21,6 +21,7 @@ from fbf.core.study.builder import (
     build_omy_study_plan,
     build_study_plan,
 )
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 
 DATA_DIR = "data/inputs/ern"
@@ -76,6 +77,7 @@ def test_every_shipped_study_builds_expected_filtered_plan(
         DATA_DIR,
         Money(Decimal(1000000), Currency.EUR),
         cohort_filter=keep_edges,
+        files=article_files(),
     )
     assert len(received) == expected_cohorts
     assert len(built.param_configs) == expected_configurations
@@ -144,6 +146,7 @@ def test_part42_generic_builder_matches_explicit_omy_units() -> None:
         ),
         DATA_DIR,
         cohort_filter=keep_edges,
+        files=article_files(),
     )
     assert len(generic.plan.units) == len(explicit.plan.units)
     for left, right in zip(generic.plan.units, explicit.plan.units, strict=True):

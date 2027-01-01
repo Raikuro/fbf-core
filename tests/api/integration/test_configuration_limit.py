@@ -22,6 +22,7 @@ from tests.api.support import (
     service_environment,
     shipped_study,
     small_study,
+    store_study_files,
     wait_for_health,
 )
 
@@ -56,11 +57,13 @@ def test_the_limit_itself_is_accepted_and_one_more_is_refused(
 
 @pytest.mark.parametrize("name", sorted(path.name for path in STUDIES.glob("*.yaml")))
 def test_every_shipped_study_is_accepted_with_the_default_limit(
-    settings: Settings, name: str
+    connection: psycopg.Connection, settings: Settings, name: str
 ) -> None:
     assert settings.max_configurations == 10_000
+    study = shipped_study(name)
+    store_study_files(connection, study)
     with TestClient(create_app(settings), base_url=_BASE_URL) as client:
-        response = _post(client, "/estimates", shipped_study(name).definition.to_text())
+        response = _post(client, "/estimates", study.definition.to_text())
     assert response.status_code == 200, response.text
 
 

@@ -45,8 +45,9 @@ def test_a_database_of_version_2_is_upgraded_and_keeps_its_runs(settings: Settin
         batch = claim_batch(connection, run.uuid, uuid4())
         assert batch is not None
         save_batch(connection, batch, run_cohort_batch(study, batch.cohorts))
-        # The tables of version 2 are these without the two columns.
+        # The tables of version 2 are these without the two columns or the data files.
         connection.execute("ALTER TABLE runs DROP COLUMN start_capes, DROP COLUMN start_drawdowns")
+        connection.execute("DROP TABLE data_files")
         connection.execute("UPDATE schema_version SET version = 2")
 
     # The server upgrades it at the first request, while other processes start.
@@ -63,10 +64,29 @@ def test_a_database_of_version_2_is_upgraded_and_keeps_its_runs(settings: Settin
     ] * len(study.param_configs)
     with connect(settings.database_url) as connection:
         assert _columns(connection) == new_columns
-        assert connection.execute("SELECT version FROM schema_version").fetchall() == [(3,)]
+        assert connection.execute("SELECT version FROM schema_version").fetchall() == [(4,)]
         assert connection.execute(
             "SELECT start_capes, start_drawdowns FROM runs"
         ).fetchall() == [(None, None)]
+
+
+def test_a_database_of_version_3_is_upgraded_and_keeps_its_runs(settings: Settings) -> None:
+    study = small_study(last=date(1929, 1, 1))
+    with connect(settings.database_url) as connection:
+        new_columns = _columns(connection)
+        run = create_run(connection, study, settings, cohorts_per_batch=len(study.cohorts))
+        connection.execute("DROP TABLE data_files")
+        connection.execute("UPDATE schema_version SET version = 3")
+
+    with TestClient(create_app(settings), base_url="http://127.0.0.1") as client:
+        response = client.get(f"/runs/{run.uuid}")
+
+    assert response.status_code == 200, response.text
+    with connect(settings.database_url) as connection:
+        assert _columns(connection) == new_columns
+        assert connection.execute("SELECT version FROM schema_version").fetchall() == [
+            (SCHEMA_VERSION,)
+        ]
 
 
 @pytest.mark.parametrize("version", [1, SCHEMA_VERSION + 1])

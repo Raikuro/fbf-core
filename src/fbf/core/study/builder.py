@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
@@ -224,13 +224,44 @@ def _coverage_months(config: StudyConfiguration) -> int:
     return max(_longest_horizon_years(config), config.cohort_horizon_years or 0) * 12
 
 
+def _resolve_study_files(
+    config: StudyConfiguration,
+    files: Mapping[str, bytes] | None,
+) -> dict[str, bytes]:
+    if config.data_files is None:
+        return {}
+    provided = files or {}
+    resolved: dict[str, bytes] = {}
+    for name, expected_hash in config.data_files.as_dict().items():
+        try:
+            content = provided[expected_hash]
+        except KeyError:
+            raise ValueError(
+                f"dataset.files.{name}: the file {expected_hash} is not available"
+            ) from None
+        if hashlib.sha256(content).hexdigest() != expected_hash:
+            raise ValueError(
+                f"dataset.files.{name}: the file {expected_hash} does not have "
+                "its SHA-256"
+            )
+        resolved[name] = content
+    return resolved
+
+
 def _load_study_inputs(
     config: StudyConfiguration,
     data_dir: str,
     dataset: Dataset | None,
     coverage_months: int,
+    *,
+    files: Mapping[str, bytes] | None = None,
 ) -> StudyInputs:
     """Load the dataset, unless the caller gives one, and the FFR series."""
+    if dataset is not None and config.data_files is not None:
+        raise ValueError(
+            "dataset.files cannot be combined with a dataset passed by the caller"
+        )
+    resolved_files = _resolve_study_files(config, files)
     metadata: PreparedDatasetMetadata | None = None
     if dataset is None:
         prepared = prepare_ern_dataset(
@@ -241,6 +272,7 @@ def _load_study_inputs(
                 if config.cohort_end_date is not None
                 else None
             ),
+            files=resolved_files or None,
         )
         dataset = prepared.dataset
         metadata = prepared.metadata
@@ -262,18 +294,25 @@ def _load_study_inputs(
     # never rejects a cohort for lack of rates; the forward fill in
     # build_interest_rate_schedule handles periods after the end of the FFR data.
     ffr = _prepare_ffr_rates(
-        load_ffr_rates(data_dir),
+        load_ffr_rates(data_dir, resolved_files.get("ffr")),
         cutoff=cutoff,
         policy=projection.ffr if projection is not None else FfrFuturePolicy(),
     )
     return StudyInputs(dataset=dataset, metadata=metadata, ffr=ffr)
 
 
-def load_study_inputs(config: StudyConfiguration, data_dir: str) -> StudyInputs:
+def load_study_inputs(
+    config: StudyConfiguration,
+    data_dir: str,
+    *,
+    files: Mapping[str, bytes] | None = None,
+) -> StudyInputs:
     """Load everything that a study reads from its data directory."""
     if config.omy_contribution_amount is not None:
         _validate_omy_settings(config)
-    return _load_study_inputs(config, data_dir, None, _coverage_months(config))
+    return _load_study_inputs(
+        config, data_dir, None, _coverage_months(config), files=files
+    )
 
 
 def _cohort_horizon_months(config: StudyConfiguration) -> int:
@@ -494,6 +533,7 @@ def build_study_plan(
     *,
     dataset: Dataset | None = None,
     cohort_filter: Callable[[CohortSpecification], bool] | None = None,
+    files: Mapping[str, bytes] | None = None,
 ) -> BuiltStudy:
     """Build the single unified ResearchPlan for a normalized study.
 
@@ -526,7 +566,7 @@ def build_study_plan(
     if config.omy_contribution_amount is not None:
         _validate_omy_settings(config)
     inputs = _load_study_inputs(
-        config, data_dir, dataset, _coverage_months(config)
+        config, data_dir, dataset, _coverage_months(config), files=files
     )
     cohorts = select_study_cohorts(config, inputs.dataset)
     if cohort_filter is not None:
@@ -551,6 +591,7 @@ def build_omy_study_plan(
     *,
     dataset: Dataset | None = None,
     cohort_filter: Callable[[CohortSpecification], bool] | None = None,
+    files: Mapping[str, bytes] | None = None,
 ) -> BuiltStudy:
     """Build a research plan with accumulation pre-processing.
 
@@ -575,6 +616,7 @@ def build_omy_study_plan(
         data_dir,
         dataset,
         base_config.horizon_years[0] * 12 + config.omy_duration_months,
+        files=files,
     )
     cohorts = _select_omy_cohorts(
         base_config, inputs.dataset, config.omy_duration_months

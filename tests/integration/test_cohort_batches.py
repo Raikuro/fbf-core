@@ -38,6 +38,7 @@ from fbf.core.study.builder import (
     load_ffr_rates,
 )
 from fbf.core.study.definition import StudyDefinition
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 
 STUDIES = Path("examples/studies")
@@ -110,7 +111,7 @@ def _definition(study: str, **changes: Any) -> StudyDefinition:
 
 def _run_in_batches(definition: StudyDefinition) -> CohortBatchResult:
     """Compare one batch per cohort, in reverse order, with the unbatched path."""
-    study = open_study(definition, DATA_DIR)
+    study = open_study(definition, DATA_DIR, files=article_files())
     assert len(study.cohorts) == 3
     combined = combine_cohort_batches(
         study,
@@ -120,7 +121,7 @@ def _run_in_batches(definition: StudyDefinition) -> CohortBatchResult:
         ],
     )
 
-    built = definition.build(DATA_DIR)
+    built = definition.build(DATA_DIR, files=article_files())
     whole = execute_study_plan(built)
     assert combined == run_cohort_batch(study, range(3))
     assert combined.provenance == built.provenance
@@ -150,7 +151,7 @@ def _run_in_batches(definition: StudyDefinition) -> CohortBatchResult:
 
 def _check_trajectories(definition: StudyDefinition) -> None:
     """Compare the monthly trajectories of first, middle, and last configurations."""
-    study = open_study(definition, DATA_DIR)
+    study = open_study(definition, DATA_DIR, files=article_files())
     whole = run_cohort_batch(study, range(len(study.cohorts)))
     expected = {
         (outcome.cohort_index, outcome.configuration_index): outcome

@@ -7,7 +7,7 @@ No rate is searched here: the highest rate of a study comes from a grid of rates
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from itertools import product
@@ -124,7 +124,12 @@ def _require_supported_study(
         ) from exc
 
 
-def open_study(definition: StudyDefinition, data_dir: str) -> OpenStudy:
+def open_study(
+    definition: StudyDefinition,
+    data_dir: str,
+    *,
+    files: Mapping[str, bytes] | None = None,
+) -> OpenStudy:
     """Load the data of a study and choose its cohorts.
 
     A worker opens a study once and runs many batches. The files are read only here.
@@ -132,7 +137,7 @@ def open_study(definition: StudyDefinition, data_dir: str) -> OpenStudy:
     supports yet.
     """
     config = definition.config
-    inputs = load_study_inputs(config, data_dir)
+    inputs = load_study_inputs(config, data_dir, files=files)
     cohorts = select_study_cohorts(config, inputs.dataset)
     # Fail here, and not in one of the last batches of the study.
     require_full_horizon(config, inputs.dataset, cohorts)

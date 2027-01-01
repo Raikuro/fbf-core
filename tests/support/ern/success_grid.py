@@ -23,6 +23,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.study import StudyConfiguration
 from fbf.core.study.definition import StudyDefinition
 from tests.support.ern.constants import CANONICAL_DATA_DIR
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 
 type Cell = tuple[Decimal, Decimal, int, Decimal]
@@ -47,12 +48,16 @@ def open_success_study(name: str) -> OpenStudy:
         grid_config = StudyConfiguration.from_mapping(
             load_yaml(STUDIES / filenames["grid"])
         )
-        config = replace(config, projection_config=grid_config.projection_config)
+        config = replace(
+            config,
+            projection_config=grid_config.projection_config,
+            data_files=grid_config.data_files,
+        )
     definition = StudyDefinition(
         config=config,
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
     )
-    return open_study(definition, str(CANONICAL_DATA_DIR))
+    return open_study(definition, str(CANONICAL_DATA_DIR), files=article_files())
 
 
 def cells(study: OpenStudy) -> tuple[Cell, ...]:

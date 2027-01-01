@@ -10,6 +10,11 @@ CREATE TABLE studies (
     definition      text NOT NULL
 );
 
+CREATE TABLE data_files (
+    sha256  text PRIMARY KEY,
+    content bytea NOT NULL
+);
+
 CREATE TABLE runs (
     -- Internal and small, because each outcome holds it. It is also the order of arrival.
     id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

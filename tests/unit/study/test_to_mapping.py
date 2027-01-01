@@ -12,6 +12,7 @@ import yaml
 
 from fbf.core.domain import Currency, Money
 from fbf.core.study import StudyConfiguration, StudyDefinition
+from tests.support.yaml import load_yaml
 
 _SHIPPED = sorted((Path(__file__).resolve().parents[3] / "examples" / "studies").glob("*.yaml"))
 
@@ -85,6 +86,15 @@ cohorts:
 social_security: {monthly_amount: 1000, start_year: 10}
 """,
     """\
+dataset:
+  files:
+    equity: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    cpi: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+allocation_policy: {type: ConstantAllocationPolicy, equity_allocation: [0.5]}
+withdrawal_policy: {type: FixedRealWithdrawalPolicy, withdrawal_rate: [0.04]}
+cohorts: {horizon_years: [30]}
+""",
+    """\
 allocation_policy: {type: ConstantAllocationPolicy, equity_allocation: [1.2, 1.5]}
 withdrawal_policy: {type: FixedRealWithdrawalPolicy, withdrawal_rate: [0.04]}
 cohorts: {horizon_years: [30]}
@@ -143,4 +153,4 @@ def test_there_are_shipped_studies() -> None:
 
 @pytest.mark.parametrize("path", _SHIPPED, ids=lambda path: path.stem)
 def test_shipped_study_survives_the_round_trip(path: Path) -> None:
-    _assert_round_trip(_parse(path.read_text()))
+    _assert_round_trip(StudyConfiguration.from_mapping(load_yaml(path)))

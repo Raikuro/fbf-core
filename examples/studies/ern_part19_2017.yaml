@@ -5,7 +5,7 @@
 # Equity: 3.75 % is the ten-year forecast that the author published in August 2017. After
 # ten years, the returns are those of Part 1. Assumed: the 1.5 % of bonds in the first ten
 # years, which we fitted to the published tables.
-# Later revisions of the older data remain, so this is not the original data.
+# The returns and the CPI are those of that date, as far as they can be reconstructed: see DATASETS.md.
 
 metadata:
   name: "ERN Part 19 — Equity Glidepaths in Retirement (2017 data)"
@@ -87,6 +87,10 @@ final_value_target: [0.0, 0.5, 1.0]
 expense_ratio: 0.0005
 
 dataset:
+  files:
+    equity: ../../data/inputs/articles/2017-07/equity.csv
+    bonds: ../../data/inputs/articles/2017-07/bonds.csv
+    cpi: ../../data/inputs/articles/2017-07/cpi.csv
   historical_data_cutoff: "2017-07-01"
   projection:
     phase_months: 120

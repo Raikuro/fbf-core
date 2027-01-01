@@ -17,6 +17,7 @@ from fbf.core.execution import (
 )
 from fbf.core.study.builder import StudyConfiguration, build_study_plan
 from fbf.core.study.definition import StudyDefinition
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 
 STUDY_FILES = tuple(sorted(Path("examples/studies").glob("*.yaml")))
@@ -99,8 +100,8 @@ def test_every_example_study_definition_round_trips_and_rebuilds() -> None:
         config = _bounded_config(StudyConfiguration.from_mapping(load_yaml(path)))
         definition = StudyDefinition(config, WEALTH)
         restored = StudyDefinition.from_text(definition.to_text())
-        original = build_study_plan(config, str(DATA_DIR), WEALTH)
-        rebuilt = restored.build(str(DATA_DIR))
+        original = build_study_plan(config, str(DATA_DIR), WEALTH, files=article_files())
+        rebuilt = restored.build(str(DATA_DIR), files=article_files())
 
         assert len(original.cohorts) > 1, f"Too few cohorts for {path.name}"
         assert restored == definition, f"Definition round-trip failed for {path.name}"

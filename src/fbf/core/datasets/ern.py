@@ -24,10 +24,12 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import io
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal, localcontext
+from decimal import Decimal, InvalidOperation, localcontext
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, Literal
@@ -117,6 +119,43 @@ class FfrFuturePolicy:
             raise ValueError(
                 "constant_rate is only valid with the constant_rate FFR policy"
             )
+
+
+_DATA_FILE_NAMES = ("equity", "bonds", "cpi", "cape", "ffr")
+_SHA256_RE = re.compile(r"[0-9a-f]{64}")
+_LARGEST_EXPONENT = 30
+
+
+@dataclass(frozen=True)
+class DataFiles:
+    """Hashes of the data files that a study brings instead of the current ones."""
+
+    equity: str | None = None
+    bonds: str | None = None
+    cpi: str | None = None
+    cape: str | None = None
+    ffr: str | None = None
+
+    def __post_init__(self) -> None:
+        for name in _DATA_FILE_NAMES:
+            value = getattr(self, name)
+            if value is None:
+                continue
+            if not isinstance(value, str) or not _SHA256_RE.fullmatch(value):
+                raise ValueError(
+                    f"dataset.files.{name} must be the SHA-256 of a file, in "
+                    "64 lowercase hexadecimal digits"
+                )
+        if not self.as_dict():
+            raise ValueError("dataset.files must name at least one file")
+
+    def as_dict(self) -> dict[str, str]:
+        """Return the named files as ``series -> SHA-256``."""
+        return {
+            name: value
+            for name in _DATA_FILE_NAMES
+            if (value := getattr(self, name)) is not None
+        }
 
 
 @dataclass(frozen=True)
@@ -286,6 +325,73 @@ def _validate_canonical_cpi(
 # ---------------------------------------------------------------------------
 
 
+def _parse_csv_content(
+    content: bytes, *, source: str, strict: bool
+) -> list[tuple[str, Decimal]]:
+    """Return the observations of a date,value CSV; *source* names it in the errors.
+
+    *strict* also checks what the files of ``data_dir`` are trusted with, or checked for later.
+    """
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{source} is not valid UTF-8") from exc
+    reader = csv.reader(io.StringIO(text, newline=""))
+    try:
+        header = next(reader, None)
+        records = [(reader.line_num, row) for row in reader]
+    except csv.Error as exc:
+        raise ValueError(f"{source} is not valid CSV: {exc}") from exc
+    if header is None:
+        raise ValueError(f"{source} is empty")
+    if header not in (
+        ["date", "value"],
+        ["DD-MM-YYYY", "value"],
+    ):
+        raise ValueError(f"Unexpected header in {source}: {header}")
+    rows: list[tuple[str, Decimal]] = []
+    previous = ""
+    for line, row in records:
+        if strict and len(row) != 2:
+            raise ValueError(f"{source}, line {line}: expected two columns")
+        if len(row) < 2:
+            continue
+        day = normalize_dd_mm_yyyy(row[0].strip())
+        if strict:
+            _check_month(day, previous, where=f"{source}, line {line}")
+            previous = day
+        raw_value = row[1].strip()
+        if not raw_value:
+            continue
+        try:
+            value = Decimal(raw_value)
+        except InvalidOperation as exc:
+            raise ValueError(
+                f"{source}, line {line}: {raw_value!r} is not a decimal number"
+            ) from exc
+        if not value.is_finite():
+            raise ValueError(f"{source}, line {line}: {raw_value!r} must be finite")
+        # Far outside any series, and enough to overflow the calculations.
+        if value and abs(value.adjusted()) > _LARGEST_EXPONENT:
+            raise ValueError(f"{source}, line {line}: {raw_value!r} is out of range")
+        rows.append((day, value))
+    if strict and not rows:
+        raise ValueError(f"{source} has no observations")
+    return rows
+
+
+def _check_month(day: str, previous: str, *, where: str) -> None:
+    try:
+        parsed = date.fromisoformat(day)
+    except ValueError as exc:
+        raise ValueError(f"{where}: {day!r} is not an ISO date") from exc
+    # Python also reads other ISO forms, such as 18710201, which would not match any month.
+    if day != parsed.isoformat() or parsed.day != 1:
+        raise ValueError(f"{where}: {day!r} is not the first day of a month, as YYYY-MM-01")
+    if day <= previous:
+        raise ValueError(f"{where}: dates must be strictly increasing: {previous} -> {day}")
+
+
 def _load_csv(path: Path) -> list[tuple[str, Decimal]]:
     """Load a canonical date,value CSV.
 
@@ -294,27 +400,61 @@ def _load_csv(path: Path) -> list[tuple[str, Decimal]]:
     header is validated explicitly so malformed files are rejected under
     ``python -O`` as well.
     """
-    rows: list[tuple[str, Decimal]] = []
-    with open(path, newline="", encoding="utf-8") as f:
-        reader = csv.reader(f)
-        try:
-            header = next(reader)
-        except StopIteration as exc:
-            raise ValueError(f"Canonical CSV {path} is empty") from exc
-        # Accept either header format
-        if header not in (
-            ["date", "value"],
-            ["DD-MM-YYYY", "value"],
-        ):
-            raise ValueError(
-                f"Unexpected header in canonical CSV {path}: {header}"
-            )
-        for row in reader:
-            if len(row) >= 2 and row[1].strip():
-                raw_date = row[0].strip()
-                raw_date = normalize_dd_mm_yyyy(raw_date)
-                rows.append((raw_date, Decimal(row[1].strip())))
-    return rows
+    return _parse_csv_content(path.read_bytes(), source=f"Canonical CSV {path}", strict=False)
+
+
+def check_data_file(content: bytes) -> None:
+    """Raise ``ValueError`` unless *content* is a monthly series that a study can bring.
+
+    Whether its values suit the series it replaces is checked when a study loads it.
+    """
+    _parse_csv_content(content, source="the file", strict=True)
+
+
+def deflate_again(
+    returns: Sequence[tuple[str, Decimal]],
+    old_cpi: Sequence[tuple[str, Decimal]],
+    new_cpi: Sequence[tuple[str, Decimal]],
+) -> list[tuple[str, Decimal]]:
+    """Return real returns deflated with *new_cpi* instead of *old_cpi*.
+
+    Months after the end of *new_cpi* are left out.
+    """
+    old_levels = dict(old_cpi)
+    new_levels = dict(new_cpi)
+    last_new = max(new_levels) if new_levels else None
+    result: list[tuple[str, Decimal]] = []
+    one = Decimal(1)
+    with localcontext() as context:
+        context.prec = 50
+        for month, value in returns:
+            if last_new is not None and month > last_new:
+                continue
+            previous = add_months(date.fromisoformat(month), -1).isoformat()
+            if any(
+                key not in levels
+                for levels in (old_levels, new_levels)
+                for key in (month, previous)
+            ):
+                raise ValueError(
+                    f"the return of {month} needs the CPI of that month and of the one before, in "
+                    "the current CPI and in the new one"
+                )
+            old_now = old_levels[month]
+            old_previous = old_levels[previous]
+            new_now = new_levels[month]
+            new_previous = new_levels[previous]
+            if old_now * new_previous == old_previous * new_now:
+                deflated = value
+            else:
+                deflated = (
+                    (one + value)
+                    * (old_now / old_previous)
+                    / (new_now / new_previous)
+                    - one
+                )
+            result.append((month, deflated))
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -523,19 +663,6 @@ def load_cape_rows(data_dir: Path) -> list[tuple[str, Decimal]]:
     return _load_csv(data_dir / _CAPE_CSV)
 
 
-def _load_historical_series(data_dir: Path) -> tuple[
-    list[tuple[str, Decimal]],
-    list[tuple[str, Decimal]],
-    list[tuple[str, Decimal]],
-]:
-    equity_returns = _load_csv(data_dir / _EQUITY_CSV)
-    bond_returns = _load_csv(data_dir / _BOND_CSV)
-    cpi_levels = _load_csv(data_dir / _CPI_CSV)
-    if not equity_returns or not bond_returns or not cpi_levels:
-        raise ValueError("ERN historical source series must not be empty")
-    return equity_returns, bond_returns, cpi_levels
-
-
 def _default_historical_cutoff(
     equity_dates: Sequence[date],
     bond_dates: Sequence[date],
@@ -550,11 +677,59 @@ def _default_historical_cutoff(
     return min(max(equity_dates), max(bond_dates), max(cpi_dates))
 
 
+def _given_file_rows(
+    name: str, content: bytes
+) -> list[tuple[str, Decimal]]:
+    try:
+        rows = _parse_csv_content(content, source="the file", strict=True)
+    except ValueError as exc:
+        raise ValueError(f"dataset.files.{name}: {exc}") from exc
+    if name in ("equity", "bonds"):
+        for day, value in rows:
+            if value <= Decimal(-1):
+                raise ValueError(
+                    f"dataset.files.{name}: return at {day} must be greater than -1"
+                )
+    elif name == "cpi":
+        for day, value in rows:
+            if value <= 0:
+                raise ValueError(
+                    f"dataset.files.cpi: CPI at {day} must be above 0"
+                )
+    return rows
+
+
+def _source_hashes(
+    data_dir: Path,
+    given_hashes: Mapping[str, str],
+    *,
+    deflated_again: bool,
+) -> tuple[tuple[str, str], ...]:
+    names_by_file = {
+        _EQUITY_CSV: "equity",
+        _BOND_CSV: "bonds",
+        _CPI_CSV: "cpi",
+        _CAPE_CSV: "cape",
+        _FFR_CSV: "ffr",
+    }
+    hashes: list[tuple[str, str]] = []
+    for filename in _SOURCE_FILES:
+        name = names_by_file[filename]
+        if name in given_hashes:
+            hashes.append((filename, given_hashes[name]))
+        elif (data_dir / filename).is_file():
+            hashes.append((filename, _sha256(data_dir / filename)))
+    if deflated_again:
+        hashes.append(("cpi.csv (current)", _sha256(data_dir / _CPI_CSV)))
+    return tuple(hashes)
+
+
 def prepare_ern_dataset(
     data_dir: Path,
     *,
     config: ProjectionConfig | None = None,
     required_through: date | None = None,
+    files: Mapping[str, bytes] | None = None,
 ) -> PreparedErnDataset:
     """Prepare an in-memory ERN dataset from historical sources.
 
@@ -563,9 +738,44 @@ def prepare_ern_dataset(
     end is derived from ``required_through`` when it is supplied.  An explicit
     configured end may be later than required but never earlier.  Explicit
     projection end dates and required-through dates must be the first day of a
-    month.
+    month.  *files* replaces whole series by name before the checks and any
+    CPI re-deflation run.
     """
-    equity_returns, bond_returns, cpi_levels = _load_historical_series(data_dir)
+    supplied = dict(files or {})
+    unknown = set(supplied) - set(_DATA_FILE_NAMES)
+    if unknown:
+        names = ", ".join(sorted(str(name) for name in unknown))
+        raise ValueError(f"dataset.files has unknown keys: {names}")
+    given_hashes: dict[str, str] = {}
+    given_rows: dict[str, list[tuple[str, Decimal]]] = {}
+    for name in _DATA_FILE_NAMES:
+        if name not in supplied:
+            continue
+        content = supplied[name]
+        if not isinstance(content, (bytes, bytearray)):
+            raise ValueError(f"dataset.files.{name}: expected file content as bytes")
+        payload = bytes(content)
+        given_hashes[name] = hashlib.sha256(payload).hexdigest()
+        given_rows[name] = _given_file_rows(name, payload)
+
+    cpi_levels = (
+        given_rows["cpi"]
+        if "cpi" in given_rows
+        else _load_csv(data_dir / _CPI_CSV)
+    )
+    equity_returns = (
+        given_rows["equity"]
+        if "equity" in given_rows
+        else _load_csv(data_dir / _EQUITY_CSV)
+    )
+    bond_returns = (
+        given_rows["bonds"]
+        if "bonds" in given_rows
+        else _load_csv(data_dir / _BOND_CSV)
+    )
+    if not equity_returns or not bond_returns or not cpi_levels:
+        raise ValueError("ERN historical source series must not be empty")
+
     effective_config = config or ProjectionConfig()
 
     if effective_config.end_date is not None:
@@ -597,16 +807,52 @@ def prepare_ern_dataset(
     cpi_map = dict(cpi_levels)
     cutoff_key = cutoff.isoformat()
     if cutoff_key not in equity_map:
-        raise ValueError(f"No equity return at historical cutoff {cutoff_key}")
+        message = f"No equity return at historical cutoff {cutoff_key}"
+        if "equity" in given_rows:
+            message = f"dataset.files.equity: {message}"
+        raise ValueError(message)
     if cutoff_key not in bond_map:
-        raise ValueError(f"No bond return at historical cutoff {cutoff_key}")
+        message = f"No bond return at historical cutoff {cutoff_key}"
+        if "bonds" in given_rows:
+            message = f"dataset.files.bonds: {message}"
+        raise ValueError(message)
     if cutoff_key not in cpi_map:
-        raise ValueError(f"No CPI observation at historical cutoff {cutoff_key}")
+        message = f"No CPI observation at historical cutoff {cutoff_key}"
+        if "cpi" in given_rows:
+            message = f"dataset.files.cpi: {message}"
+        raise ValueError(message)
 
-    _validate_required_historical_dates(
-        equity_dates, cutoff=cutoff, label="equity"
-    )
-    _validate_required_historical_dates(bond_dates, cutoff=cutoff, label="bond")
+    try:
+        _validate_required_historical_dates(
+            equity_dates, cutoff=cutoff, label="equity"
+        )
+    except ValueError as exc:
+        if "equity" in given_rows:
+            raise ValueError(f"dataset.files.equity: {exc}") from exc
+        raise
+    try:
+        _validate_required_historical_dates(bond_dates, cutoff=cutoff, label="bond")
+    except ValueError as exc:
+        if "bonds" in given_rows:
+            raise ValueError(f"dataset.files.bonds: {exc}") from exc
+        raise
+
+    if "cpi" in given_rows and "1871-01-01" not in cpi_map:
+        raise ValueError("dataset.files.cpi: no observation for 1871-01-01, the first month")
+
+    # A study can bring one series that ends before the others.
+    equity_returns = [row for row in equity_returns if row[0] <= cutoff_key]
+    bond_returns = [row for row in bond_returns if row[0] <= cutoff_key]
+    deflated_again = "cpi" in given_rows and not {"equity", "bonds"} <= given_rows.keys()
+    if deflated_again:
+        current_cpi = _load_csv(data_dir / _CPI_CSV)
+        try:
+            if "equity" not in given_rows:
+                equity_returns = deflate_again(equity_returns, current_cpi, cpi_levels)
+            if "bonds" not in given_rows:
+                bond_returns = deflate_again(bond_returns, current_cpi, cpi_levels)
+        except ValueError as exc:
+            raise ValueError(f"dataset.files.cpi: {exc}") from exc
 
     projection_start = add_months(cutoff, 1)
     if effective_config.end_date is not None:
@@ -637,6 +883,15 @@ def prepare_ern_dataset(
     projection_end_dt = datetime(
         projection_end.year, projection_end.month, projection_end.day
     )
+    cape_rows = (
+        given_rows["cape"]
+        if "cape" in given_rows
+        else (
+            load_cape_rows(data_dir)
+            if (data_dir / _CAPE_CSV).is_file()
+            else ()
+        )
+    )
     dataset = _build_ern_dataset(
         equity_returns,
         bond_returns,
@@ -652,9 +907,7 @@ def prepare_ern_dataset(
         # Only up to the cutoff: projected months have no CAPE.
         cape_by_month={
             day[:7]: value
-            for day, value in (
-                load_cape_rows(data_dir) if (data_dir / _CAPE_CSV).is_file() else ()
-            )
+            for day, value in cape_rows
             if day <= cutoff_key
         },
     )
@@ -679,11 +932,14 @@ def prepare_ern_dataset(
         inflation_annual_rate=effective_config.inflation.annual_rate,
         ffr_policy=effective_config.ffr.mode,
         ffr_constant_rate=effective_config.ffr.constant_rate,
-        source_sha256=tuple(
-            (name, _sha256(data_dir / name))
-            for name in _SOURCE_FILES
-            if (data_dir / name).is_file()
+        source_sha256=_source_hashes(
+            data_dir, given_hashes, deflated_again=deflated_again
         ),
     )
-    _validate_canonical_cpi(dataset, cutoff=cutoff, cpi_levels=cpi_map)
+    try:
+        _validate_canonical_cpi(dataset, cutoff=cutoff, cpi_levels=cpi_map)
+    except ValueError as exc:
+        if "cpi" in given_rows:
+            raise ValueError(f"dataset.files.cpi: {exc}") from exc
+        raise
     return PreparedErnDataset(dataset=dataset, metadata=metadata)

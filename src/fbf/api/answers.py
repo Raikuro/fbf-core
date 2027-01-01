@@ -50,6 +50,10 @@ class RunStudyAnswer(TypedDict):
     initial_wealth: str
 
 
+class FileAnswer(TypedDict):
+    sha256: str
+
+
 class EstimateAnswer(TypedDict):
     study_name: str
     simulations: int

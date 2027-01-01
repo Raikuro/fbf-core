@@ -8,12 +8,11 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.datasets.ern import prepare_ern_dataset
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.policies.concrete import FixedRealWithdrawalPolicy
 from fbf.core.execution import ExecutionOptions, execute_study_plan
 from fbf.core.execution.result import ResearchExecutionResult
-from fbf.core.study.builder import build_study_plan
+from fbf.core.study.builder import build_study_plan, load_study_inputs
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.plan import PlannedSimulationUnit
 from tests.support.ern.constants import CANONICAL_DATA_DIR
@@ -23,6 +22,7 @@ from tests.support.ern.part42_scenarios import (
     Scenario,
     study_configuration,
 )
+from tests.support.study_files import article_files
 from tools.ern import compare_published_tables as comparison
 
 
@@ -38,7 +38,10 @@ def _execute(
         return cohorts is None or cohort.start_date in cohorts
 
     built = build_study_plan(
-        study_configuration(scenario, withdrawal_rates, article_data=True),
+        # The dataset already has the files of the article, and it is read only once.
+        replace(
+            study_configuration(scenario, withdrawal_rates, article_data=True), data_files=None
+        ),
         str(CANONICAL_DATA_DIR),
         INITIAL_WEALTH,
         dataset=dataset,
@@ -50,7 +53,7 @@ def _execute(
 @pytest.fixture(scope="module")
 def dataset() -> Dataset:
     config = study_configuration(SCENARIOS[0], article_data=True)
-    return prepare_ern_dataset(CANONICAL_DATA_DIR, config=config.projection_config).dataset
+    return load_study_inputs(config, str(CANONICAL_DATA_DIR), files=article_files()).dataset
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +71,8 @@ def cohorts(dataset: Dataset) -> tuple[date, ...]:
 @pytest.fixture(scope="module")
 def returns() -> tuple[float, ...]:
     months = len(comparison.COHORTS) + 600
-    return tuple(comparison.Market.load().returns(0.75, comparison.PART42, months))
+    market = comparison.Market.of_article(comparison.PART42)
+    return tuple(market.returns(0.75, comparison.PART42, months))
 
 
 def _failures(execution: ResearchExecutionResult) -> list[tuple[date, Decimal]]:

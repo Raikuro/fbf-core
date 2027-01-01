@@ -5,7 +5,7 @@
 # memory of most computers.
 #
 # Data and future returns: those of ern_grid_2016.yaml. Part 1 states them; for Parts 2 and
-# 3 they are assumed. ern_grid_2016.yaml and ern_part2_2016.yaml are parts of this grid.
+# 3 they are assumed. The returns and the CPI are of that date: see DATASETS.md. ern_grid_2016.yaml and ern_part2_2016.yaml are parts of this grid.
 
 metadata:
   name: "ERN Parts 1, 2, and 3 — Success Grid (2016 data)"
@@ -29,6 +29,10 @@ final_value_target: [0.0, 0.25, 0.5, 0.75, 1.0]
 expense_ratio: 0.0005
 
 dataset:
+  files:
+    equity: ../../data/inputs/articles/2016-09/equity.csv
+    bonds: ../../data/inputs/articles/2016-09/bonds.csv
+    cpi: ../../data/inputs/articles/2016-09/cpi.csv
   historical_data_cutoff: "2016-09-01"
   projection:
     phase_months: 120

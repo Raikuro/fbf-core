@@ -15,7 +15,7 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D070, with the heading
+Cite decisions by number. A new decision takes the next number, D071, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
@@ -63,6 +63,7 @@ Cite decisions by number. A new decision takes the next number, D070, with the h
 | D067 | [The service writes the CSV](#d067-the-service-writes-the-csv) |
 | D068 | [Groups by the market at the start](#d068-groups-by-the-market-at-the-start) |
 | D069 | [The service reads the studies](#d069-the-service-reads-the-studies) |
+| D070 | [A study can bring its data](#d070-a-study-can-bring-its-data) |
 
 ---
 
@@ -70,10 +71,10 @@ Cite decisions by number. A new decision takes the next number, D070, with the h
 
 **Decision:** Three things are identified separately:
 
-- **Study:** `StudyDefinition`, versioned canonical JSON with every parameter and the initial
-  wealth. Its identity is the SHA-256 of that text, including the
+- **Study:** `StudyDefinition`, versioned canonical JSON with every parameter, the initial
+  wealth, and the hashes of the data files that the study brings (D070). Its identity is the SHA-256 of that text, including the
   name and description.
-- **Inputs:** the SHA-256 of the list of source files with their own hashes, and the Core version.
+- **Inputs:** the SHA-256 of the list of source files, those of the study included, with their own hashes, and the Core version.
   Every result of a repeatable study carries them in `provenance`, with the study hash.
 - **Run:** a UUID assigned by whoever owns the run, not by Core. One study may have many runs, and
   one run many Core calls.
@@ -985,7 +986,7 @@ the server that is downloaded when it is ready, because it would have to be kept
 
 **Decision:** A run saves the CAPE and the distance from the peak of each cohort when it is created. A question
 for its results or highest rates gives its own conditions on them, and the service calculates the figures of the
-chosen cohorts from the outcomes, without saving them. A database of version 2 is upgraded when it is opened.
+chosen cohorts from the outcomes, without saving them. A database without these columns is upgraded when it is opened.
 
 **Why:** The limits belong to the question: a CAPE of exactly 20 is high in one article and low in another
 (D054), so the service has no named groups. Upgrading only adds two columns, and keeps the saved
@@ -1018,3 +1019,31 @@ need a rule to tell them apart, and a client would still need another route to r
 **Consequences:** Loading a study needs the service running, but neither its database nor its data.
 
 **Tests:** `tests/integration/test_definitions.py`.
+
+---
+
+## D070. A Study Can Bring Its Data
+
+**Decision:** `dataset.files` of a study names its own files for `equity`, `bonds`, `cpi`, `cape`, or `ffr`. Each one
+replaces the whole series, and what the study does not name comes from the current data. A study file has paths; the
+client sends the files to `POST /files` and writes their SHA-256 in their place, so a definition has only hashes. The
+service keeps the files in PostgreSQL and never deletes them.
+
+When a study replaces the CPI, the real returns that it does not bring are deflated again with the new CPI. Those that it
+brings are used as they are ([rules](../DATASETS.md#data-that-a-study-brings)).
+
+**Why:** A study of the past needs the data that existed then, and later revisions change results. With the hashes in the
+definition and in the data hash, two runs with other data never look equal. The stored returns are already real,
+and the engine reads the CPI only for the nominal index of active glidepaths and for loans, so without deflating again a new CPI
+would change almost nothing. The files are in the database because a run must be resumed, and its study exported, in
+a computer that no longer has the original files.
+
+**Alternatives rejected:** A named set of data for each date, chosen by the study: each new one would need a change of the
+engine or its data directory. Files that replace only some months, because where two sources join is a decision of whoever prepares the data.
+Deleting a file with its last run: files are small and shared, and a study that was just sent may be about to use one.
+
+**Consequences:** Only a definition with files has format version 4, so the other studies keep their hashes. A change in the
+data directory still changes the data hash of a study with files, if only in a series that it does not read (D001): its results are
+the same, but an unfinished run fails and must be sent again.
+
+**Tests:** `tests/integration/test_article_data_studies.py` and `tests/api/integration/test_data_files.py`.

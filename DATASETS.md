@@ -56,11 +56,37 @@ The canonical equity and bond series are real returns. `inflation_cumulative` ca
 CPI level used for nominal-rate deflation. Projected snapshots compound it from the last historical
 CPI observation with the configured forward inflation.
 
+### Data that a study brings
+
+A study can replace any series with its own file ([D070](docs/DECISIONS.md#d070-a-study-can-bring-its-data)). Paths are
+relative to the study file:
+
+```yaml
+dataset:
+  files:
+    cpi: data_2017/cpi.csv
+```
+
+| Series | Values |
+|---|---|
+| `equity`, `bonds` | Real monthly return as a fraction, above -1 |
+| `cpi` | Index level, above 0 |
+| `cape` | Shiller CAPE |
+| `ffr` | Yearly rate as a fraction |
+
+- Each file is a UTF-8 CSV of at most 1 MiB, with the header `date,value` and one row for each month, such as `1871-02-01,-0.0115`.
+- It replaces the whole series: nothing is joined with the current data. The same checks apply as to the current files.
+- If the study replaces `cpi`, each return series that it does not bring is deflated again. With the current CPI `P` and the
+  new one `Q`, the return `r` of month `t` becomes `(1 + r) * (P[t] / P[t-1]) / (Q[t] / Q[t-1]) - 1`. Months after the end of the new CPI are left out.
+- Returns that the study brings are used as they are, with any CPI. Deflate them before.
+- The default historical cutoff is the earliest last month of equity, bonds, and CPI, also with these files.
+
 ### Working-tree data layout
 
 | Location | Contents | Status |
 |---|---|---|
 | `data/inputs/ern/` | Five canonical simulation CSVs and provenance sidecars from the pinned `fbf-data` version | Production inputs |
+| `data/inputs/articles/<cutoff>/` | Returns and CPI with which the studies of some articles run, from `fbf-data` ([origin](#data-of-the-articles)) | Brought by those studies; not canonical |
 | `data/inputs/ern/extraction/` | `spx_tr.csv`, `bm10.csv`, `FEDFUNDS.csv` and sidecars from `fbf-data` | Auxiliary extraction inputs; not loader inputs |
 | `tests/fixtures/ern/` | The files listed in `data/SHA256SUMS` come from `fbf-data`; the rest are tracked in Core | Test fixtures and pinned oracles |
 | `data/outputs/` | Generated run artifacts | Gitignored scratch output; never canonical input |
@@ -144,6 +170,21 @@ Part 52 and the [loans with a variable rate](docs/DECISIONS.md#d052-loans-with-a
 
 A T-bill total-return series is not a federal funds rate. It must not be used as an FFR
 source, fallback, or extension.
+
+### Data of the articles
+
+The author published articles over years, with the data of each date. The studies of these parts bring a reconstruction of it:
+
+| Folder | Parts | CPI |
+|---|---|---|
+| `data/inputs/articles/2016-09/` | 1, 2, and 3 | `CPIAUCNS`, without seasonal adjustment |
+| `data/inputs/articles/2017-07/` | 19 and 20 | The same |
+| `data/inputs/articles/2020-12/` | 42 | The canonical one, with `CPIAUCSL` as published on 2021-01-12 from 2019-05 on, and no inflation in 2020-12 |
+
+Each folder has `equity.csv`, `bonds.csv`, and `cpi.csv`, with a provenance file each. The returns are those of the author of 2022,
+deflated again with that CPI. They are not the original files, which are not available, and they must not replace the canonical ones.
+[`ERN_METHODOLOGY.md`](docs/ERN_METHODOLOGY.md) says how closely they give the published tables, and
+`tests/integration/test_ern_data_provenance.py` calculates them again.
 
 ### Non-canonical and research-only artifacts
 

@@ -7,24 +7,28 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from fbf.core.datasets._monthly import add_months, normalize_dd_mm_yyyy
-from fbf.core.datasets.ern import FfrFuturePolicy
+from fbf.core.datasets._monthly import add_months
+from fbf.core.datasets.ern import FfrFuturePolicy, _parse_csv_content
 from fbf.core.domain.model.rate_series import RateSeries
 
 
 def load_ffr_rates(
     data_dir: str,
+    content: bytes | None = None,
 ) -> tuple[tuple[date, Decimal], ...]:
     """Load an FFR (Federal Funds Rate) dataset from a canonical CSV file.
 
     The FFR dataset is a rate-only time series (not a ``MarketSnapshot``).
     It is loaded directly from the data directory, bypassing the standard
-    ``Dataset`` loader.
+    ``Dataset`` loader.  *content* supplies the file contents instead of the
+    canonical file in *data_dir*.
 
     Parameters
     ----------
     data_dir:
         Directory containing the FFR CSV file.
+    content:
+        Optional given FFR file contents.
 
     Returns
     -------
@@ -38,27 +42,29 @@ def load_ffr_rates(
     ValueError
         If the file format is invalid.
     """
-    ffr_path = Path(data_dir) / "ffr.csv"
-    if not ffr_path.exists():
-        raise FileNotFoundError(
-            f"FFR dataset not found: {ffr_path}"
+    if content is None:
+        ffr_path = Path(data_dir) / "ffr.csv"
+        if not ffr_path.exists():
+            raise FileNotFoundError(
+                f"FFR dataset not found: {ffr_path}"
+            )
+        rows = _parse_csv_content(
+            ffr_path.read_bytes(), source=f"Canonical CSV {ffr_path}", strict=False
         )
-
-    import csv
-
-    rates: list[tuple[date, Decimal]] = []
-    with open(ffr_path, newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            raw_date = row["date"] if "date" in row else row["DD-MM-YYYY"]
-            raw_date = normalize_dd_mm_yyyy(raw_date)
-            d = date.fromisoformat(raw_date)
-            r = Decimal(row["value"])
-            rates.append((d, r))
-
-    if not rates:
-        raise ValueError(f"FFR dataset {ffr_path} contains no rates")
-    return tuple(rates)
+        source = str(ffr_path)
+    else:
+        try:
+            rows = _parse_csv_content(
+                bytes(content), source="the file", strict=True
+            )
+        except ValueError as exc:
+            raise ValueError(f"dataset.files.ffr: {exc}") from exc
+        source = "dataset.files.ffr"
+    if not rows:
+        raise ValueError(f"FFR dataset {source} contains no rates")
+    return tuple(
+        (date.fromisoformat(raw_date), rate) for raw_date, rate in rows
+    )
 
 
 def _same_day(start: date, months: int) -> date:

@@ -4,7 +4,7 @@
 #
 # The article shows the future returns. Assumed: the cutoff, the last full month
 # before it was published on 2021-01-13.
-# Later revisions of the older data remain, so this is not the original data.
+# The returns and the CPI are those of that date, as far as they can be reconstructed: see DATASETS.md.
 
 metadata:
   name: "ERN Part 42 — One More Year Syndrome (2020 data)"
@@ -37,6 +37,10 @@ omy:
   original_initial_wealth: 2000000
 
 dataset:
+  files:
+    equity: ../../data/inputs/articles/2020-12/equity.csv
+    bonds: ../../data/inputs/articles/2020-12/bonds.csv
+    cpi: ../../data/inputs/articles/2020-12/cpi.csv
   historical_data_cutoff: "2020-12-01"
   projection:
     phase_months: 120

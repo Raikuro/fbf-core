@@ -14,6 +14,8 @@ import pytest
 
 from fbf.core.datasets.ern import ProjectionConfig, prepare_ern_dataset
 from fbf.core.study import StudyConfiguration
+from fbf.core.study.builder import load_study_inputs
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 from tools.ern import compare_published_tables as comparison
 
@@ -92,37 +94,30 @@ def test_article_study_and_independent_calculation_use_the_same_data(
 
 
 @pytest.mark.parametrize("study", ARTICLE_STUDIES, ids=lambda study: study.path.stem)
-def test_article_study_ignores_observations_after_its_cutoff(
+def test_article_study_does_not_depend_on_the_current_data(
     study: ArticleStudy, tmp_path: Path
 ) -> None:
-    projection = _projection(study)
-    assert projection.historical_data_cutoff is not None
-    cutoff = projection.historical_data_cutoff.isoformat()
     altered = tmp_path / "data"
     shutil.copytree(DATA_DIR, altered)
-    changed = 0
     for name in ("spx_tr_real.csv", "bond_10y_tr_real.csv", "cpi.csv"):
         path = altered / name
         with path.open(newline="", encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
         for row in rows:
-            if row["date"][:7] > cutoff[:7]:
-                row["value"] = str(Decimal(row["value"]) * 2 + 1)
-                changed += 1
+            row["value"] = str(Decimal(row["value"]) / 2 + 1)
         with path.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
-    assert changed > 0
 
-    original = prepare_ern_dataset(DATA_DIR, config=projection)
-    assert original.metadata.historical_data_cutoff == projection.historical_data_cutoff
+    config = StudyConfiguration.from_mapping(load_yaml(study.path))
+    original = load_study_inputs(config, str(DATA_DIR), files=article_files())
+    changed = load_study_inputs(config, str(altered), files=article_files())
+    assert original.metadata is not None
+    assert original.metadata.historical_data_cutoff.isoformat() == f"{study.data.cutoff}-01"
     # A plain comparison: on failure, pytest would print both datasets.
-    same = (
-        prepare_ern_dataset(altered, config=projection).dataset.snapshots
-        == original.dataset.snapshots
-    )
-    assert same, "an observation after the cutoff changes the dataset"
+    same = changed.dataset.snapshots == original.dataset.snapshots
+    assert same, "the current data changes the dataset of the article"
 
 
 def test_part3_projection_changes_phase_when_the_article_says() -> None:

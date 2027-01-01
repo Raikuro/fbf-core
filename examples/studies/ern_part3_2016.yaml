@@ -4,7 +4,7 @@
 # September 2016 and the forward projections of Part 1: 6.6% real equity, and
 # bonds at 0% real for the first 120 projected months and 2.6% after them.
 #
-# A historical comparison, not a claim of exact reproduction of the article.
+# The returns and the CPI are those of that date, as far as they can be reconstructed: see DATASETS.md.
 
 metadata:
   name: "ERN Part 3 — 2016 Data"
@@ -60,6 +60,10 @@ experiments:
 expense_ratio: 0.0005
 
 dataset:
+  files:
+    equity: ../../data/inputs/articles/2016-09/equity.csv
+    bonds: ../../data/inputs/articles/2016-09/bonds.csv
+    cpi: ../../data/inputs/articles/2016-09/cpi.csv
   historical_data_cutoff: "2016-09-01"
   projection:
     phase_months: 120

@@ -208,7 +208,8 @@ be compared with 97%.
 #### 2016 historical replication configuration
 
 `examples/studies/ern_part3_2016.yaml` is a separate, non-canonical
-study with the December 2016 article's Part 3 assumptions. It retains
+study with the December 2016 article's Part 3 assumptions and the
+[data of that date](../DATASETS.md#data-of-the-articles). It retains
 the canonical `1,739`-cohort universe (`1871-02` through `2015-12`) and the
 30-year and 60-year horizons, but uses a `2016-09-01` historical cutoff.
 
@@ -223,7 +224,7 @@ percentage-point tolerance:
 
 | Anchor | Simulated | Published |
 |---|---:|---:|
-| A/30Y/CAPE20-30 | `89.66%` (`321/358`) | 89% |
+| A/30Y/CAPE20-30 | `89.39%` (`320/358`) | 89% |
 | A/60Y/CAPE20-30 | `72.07%` (`258/358`) | 72% |
 | B/60Y/CAPE20-30 | `71.23%` (`255/358`) | 71% |
 | C/60Y/overall | `96.26%` (`1674/1739`) | 96% |
@@ -302,7 +303,8 @@ These values are a comparison with the snapshot, which is not in the repository.
 
 The effect on the published anchors is small. Replacing only the CAPE series in
 `ern_part3_2016.yaml` changes no success or failure and no final wealth. It changes `38`
-cohort regime classifications, which moves these anchors:
+cohort regime classifications, which moves these anchors. It was measured with the current returns, before the study
+had those of its date:
 
 | Anchor | Current vintage | Archived vintage | Δ pp |
 |---|---|---|---:|

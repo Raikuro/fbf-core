@@ -12,6 +12,7 @@ from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
 from fbf.core.study.builder import StudyConfiguration
 from fbf.core.study.definition import StudyDefinition
+from tests.support.study_files import article_files
 from tests.support.yaml import load_yaml
 from tools import measure_memory
 
@@ -92,7 +93,9 @@ def test_measured_batch_is_within_its_memory_estimate(
 def test_every_shipped_study_can_be_estimated_in_both_modes() -> None:
     for path in sorted(_STUDIES.glob("*.yaml")):
         config = StudyConfiguration.from_mapping(load_yaml(path))
-        study = open_study(StudyDefinition(config, _WEALTH), _DATA_DIR)
+        study = open_study(
+            StudyDefinition(config, _WEALTH), _DATA_DIR, files=article_files()
+        )
 
         summary = estimate_memory(study, OutputMode.SUMMARY)
         monthly = estimate_memory(study, OutputMode.MONTHLY)

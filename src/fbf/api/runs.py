@@ -20,6 +20,7 @@ from psycopg import errors
 from psycopg.rows import namedtuple_row
 from psycopg.types.json import Json
 
+from fbf.api.files import get_study_files
 from fbf.api.settings import Settings
 from fbf.api.start_states import Condition, choose_cohorts
 from fbf.core import (
@@ -348,6 +349,8 @@ def delete_run(connection: psycopg.Connection, uuid: UUID) -> None:
     """Delete a run that has ended, with everything that was saved for it.
 
     Its study stays: another run may share it, or be about to, and it is only a short text.
+    Data files are never deleted: they are small, shared by hash, and a study may be about to
+    use one.
     """
     with connection.transaction():
         # Millions of outcomes on a slow disk may need more than the limit of the server.
@@ -629,7 +632,8 @@ def open_run_study(connection: psycopg.Connection, uuid: UUID, data_dir: Path) -
             f"the installed fbf-core refuses the study of this run: {error}. Correct the study, "
             "and run it as a new one"
         ) from error
-    study = open_study(definition, str(data_dir))
+    files = get_study_files(connection, definition)
+    study = open_study(definition, str(data_dir), files=files)
     if study.provenance.data_hash != run.data_hash:
         raise RunStudyChanged(
             f"the data has changed since the run was created: its hash was {run.data_hash}, and "

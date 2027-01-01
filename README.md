@@ -110,13 +110,24 @@ values of
 A study that Core refuses gets 400 with the code `invalid_definition` and the words of Core. The limit of
 configurations is checked by `/estimates` and `/runs`, not here.
 
+A study can bring its own data for any series ([rules](DATASETS.md#data-that-a-study-brings)). A study file
+names paths in `dataset.files`, but the service takes the SHA-256 of each file there, so send the files first:
+
+```bash
+curl -sS -X POST -H 'Content-Type: text/csv' --data-binary @cpi.csv http://127.0.0.1:8765/files
+```
+
+The answer is `{"sha256": "..."}`. A file that is not a valid series gets 400 with the code `invalid_file`. Sending the same file
+again changes nothing, and files are never deleted. `GET /files/{sha256}` gives the file back. `fbf-cli` and
+`fbf-ui` do this by themselves.
+
 `GET /runs/{uuid}/study` gives `study` and `initial_wealth` of a run in the same form. It answers 409 with
 the code `study_unreadable` if the installed Core cannot read its definition. A definition that a client
 did not get from `/definitions` may have settings that a study file cannot express: compare the hashes.
 
 ## Example
 
-Read a YAML study. Reading YAML needs PyYAML, which the service does not:
+Read a YAML study that brings no data files. Reading YAML needs PyYAML, which the service does not:
 
 ```bash
 .venv/bin/pip install pyyaml

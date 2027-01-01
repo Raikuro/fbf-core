@@ -21,7 +21,13 @@ from fbf.api.runs import (
 from fbf.api.settings import Settings
 from fbf.core import estimate_memory, run_cohort_batch
 from fbf.core.domain import Currency, Money
-from tests.api.support import STUDIES, expected_outcomes, saved_outcomes, small_study
+from tests.api.support import (
+    STUDIES,
+    expected_outcomes,
+    saved_outcomes,
+    small_study,
+    store_study_files,
+)
 
 
 @pytest.mark.parametrize("name", sorted(path.name for path in STUDIES.glob("*.yaml")))
@@ -29,6 +35,7 @@ def test_every_shipped_study_is_read_as_it_was_stored(
     connection: psycopg.Connection, settings: Settings, name: str
 ) -> None:
     study = small_study(name, last=date(1929, 2, 1))
+    store_study_files(connection, study)
     run = create_run(connection, study, settings)
     batch = claim_batch(connection, run.uuid, run.uuid)
     assert batch is not None
