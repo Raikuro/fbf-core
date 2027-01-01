@@ -202,7 +202,7 @@ CAPE failure threshold from 20 to 15; it does not change the four regime
 boundaries.
 
 The published D value is the `CAPE 20-30` result. The D overall-population
-result (`99.08%`, `1723/1739` with the 2016 configuration) is a diagnostic only and must not
+result (`99.02%`, `1722/1739` with the 2016 configuration) is a diagnostic only and must not
 be compared with 97%.
 
 #### 2016 historical replication configuration
