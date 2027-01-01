@@ -15,7 +15,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, Query, Request, Response
+from fastapi import Depends, FastAPI, Path as PathParameter, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from psycopg_pool import PoolClosed, PoolTimeout
@@ -28,6 +28,7 @@ from fbf.api import __version__
 from fbf.api.answers import (
     DefinitionAnswer,
     EstimateAnswer,
+    FileAnswer,
     HealthAnswer,
     HighestRatesAnswer,
     OutcomePageAnswer,
@@ -58,6 +59,7 @@ from fbf.api.exports import (
     outcomes_csv,
     summary_csv,
 )
+from fbf.api.files import FileNotStored, get_file, get_study_files, store_file
 from fbf.api.middleware import LocalOnlyMiddleware
 from fbf.api.runs import (
     RunIncomplete,
@@ -96,6 +98,7 @@ from fbf.core import (
     OpenStudy,
     StudyDefinition,
     __version__ as core_version,
+    check_data_file,
     count_configurations,
     estimate_memory,
     open_study,
@@ -119,6 +122,21 @@ _DEFINITION_BODY: dict[str, Any] = {
                 "schema": {
                     "type": "object",
                     "description": "The text of Core's StudyDefinition.to_text(), as it is",
+                }
+            }
+        },
+    }
+}
+
+_FILE_BODY: dict[str, Any] = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "text/csv": {
+                "schema": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A canonical date,value CSV data file",
                 }
             }
         },
@@ -224,6 +242,10 @@ def _database(request: Request) -> Iterator[psycopg.Connection]:
         raise ApiError(503, "database_unavailable", "the database does not answer") from error
 
 
+async def _body(request: Request) -> bytes:
+    return await request.body()
+
+
 async def _definition_text(request: Request) -> str:
     data = await request.body()
     try:
@@ -259,7 +281,7 @@ def _running_study() -> Iterator[None]:
         raise ApiError(422, "definition_cannot_run", str(error)) from error
 
 
-def _open_definition(text: str, settings: Settings) -> OpenStudy:
+def _open_definition(text: str, request: Request, settings: Settings) -> OpenStudy:
     definition = _parse_definition(text)
     configurations = count_configurations(definition.config)
     if configurations > settings.max_configurations:
@@ -270,8 +292,13 @@ def _open_definition(text: str, settings: Settings) -> OpenStudy:
             f"{settings.max_configurations:,}. The limit is max_configurations, in the "
             "configuration file of the service",
         )
+    files = None
+    if definition.config.data_files is not None:
+        # Loading the data takes long, so the connection is given back first.
+        with _database(request) as connection:
+            files = get_study_files(connection, definition)
     with _running_study():
-        return open_study(definition, str(settings.data_dir))
+        return open_study(definition, str(settings.data_dir), files=files)
 
 
 def _parse_after(value: str | None) -> tuple[int, int] | None:
@@ -384,6 +411,39 @@ def create_app(settings: Settings) -> FastAPI:
             "supervisor_running": supervisor_running,
         }
 
+    @app.post("/files", openapi_extra=_FILE_BODY)
+    def store_file_route(
+        request: Request,
+        content: Annotated[bytes, Depends(_body)],
+    ) -> FileAnswer:
+        """Store a canonical CSV data file by its SHA-256.
+
+        The same content is stored once, and the answer gives the hash that a study names in
+        `dataset.files`.
+        """
+        try:
+            check_data_file(content)
+        except ValueError as error:
+            raise ApiError(400, "invalid_file", str(error)) from error
+        with _database(request) as connection:
+            return {"sha256": store_file(connection, content)}
+
+    @app.get(
+        "/files/{sha256}",
+        response_class=Response,
+        responses={200: {"content": {"text/csv": {}}}},
+    )
+    def get_file_route(
+        request: Request, sha256: Annotated[str, PathParameter(pattern="^[0-9a-f]{64}$")]
+    ) -> Response:
+        """Return a stored data file by its SHA-256."""
+        with _database(request) as connection:
+            try:
+                content = get_file(connection, sha256)
+            except FileNotStored as error:
+                raise ApiError(404, "file_not_found", str(error)) from error
+        return Response(content, media_type=_CSV)
+
     @app.post("/definitions")
     def create_definition_route(body: DefinitionRequest) -> DefinitionAnswer:
         """Read a study, and give its definition and what Core understood of it.
@@ -409,8 +469,11 @@ def create_app(settings: Settings) -> FastAPI:
         }
 
     @app.post("/estimates", openapi_extra=_DEFINITION_BODY)
-    def estimate(text: Annotated[str, Depends(_definition_text)]) -> EstimateAnswer:
-        study = _open_definition(text, settings)
+    def estimate(
+        request: Request,
+        text: Annotated[str, Depends(_definition_text)],
+    ) -> EstimateAnswer:
+        study = _open_definition(text, request, settings)
         with _running_study():
             plan = plan_workers(study, memory_limit_bytes=settings.memory_limit_bytes)
             estimate_value = estimate_memory(study, max_units=plan.max_units)
@@ -431,7 +494,7 @@ def create_app(settings: Settings) -> FastAPI:
         response: Response,
         text: Annotated[str, Depends(_definition_text)],
     ) -> RunAnswer:
-        study = _open_definition(text, settings)
+        study = _open_definition(text, request, settings)
         with _running_study(), _database(request) as connection:
             run = create_run(connection, study, settings)
         response.headers["Location"] = f"/runs/{run.uuid}"

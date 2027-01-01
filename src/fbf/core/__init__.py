@@ -23,7 +23,7 @@ from fbf.core.application import (
     run_trajectories,
     split_cohorts,
 )
-from fbf.core.datasets import load_canonical_dataset
+from fbf.core.datasets import check_data_file, load_canonical_dataset
 from fbf.core.domain.policies import AllocationPolicyType, WithdrawalPolicyType
 from fbf.core.domain.policies.glidepath import GlidepathAllocationPolicy, GlidepathCadence
 from fbf.core.errors import CoreError
@@ -101,6 +101,7 @@ __all__ = [
     "WorkerPlan",
     "__version__",
     "build_study_plan",
+    "check_data_file",
     "cohort_start_states",
     "combine_cohort_batches",
     "count_configurations",

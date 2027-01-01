@@ -100,7 +100,7 @@ def test_load_ffr_rates_invalid_format(tmp_path: Path) -> None:
     bad_path = tmp_path / "ffr.csv"
     bad_path.write_text("date,rate\n2020-01-01,0.01\n", encoding="utf-8")
 
-    with pytest.raises(KeyError):
+    with pytest.raises(ValueError, match="Unexpected header"):
         load_ffr_rates(str(tmp_path))
 
 

@@ -14,6 +14,7 @@ from fbf.api.database import redact
 
 _MAX_BODY_BYTES = 1024 * 1024
 _BODY_ROUTES = frozenset({"/definitions", "/estimates", "/runs"})
+_CSV_BODY_ROUTES = frozenset({"/files"})
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
 
 _log = logging.getLogger("fbf.api.middleware")
@@ -59,6 +60,12 @@ def _is_json_content_type(value: str | None) -> bool:
     if value is None:
         return False
     return value.split(";", 1)[0].strip().lower() == "application/json"
+
+
+def _is_csv_content_type(value: str | None) -> bool:
+    if value is None:
+        return False
+    return value.split(";", 1)[0].strip().lower() == "text/csv"
 
 
 async def _send_error(send: Send, status: int, code: str, message: str) -> None:
@@ -127,6 +134,13 @@ class LocalOnlyMiddleware:
         ):
             await _send_error(
                 send, 415, "unsupported_media_type", "Content-Type must be application/json"
+            )
+            return
+        if method == "POST" and path in _CSV_BODY_ROUTES and not _is_csv_content_type(
+            headers.get("content-type")
+        ):
+            await _send_error(
+                send, 415, "unsupported_media_type", "Content-Type must be text/csv"
             )
             return
         content_length = headers.get("content-length")

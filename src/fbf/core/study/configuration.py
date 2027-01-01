@@ -12,7 +12,12 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from fbf.core.datasets.ern import FfrFuturePolicy, InflationProjectionPolicy, ProjectionConfig
+from fbf.core.datasets.ern import (
+    DataFiles,
+    FfrFuturePolicy,
+    InflationProjectionPolicy,
+    ProjectionConfig,
+)
 from fbf.core.domain.model.loan import (
     InvestmentLoan,
     LoanRepayment,
@@ -152,7 +157,7 @@ def _parse_dataset_configuration(
         raise ValueError("dataset must be a mapping")
     _ensure_known_keys(
         raw_dataset,
-        {"identifier", "historical_data_cutoff", "projection"},
+        {"identifier", "historical_data_cutoff", "projection", "files"},
         "dataset",
     )
 
@@ -273,6 +278,21 @@ def _parse_dataset_configuration(
         inflation=inflation,
         ffr=ffr,
     )
+
+
+def _parse_data_files(data: Mapping[str, Any]) -> DataFiles | None:
+    raw_dataset = data.get("dataset")
+    if raw_dataset is None or not isinstance(raw_dataset, Mapping):
+        return None
+    raw_files = raw_dataset.get("files")
+    if raw_files is None:
+        return None
+    if not isinstance(raw_files, Mapping) or not raw_files:
+        raise ValueError(
+            "dataset.files must be a non-empty mapping of series to SHA-256"
+        )
+    _ensure_known_keys(raw_files, {"equity", "bonds", "cpi", "cape", "ffr"}, "dataset.files")
+    return DataFiles(**dict(raw_files))
 
 
 def _parse_decimal_values(
@@ -623,6 +643,7 @@ class StudyConfiguration:
     cohort_start_date: date | None = None
     cohort_end_date: date | None = None
     projection_config: ProjectionConfig | None = None
+    data_files: DataFiles | None = None
     experiments: tuple[StudyExperiment, ...] | None = None
     final_value_target_values: tuple[Decimal, ...] | None = None
     glidepath_start_values: tuple[Decimal, ...] | None = None
@@ -670,6 +691,8 @@ class StudyConfiguration:
             raise ValueError(
                 "withdrawal_frequency: expected WithdrawalFrequency"
             )
+        if self.data_files is not None and not isinstance(self.data_files, DataFiles):
+            raise ValueError("data_files: expected DataFiles")
         if not isinstance(self.loans, tuple) or any(
             not isinstance(loan, InvestmentLoan) for loan in self.loans
         ):
@@ -1072,6 +1095,7 @@ class StudyConfiguration:
             )
 
         projection_config = _parse_dataset_configuration(data)
+        data_files = _parse_data_files(data)
 
         if "parameters" in data:
             raise ValueError(
@@ -1113,6 +1137,7 @@ class StudyConfiguration:
             description=str(metadata.get("description", "")),
             version=str(metadata.get("version", "")),
             projection_config=projection_config,
+            data_files=data_files,
             expense_ratio=expense_ratio,
             **cohorts,
             **allocation,
@@ -1137,8 +1162,15 @@ class StudyConfiguration:
                 "version": self.version,
             }
         }
-        if self.projection_config is not None:
-            data["dataset"] = _dataset_mapping(self.projection_config)
+        if self.projection_config is not None or self.data_files is not None:
+            dataset = (
+                _dataset_mapping(self.projection_config)
+                if self.projection_config is not None
+                else {}
+            )
+            if self.data_files is not None:
+                dataset["files"] = self.data_files.as_dict()
+            data["dataset"] = dataset
         data["cohorts"] = _present(
             horizon_years=list(self.horizon_years),
             cohort_horizon_years=self.cohort_horizon_years,

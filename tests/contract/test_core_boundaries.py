@@ -292,6 +292,7 @@ def test_public_facade_symbols() -> None:
         "run_study",
         "HighestRate",
         "highest_withdrawal_rates",
+        "check_data_file",
         "load_canonical_dataset",
         "CoreError",
         "__version__",
