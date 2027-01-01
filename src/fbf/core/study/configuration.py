@@ -1143,6 +1143,166 @@ class StudyConfiguration:
         )
 
 
+    def to_mapping(self) -> dict[str, Any]:
+        """Return the study mapping of this configuration, the inverse of ``from_mapping``.
+
+        Numbers stay ``Decimal`` and dates stay ``date``; a writer of study files converts
+        them. Settings that have their default may be left out.
+        """
+        data: dict[str, Any] = {
+            "metadata": {
+                "name": self.name,
+                "description": self.description,
+                "version": self.version,
+            }
+        }
+        if self.projection_config is not None:
+            data["dataset"] = _dataset_mapping(self.projection_config)
+        data["cohorts"] = _present(
+            horizon_years=list(self.horizon_years),
+            cohort_horizon_years=self.cohort_horizon_years,
+            start_date=self.cohort_start_date,
+            end_date=self.cohort_end_date,
+        )
+        data["allocation_policy"] = _present(
+            type=self.allocation_policy_type,
+            equity_allocation=list(self.allocation_policy_values) or None,
+            allocations=None
+            if self.allocation_weights is None
+            else dict(self.allocation_weights),
+            start_equity=_list_or_none(self.glidepath_start_values),
+            end_equity=_list_or_none(self.glidepath_end_values),
+            slope=_list_or_none(self.glidepath_slope_values),
+            mode=_list_or_none(self.glidepath_mode_values),
+            configurations=None
+            if self.explicit_configurations is None
+            else [dict(entry) for entry in self.explicit_configurations],
+        )
+        # With experiments, the rates and the targets are theirs.
+        data["withdrawal_policy"] = _present(
+            type=self.withdrawal_policy_type,
+            frequency=None
+            if self.withdrawal_frequency is WithdrawalFrequency.MONTHLY
+            else self.withdrawal_frequency.value,
+            withdrawal_rate=list(self.withdrawal_policy_values)
+            if self.experiments is None
+            else None,
+        )
+        if self.experiments is not None:
+            data["experiments"] = [
+                {item.name: getattr(experiment, item.name) for item in fields(experiment)}
+                for experiment in self.experiments
+            ]
+        data |= _present(
+            final_value_target=_list_or_none(self.final_value_target_values),
+            expense_ratio=self.expense_ratio,
+        )
+        if self.omy_contribution_amount is not None:
+            data["omy"] = {
+                "contribution_amount": self.omy_contribution_amount,
+                "equity_weight": self.omy_equity_weight,
+                "bond_weight": self.omy_bond_weight,
+                "original_initial_wealth": self.omy_original_initial_wealth,
+                "duration_months": self.omy_duration_months,
+            }
+        if self.social_security_monthly_amount is not None:
+            data["social_security"] = {
+                "monthly_amount": self.social_security_monthly_amount,
+                "start_year": self.social_security_start_year,
+            }
+        if debt := self._debt_mapping():
+            data["debt"] = debt
+        if self.loans:
+            data["loans"] = [_loan_mapping(loan) for loan in self.loans]
+        return data
+
+    def _debt_mapping(self) -> dict[str, Any]:
+        debt = _present(
+            interest_rate=_scalar_or_list(
+                self.debt_interest_rate, self.debt_interest_rate_values
+            ),
+            borrow_pct=_scalar_or_list(self.debt_borrow_pct, self.debt_borrow_pct_values),
+            drawdown_threshold=_scalar_or_list(
+                self.debt_drawdown_threshold, self.debt_drawdown_threshold_values
+            ),
+            ltv_limit=self.debt_ltv_limit,
+            loan_draw_rate=self.debt_loan_draw_rate,
+        )
+        if not self.debt_ltv_enforcement:
+            debt["ltv_enforcement"] = False
+        if not self.debt_ltv_is_failure:
+            debt["ltv_is_failure"] = False
+        if not self.debt_repays:
+            debt["repays"] = False
+        if self.debt_interest_rate_is_real:
+            debt["interest_rate_is_real"] = True
+        if self.debt_on_track is not None:
+            # In the order of the names, as a stored definition has them.
+            debt["on_track"] = {
+                name: getattr(self.debt_on_track, name)
+                for name in sorted(item.name for item in fields(self.debt_on_track))
+            }
+        if self.ffr_spread is not None:
+            debt["variable_rate"] = _present(
+                reference=ReferenceRate.FEDERAL_FUNDS.value,
+                spread=self.ffr_spread,
+                inflation_adjustment=self.ffr_inflation_adjustment,
+            )
+        return debt
+
+
+def _present(**settings: Any) -> dict[str, Any]:
+    """Keep the settings that have a value, in their order."""
+    return {name: value for name, value in settings.items() if value is not None}
+
+
+def _list_or_none(values: tuple[Any, ...] | None) -> list[Any] | None:
+    return None if values is None else list(values)
+
+
+def _scalar_or_list(
+    scalar: Decimal | None, values: tuple[Decimal, ...] | None
+) -> Decimal | list[Decimal] | None:
+    return scalar if values is None else list(values)
+
+
+def _dataset_mapping(projection: ProjectionConfig) -> dict[str, Any]:
+    return _present(
+        historical_data_cutoff=projection.historical_data_cutoff,
+        projection=_present(
+            end_date=projection.end_date,
+            phase_months=projection.phase_months,
+            equity={
+                "annual_real_return": projection.equity_annual,
+                "annual_real_return_after": projection.equity_annual_after,
+            },
+            bonds={
+                "annual_real_return": projection.bond_annual,
+                "annual_real_return_after": projection.bond_annual_after,
+            },
+            inflation={
+                "mode": projection.inflation.mode,
+                "annual_rate": projection.inflation.annual_rate,
+            },
+            ffr=_present(
+                policy=projection.ffr.mode, constant_rate=projection.ffr.constant_rate
+            ),
+        ),
+    )
+
+
+def _loan_mapping(loan: InvestmentLoan) -> dict[str, Any]:
+    # In the order of the names, as a stored definition has them.
+    entry = {name: getattr(loan, name) for name in sorted(_LOAN_KEYS)}
+    entry["repayment"] = loan.repayment.value
+    if loan.variable_rate is not None:
+        entry["variable_rate"] = {
+            "reference": loan.variable_rate.reference.value,
+            "spread": loan.variable_rate.spread,
+        }
+    return _present(**entry)
+
+
 @dataclass(frozen=True)
 class _CohortsSection:
     """Cohort horizons and start-date bounds."""
