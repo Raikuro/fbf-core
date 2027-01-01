@@ -10,9 +10,7 @@ that explains why.
 Delete a card once it is `done` or `discarded`; Git keeps its text. Numbers are not
 reused.
 
-| Card | Status | Priority |
-|---|---|---|
-| [070 - Measure the number of workers again](070-measure-the-workers-again.md) | done | low |
+No card is open.
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
