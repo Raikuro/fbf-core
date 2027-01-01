@@ -6,9 +6,7 @@
 # Grid: 5 equity_weights x 9 SWR x 1 horizon (30y) = 45 cells
 # Each cell runs over rolling cohorts from the ERN dataset.
 #
-# Canonical data required (in --data-dir):
-#   spx_tr_real.csv   S&P 500 total-return real returns (monthly)
-#   bond_10y_tr_real.csv  10-Year Bond Market real returns (monthly)
+# Data: the canonical CSV files of DATASETS.md.
 
 metadata:
   name: "ERN Part 42 — One More Year Syndrome"

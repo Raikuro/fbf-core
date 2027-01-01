@@ -14,7 +14,7 @@ gives the same rate for each cohort as that calculation, so the cause is in the 
 the article does not state.
 
 In entries 1 and 2, what is left has the size of a revision of the return data: exchanging our returns for the
-author's of 2022, which differ in 198 months, moves the values by similar amounts. Only the data that the
+[author's of 2022](ERN_METHODOLOGY.md#part-42--one-more-year-syndrome) moves the values by similar amounts. Only the data that the
 author had on each date could confirm it, and we do not have it.
 
 ## 1. Parts 1 and 2: success rates one point away
@@ -49,8 +49,8 @@ author had on each date could confirm it, and we do not have it.
 - **What is known:** a single number removes almost all of it. With a portfolio 0.39 % higher at the end of 2020,
   every budget is within $5, and 99 failure rates are equal to the published ones, although the number was fitted
   only to the budgets.
-- **Not known:** where the 0.39 % comes from, or in which month. An extra return in any month from 2018-12 to 2020-12
-  fits about as well.
+- **Not known:** where the 0.39 % comes from, or in which month. An extra return of 0.30 to 0.40 points in
+  any one month from 2017-09 to 2020-12 fits about as well.
 - **Ruled out:** cutoffs of 2020-09, 2020-10, 2020-11, and 2021-01, which fit worse, and a CAPE without
   the lag of one month.
 - **Possible cause, not confirmed:** the article is of January 2021, and those returns are of 2022, so the latest

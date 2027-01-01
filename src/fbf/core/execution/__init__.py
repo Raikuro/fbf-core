@@ -172,7 +172,7 @@ def _select_numba_executor(
         "No Numba executor supports this plan. Supported workloads are "
         "Part 52, Part 49 (monthly), fixed investment loans, "
         "fixed-real constant-allocation, glidepath, and buy-and-hold policies "
-        "(monthly or annual), and constant-nominal policies (monthly); "
+        "(monthly or annual), and constant-percentage policies (monthly); "
         "spending debt and LTV configurations belong to the Part 49 and "
         "Part 52 studies."
     )

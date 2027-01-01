@@ -6,9 +6,7 @@
 # Experiment B: Failsafe/Percentile SWR
 # Grid: 45 strategies × 2 CAPE conditions × 1 horizon × 1 FV = 90 cells
 #
-# Canonical data required (in --data-dir):
-#   spx_tr_real.csv   S&P 500 total-return real returns (monthly)
-#   bond_10y_tr_real.csv  10-Year Bond Market real returns (monthly)
+# Data: the canonical CSV files of DATASETS.md.
 
 metadata:
   name: "ERN Part 19 — Equity Glidepaths in Retirement"
@@ -90,11 +88,11 @@ final_value_target: [0.0, 0.5, 1.0]
 expense_ratio: 0.0005
 
 # Experiment B: Failsafe/Percentile SWR configuration (for reference)
-# The Experiment B runner uses the Python API directly with run_percentile_search().
+# This study does not run it. The tests do, with the percentile search of tests/support/ern/.
 # Configuration:
 #   allocation_policy: same 45 strategies above
 #   withdrawal_policy: FixedRealWithdrawalPolicy (percentile search, no fixed rates)
 #   final_value_target: [0.0]
-#   cohorts: ALL (1739) and HIGH (415) prior-month CAPE populations
+#   cohorts: ALL (1739) and HIGH (416) prior-month CAPE populations
 #   horizon: 60 years
 #   output metrics: failsafe, p01, p03, p05, p10, p25

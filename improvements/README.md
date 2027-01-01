@@ -15,7 +15,8 @@ reused.
 | [038 - Break down the unexplained differences](038-break-down-unexplained-differences.md) | proposed | low |
 | [054 - Review what to join and what to keep abstract](054-review-what-to-join.md) | in progress | high |
 | [055 - Check every statement of the documents](055-review-every-statement.md) | in progress | high |
+| [061 - Part 49, table 01, with the monthly rule](061-part-49-table-with-the-monthly-rule.md) | proposed | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
-The next number is 061.
+The next number is 062.
