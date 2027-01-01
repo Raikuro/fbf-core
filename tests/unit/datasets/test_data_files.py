@@ -344,6 +344,42 @@ def test_given_equity_is_used_and_bonds_are_still_deflated(tmp_path: Path) -> No
     assert mixed.dataset == explicit.dataset
 
 
+@pytest.mark.parametrize("name", ["equity", "bonds", "cpi"])
+@pytest.mark.parametrize("cutoff", [None, date(1871, 3, 1)])
+def test_a_series_that_ends_before_the_others_sets_the_cutoff(
+    tmp_path: Path, name: str, cutoff: date | None
+) -> None:
+    data_dir = _data_dir(tmp_path)
+    shorter = {"equity": _EQUITY, "bonds": _BOND, "cpi": _CPI}[name][:-1]
+    config = ProjectionConfig(historical_data_cutoff=cutoff, end_date=date(1871, 6, 1))
+    at_march = ProjectionConfig(
+        historical_data_cutoff=date(1871, 3, 1), end_date=date(1871, 6, 1)
+    )
+
+    given = prepare_ern_dataset(data_dir, config=config, files={name: _csv(shorter)})
+
+    assert given.metadata.historical_data_cutoff == date(1871, 3, 1)
+    assert given.dataset == prepare_ern_dataset(data_dir, config=at_march).dataset
+
+
+def test_a_gap_of_the_cpi_matters_only_up_to_the_cutoff(tmp_path: Path) -> None:
+    data_dir = _data_dir(tmp_path)
+    gap = _csv((*_CPI[:3], ("1871-06-01", Decimal(105))))
+    config = ProjectionConfig(
+        historical_data_cutoff=date(1871, 3, 1), end_date=date(1871, 6, 1)
+    )
+    prepare_ern_dataset(data_dir, config=config, files={"cpi": gap})
+
+    with pytest.raises(ValueError, match=r"dataset\.files\.cpi: .*1871-04-01"):
+        prepare_ern_dataset(data_dir, config=_END, files={"cpi": gap})
+
+
+def test_the_cpi_must_have_the_first_month(tmp_path: Path) -> None:
+    files = {"cpi": _csv(_CPI[1:]), "equity": _csv(_EQUITY), "bonds": _csv(_BOND)}
+    with pytest.raises(ValueError, match=r"dataset\.files\.cpi: .*1871-01-01"):
+        _prepare(_data_dir(tmp_path), files)
+
+
 def test_damaged_given_content_names_the_setting_not_a_path(tmp_path: Path) -> None:
     data_dir = _data_dir(tmp_path)
     with pytest.raises(ValueError, match=r"dataset\.files\.cpi: .*Unexpected header"):
@@ -458,5 +494,5 @@ def test_load_ffr_rates_accepts_given_content(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match=r"dataset\.files\.ffr"):
         load_ffr_rates(str(tmp_path), b"wrong,header\n2020-01-01,0.02\n")
-    with pytest.raises(ValueError, match="contains no rates"):
+    with pytest.raises(ValueError, match=r"dataset\.files\.ffr: .*no observations"):
         load_ffr_rates(str(tmp_path), b"date,value\n")
