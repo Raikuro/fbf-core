@@ -13,7 +13,8 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [062 - A rare SystemError when a Numba kernel receives a tuple](062-rare-systemerror-of-numba.md) | deferred | low |
+| [070 - Measure the number of workers again](070-measure-the-workers-again.md) | proposed | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
-The next number is 070.
+The next number is 071.
