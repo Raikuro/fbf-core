@@ -21,34 +21,22 @@ def _iter_python_files(root: Path) -> list[Path]:
     return sorted(p for p in root.rglob("*.py"))
 
 
-def test_only_packaged_study_json_under_src() -> None:
-    """The package tree may contain only packaged study configuration JSON."""
-    config_dir = _SRC_DIR / "fbf" / "core" / "research" / "config"
-    data_files = {p for p in _SRC_DIR.rglob("*.json") if p.is_file()}
-    expected = {
-        config_dir / "part3_2016.json",
-        config_dir / "part3_canonical.json",
-    }
-    assert data_files == expected, (
-        f"Unexpected JSON files under src/ would be packaged in the wheel: "
-        f"{sorted(data_files - expected)}. Datasets are external (see DATASETS.md)."
+def test_no_json_under_src() -> None:
+    """The package tree carries no JSON: datasets and studies are external."""
+    data_files = sorted(p for p in _SRC_DIR.rglob("*.json") if p.is_file())
+    assert data_files == [], (
+        f"Unexpected JSON files under src/: {data_files}. "
+        "Datasets are external (see DATASETS.md)."
     )
 
 
 def test_package_data_declares_no_datasets() -> None:
-    """Wheel package-data may contain py.typed and packaged study JSON only.
-
-    Datasets remain external (DATASETS.md); canonical study configuration is
-    code-adjacent presentation-free JSON, not dataset data.
-    """
+    """Wheel package-data may contain py.typed only, so datasets stay out."""
     with _PYPROJECT.open("rb") as fh:
         pyproject = tomllib.load(fh)
     package_data = pyproject["tool"]["setuptools"].get("package-data", {})
-    assert package_data == {
-        "fbf.core": ["py.typed", "research/config/*.json"]
-    }, (
-        f"Unexpected package-data: {package_data}. Expected py.typed and "
-        "packaged study configuration only so datasets stay out of the wheel."
+    assert package_data == {"fbf.core": ["py.typed"]}, (
+        f"Unexpected package-data: {package_data}. Expected py.typed only."
     )
 
 

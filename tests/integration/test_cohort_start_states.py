@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections import Counter
 from datetime import date
 from decimal import Decimal
@@ -139,8 +138,7 @@ def test_failure_rates_by_group_match_table_01_of_part_42(scenario_id: str, row:
 
 def test_success_by_cape_matches_part_3() -> None:
     """4%, all equity, no final value: 89% over 30 years and 72% over 60 with CAPE 20-30."""
-    path = Path("src/fbf/core/research/config/part3_2016.json")
-    document = json.loads(path.read_text(encoding="utf-8"))
+    document = load_yaml(STUDIES / "ern_part3_2016.yaml")
     document["cohorts"] |= ARTICLE_COHORTS
     document["allocation_policy"]["equity_allocation"] = [1.0]
     document["experiments"] = document["experiments"][:1]

@@ -208,8 +208,8 @@ be compared with 97%.
 
 #### 2016 historical replication configuration
 
-`src/fbf/core/research/config/part3_2016.json` is a separate, non-canonical
-configuration for the December 2016 article's Part 3 assumptions. It retains
+`examples/studies/ern_part3_2016.yaml` is a separate, non-canonical
+study with the December 2016 article's Part 3 assumptions. It retains
 the canonical `1,739`-cohort universe (`1871-02` through `2015-12`) and the
 30-year and 60-year horizons, but uses a `2016-09-01` historical cutoff.
 
@@ -302,7 +302,7 @@ Their derivation is not documented.
 These values are a comparison with the snapshot, which is not in the repository.
 
 The effect on the published anchors is small. Replacing only the CAPE series in
-`part3_2016.json` changes no success or failure and no final wealth. It changes `38`
+`ern_part3_2016.yaml` changes no success or failure and no final wealth. It changes `38`
 cohort regime classifications, which moves these anchors:
 
 | Anchor | Current vintage | Archived vintage | Δ pp |
@@ -738,7 +738,7 @@ revisions of the older data remain, so none restores the original data.
 |---|---|---|
 | 1 | `ern_grid_2016.yaml` | Nothing |
 | 2 | `ern_part2_2016.yaml` | Cutoff and future returns, those of Part 1 |
-| 3 | [`part3_2016.json`](#2016-historical-replication-configuration) | The same |
+| 3 | [`ern_part3_2016.yaml`](#2016-historical-replication-configuration) | The same |
 | 19, 20 | `ern_part19_2017.yaml`, `ern_part20_2017.yaml` | [Future returns](#parts-19-and-20-with-article-data); only those of bonds in the first ten years are fitted |
 | 42 | `ern_part42_2020.yaml` | Cutoff, 2020-12 |
 | 49, 52 | None | The cutoff has no effect on the cohorts of the article |
@@ -790,7 +790,7 @@ All use 21 equity shares, 30 and 60 years, and four CAPE groups. The curves are 
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `part3_2016.json`, `ern_success_grid_2016.yaml` | `test_part3_canonical_ern_replication.py`, `test_success_grid.py`; C, E |
+| 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `ern_part3_2016.yaml`, `ern_success_grid_2016.yaml` | `test_part3_canonical_ern_replication.py`, `test_success_grid.py`; C, E |
 | 3.2 (B) | 4 %, target 50 % | 71 %, 60 years | Same | Same |
 | 3.3 (C) | 3.5 %, target 50 % | 96 % for all; 88 % for CAPE 20 to 30; 100 % below 20 | Same | Same. "100 %" is 99.6 to 99.9 %: one or two cohorts of 1,323 fail |
 | 3.4 (D) | 3.25 %, target 50 % | 97 %; close to 100 % with 80 to 90 % equity | Same | Same |

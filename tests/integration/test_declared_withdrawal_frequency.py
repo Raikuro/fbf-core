@@ -14,10 +14,6 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.frequency import WithdrawalFrequency
 from fbf.core.execution import UnsupportedConfigurationError, execute_study_plan
-from fbf.core.research.part3_study import (
-    build_part3_plan_from_configuration,
-    load_packaged_part3_configuration,
-)
 from fbf.core.study.builder import BuiltStudy, StudyConfiguration, build_study_plan
 from fbf.core.study.definition import StudyDefinition
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -114,15 +110,15 @@ def test_annual_frequency_is_preserved_when_a_study_is_opened() -> None:
 
 def test_part3_declared_frequency_reaches_all_policies() -> None:
     configuration = replace(
-        load_packaged_part3_configuration(),
+        StudyConfiguration.from_mapping(
+            load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
+        ),
         withdrawal_frequency=WithdrawalFrequency.ANNUAL,
-        cohort_start_date=date(2015, 10, 1),
-        cohort_end_date=date(2015, 12, 1),
+        cohort_start_date=date(2015, 9, 1),
+        cohort_end_date=date(2015, 11, 1),
     )
 
-    built = build_part3_plan_from_configuration(
-        Path(DATA_DIR), WEALTH, configuration=configuration
-    )
+    built = build_study_plan(configuration, DATA_DIR, WEALTH)
 
     assert all(
         unit.withdrawal_policy.frequency is WithdrawalFrequency.ANNUAL

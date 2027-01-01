@@ -10,10 +10,10 @@ from typing import Any
 
 import pytest
 
+from fbf.core import StudyDefinition, open_study, run_cohort_batch
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import execute_study_plan
 from fbf.core.execution.pipeline.simulation import SimulationStatistics
-from fbf.core.research.part3_study import load_packaged_part3_configuration
 from fbf.core.study.builder import (
     BuiltStudy,
     OmyStudyConfiguration,
@@ -28,6 +28,7 @@ EXPECTED_UNITS = {
     "ern_part2.yaml": (1739, 450, 782550),
     "ern_part2_2016.yaml": (1739, 450, 782550),
     "ern_part3_replication.yaml": (1739, 168, 292152),
+    "ern_part3_2016.yaml": (1739, 168, 292152),
     "ern_grid.yaml": (1739, 180, 313020),
     "ern_grid_2016.yaml": (1739, 180, 313020),
     "ern_success_grid_2016.yaml": (1739, 3780, 6573420),
@@ -193,110 +194,66 @@ def test_mixed_policy_execution_matches_separate_studies() -> None:
     assert len({item.final_wealth.amount for item in (low, path, high)}) == 3
 
 
-def test_part3_example_matches_canonical_configuration_and_windows() -> None:
-    from fbf.core.research import build_part3_plan_from_configuration
-    from fbf.core.research.part3_pipeline import adapt_part3_to_builtin
-
-    wealth = Money(Decimal(1000000), Currency.EUR)
-    shipped = StudyConfiguration.from_mapping(
-        load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
-    )
-    canonical = load_packaged_part3_configuration()
-    assert shipped.experiments == canonical.experiments
-    assert shipped.withdrawal_policy_values == canonical.withdrawal_policy_values
-    assert shipped.final_value_target_values == canonical.final_value_target_values
-    assert shipped.allocation_policy_values == canonical.allocation_policy_values
-    assert shipped.horizon_years == canonical.horizon_years
-    assert shipped.expense_ratio == canonical.expense_ratio
-    narrow = replace(
-        shipped,
-        cohort_start_date=date(2015, 9, 1),
-        cohort_end_date=date(2015, 11, 1),
-    )
-    generic = build_study_plan(
-        narrow,
-        DATA_DIR,
-        wealth,
-        cohort_filter=lambda cohort: True,
-    )
-    part3_config = replace(
-        canonical,
-        cohort_start_date=date(2015, 10, 1),
-        cohort_end_date=date(2015, 12, 1),
-    )
-    specialized = build_part3_plan_from_configuration(
-        Path(DATA_DIR), wealth, configuration=part3_config
-    )
-    generic_months = tuple(
-        dict.fromkeys(unit.cohort.start_date.month for unit in generic.plan.units)
-    )
-    specialized_months = tuple(
-        dict.fromkeys(unit.cohort.start_date.month for unit in specialized.plan.units)
-    )
-    assert generic_months == (9, 10, 11)
-    assert specialized_months == (10, 11, 12)
-    assert len(generic.plan.units) == len(specialized.plan.units)
-    for generic_unit, part3_unit in zip(
-        generic.plan.units, specialized.plan.units, strict=True
-    ):
-        assert generic_unit.dataset == part3_unit.dataset
-        assert generic_unit.initial_portfolio == part3_unit.initial_portfolio
-        assert generic_unit.final_value_target == part3_unit.final_value_target
-        assert generic_unit.expense_ratio == part3_unit.expense_ratio
-    generic_results = _statistics(generic)
-    specialized_results = _statistics(adapt_part3_to_builtin(specialized))
-    assert generic_results == specialized_results
-
-
 def test_default_60_year_cohorts_match_part3_retirement_universe() -> None:
-    from fbf.core.research import build_part3_plan_from_configuration
-
+    """The 1,739 retirements of the article: each run starts the month before its label."""
     wealth = Money(Decimal(1000000), Currency.EUR)
-    canonical = load_packaged_part3_configuration()
-    assert canonical.experiments is not None
-    experiment = canonical.experiments[0]
-    part3_config = replace(
-        canonical,
-        horizon_years=(60,),
-        allocation_policy_values=(Decimal("0.5"),),
-        experiments=(experiment,),
-    )
-    generic_config = StudyConfiguration(
+    config = StudyConfiguration(
         name="default-ern-window",
         description="",
         version="1.0",
         allocation_policy_type="ConstantAllocationPolicy",
         allocation_policy_values=(Decimal("0.5"),),
         withdrawal_policy_type="FixedRealWithdrawalPolicy",
-        withdrawal_policy_values=(experiment.withdrawal_rate,),
+        withdrawal_policy_values=(Decimal("0.04"),),
         horizon_years=(60,),
         cohort_horizon_years=60,
-        expense_ratio=part3_config.expense_ratio,
     )
-    generic = build_study_plan(generic_config, DATA_DIR, wealth)
-    part3 = build_part3_plan_from_configuration(
-        Path(DATA_DIR), wealth, configuration=part3_config
-    )
+    built = build_study_plan(config, DATA_DIR, wealth)
 
-    assert len(generic.cohorts) == len(part3.cohorts) == 1739
-    assert generic.cohorts[0].start_date == date(1871, 1, 31)
-    assert generic.cohorts[-1].start_date == date(2015, 11, 1)
-    assert part3.cohorts[0].start_date == date(1871, 2, 1)
-    assert part3.cohorts[-1].start_date == date(2015, 12, 1)
-    generic_units = generic.plan.units
-    part3_units = part3.plan.units
-    assert len(generic_units) == len(part3_units) == 1739
-    for generic_unit, part3_unit in zip(generic_units, part3_units, strict=True):
-        generic_month = (
-            generic_unit.cohort.start_date.year * 12
-            + generic_unit.cohort.start_date.month
+    assert len(built.cohorts) == len(built.plan.units) == 1739
+    assert built.cohorts[0].start_date == date(1871, 1, 31)
+    assert built.cohorts[-1].start_date == date(2015, 11, 1)
+    for unit in built.plan.units:
+        first = unit.dataset[0]
+        assert first.date == unit.cohort.start_date
+        assert len(unit.dataset) == 721
+        # Each cohort buys its portfolio at its own prices.
+        value = sum(
+            holding.units * first.index_levels[holding.asset_class]
+            for holding in unit.initial_portfolio.holdings
         )
-        retirement_month = (
-            part3_unit.cohort.start_date.year * 12
-            + part3_unit.cohort.start_date.month
-        )
-        assert retirement_month - generic_month == 1
-        assert generic_unit.dataset[0].date == generic_unit.cohort.start_date
-        assert generic_unit.dataset[0].date == part3_unit.dataset[0].date
-        assert generic_unit.dataset[-1].date == part3_unit.dataset[-1].date
-        assert len(generic_unit.dataset) == len(part3_unit.dataset)
+        assert abs(value - wealth.amount) < Decimal("0.0001")
+
+
+@pytest.mark.parametrize("fee", ["0", "0.0005"])
+def test_part3_study_charges_the_declared_fee(fee: str) -> None:
+    """A fee of 0 is a fee of 0, not the 0.05% of the articles."""
+    wealth = Money(Decimal(1000000), Currency.EUR)
+    document = load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
+    document["expense_ratio"] = float(fee)
+    document["cohorts"] |= {"start_date": "1950-01-01", "end_date": "1950-01-01"}
+    config = StudyConfiguration.from_mapping(document)
+
+    built = build_study_plan(config, DATA_DIR, wealth)
+
+    assert {unit.expense_ratio for unit in built.plan.units} == {Decimal(fee)}
+
+
+def test_part3_study_without_a_fee_ends_with_more_wealth() -> None:
+    wealth = Money(Decimal(1000000), Currency.EUR)
+
+    def final_wealths(fee: float) -> list[Decimal]:
+        document = load_yaml(Path("examples/studies/ern_part3_replication.yaml"))
+        document["expense_ratio"] = fee
+        document["cohorts"] |= {"start_date": "1950-01-01", "end_date": "1950-01-01"}
+        config = StudyConfiguration.from_mapping(document)
+        study = open_study(StudyDefinition(config, wealth), DATA_DIR)
+        batch = run_cohort_batch(study, range(len(study.cohorts)))
+        return [outcome.final_wealth.amount for outcome in batch.outcomes]
+
+    pairs = list(zip(final_wealths(0.0), final_wealths(0.0005), strict=True))
+    # A run that fails ends with nothing with either fee.
+    survived = [(free, charged) for free, charged in pairs if charged > 0]
+    assert survived
+    assert all(free > charged for free, charged in survived)
+

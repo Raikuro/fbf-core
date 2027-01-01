@@ -49,7 +49,7 @@ from fbf.core.execution.strategies.numba_kernel import (
     _compute_growth_factors_numpy,
     compute_growth_factors_varying_weights_batch,
 )
-from fbf.core.research.part3_planner import CohortManifest
+from fbf.core.research.cohort_manifest import CohortManifest
 from fbf.core.research.part20_aggregation import (
     PART20_FAILURE_PROBABILITIES,
     percentile_swrs,

@@ -30,7 +30,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from fbf.core.datasets import load_canonical_dataset  # noqa: E402
-from fbf.core.research.part3_planner import CohortManifest  # noqa: E402
+from fbf.core.research.cohort_manifest import CohortManifest  # noqa: E402
 from fbf.core.research.part20_audit_spec import (  # noqa: E402
     load_part20_audit_spec,
 )

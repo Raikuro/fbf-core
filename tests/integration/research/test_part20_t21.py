@@ -14,7 +14,7 @@ import pytest
 
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.execution import ExecutionOptions, iter_execute_study_plan
-from fbf.core.research.part3_planner import (
+from fbf.core.research.cohort_manifest import (
     CohortManifest,
     CohortManifestEntry,
 )

@@ -1,6 +1,6 @@
 """Part 20 research planner — cohort populations and plan materialization.
 
-Consumes the canonical Part 3 cohort manifest (shared ERN retirement-start
+Consumes the cohort manifest of the articles (the ERN retirement-start
 universe) and the canonical trajectory to build ``ResearchPlan`` units for
 the Part 20 baseline audit.
 
@@ -42,7 +42,7 @@ from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.execution.strategies.numba_executor import (
     GlidepathGFKey,
 )
-from fbf.core.research.part3_planner import CohortManifest
+from fbf.core.research.cohort_manifest import CohortManifest
 from fbf.core.research.part20_strategies import Part20Strategy
 from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification

@@ -53,7 +53,7 @@ values together.
 
 ### Cohort manifest
 
-`tools/ern/build_cohort_manifest.py` builds the runtime effective Part 3/19/20
+`tools/ern/build_cohort_manifest.py` builds the runtime effective Part 19/20
 manifest from canonical historical CAPE, market, and CPI artifacts. It checks
 each input against its provenance sidecar and uses the same preparation pipeline as production. The
 manifest is projection-dependent and must not be committed; `--output` is for

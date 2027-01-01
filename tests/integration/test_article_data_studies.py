@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import json
 import shutil
 from dataclasses import dataclass, field
 from datetime import date
@@ -33,19 +32,7 @@ class ArticleStudy:
 ARTICLE_STUDIES = (
     ArticleStudy(STUDIES / "ern_grid_2016.yaml", "ern_grid.yaml", comparison.PART1),
     ArticleStudy(STUDIES / "ern_part2_2016.yaml", "ern_part2.yaml", comparison.PART1),
-    ArticleStudy(
-        Path("src/fbf/core/research/config/part3_2016.json"),
-        "ern_part3_replication.yaml",
-        comparison.PART1,
-        {
-            "cohorts": {
-                "start_date": "1871-02-01",
-                "end_date": "2015-12-01",
-                "horizon_years": [30, 60],
-                "cohort_horizon_years": 60,
-            }
-        },
-    ),
+    ArticleStudy(STUDIES / "ern_part3_2016.yaml", "ern_part3_replication.yaml", comparison.PART1),
     ArticleStudy(STUDIES / "ern_part19_2017.yaml", "ern_part19.yaml", comparison.PART19),
     ArticleStudy(STUDIES / "ern_part20_2017.yaml", "ern_part20.yaml", comparison.PART19),
     ArticleStudy(
@@ -63,24 +50,16 @@ ARTICLE_STUDIES = (
 )
 
 
-def _load_document(path: Path) -> dict[str, Any]:
-    if path.suffix == ".json":
-        data = json.loads(path.read_text(encoding="utf-8"))
-        assert isinstance(data, dict)
-        return data
-    return load_yaml(path)
-
-
 def _projection(study: ArticleStudy) -> ProjectionConfig:
-    projection = StudyConfiguration.from_mapping(_load_document(study.path)).projection_config
+    projection = StudyConfiguration.from_mapping(load_yaml(study.path)).projection_config
     assert projection is not None
     return projection
 
 
 @pytest.mark.parametrize("study", ARTICLE_STUDIES, ids=lambda study: study.path.stem)
 def test_article_study_only_changes_the_data(study: ArticleStudy) -> None:
-    current = _load_document(STUDIES / study.current)
-    article = _load_document(study.path)
+    current = load_yaml(STUDIES / study.current)
+    article = load_yaml(study.path)
     for document in (current, article):
         document.pop("metadata")
     article.pop("dataset")
@@ -93,7 +72,7 @@ def test_current_and_article_studies_charge_the_fee_of_the_articles(
     study: ArticleStudy,
 ) -> None:
     for path in (STUDIES / study.current, study.path):
-        config = StudyConfiguration.from_mapping(_load_document(path))
+        config = StudyConfiguration.from_mapping(load_yaml(path))
         assert config.expense_ratio == Decimal("0.0005"), path
 
 
@@ -144,3 +123,37 @@ def test_article_study_ignores_observations_after_its_cutoff(
         == original.dataset.snapshots
     )
     assert same, "an observation after the cutoff changes the dataset"
+
+
+def test_part3_projection_changes_phase_when_the_article_says() -> None:
+    projection = _projection(
+        next(study for study in ARTICLE_STUDIES if study.path.stem == "ern_part3_2016")
+    )
+    prepared = prepare_ern_dataset(
+        DATA_DIR, config=projection, required_through=date(2075, 12, 1)
+    )
+    snapshots = {snapshot.date: snapshot for snapshot in prepared.dataset}
+
+    def ratio(later: date, earlier: date, asset_id: str) -> float:
+        levels = [
+            next(
+                value
+                for asset, value in snapshots[when].index_levels.items()
+                if asset.id == asset_id
+            )
+            for when in (later, earlier)
+        ]
+        return float(levels[0] / levels[1])
+
+    assert ratio(date(2026, 9, 1), date(2026, 8, 1), "bond") == pytest.approx(1.0)
+    assert ratio(date(2026, 10, 1), date(2026, 9, 1), "bond") == pytest.approx(
+        1.026 ** (1 / 12), rel=1e-12
+    )
+    for later, earlier in (
+        (date(2016, 10, 1), date(2016, 9, 1)),
+        (date(2026, 9, 1), date(2026, 8, 1)),
+        (date(2026, 10, 1), date(2026, 9, 1)),
+    ):
+        assert ratio(later, earlier, "equity") == pytest.approx(
+            1.066 ** (1 / 12), rel=1e-12
+        )

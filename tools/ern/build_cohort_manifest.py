@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the canonical Part 3 cohort manifest from ERN input datasets.
+"""Build the cohort manifest of the ERN articles from their input datasets.
 
 The manifest is derived from the canonical monthly CAPE, real equity return,
 and CPI series. The builder checks each CSV against its adjacent provenance
@@ -25,8 +25,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from fbf.core.datasets import ern as ern_loader
-from fbf.core.research.cohort_manifest import build_effective_manifest
-from fbf.core.research.part3_planner import CohortManifest
+from fbf.core.research.cohort_manifest import CohortManifest, build_effective_manifest
 
 _TOOL_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _TOOL_DIR.parents[1]
