@@ -205,8 +205,8 @@ classification check; it does not affect monthly state.
 The executor deduplicates contexts that share trajectory parameters but differ
 only in target. The final-value check runs per target after path evaluation.
 More targets add no path, but each simulation still has its plan and its result:
-an ERN grid of 313,020 simulations takes 17 seconds with one target and 55 with
-five (2027-01-01).
+an ERN grid takes 17 seconds with one target, 313,020 simulations, and 55 with
+five, 1,565,100 (2027-01-01).
 
 **Alternatives rejected:** Separating `TrajectoryPlan` from `EvaluationPlan`
 was rejected because the measured overhead did not justify the API complexity
@@ -399,15 +399,15 @@ against the whole study:
 
 | Split | Constant | Glidepath | Part 49 | Part 49, buy and hold | Part 52 | Percentile search |
 |---|---|---|---|---|---|---|
-| 1 cohort | 1.13 | 0.86 | 1.73 | 1.80 | 2.09 | 2.10 |
-| 10 cohorts | 0.99 | 0.76 | 1.07 | 1.05 | 1.04 | 1.16 |
-| 30 cohorts | 1.00 | 0.78 | 1.02 | 1.04 | 0.95 | 1.03 |
-| Allocation, glidepath, or strategy | 1.23 | 1.26 | 1.26 | 1.30 | - | 1.69 |
-| Withdrawal rate | 1.49 | 1.20 | 1.25 | 1.29 | 1.40 | - |
-| Horizon | 1.28 | 1.05 | 1.06 | 1.08 | 0.98 | - |
-| Final target | 1.59 | 2.04 | 1.60 | 1.61 | 1.63 | - |
-| Debt parameters | - | - | 1.30 | 1.38 | 1.39 to 1.81 | - |
-| Search iteration | - | - | - | - | - | 4.03 |
+| 1 cohort | 1.12 | 1.13 | 1.68 | 1.74 | 2.04 | 2.00 |
+| 10 cohorts | 0.97 | 0.99 | 1.05 | 1.04 | 1.04 | 1.06 |
+| 30 cohorts | 0.96 | 0.99 | 1.00 | 0.99 | 0.96 | 1.01 |
+| Allocation, glidepath, or strategy | 1.19 | 1.58 | 1.23 | 1.21 | - | 1.63 |
+| Withdrawal rate | 1.43 | 1.52 | 1.22 | 1.22 | 1.41 | - |
+| Horizon | 1.19 | 1.29 | 1.04 | 1.03 | 0.97 | - |
+| Final target | 1.35 | 2.24 | 1.54 | 1.58 | 1.64 | - |
+| Debt parameters | - | - | 1.28 | 1.28 | 1.41 to 1.83 | - |
+| Search iteration | - | - | - | - | - | 3.76 |
 
 A batch of 20,000 simulations takes from 0.8 seconds (constant) to about 6.5 (Part 52), so
 stopping a run loses little work. With 108,000 constant simulations, these batches took 11 % less

@@ -273,8 +273,7 @@ def _admitted_family(context: SimulationContext) -> _Family | None:
 def is_numba_context_eligible(context: SimulationContext) -> bool:
     """Return True when the generic Numba executor can run *context* itself.
 
-    This is the admission predicate for an explicit ``FAST`` request.  It
-    requires one of the generic Numba policy families and rejects context
+    It requires one of the generic Numba policy families and rejects context
     features that the generic kernels do not model.
 
     Every fixed-real constant-allocation context uses the withdrawal-first recurrence.
@@ -401,8 +400,8 @@ class NumbaSimulationExecutor(SimulationExecutor):
     For glidepath strategies, growth factors are cached by
     (start_date, glidepath_type, start_equity, end_equity, slope, mode,
     dataset_token).  An optional shared glidepath GF cache can be provided to
-    persist growth factors across multiple executor invocations (e.g., across
-    bisection steps).
+    persist growth factors across multiple executor invocations, such as
+    the steps of a search.
 
     Every context must be eligible for one of the Numba kernels.  An ineligible
     context raises ``UnsupportedConfigurationError``; there is no fallback
@@ -530,7 +529,7 @@ class NumbaSimulationExecutor(SimulationExecutor):
         """Ensure glidepath growth factors exist; return whether cached.
 
         The cache shared by the caller, when present, persists across executors
-        (for example across bisection steps) and is consulted first.
+        (for example across the steps of a search) and is consulted first.
         """
         key = _glidepath_gf_cache_key(context)
         shared = self._shared_glidepath_gf_cache
