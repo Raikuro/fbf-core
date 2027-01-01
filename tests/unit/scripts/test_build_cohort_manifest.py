@@ -5,6 +5,9 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -98,3 +101,26 @@ def test_build_manifest_rejects_non_object_sidecar(tmp_path: Path) -> None:
         manifest_builder.build_manifest_file(tmp_path)
 
 
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "benchmark_split.py",
+        "ern/build_cohort_manifest.py",
+        "ern/build_part20_market_first_counterfactual.py",
+        "ern/compare_part1920_cape_vintages.py",
+    ],
+)
+def test_tool_finds_the_test_support_when_run_as_a_script(script: str, tmp_path: Path) -> None:
+    """Run as documented: only the Core sources are on the path, not the repository root."""
+    root = Path(__file__).resolve().parents[3]
+    completed = subprocess.run(
+        [sys.executable, str(root / "tools" / script), "--help"],
+        cwd=tmp_path,
+        env={**os.environ, "PYTHONPATH": str(root / "src")},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr

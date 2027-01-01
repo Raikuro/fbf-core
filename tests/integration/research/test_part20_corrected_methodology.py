@@ -22,21 +22,21 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency
 from fbf.core.domain.policies import FixedRealWithdrawalPolicy
 from fbf.core.execution import ExecutionOptions
-from fbf.core.research.part20_aggregation import (
+from tests.support.ern.part20_aggregation import (
     to_displayed_failure_percent,
     to_displayed_percent,
 )
-from fbf.core.research.part20_audit_spec import Part20AuditSpec, load_part20_audit_spec
-from fbf.core.research.part20_pipeline import (
+from tests.support.ern.part20_audit_spec import Part20AuditSpec, load_part20_audit_spec
+from tests.support.ern.part20_pipeline import (
     SearchCache,
     run_fixed_swr_grid,
     run_percentile_search,
 )
-from fbf.core.research.part20_planner import (
+from tests.support.ern.part20_planner import (
     PART20_EXPENSE_RATIO,
     Part20ExecutionContext,
 )
-from fbf.core.research.part20_strategies import Part20Strategy, part20_strategy_universe
+from tests.support.ern.part20_strategies import Part20Strategy, part20_strategy_universe
 from tests.support.ern.verified_manifest import verified_manifest, verified_manifest_data
 from tests.support.yaml import load_yaml
 
@@ -286,7 +286,7 @@ class TestCorrectedMethodology:
             execute_study_plan,
         )
         from fbf.core.execution.result import ResearchExecutionResult
-        from fbf.core.research.part20_planner import (  # type: ignore[attr-defined]
+        from tests.support.ern.part20_planner import (  # type: ignore[attr-defined]
             ExperimentDefinition,
             ParameterConfiguration,
             PlannedSimulationUnit,

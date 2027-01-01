@@ -18,16 +18,14 @@ from decimal import Decimal
 from typing import Any, cast
 
 from fbf.core.datasets import load_canonical_dataset
-from fbf.core.research.part20_aggregation import (
+from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
+from tests.support.ern.part20_aggregation import (
     percentile_swrs,
     to_displayed_failure_percent,
     to_displayed_percent,
 )
-from fbf.core.research.part20_anchors import compare_anchor
-from fbf.core.research.part20_audit_spec import load_part20_audit_spec
-from fbf.core.research.part20_planner import Part20ExecutionContext
-from fbf.core.research.part20_strategies import part20_strategy_universe
-from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
+from tests.support.ern.part20_anchors import compare_anchor
+from tests.support.ern.part20_audit_spec import load_part20_audit_spec
 from tests.support.ern.part20_market_first_counterfactual import (
     GrowthFactorCache,
     compute_anchor,
@@ -35,6 +33,8 @@ from tests.support.ern.part20_market_first_counterfactual import (
     load_selectors,
     resolve_anchor,
 )
+from tests.support.ern.part20_planner import Part20ExecutionContext
+from tests.support.ern.part20_strategies import part20_strategy_universe
 from tests.support.ern.verified_manifest import verified_manifest
 from tests.support.yaml import load_yaml
 

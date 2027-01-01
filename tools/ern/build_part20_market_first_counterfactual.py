@@ -30,12 +30,9 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from fbf.core.datasets import load_canonical_dataset  # noqa: E402
-from fbf.core.research.cohort_manifest import CohortManifest  # noqa: E402
-from fbf.core.research.part20_audit_spec import (  # noqa: E402
+from tests.support.ern.cohort_manifest import CohortManifest  # noqa: E402
+from tests.support.ern.part20_audit_spec import (  # noqa: E402
     load_part20_audit_spec,
-)
-from fbf.core.research.part20_planner import (  # noqa: E402
-    Part20ExecutionContext,
 )
 from tests.support.ern.part20_market_first_counterfactual import (  # noqa: E402
     CounterfactualArtifact,
@@ -44,6 +41,9 @@ from tests.support.ern.part20_market_first_counterfactual import (  # noqa: E402
     compute_provenance,
     load_selectors,
     serialize_cohorts_csv,
+)
+from tests.support.ern.part20_planner import (  # noqa: E402
+    Part20ExecutionContext,
 )
 from tests.support.ern.verified_manifest import (  # noqa: E402
     verified_manifest,

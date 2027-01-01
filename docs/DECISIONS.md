@@ -446,8 +446,8 @@ simulations is one batch.
 in batches exactly the results of the whole one, and the peak memory follows the batch: 782,550
 simulations of Part 2 need 197 MB instead of 1,567. Combining refuses missing, repeated, or incomplete
 batches, and those of another study, data, or Core version, because a partial result would look
-complete. A withdrawal-rate search has no study definition: it splits by passing part of the cohort
-dates to `run_percentile_search`.
+complete. The percentile search of the articles has no study definition: it splits by passing part of the
+cohort dates to `run_percentile_search`.
 
 ---
 
@@ -650,14 +650,15 @@ same definition: its field, `ffr_spread`, already names the reference.
 ## D053. Separate Engines, One Package
 
 **Decision:** One kernel, `_simulate_spending`, runs every study whose portfolio pays for spending, with or without a
-loan. The engine for loans to invest does not replace it, and the code of the articles (`research/`) stays in this package.
+loan. The engine for loans to invest does not replace it. The code that only checks the articles is not part of the
+package: it is test support, in `tests/support/ern/`.
 
 **Why:** All the studies that spend repeat the same month, and one kernel has the rule of the maximum LTV and of failure
 once. An option that a study does not use is `None`, and Numba leaves its code out. What is left is the start of the
 call, of about 0.03 microseconds for each argument. The engine for loans takes all the debt at the start and invests it.
 It has no monthly draw, no borrowing during a fall, no repayment at a peak, no on-track rule, and no weights that drift,
-and its final wealth is the net worth (D051). Adding them would join two models, not remove one. Nothing in the engine
-imports `research/`, and importing `fbf.core` does not load it, so another package would add work and remove none.
+and its final wealth is the net worth (D051). Adding them would join two models, not remove one. Only tests and tools
+use the code of the articles, so no consumer installs it, and another package for it would add work and remove nothing.
 
 **Alternatives rejected:**
 

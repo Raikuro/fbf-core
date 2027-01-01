@@ -42,13 +42,13 @@ from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.execution.strategies.numba_executor import (
     GlidepathGFKey,
 )
-from fbf.core.research.cohort_manifest import CohortManifest
-from fbf.core.research.part20_strategies import Part20Strategy
 from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
 from fbf.core.study.plan import PlannedSimulationUnit, ResearchPlan
+from tests.support.ern.cohort_manifest import CohortManifest
+from tests.support.ern.part20_strategies import Part20Strategy
 
 __all__ = [
     "PART20_EXPENSE_RATIO",

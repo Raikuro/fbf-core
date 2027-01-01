@@ -19,12 +19,13 @@ import pytest
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.money import Currency
 from fbf.core.execution.pipeline.simulation import MonthlyResult
-from fbf.core.research.part20_aggregation import (
+from tests.support.ern.constants import FIXTURE_DATA_DIR
+from tests.support.ern.part20_aggregation import (
     classify_displayed_value,
     unit_quantum,
 )
-from fbf.core.research.part20_audit_spec import load_part20_audit_spec
-from fbf.core.research.part20_experiment_e import (
+from tests.support.ern.part20_audit_spec import load_part20_audit_spec
+from tests.support.ern.part20_experiment_e import (
     BEAR_BULL_ANNUAL_BONDS,
     BEAR_BULL_ANNUAL_EQUITY,
     ExperimentECase,
@@ -36,7 +37,6 @@ from fbf.core.research.part20_experiment_e import (
     build_experiment_e_trajectories,
     execute_experiment_e,
 )
-from tests.support.ern.constants import FIXTURE_DATA_DIR
 from tests.support.yaml import load_yaml
 
 # Expected annual returns from Article Table 01

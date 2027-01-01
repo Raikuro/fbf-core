@@ -21,9 +21,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from fbf.core.execution import ExecutionOptions
-from fbf.core.research.part20_aggregation import percentile_swrs
-from fbf.core.research.part20_planner import Part20ExecutionContext
-from fbf.core.research.part20_strategies import Part20Strategy
+from tests.support.ern.part20_aggregation import percentile_swrs
+from tests.support.ern.part20_planner import Part20ExecutionContext
+from tests.support.ern.part20_strategies import Part20Strategy
 
 __all__ = [
     "PART20_SWR_DOMAIN_MAX",

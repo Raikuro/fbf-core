@@ -13,8 +13,8 @@ import pytest
 from fbf.core import StudyDefinition, open_study, run_cohort_batch
 from fbf.core.datasets.ern import load_cape_rows, prepare_ern_dataset
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.research.cohort_manifest import build_effective_manifest
 from fbf.core.study.builder import StudyConfiguration
+from tests.support.ern.cohort_manifest import build_effective_manifest
 
 _DATA_DIR = Path("data/inputs/ern")
 _INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)

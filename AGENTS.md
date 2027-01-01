@@ -1,7 +1,8 @@
 # AGENTS.md — fbf-core Agent Guide
 
 This is the standalone `fbf-core` repository: simulation engine, research
-library, and ERN oracle. See [`README.md`](README.md) for project overview and
+library, and ERN oracle. The code that only checks the articles is test support, in
+`tests/support/ern/`. See [`README.md`](README.md) for project overview and
 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for workflows.
 
 ---

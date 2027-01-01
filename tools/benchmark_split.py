@@ -27,9 +27,9 @@ import yaml
 
 if TYPE_CHECKING:
     from fbf.core.execution.pipeline.simulation import SimulationResult
-    from fbf.core.research.part20_strategies import Part20Strategy
     from fbf.core.study import BuiltStudy, StudyConfiguration
     from fbf.core.study.plan import PlannedSimulationUnit
+    from tests.support.ern.part20_strategies import Part20Strategy
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 # A checkout must measure its own code, not the editable install of another one.
@@ -226,8 +226,8 @@ def _import_core() -> float:
     started = perf_counter()
     import numba  # noqa: F401
 
-    import fbf.core.execution.strategies.numba_kernel
-    import fbf.core.research.part20_pipeline  # noqa: F401
+    import fbf.core.execution.strategies.numba_kernel  # noqa: F401
+    import tests.support.ern.part20_pipeline  # noqa: F401
 
     return perf_counter() - started
 
@@ -309,7 +309,7 @@ def _first_run_cost(run: Any) -> float:
 
 
 def default_search_strategies() -> tuple[Part20Strategy, ...]:
-    from fbf.core.research.part20_strategies import part20_strategy_universe
+    from tests.support.ern.part20_strategies import part20_strategy_universe
 
     # The 45 strategies of Part 19: every static share and its 24 glidepaths.
     strategies = part20_strategy_universe()[:45]
@@ -328,8 +328,8 @@ def _run_search(
     fixed_cost = {"import": _import_core()}
     from fbf.core.datasets import load_canonical_dataset
     from fbf.core.execution import ExecutionOptions
-    from fbf.core.research.part20_pipeline import run_percentile_search
-    from fbf.core.research.part20_planner import Part20ExecutionContext
+    from tests.support.ern.part20_pipeline import run_percentile_search
+    from tests.support.ern.part20_planner import Part20ExecutionContext
     from tools.ern.build_cohort_manifest import build_manifest
 
     zero = Decimal(0)

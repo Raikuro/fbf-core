@@ -9,7 +9,7 @@ from fbf.core.datasets.ern import PreparedDatasetMetadata
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
-from fbf.core.research.cohort_manifest import CohortManifest, build_effective_manifest
+from tests.support.ern.cohort_manifest import CohortManifest, build_effective_manifest
 
 _ASSET = AssetClass(id="equity", name="Equity", description="")
 _CUTOFF = date(2000, 3, 1)

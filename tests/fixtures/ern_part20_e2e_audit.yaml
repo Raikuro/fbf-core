@@ -24,10 +24,10 @@ meta:
   notes: >
     Frozen T2.1 baseline audit specification. Current Part 20 methodology and
     published acceptance anchors are in docs/ERN_METHODOLOGY.md §2. Strategy
-    universe lives in fbf.core.research.part20_strategies (production catalog:
+    universe lives in tests.support.ern.part20_strategies (production catalog:
     21 static + 32 glidepath). Population conditioning is derived from the
     canonical Part 3 cohort manifest. Experiment E is implemented in the
-    research adapter (src/fbf/core/research/part20_experiment_e.py) with annual
+    research adapter (tests/support/ern/part20_experiment_e.py) with annual
     withdrawals, annual rebalancing, the four prescribed Table 01/05 Bear→Bull
     and Bull→Bear sequences, and published portfolio, total-withdrawal, and
     withdrawal-source checkpoints; it has unit and behavioral coverage. This
