@@ -7,7 +7,7 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
   says which one shows each experiment. The existing studies did not change. 2,826 of 3,143 published values are reproduced, and the
   rest have a [probable cause](docs/ERN_METHODOLOGY.md#what-is-left-and-why).
 - **In progress:** nothing.
-- **Waiting for the owner:** if [066](improvements/066-slow-studies-with-a-pension.md), studies with a pension that run ten times faster, is approved.
+- **Waiting for the owner:** if [066](improvements/066-slow-studies-with-a-pension.md), which could make the studies with a pension several times faster, is approved.
 - **After this update:** run `tools/fetch_data.py` for `v2` of the data. A database of an older version is upgraded when it is opened. Do not
   resume runs of the studies of the articles: run them again.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable

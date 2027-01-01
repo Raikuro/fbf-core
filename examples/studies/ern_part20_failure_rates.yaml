@@ -1,7 +1,8 @@
 # ERN Part 20: Glidepaths against fixed shares
 #
 # The cells of table 04 of the article: 43 strategies x 5 rates x 2 horizons = 430.
-# The article shows only the cohorts with a CAPE above 20; the study has them all.
+# The study has all the cohorts, and the article only those with a CAPE above 20: to compare them,
+# ask for the results with start=cape>20. With start=cape<=20, glidepaths bring little or nothing.
 # ern_part20.yaml has the same glidepaths without the fixed shares.
 
 metadata:

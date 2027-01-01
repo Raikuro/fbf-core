@@ -857,7 +857,7 @@ Same data as Part 19. 9 static shares and 32 glidepaths.
 | 20.1 Ten-year case (tables 01 and 05) | Annual, two orders of returns, no fee | 18 chosen values | `part20_experiment_e.py` | `test_part20_e2e_audit.py`, all equal |
 | 20.2 Rate percentiles, 60 years (table 02) | CAPE above and below 20, target 0 | 410 values | `part20_pipeline.py` | C, E; `test_part20_e2e_audit.py`, 10 values with current data |
 | 20.3 Rate percentiles, 30 years (table 03) | Same | 410 values | Same | Same, 11 values |
-| 20.4 Failure rates (table 04) | 3 to 4 %, 30 and 60 years, CAPE > 20, 11 static shares | 430 values | Same, `ern_part20_failure_rates.yaml`, and its `_2017` | Same, 42 values; `test_article_behaviour_studies.py`, all 430 values within 0.8 points; `test_article_data_published_tables.py`, the glidepaths of `ern_part20_2017.yaml` |
+| 20.4 Failure rates (table 04) | 3 to 4 %, 30 and 60 years, CAPE > 20, 11 static shares | 430 values | Same, `ern_part20_failure_rates.yaml`, and its `_2017` | Same, 42 values; `test_article_behaviour_studies.py`, all 430 values of the `_2017` study within 0.8 points; `test_article_data_published_tables.py`, the glidepaths of `ern_part20_2017.yaml` |
 | 20.5 Final targets (table 06) | 60 years, CAPE > 20, targets 0, 50, and 100 % | 492 values | `part20_pipeline.py`, `ern_part20_final_targets.yaml`, and its `_2017` | Same, 6 values; `test_article_behaviour_studies.py`, the failures of five rates |
 
 ### Part 42
@@ -892,7 +892,7 @@ $1,000,000 for 30 years. Loans at a real 0, 1.5, and 3 %. The portfolio is
 | 49.5 2 % and 2 % loan, 1965-11 (chart 04) | 75/25 | 3 ratios | Same | C; same file. One value is a [mistake of the article](#part-49--using-leverage-in-retirement) |
 | 49.6 3 % and 1 % loan, 1965-11 (chart 05) | 75/25 | 6 ratios | Same | C; same file |
 | 49.7 3 % and 1 % loan, 1929-09 (chart 06) | 75/25 | 6 ratios | Same | C; same file |
-| 49.8 "Never failed" | 3 % and 1 % loan, all cohorts | No failures | Same, and `ern_part49.yaml` | Same |
+| 49.8 "Never failed" | 3 % and 1 % loan, 75/25, cohorts of 1925 to 1990 | No failures | Same, and `ern_part49.yaml` | Same |
 
 The shipped studies run each split of a 4 % spending for all 1,739 cohorts. With 75 % equity and a real interest of 3 %, these fail:
 
@@ -902,6 +902,8 @@ The shipped studies run each split of a 4 % spending for all 1,739 cohorts. With
 | 3 and 1 % | `ern_part49.yaml` | 0.7 %, all from 1902 to 1906 |
 | 2 and 2 % | `ern_part49_half_loan.yaml` | 2.3 % |
 | None and 4 % | `ern_part49_loan_only.yaml` | 19.6 % |
+
+The failures with 3 and 1 % are outside the cohorts of the article, which start in 1925.
 
 ### Part 52
 
@@ -921,10 +923,11 @@ limit 50 %. The author's own results for each scenario, with more decimals than 
 shares of 0 and 41.08 % and three triggers. All its runs succeed. These studies show the effect of the loan:
 
 - `ern_part52_1965.yaml` and `ern_part52_1929.yaml` have the cohort, the conditions, and the triggers of 52.2 and 52.4. Their highest
-  rate with each trigger is the published one, less what the steps of the grid cost: up to 0.03 points in 1965 and 0.08 in 1929.
+  rate with each trigger is the published one, less what the steps of the grid cost: up to 0.02 points in 1965 and 0.08 in 1929.
   They leave out the 20 % trigger without repayment and the on-track test, which have only tests.
 - `ern_part52_all_cohorts.yaml` is a grid of our own. At 4 %, 6.0 % of the cohorts fail without a loan, and with a share of 41.08 %,
-  1.7 % with a trigger of 20 %, 4.5 % with one of 35 %, and 3.7 % without timing.
+  1.7 % with a trigger of 20 %, 4.5 % with one of 35 %, and 3.7 % without timing. Timing helps only when the loan is large: with a
+  share of 25 %, 2.4 % fail without timing, and 3.6 % with a trigger of 20 %.
 
 ### Left out
 

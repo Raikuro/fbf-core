@@ -165,6 +165,8 @@ def test_part52_a_timed_loan_reduces_the_failures_of_the_4_percent_rule() -> Non
     assert timed[-1] < 105
     # Borrowing so much without timing is worse than with the trigger of 20 %.
     assert count(0.4108, 0.0) > timed[0]
+    # A smaller loan is better without timing.
+    assert count(0.25, 0.0) < min(count(0.25, trigger) for trigger in (0.2, 0.25, 0.3, 0.35))
 
 
 # Part 49: more loan, more risk.
@@ -326,5 +328,11 @@ def test_part20_the_best_glidepath_beats_every_fixed_share(target: float) -> Non
         at_rate = {key[0]: share for key, share in failures.items() if key[1:] == (target, 3.5)}
         assert len(at_rate) == 41
         fixed = min(share for strategy, share in at_rate.items() if strategy.endswith("fixed"))
-        assert at_rate["60->100%, 0.4%, actv."] < fixed / 2
-        assert at_rate["30->70%, 0.11%, pass."] > fixed
+        paths = {key: share for key, share in at_rate.items() if not key.endswith("fixed")}
+        best = min(paths, key=paths.__getitem__)
+        assert best.startswith("60->100%")
+        assert paths[best] < fixed / 2
+        # The glidepath of Kitces and Pfau is worse than most fixed shares.
+        kitces = at_rate["30->70%, 0.11%, pass."]
+        worse_than = [share for key, share in at_rate.items() if key.endswith("fixed")]
+        assert sum(kitces > share for share in worse_than) > len(worse_than) / 2

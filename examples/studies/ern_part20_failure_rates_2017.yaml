@@ -2,6 +2,7 @@
 #
 # The study of ern_part20_failure_rates.yaml with the data of its time. The data and the future
 # returns are those of ern_part20_2017.yaml, which says what is stated and what is assumed.
+# To compare it with the article, ask for the results with start=cape>20.
 
 metadata:
   name: "ERN Part 20 — Glidepaths against fixed shares (2017 data)"

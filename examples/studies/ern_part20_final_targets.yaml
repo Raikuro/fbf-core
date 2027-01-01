@@ -2,6 +2,8 @@
 #
 # The strategies and targets of table 06 of the article: 41 strategies x 5 rates x 3 targets = 615.
 # The article gives the rate for a share of failures; this study, the failures of each rate.
+# The study has all the cohorts, and the article only those with a CAPE above 20: to compare them,
+# ask for the results with start=cape>20.
 
 metadata:
   name: "ERN Part 20 — Final value targets"
