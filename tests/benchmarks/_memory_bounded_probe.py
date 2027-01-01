@@ -82,8 +82,6 @@ def _plan(n_units: int, horizon: int, per_cohort: int) -> ResearchPlan:
         horizon_months=horizon,
         initial_wealth=_WEALTH,
         cohorts=cohorts,
-        allocation_policies=(ConstantAllocationPolicy(Decimal("0.6")),),
-        withdrawal_policies=(FixedRealWithdrawalPolicy(Decimal("0.04")),),
     )
     units = tuple(
         PlannedSimulationUnit(

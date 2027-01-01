@@ -89,8 +89,6 @@ def _build_plan(
         horizon_months=horizon_months,
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=(CohortSpecification(start_date=base),),
-        allocation_policies=(policy,),
-        withdrawal_policies=(withdrawal,),
     )
 
     # Initial prices are 80 (equity) and 50 (bond); the holdings must value

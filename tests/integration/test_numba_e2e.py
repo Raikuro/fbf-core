@@ -88,12 +88,6 @@ def _build_plan(
         horizon_months=longest,
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=cohort_specs,
-        allocation_policies=tuple(
-            ConstantAllocationPolicy(Decimal(str(w))) for w in weights
-        ),
-        withdrawal_policies=tuple(
-            FixedRealWithdrawalPolicy(Decimal(str(r))) for r in rates
-        ),
     )
 
     units = []

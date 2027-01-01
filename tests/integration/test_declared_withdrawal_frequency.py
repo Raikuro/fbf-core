@@ -65,10 +65,6 @@ def test_declared_and_default_frequencies_reach_every_policy(
         unit.withdrawal_policy.frequency is WithdrawalFrequency.ANNUAL
         for unit in annual.plan.units
     )
-    assert all(
-        policy.frequency is WithdrawalFrequency.ANNUAL
-        for policy in annual.experiment_definition.withdrawal_policies
-    )
     if study_name in EXECUTABLE_ANNUAL_STUDIES:
         result = execute_study_plan(annual)
         assert len(result.results) == len(annual.plan.units)
@@ -80,10 +76,6 @@ def test_declared_and_default_frequencies_reach_every_policy(
     assert all(
         unit.withdrawal_policy.frequency is WithdrawalFrequency.MONTHLY
         for unit in monthly.plan.units
-    )
-    assert all(
-        policy.frequency is WithdrawalFrequency.MONTHLY
-        for policy in monthly.experiment_definition.withdrawal_policies
     )
 
 
@@ -124,13 +116,9 @@ def test_part3_declared_frequency_reaches_all_policies() -> None:
         unit.withdrawal_policy.frequency is WithdrawalFrequency.ANNUAL
         for unit in built.plan.units
     )
-    assert all(
-        policy.frequency is WithdrawalFrequency.ANNUAL
-        for policy in built.plan.experiment_definition.withdrawal_policies
-    )
 
 
-def test_omy_representative_policy_uses_declared_frequency() -> None:
+def test_omy_units_use_declared_frequency() -> None:
     dataset = Dataset(
         snapshots=[
             _snapshot(
@@ -171,8 +159,4 @@ def test_omy_representative_policy_uses_declared_frequency() -> None:
     assert all(
         unit.withdrawal_policy.frequency is WithdrawalFrequency.ANNUAL
         for unit in built.plan.units
-    )
-    assert all(
-        policy.frequency is WithdrawalFrequency.ANNUAL
-        for policy in built.experiment_definition.withdrawal_policies
     )

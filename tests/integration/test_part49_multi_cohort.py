@@ -124,8 +124,6 @@ def _build_experiment(
         horizon_months=HORIZON_MONTHS,
         initial_wealth=INITIAL_WEALTH,
         cohorts=tuple(cohorts),
-        allocation_policies=(ConstantAllocationPolicy(equity_allocation=EQUITY_ALLOCATION),),
-        withdrawal_policies=(Part49WithdrawalPolicy(withdrawal_rate=WITHDRAWAL_RATE),),
     )
     return exp_def, tuple(cohorts)
 
@@ -152,7 +150,7 @@ def _build_plan(
             ConstantAllocationPolicy(equity_allocation=EQUITY_ALLOCATION),
             Part49WithdrawalPolicy(withdrawal_rate=WITHDRAWAL_RATE),
         ),
-        interest_rate=INTEREST_RATE,
+        interest_rate_resolver=lambda pc: INTEREST_RATE,
         ltv_limit=LTV_LIMIT,
         ltv_enforcement=False,  # ERN Part 49: observe, don't enforce
         loan_draw_rate=LOAN_DRAW_RATE,

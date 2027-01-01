@@ -97,8 +97,6 @@ def _make_experiment_def(
         horizon_months=horizon_months,
         initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=cohorts,
-        allocation_policies=(StubAllocationPolicy(Decimal("0.75")),),
-        withdrawal_policies=(StubWithdrawalPolicy(Decimal("0.04")),),
     )
 
 

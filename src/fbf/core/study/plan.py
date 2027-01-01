@@ -257,9 +257,7 @@ def materialize_research_plan(
         [ParameterConfiguration], tuple[AllocationPolicy, WithdrawalPolicy]
     ],
     target_resolver: Callable[[ParameterConfiguration], Decimal | None] | None = None,
-    interest_rate: Decimal | None = None,
     interest_rate_resolver: Callable[[ParameterConfiguration], Decimal | None] | None = None,
-    interest_rate_schedule: tuple[Decimal, ...] | None = None,
     ffr_rates: tuple[tuple[date, Decimal], ...] | None = None,
     ffr_spread: Decimal | None = None,
     ffr_inflation_adjustment: Decimal | None = None,
@@ -307,18 +305,10 @@ def materialize_research_plan(
         (a ``Decimal`` fraction of initial wealth, or ``None`` when no
         final-value criterion is configured).  When ``None`` is passed,
         all units default to ``final_value_target=None``.
-    interest_rate:
-        Monthly interest rate for margin loan (Part 49). ``None`` when
-        leverage is not configured; debt steps become no-ops.
-        Used as a fallback when *interest_rate_resolver* is ``None``.
     interest_rate_resolver:
-        Per-configuration interest rate resolver. When provided, each unit's
-        interest rate is determined by its parameter configuration. When
-        ``None``, falls back to the *interest_rate* scalar.
-    interest_rate_schedule:
-        Per-period interest rate schedule for FFR-based floating rates (S6.2).
-        ``None`` when fixed-rate or no leverage. When provided, passed through
-        to every unit (the schedule is shared across all cohorts).
+        Maps a parameter configuration to the interest rate of its margin loan
+        (Part 49). ``None``, or a ``None`` rate, when leverage is not configured;
+        debt steps become no-ops.
     ffr_rates:
         FFR dataset as ordered (date, annual_rate) pairs. When provided
         together with *ffr_spread*, a per-cohort interest_rate_schedule is
@@ -374,17 +364,17 @@ def materialize_research_plan(
             final_value_target = (
                 target_resolver(param_config) if target_resolver is not None else None
             )
-            # Resolve interest rate: per-config resolver takes precedence
-            if interest_rate_resolver is not None:
-                unit_interest_rate = interest_rate_resolver(param_config)
-            else:
-                unit_interest_rate = interest_rate
+            unit_interest_rate = (
+                interest_rate_resolver(param_config)
+                if interest_rate_resolver is not None
+                else None
+            )
             cache_key = (cohort.start_date, horizon_months)
             if cache_key not in materialization_cache:
                 cohort_dataset = canonical_trajectory.slice(
                     cohort.start_date, horizon_months
                 )
-                unit_schedule = interest_rate_schedule
+                unit_schedule: tuple[Decimal, ...] | None = None
                 if ffr_rates is not None and ffr_spread is not None:
                     unit_schedule = build_interest_rate_schedule(
                         ffr_rates=ffr_rates,

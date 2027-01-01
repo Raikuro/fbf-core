@@ -958,8 +958,6 @@ def _built_plan(
         horizon_months=horizon_months,
         initial_wealth=INITIAL_WEALTH,
         cohorts=tuple(unit.cohort for unit in units),
-        allocation_policies=tuple(unit.allocation_policy for unit in units),
-        withdrawal_policies=tuple(unit.withdrawal_policy for unit in units),
     )
     plan = ResearchPlan(experiment_definition=experiment, units=units)
     return BuiltStudy(

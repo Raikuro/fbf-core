@@ -1175,10 +1175,6 @@ class TestBuyAndHoldRouting:
             horizon_months=120,
             initial_wealth=Money(_WEALTH, Currency.EUR),
             cohorts=(cohort,),
-            allocation_policies=(policy,),
-            withdrawal_policies=(
-                FixedRealWithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
-            ),
         )
         unit = PlannedSimulationUnit(
             cohort=cohort,

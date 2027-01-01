@@ -65,8 +65,6 @@ def make_experiment_def() -> ExperimentDefinition:
         horizon_months=12,
         initial_wealth=Money(Decimal(100000), Currency.EUR),
         cohorts=(CohortSpecification(start_date=date(2000, 1, 1)),),
-        allocation_policies=(DummyAllocationPolicy(),),
-        withdrawal_policies=(DummyWithdrawalPolicy(),),
     )
 
 

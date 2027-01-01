@@ -366,8 +366,6 @@ class Part20ExecutionContext:
             horizon_months=horizon_months,
             initial_wealth=self.initial_wealth,
             cohorts=unique,
-            allocation_policies=(first_alloc,),
-            withdrawal_policies=(first_withdrawal,),
         )
         plan = ResearchPlan(
             experiment_definition=experiment_def,

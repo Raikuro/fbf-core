@@ -106,8 +106,6 @@ def make_plan(
         horizon_months=longest_horizon,
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=cohort_specs,
-        allocation_policies=(ConstantAllocationPolicy(Decimal(str(weights[0]))),),
-        withdrawal_policies=(FixedRealWithdrawalPolicy(Decimal(str(rates[0]))),),
     )
 
     units = []

@@ -451,53 +451,6 @@ class TestExplicitConfigurations:
         # 2 allocations × 2 horizons × 1 withdrawal = 4
         assert len(configs) == 4
 
-    def test_representative_policies_use_first_explicit_config(self) -> None:
-        from fbf.core.domain.policies import ConstantAllocationPolicy
-        from fbf.core.study.builder import (
-            StudyConfiguration,
-            _representative_policies,
-        )
-
-        data = {
-            **self.BASE_YAML,
-            "allocation_policy": {
-                "type": "ConstantAllocationPolicy",
-                "configurations": [
-                    {"equity_allocation": "0.3"},
-                    {"equity_allocation": "0.9"},
-                ],
-            },
-        }
-        config = StudyConfiguration.from_mapping(data)
-        alloc, _withdrawal = _representative_policies(config)
-        # Representative policy should use first config (0.3)
-        assert isinstance(alloc, ConstantAllocationPolicy)
-        assert alloc.equity_allocation == Decimal("0.3")
-
-    def test_representative_policies_use_first_explicit_gp_config(self) -> None:
-        from fbf.core.domain.policies import GlidepathAllocationPolicy
-        from fbf.core.study.builder import (
-            StudyConfiguration,
-            _representative_policies,
-        )
-
-        data = {
-            **self.BASE_YAML,
-            "allocation_policy": {
-                "type": "GlidepathAllocationPolicy",
-                "configurations": [
-                    {"start_equity": 0.9, "end_equity": 0.4, "slope": 0.02, "mode": "active"},
-                    {"start_equity": 0.7, "end_equity": 0.3, "slope": 0.01, "mode": "active"},
-                ],
-            },
-            "cohorts": {"horizon_years": [10]},
-        }
-        config = StudyConfiguration.from_mapping(data)
-        alloc, _withdrawal = _representative_policies(config)
-        assert isinstance(alloc, GlidepathAllocationPolicy)
-        assert alloc.start_equity == Decimal("0.9")
-        assert alloc.end_equity == Decimal("0.4")
-
 
 # ---------------------------------------------------------------------------
 # Initial-wealth reconciliation regression
@@ -1289,28 +1242,6 @@ class TestExplicitAllocationsConfiguration:
         configs = _build_unified_parameter_configs(config)
         resolver = _make_policy_resolver(config)
         allocation, _ = resolver(configs[0])
-        assert isinstance(allocation, ConstantAllocationPolicy)
-        assert allocation.allocations == (
-            ("bond", Decimal("0.5")),
-            ("equity", Decimal("0.5")),
-        )
-
-    def test_representative_policies_builds_explicit_policy(self) -> None:
-        from fbf.core.domain.policies import ConstantAllocationPolicy
-        from fbf.core.study.builder import (
-            StudyConfiguration,
-            _representative_policies,
-        )
-
-        config = StudyConfiguration.from_mapping(
-            self._data(
-                {
-                    "type": "ConstantAllocationPolicy",
-                    "allocations": {"equity": "0.5", "bond": "0.5"},
-                }
-            )
-        )
-        allocation, _ = _representative_policies(config)
         assert isinstance(allocation, ConstantAllocationPolicy)
         assert allocation.allocations == (
             ("bond", Decimal("0.5")),

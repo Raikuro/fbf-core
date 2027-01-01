@@ -132,8 +132,6 @@ def _make_built_study(
         horizon_months=12,
         initial_wealth=INITIAL_WEALTH,
         cohorts=(unit.cohort,),
-        allocation_policies=(allocation_policy,),
-        withdrawal_policies=(withdrawal_policy,),
     )
     plan = ResearchPlan(experiment_definition=experiment, units=(unit,))
     return BuiltStudy(
@@ -179,11 +177,6 @@ def _make_mixed_generic_built_study() -> BuiltStudy:
         horizon_months=12,
         initial_wealth=INITIAL_WEALTH,
         cohorts=(fixed_real.cohort,),
-        allocation_policies=(fixed_real.allocation_policy,),
-        withdrawal_policies=(
-            fixed_real.withdrawal_policy,
-            constant_nominal.withdrawal_policy,
-        ),
     )
     plan = ResearchPlan(
         experiment_definition=experiment,

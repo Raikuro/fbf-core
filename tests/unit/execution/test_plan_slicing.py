@@ -85,8 +85,6 @@ def _make_plan(groups: tuple[tuple[date, int], ...]) -> ResearchPlan:
         horizon_months=12,
         initial_wealth=_WEALTH,
         cohorts=cohort_specs,
-        allocation_policies=(ConstantAllocationPolicy(Decimal("0.5")),),
-        withdrawal_policies=(FixedRealWithdrawalPolicy(Decimal("0.04")),),
     )
     return ResearchPlan(experiment_definition=experiment, units=tuple(units))
 

@@ -63,8 +63,6 @@ def _make_experiment_def() -> ExperimentDefinition:
         horizon_months=13,
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=(CohortSpecification(start_date=dataset[0].date),),
-        allocation_policies=(ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),),
-        withdrawal_policies=(Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),),
     )
 
 
@@ -125,12 +123,6 @@ def _make_debt_study(*, debt_interest_rate_is_real: bool) -> BuiltStudy:
         horizon_months=3,
         initial_wealth=Money(Decimal(1000000), Currency.EUR),
         cohorts=cohorts,
-        allocation_policies=(
-            ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
-        ),
-        withdrawal_policies=(
-            Part49WithdrawalPolicy(withdrawal_rate=Decimal(0)),
-        ),
     )
     plan = materialize_research_plan(
         experiment_def=exp_def,
@@ -142,7 +134,7 @@ def _make_debt_study(*, debt_interest_rate_is_real: bool) -> BuiltStudy:
             ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
             Part49WithdrawalPolicy(withdrawal_rate=Decimal(0)),
         ),
-        interest_rate=Decimal("0.12"),
+        interest_rate_resolver=lambda pc: Decimal("0.12"),
         ltv_limit=Decimal("0.75"),
         ltv_enforcement=False,
         loan_draw_rate=Decimal("0.12"),
@@ -361,7 +353,7 @@ class TestMaterializeResearchPlanDebt:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal("0.05"),
+            interest_rate_resolver=lambda pc: Decimal("0.05"),
             ltv_limit=Decimal("0.75"),
             loan_draw_rate=Decimal("0.01"),
         )
@@ -423,7 +415,7 @@ class TestResearchExecutorContextTranslation:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal("0.05"),
+            interest_rate_resolver=lambda pc: Decimal("0.05"),
             ltv_limit=Decimal("0.75"),
             loan_draw_rate=Decimal("0.01"),
         )
@@ -567,7 +559,7 @@ class TestPart49ResearchLayerEndToEnd:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal("0.05"),
+            interest_rate_resolver=lambda pc: Decimal("0.05"),
             ltv_limit=Decimal("0.75"),
             loan_draw_rate=Decimal("0.01"),
         )
@@ -607,7 +599,7 @@ class TestPart49ResearchLayerEndToEnd:
                 ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
                 Part49WithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
-            interest_rate=Decimal(0),
+            interest_rate_resolver=lambda pc: Decimal(0),
         )
 
         executor = ResearchExecutor(

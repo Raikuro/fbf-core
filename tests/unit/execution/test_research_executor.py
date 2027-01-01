@@ -100,8 +100,6 @@ def make_experiment_def(
             CohortSpecification(start_date=start_date),
             CohortSpecification(start_date=date(start_date.year + 1, 1, 1)),
         ),
-        allocation_policies=(StubAllocationPolicy(),),
-        withdrawal_policies=(StubWithdrawalPolicy(),),
     )
 
 

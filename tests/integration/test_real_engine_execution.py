@@ -72,8 +72,6 @@ def _build_plan(horizon_months: int = 12, param_sweep: int = 1) -> tuple[Dataset
         horizon_months=horizon_months,
         initial_wealth=Money(Decimal(1000000), Money.ZERO.currency),
         cohorts=(CohortSpecification(start_date=dataset.start_date),),
-        allocation_policies=(alloc,),
-        withdrawal_policies=(withdraw,),
     )
     param_configs = (
         ParameterConfiguration({"withdrawal_rate": 0.03 + i * 0.005})

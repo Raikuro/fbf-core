@@ -19,6 +19,7 @@ from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies import (
+    AllocationPolicy,
     ConstantAllocationPolicy,
     FixedRealWithdrawalPolicy,
     GlidepathAllocationPolicy,
@@ -66,12 +67,6 @@ def make_multi_cohort_experiment(horizon_months: int = 12) -> ExperimentDefiniti
             CohortSpecification(start_date=date(2000, 6, 1), id="c2"),
             CohortSpecification(start_date=date(2001, 1, 1), id="c3"),
         ),
-        allocation_policies=(
-            ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
-        ),
-        withdrawal_policies=(
-            FixedRealWithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
-        ),
     )
 
 
@@ -80,6 +75,7 @@ class TestMultiCohortExecution:
         self,
         exp: ExperimentDefinition,
         param_configs: tuple[ParameterConfiguration, ...],
+        allocation: AllocationPolicy | None = None,
     ) -> ResearchPlan:
         return materialize_research_plan(
             experiment_def=exp,
@@ -88,8 +84,8 @@ class TestMultiCohortExecution:
             param_configs=param_configs,
             horizon_resolver=lambda c: exp.horizon_months,
             policy_resolver=lambda c: (
-                exp.allocation_policies[0],
-                exp.withdrawal_policies[0],
+                allocation or ConstantAllocationPolicy(equity_allocation=Decimal("0.75")),
+                FixedRealWithdrawalPolicy(withdrawal_rate=Decimal("0.04")),
             ),
         )
 
@@ -157,17 +153,12 @@ class TestMultiCohortExecution:
             for i, snapshot in enumerate(base.dataset.snapshots)
         ]
         dataset = Dataset(snapshots=snapshots, frequency="monthly")
-        exp = replace(
-            base,
-            dataset=dataset,
-            allocation_policies=(
-                GlidepathAllocationPolicy(
-                    Decimal("0.60"), Decimal("0.90"), Decimal("0.01"), "active"
-                ),
-            ),
+        exp = replace(base, dataset=dataset)
+        glidepath = GlidepathAllocationPolicy(
+            Decimal("0.60"), Decimal("0.90"), Decimal("0.01"), "active"
         )
         configs = (ParameterConfiguration(values={"rate": 0.04}),)
-        combined_plan = self._make_plan(exp, configs)
+        combined_plan = self._make_plan(exp, configs, glidepath)
         combined = execute_plan(
             combined_plan,
             simulation_executor=NumbaSimulationExecutor(materialize_timeline=True),
@@ -184,7 +175,7 @@ class TestMultiCohortExecution:
 
         for cohort, combined_result in zip(exp.cohorts, combined.results, strict=True):
             solo_exp = replace(exp, cohorts=(cohort,))
-            solo_plan = self._make_plan(solo_exp, configs)
+            solo_plan = self._make_plan(solo_exp, configs, glidepath)
             solo = execute_plan(
                 solo_plan,
                 simulation_executor=NumbaSimulationExecutor(materialize_timeline=True),

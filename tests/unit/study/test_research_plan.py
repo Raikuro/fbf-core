@@ -468,8 +468,6 @@ def minimal_experiment_def() -> ExperimentDefinition:
             CohortSpecification(start_date=date(2000, 1, 1)),
             CohortSpecification(start_date=date(2001, 1, 1)),
         ),
-        allocation_policies=(StubAllocationPolicy(),),
-        withdrawal_policies=(StubWithdrawalPolicy(),),
     )
 
 

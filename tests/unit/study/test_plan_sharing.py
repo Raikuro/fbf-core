@@ -40,8 +40,6 @@ def test_units_share_dataset_and_schedule_but_not_portfolio() -> None:
         horizon_months=24,
         initial_wealth=Money(Decimal(1000), Currency.EUR),
         cohorts=(cohort,),
-        allocation_policies=(ConstantAllocationPolicy(equity_allocation=Decimal("0.6")),),
-        withdrawal_policies=(ConstantWithdrawalPolicy(withdrawal_rate=Decimal("0.03")),),
     )
     configs = (
         ParameterConfiguration({"withdrawal_rate": 0.03, "horizon_years": 1}),
