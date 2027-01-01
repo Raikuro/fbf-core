@@ -35,7 +35,7 @@ from tests.support.ern.part20_market_first_counterfactual import (
     load_selectors,
     resolve_anchor,
 )
-from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.ern.verified_manifest import verified_manifest
 from tests.support.yaml import load_yaml
 
 SELECTORS_PATH = (
@@ -62,7 +62,7 @@ def _cohort_rows() -> dict[str, list[dict[str, str]]]:
 
 def _context() -> Part20ExecutionContext:
     return Part20ExecutionContext.create(
-        verified_manifest_path(),
+        verified_manifest(),
         load_canonical_dataset(CANONICAL_DATA_DIR),
     )
 
@@ -109,7 +109,7 @@ def test_artifact_structure_provenance_and_hash() -> None:
     provenance = compute_provenance(
         data_dir=CANONICAL_DATA_DIR,
         dataset_label="data/inputs/ern",
-        manifest_path=verified_manifest_path(),
+        manifest=verified_manifest(),
         canonical_fixture_path=CANONICAL_FIXTURE,
         selector_fixture_path=SELECTORS_PATH,
         ctx=ctx,

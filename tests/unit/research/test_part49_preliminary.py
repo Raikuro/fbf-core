@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from fbf.core.research.part49_preliminary import (
+from tests.support.ern.part49_preliminary import (
     calculate_preliminary_leverage,
 )
 
@@ -145,7 +145,7 @@ def test_analytical_reproduction_has_no_canonical_data_dependency() -> None:
     import ast
     import inspect
 
-    import fbf.core.research.part49_preliminary as prelim
+    import tests.support.ern.part49_preliminary as prelim
 
     source = inspect.getsource(prelim)
     tree = ast.parse(source)
@@ -180,7 +180,7 @@ def test_analytical_reproduction_works_without_data_dir() -> None:
     """
     import inspect
 
-    import fbf.core.research.part49_preliminary as prelim
+    import tests.support.ern.part49_preliminary as prelim
 
     sig = inspect.signature(prelim.calculate_preliminary_leverage)
     param_names = set(sig.parameters.keys())

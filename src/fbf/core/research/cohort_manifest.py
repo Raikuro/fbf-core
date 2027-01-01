@@ -1,19 +1,19 @@
-"""Runtime construction of the effective Part 3 cohort manifest.
+"""Runtime construction of the effective cohort manifest that Part 20 reads.
 
 The manifest is derived from historical CAPE observations and a prepared
 market dataset.  It is never persisted with projection-dependent horizons.
 
-Four-regime Part 3 classification uses the previous month's Shiller CAPE
+The four-regime classification uses the previous month's Shiller CAPE
 (``CAPE_{t-1}``), the one-month lag convention.
 ``cape_available`` and ``cape_value`` describe cohort-month CAPE, while
 ``cape_regime`` is independently determined by prior-month CAPE.  A cohort
-without a prior-month observation receives no four-regime classification;
-Part 3 aggregation excludes it from regime-specific denominators.
+without a prior-month observation receives no four-regime classification.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from itertools import pairwise
@@ -26,10 +26,35 @@ from fbf.core.domain.policies.cape_regime import (
     classify_cape_binary,
     classify_cape_regime,
 )
-from fbf.core.research.part3_planner import CohortManifest, CohortManifestEntry
 
 _HORIZON_MONTHS = (12, 60, 120, 240, 360, 480, 600, 720)
 _CAPE_QUANTUM = Decimal("0.00000001")
+
+
+@dataclass(frozen=True)
+class CohortManifestEntry:
+    """A single cohort entry from the canonical manifest."""
+
+    cohort_date: str
+    market_available: bool
+    cape_available: bool
+    cape_value: Decimal | None
+    cape_regime: str | None
+    start_month_index: int
+    max_horizon_months: int
+
+
+@dataclass(frozen=True)
+class CohortManifest:
+    """The cohorts of the articles with their CAPE and horizon."""
+
+    version: str
+    description: str
+    market_source: str
+    cape_source: str
+    fee: float
+    statistics: dict[str, Any]
+    cohorts: tuple[CohortManifestEntry, ...]
 
 
 def _month_count(start: date, end: date) -> int:
@@ -211,31 +236,3 @@ def build_effective_manifest(
         },
         cohorts=tuple(entries),
     )
-
-
-def manifest_to_dict(manifest: CohortManifest) -> dict[str, Any]:
-    """Serialize an effective manifest to the public JSON-compatible shape."""
-    return {
-        "version": manifest.version,
-        "description": manifest.description,
-        "market_source": manifest.market_source,
-        "cape_source": manifest.cape_source,
-        "fee": manifest.fee,
-        "statistics": manifest.statistics,
-        "cohorts": [
-            {
-                "cohort_date": entry.cohort_date,
-                "market_available": entry.market_available,
-                "cape_available": entry.cape_available,
-                "cape_value": (
-                    float(entry.cape_value)
-                    if entry.cape_value is not None
-                    else None
-                ),
-                "cape_regime": entry.cape_regime,
-                "start_month_index": entry.start_month_index,
-                "max_horizon_months": entry.max_horizon_months,
-            }
-            for entry in manifest.cohorts
-        ],
-    }

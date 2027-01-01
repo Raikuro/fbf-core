@@ -35,7 +35,6 @@ from fbf.core.domain import (
     Money,
 )
 from fbf.core.execution import DeterministicTrajectory, execute_deterministic_trajectory
-from fbf.core.research import load_packaged_part3_configuration
 
 assert importlib.util.find_spec("yaml") is None
 requires = importlib.metadata.requires("fbf-core") or []
@@ -44,9 +43,6 @@ assert any(item.startswith("numpy") for item in base_requires), base_requires
 assert any(item.startswith("numba") for item in base_requires), base_requires
 assert not any(item.startswith("pyyaml") for item in base_requires), base_requires
 assert not any('extra == "numba"' in item for item in requires), requires
-
-load_packaged_part3_configuration()
-load_packaged_part3_configuration("part3_2016.json")
 
 equity = AssetClass(id="equity", name="", description="")
 bond = AssetClass(id="bond", name="", description="")

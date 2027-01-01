@@ -89,7 +89,7 @@ def build_cohort_specs(
     A retirement in month ``W`` starts at the snapshot of month ``W-1``.  The
     default range covers every ``W`` for which the dataset holds
     ``horizon_months`` snapshots counted from ``W`` itself, the rule of the
-    Part 3 manifest.  So it starts at the first snapshot and ends one snapshot
+    cohorts of the articles.  So it starts at the first snapshot and ends one snapshot
     before the last feasible window.  An omitted bound takes its default; an
     explicit one may select any feasible window.
 

@@ -392,10 +392,10 @@ automatically. Start the workflow by hand after a risky dependency or packaging 
 
 **Decision:** A study declares its kind through its sections, including `omy`;
 there is no kind field. Consumers build all shipped studies through
-`build_study_plan` and never detect the study kind. The Part 3 CAPE manifest is
-used only to aggregate results by regime. It labels a cohort with its retirement
-month, one month after the start date that the builder gives to the same cohort.
-Without explicit bounds, both cover the same retirements.
+`build_study_plan` and never detect the study kind. The CAPE regime of a cohort
+comes from the state of the market at its start (`cohort_start_states`) and is
+used only to group results. The articles label a cohort with its retirement
+month, one month after the start date that the builder gives to it.
 
 **Why:** Simulation inputs can be derived from the study configuration and
 market data; CAPE regime metadata does not change windows, portfolios, or results.

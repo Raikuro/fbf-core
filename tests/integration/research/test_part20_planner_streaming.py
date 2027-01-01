@@ -26,10 +26,8 @@ from fbf.core.research.part20_planner import (
 )
 from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
 from fbf.core.study.plan import ResearchPlan
-from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.ern.verified_manifest import verified_manifest
 from tests.unit.execution.conftest import make_plan
-
-MANIFEST_PATH = verified_manifest_path()
 
 
 def _mixed_plan() -> ResearchPlan:
@@ -57,13 +55,12 @@ def _mixed_plan() -> ResearchPlan:
     )
 
 
-@pytest.mark.skipif(not MANIFEST_PATH.is_file(), reason="manifest not present")
 def test_part20_streaming_matches_whole_plan_and_releases_slices(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     plan = _mixed_plan()
     ctx = Part20ExecutionContext.create(
-        MANIFEST_PATH, plan.experiment_definition.dataset
+        verified_manifest(), plan.experiment_definition.dataset
     )
     bundle = Part20PlanBundle(
         plan=plan,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -9,12 +10,10 @@ from typing import Any
 
 import pytest
 
+from fbf.core import StudyDefinition, open_study, run_cohort_batch
 from fbf.core.datasets.ern import load_cape_rows, prepare_ern_dataset
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.execution import ExecutionOptions
 from fbf.core.research.cohort_manifest import build_effective_manifest
-from fbf.core.research.part3_pipeline import execute_part3_pipeline
-from fbf.core.research.part3_study import build_part3_plan_from_configuration
 from fbf.core.study.builder import StudyConfiguration
 
 _DATA_DIR = Path("data/inputs/ern")
@@ -92,16 +91,13 @@ def test_scenario_a_full_coverage_metadata() -> None:
 @pytest.mark.ern_e2e
 def test_scenario_a_executes_without_anchor_claims() -> None:
     config = StudyConfiguration.from_mapping(_scenario_a_raw())
-    plan_result = build_part3_plan_from_configuration(
-        _DATA_DIR,
-        _INITIAL_WEALTH,
-        configuration=config,
+    # A run starts the month before its retirement label.
+    config = replace(
+        config, cohort_start_date=date(1871, 1, 1), cohort_end_date=date(2016, 8, 1)
     )
-    assert len(plan_result.cohorts) == 1748
-    assert len(plan_result.param_configs) == 1
+    study = open_study(StudyDefinition(config, _INITIAL_WEALTH), str(_DATA_DIR))
+    assert len(study.cohorts) == 1748
+    assert len(study.param_configs) == 1
 
-    result = execute_part3_pipeline(
-        plan_result,
-        options=ExecutionOptions(),
-    )
-    assert result.total_units == 1748
+    batch = run_cohort_batch(study, range(len(study.cohorts)))
+    assert len(batch.outcomes) == 1748

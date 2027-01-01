@@ -30,6 +30,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from fbf.core.datasets import load_canonical_dataset  # noqa: E402
+from fbf.core.research.cohort_manifest import CohortManifest  # noqa: E402
 from fbf.core.research.part20_audit_spec import (  # noqa: E402
     load_part20_audit_spec,
 )
@@ -45,7 +46,7 @@ from tests.support.ern.part20_market_first_counterfactual import (  # noqa: E402
     serialize_cohorts_csv,
 )
 from tests.support.ern.verified_manifest import (  # noqa: E402
-    verified_manifest_path,
+    verified_manifest,
 )
 
 _DEFAULT_DATA_DIR = _REPO_ROOT / "data" / "inputs" / "ern"
@@ -85,12 +86,12 @@ def _json_bytes(artifact: CounterfactualArtifact, cohorts_sha256: str) -> bytes:
 def _run(
     *,
     data_dir: Path,
-    manifest_path: Path,
+    manifest: CohortManifest,
     canonical_fixture_path: Path,
     selector_fixture_path: Path,
 ) -> tuple[CounterfactualArtifact, bytes, bytes]:
     trajectory = load_canonical_dataset(data_dir)
-    ctx = Part20ExecutionContext.create(manifest_path, trajectory)
+    ctx = Part20ExecutionContext.create(manifest, trajectory)
     spec = load_part20_audit_spec(
         yaml.safe_load(canonical_fixture_path.read_text(encoding="utf-8"))
     )
@@ -102,7 +103,7 @@ def _run(
     provenance = compute_provenance(
         data_dir=data_dir,
         dataset_label=dataset_label,
-        manifest_path=manifest_path,
+        manifest=manifest,
         canonical_fixture_path=canonical_fixture_path,
         selector_fixture_path=selector_fixture_path,
         ctx=ctx,
@@ -157,11 +158,6 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=_DEFAULT_DATA_DIR)
     parser.add_argument(
-        "--manifest",
-        type=Path,
-        help="Use this manifest instead of the verified temporary manifest",
-    )
-    parser.add_argument(
         "--canonical-fixture",
         type=Path,
         default=_DEFAULT_CANONICAL_FIXTURE,
@@ -174,10 +170,10 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
 
-    manifest_path = args.manifest or verified_manifest_path()
+    manifest = verified_manifest()
     artifact, json_bytes, cohorts_bytes = _run(
         data_dir=args.data_dir,
-        manifest_path=manifest_path,
+        manifest=manifest,
         canonical_fixture_path=args.canonical_fixture,
         selector_fixture_path=args.selectors,
     )

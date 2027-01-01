@@ -208,8 +208,8 @@ be compared with 97%.
 
 #### 2016 historical replication configuration
 
-`src/fbf/core/research/config/part3_2016.json` is a separate, non-canonical
-configuration for the December 2016 article's Part 3 assumptions. It retains
+`examples/studies/ern_part3_2016.yaml` is a separate, non-canonical
+study with the December 2016 article's Part 3 assumptions. It retains
 the canonical `1,739`-cohort universe (`1871-02` through `2015-12`) and the
 30-year and 60-year horizons, but uses a `2016-09-01` historical cutoff.
 
@@ -302,7 +302,7 @@ Their derivation is not documented.
 These values are a comparison with the snapshot, which is not in the repository.
 
 The effect on the published anchors is small. Replacing only the CAPE series in
-`part3_2016.json` changes no success or failure and no final wealth. It changes `38`
+`ern_part3_2016.yaml` changes no success or failure and no final wealth. It changes `38`
 cohort regime classifications, which moves these anchors:
 
 | Anchor | Current vintage | Archived vintage | Δ pp |
@@ -738,7 +738,7 @@ revisions of the older data remain, so none restores the original data.
 |---|---|---|
 | 1 | `ern_grid_2016.yaml` | Nothing |
 | 2 | `ern_part2_2016.yaml` | Cutoff and future returns, those of Part 1 |
-| 3 | [`part3_2016.json`](#2016-historical-replication-configuration) | The same |
+| 3 | [`ern_part3_2016.yaml`](#2016-historical-replication-configuration) | The same |
 | 19, 20 | `ern_part19_2017.yaml`, `ern_part20_2017.yaml` | [Future returns](#parts-19-and-20-with-article-data); only those of bonds in the first ten years are fitted |
 | 42 | `ern_part42_2020.yaml` | Cutoff, 2020-12 |
 | 49, 52 | None | The cutoff has no effect on the cohorts of the article |
@@ -790,7 +790,7 @@ All use 21 equity shares, 30 and 60 years, and four CAPE groups. The curves are 
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `part3_2016.json`, `ern_success_grid_2016.yaml` | `test_part3_canonical_ern_replication.py`, `test_success_grid.py`; C, E |
+| 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `ern_part3_2016.yaml`, `ern_success_grid_2016.yaml` | `test_part3_canonical_ern_replication.py`, `test_success_grid.py`; C, E |
 | 3.2 (B) | 4 %, target 50 % | 71 %, 60 years | Same | Same |
 | 3.3 (C) | 3.5 %, target 50 % | 96 % for all; 88 % for CAPE 20 to 30; 100 % below 20 | Same | Same. "100 %" is 99.6 to 99.9 %: one or two cohorts of 1,323 fail |
 | 3.4 (D) | 3.25 %, target 50 % | 97 %; close to 100 % with 80 to 90 % equity | Same | Same |
@@ -802,7 +802,7 @@ All use 60 years. Strategies: static shares and 24 glidepaths.
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 19.1 Failure rates (two charts) | 3.5 %, 27 strategies, 3 targets, all cohorts and CAPE > 20 | ≈; target 0 with CAPE > 20 is exact in 20.4 | `ern_part19.yaml` | C, E; `test_part19_canonical_ern_replication.py`, all cells with current data |
-| 19.2 Rate percentiles (table 01) | 9 static shares and 24 glidepaths, target 0, all cohorts and CAPE > 20 | 330 values | `part19_pipeline.py` | C, E; `test_part19_experiment_b_e2e.py`, all values with current data |
+| 19.2 Rate percentiles (table 01) | 9 static shares and 24 glidepaths, target 0, all cohorts and CAPE > 20 | 330 values | `part20_pipeline.py` | C, E; `test_part19_experiment_b_e2e.py`, all values with current data |
 | 19.3 Sample active paths (chart) | 60 to 100 %, 0.4 %, January cohorts of 1965 to 1980 | ≈ | `part20_planner.py` | No published numbers to compare. E checks the rates of these paths |
 | 19.4 Market peaks and bottoms (table 02) | 4 strategies, 6 dates | 24 values | `part20_planner.py` | C, E |
 
@@ -826,9 +826,9 @@ delay, with one more year, and with $5,000 a month in that year; the last also w
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 42.1 Failsafe budget by decade (tables 02 to 05) | Ten scenarios, 9 decades | 90 values | `run_failsafe_search` | C; `test_part42_published_tables.py` |
-| 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | `run_fixed_swr`; it does not group cohorts | Same |
-| 42.3 Months of delay that make 4 % safe | 50 years with pension and contributions | 18 months | Part 42 planner | `test_part42_published_tables.py`: $79,842 with 17 months and $80,297 with 18 |
+| 42.1 Failsafe budget by decade (tables 02 to 05) | Ten scenarios, 9 decades | 90 values | One study for each scenario | C; `test_part42_published_tables.py` |
+| 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | The same studies, grouped with `cohort_start_states` | C; `test_cohort_start_states.py` |
+| 42.3 Months of delay that make 4 % safe | 50 years with pension and contributions | 18 months | The same study with another delay | `test_part42_published_tables.py`: $79,842 with 17 months and $80,297 with 18 |
 
 `ern_part42.yaml` is a grid of our own, with rates and shares that the article does not use.
 
@@ -839,7 +839,7 @@ $1,000,000 for 30 years. Loans at a real 0, 1.5, and 3 %. The portfolio is
 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
-| 49.1 Loan size (table 01) | 6 loans, 3 interest rates | 18 values | `part49_preliminary.py` | `test_part49_preliminary.py` |
+| 49.1 Loan size (table 01) | 6 loans, 3 interest rates | 18 values | `tests/support/ern/part49_preliminary.py` | `test_part49_preliminary.py` |
 | 49.2 Growth without withdrawals (chart 01) | 75/25 and 100/0, cohorts of 1925 to 1990 | Multiples 2.63, 6.07, 13.25 and 3.23, 8.00, 26.42 | Study without withdrawals | C; `test_part49_canonical_bf.py` |
 | 49.3 Loan only, 1965-11 (chart 02) | 4 % loan, 75/25 and 100/0, 1.5 and 3 % | The loan passes the portfolio in months 180 to 200 | `test_part49_canonical_bf.py` | Same file |
 | 49.4 Loan only, 1929-09 (chart 03) | Same | Month 238: 1,185,000 and 1,085,000; 100/0 fails after 12 years | Same | Same: 1,185,205 and 1,084,953, and month 149 |

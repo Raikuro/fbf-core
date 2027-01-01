@@ -28,7 +28,7 @@ from fbf.core.research.part20_planner import (
     build_cohort_populations,
 )
 from tests.support.ern.constants import CANONICAL_DATA_DIR, FIXTURE_DATA_DIR
-from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.ern.verified_manifest import verified_manifest
 
 VINTAGE_ROOT = FIXTURE_DATA_DIR / "cape_vintages"
 VINTAGE_IDS = ("part1920_20170821", "part1920_20171013")
@@ -77,7 +77,7 @@ def prepare_canonical_dataset(
 def build_canonical_context() -> Part20ExecutionContext:
     """Return the canonical Part 20 context used for the audit baseline."""
     return Part20ExecutionContext.create(
-        verified_manifest_path(),
+        verified_manifest(),
         load_canonical_dataset(CANONICAL_DATA_DIR),
     )
 

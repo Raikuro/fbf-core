@@ -1,6 +1,6 @@
 """Part 20 research planner — cohort populations and plan materialization.
 
-Consumes the canonical Part 3 cohort manifest (shared ERN retirement-start
+Consumes the cohort manifest of the articles (the ERN retirement-start
 universe) and the canonical trajectory to build ``ResearchPlan`` units for
 the Part 20 baseline audit.
 
@@ -26,7 +26,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -43,7 +42,7 @@ from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.execution.strategies.numba_executor import (
     GlidepathGFKey,
 )
-from fbf.core.research.part3_planner import CohortManifest, load_manifest
+from fbf.core.research.cohort_manifest import CohortManifest
 from fbf.core.research.part20_strategies import Part20Strategy
 from fbf.core.study.builder import BuiltStudy, build_initial_portfolio
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -59,18 +58,12 @@ __all__ = [
     "Part20PlanBundle",
     "Part20RunStats",
     "extract_successes",
-    "load_part20_manifest",
 ]
 
 PART20_INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
 
 # Expense ratio of the articles (0.05% annual, applied monthly).
 PART20_EXPENSE_RATIO = Decimal("0.0005")
-
-
-def load_part20_manifest(path: Path) -> CohortManifest:
-    """Load the canonical cohort manifest used by the Part 20 audit."""
-    return load_manifest(path)
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,11 +197,10 @@ class Part20ExecutionContext:
     @classmethod
     def create(
         cls,
-        manifest_path: Path,
+        manifest: CohortManifest,
         trajectory: Dataset,
         initial_wealth: Money = PART20_INITIAL_WEALTH,
     ) -> Part20ExecutionContext:
-        manifest = load_part20_manifest(manifest_path)
         populations = build_cohort_populations(manifest)
         max_horizon = {
             e.cohort_date: e.max_horizon_months

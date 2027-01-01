@@ -9,7 +9,6 @@ Tests that protect:
 4. Corrected anchor cell results
 """
 
-import json
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -38,11 +37,10 @@ from fbf.core.research.part20_planner import (
     Part20ExecutionContext,
 )
 from fbf.core.research.part20_strategies import Part20Strategy, part20_strategy_universe
-from tests.support.ern.verified_manifest import verified_manifest_path
+from tests.support.ern.verified_manifest import verified_manifest, verified_manifest_data
 from tests.support.yaml import load_yaml
 
 DATA_DIR = Path("data/inputs/ern")
-MANIFEST_PATH = verified_manifest_path()
 AUDIT_SPEC_PATH = Path("tests/fixtures/ern_part20_e2e_audit.yaml")
 
 
@@ -63,10 +61,8 @@ class TestCorrectedMethodology:
         cls.strategies = part20_strategy_universe()
         cls.dataset = load_canonical_dataset(DATA_DIR)
 
-        with open(MANIFEST_PATH) as f:
-            cls.manifest = json.load(f)
-
-        cls.ctx = Part20ExecutionContext.create(MANIFEST_PATH, cls.dataset)
+        cls.manifest = verified_manifest_data()
+        cls.ctx = Part20ExecutionContext.create(verified_manifest(), cls.dataset)
         cls.cache = {}
 
     def test_cape_classification_matches_canonical_series(self) -> None:

@@ -15,7 +15,6 @@ import json
 import resource
 import subprocess
 import sys
-import tempfile
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import date
@@ -310,9 +309,10 @@ def _first_run_cost(run: Any) -> float:
 
 
 def default_search_strategies() -> tuple[Part20Strategy, ...]:
-    from fbf.core.research.part19_strategies import part19_experiment_b_strategies
+    from fbf.core.research.part20_strategies import part20_strategy_universe
 
-    strategies = part19_experiment_b_strategies()
+    # The 45 strategies of Part 19: every static share and its 24 glidepaths.
+    strategies = part20_strategy_universe()[:45]
     return (
         *_evenly_spaced([s for s in strategies if s.kind == "static"], 3),
         *_evenly_spaced([s for s in strategies if s.kind == "glidepath"], 6),
@@ -323,7 +323,6 @@ def _run_search(
     split: str,
     cohorts: int,
     data_dir: Path,
-    manifest_path: Path,
     strategies: Sequence[Part20Strategy] | None,
 ) -> SplitResult:
     fixed_cost = {"import": _import_core()}
@@ -331,12 +330,14 @@ def _run_search(
     from fbf.core.execution import ExecutionOptions
     from fbf.core.research.part20_pipeline import run_percentile_search
     from fbf.core.research.part20_planner import Part20ExecutionContext
+    from tools.ern.build_cohort_manifest import build_manifest
 
     zero = Decimal(0)
     strategies = strategies or default_search_strategies()
+    manifest = build_manifest(data_dir)
     started = perf_counter()
     trajectory = load_canonical_dataset(data_dir)
-    context = Part20ExecutionContext.create(manifest_path, trajectory)
+    context = Part20ExecutionContext.create(manifest, trajectory)
     fixed_cost["dataset"] = perf_counter() - started
     selected = _evenly_spaced(context.populations.all_dates, cohorts)
 
@@ -364,7 +365,7 @@ def _run_search(
     for group in groups:
         for dates in _chunks(selected, split):
             started = perf_counter()
-            context = Part20ExecutionContext.create(manifest_path, trajectory)
+            context = Part20ExecutionContext.create(manifest, trajectory)
             executed = perf_counter()
             results = run_percentile_search(
                 context,
@@ -394,22 +395,17 @@ def run_split(
     *,
     cohorts: int,
     data_dir: Path = DEFAULT_DATA_DIR,
-    manifest_path: Path | None = None,
     strategies: Sequence[Part20Strategy] | None = None,
 ) -> SplitResult:
-    """Run one split of one case in this process. Only ``search`` uses the last two arguments."""
+    """Run one split of one case in this process. Only ``search`` uses the strategies."""
     if case != "search":
         return _run_study(case, split, cohorts, data_dir)
-    if manifest_path is None:
-        raise ValueError("the search needs a cohort manifest")
-    return _run_search(split, cohorts, data_dir, manifest_path, strategies)
+    return _run_search(split, cohorts, data_dir, strategies)
 
 
-def _measure(
-    case: str, split: str, args: argparse.Namespace, manifest_path: Path
-) -> SplitResult:
+def _measure(case: str, split: str, args: argparse.Namespace) -> SplitResult:
     """Repeat one split in child processes: lowest times and highest memory."""
-    command = [sys.executable, __file__, "--probe", case, split, str(manifest_path)]
+    command = [sys.executable, __file__, "--probe", case, split]
     command += ["--cohorts", str(args.cohorts), "--data-dir", str(args.data_dir)]
     runs = []
     for _ in range(args.repeat):
@@ -456,34 +452,25 @@ def main() -> int:
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument("--repeat", type=int, default=3, help="child processes for each split")
     parser.add_argument("--json", type=Path, help="also write the measurements to this file")
-    parser.add_argument("--probe", nargs=3, help=argparse.SUPPRESS)
+    parser.add_argument("--probe", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args()
     batch_cohorts = args.batch_cohorts or [1, 10, 30]
     if min(args.cohorts, args.repeat, *batch_cohorts) < 1:
         parser.error("--cohorts, --repeat and --batch-cohorts must be positive")
 
     if args.probe:
-        case, split, manifest = args.probe
-        result = run_split(
-            case, split, cohorts=args.cohorts, data_dir=args.data_dir, manifest_path=Path(manifest)
-        )
+        case, split = args.probe
+        result = run_split(case, split, cohorts=args.cohorts, data_dir=args.data_dir)
         print(json.dumps(asdict(result)))
         return 0
 
     measured: dict[str, dict[str, SplitResult]] = {}
-    with tempfile.TemporaryDirectory() as directory:
-        manifest_path = Path(directory) / "manifest.json"
-        for case in args.case or CASES:
-            if case == "search":
-                from tools.ern.build_cohort_manifest import build_manifest_file, write_manifest
-
-                write_manifest(build_manifest_file(args.data_dir), manifest_path)
-            measured[case] = {
-                split: _measure(case, split, args, manifest_path)
-                for split in case_splits(case, batch_cohorts)
-            }
-            units = measured[case]["whole"].units
-            print(f"\n## {case}: {units} units\n\n{_case_table(measured[case])}", flush=True)
+    for case in args.case or CASES:
+        measured[case] = {
+            split: _measure(case, split, args) for split in case_splits(case, batch_cohorts)
+        }
+        units = measured[case]["whole"].units
+        print(f"\n## {case}: {units} units\n\n{_case_table(measured[case])}", flush=True)
 
     stages = ("import", "dataset", "plan", "first_kernel")
     fixed = {case: results["whole"].fixed_cost for case, results in measured.items()}

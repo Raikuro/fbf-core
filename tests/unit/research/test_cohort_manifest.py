@@ -9,14 +9,7 @@ from fbf.core.datasets.ern import PreparedDatasetMetadata
 from fbf.core.domain.model.asset import AssetClass
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.market_snapshot import MarketSnapshot
-from fbf.core.domain.model.money import Currency, Money
-from fbf.core.research.cohort_manifest import build_effective_manifest
-from fbf.core.research.part3_planner import (
-    CohortManifest,
-    Part3PlannerConfig,
-    materialize_part3_plan,
-)
-from fbf.core.study import CohortSpecification
+from fbf.core.research.cohort_manifest import CohortManifest, build_effective_manifest
 
 _ASSET = AssetClass(id="equity", name="Equity", description="")
 _CUTOFF = date(2000, 3, 1)
@@ -94,41 +87,8 @@ def test_cape_independent_manifest_allows_post_cutoff_cohorts() -> None:
     assert entries["2000-04-01"].max_horizon_months == 21
 
 
-def test_cape_independent_part3_plan_accepts_post_cutoff_cohorts() -> None:
-    dataset = _dataset(date(2000, 1, 1), 24)
-    manifest = build_effective_manifest(
-        dataset=dataset,
-        metadata=_metadata(dataset),
-        cape_rows=_CAPE_ROWS,
-        cohort_start=date(2000, 2, 1),
-        cohort_end=date(2000, 6, 1),
-        require_cape=False,
-    )
-    config = Part3PlannerConfig(
-        equity_allocations=(Decimal(1),),
-        withdrawal_rates=(Decimal("0.04"),),
-        horizon_years=(1,),
-        final_value_targets=None,
-        allocation_policy_type="ConstantAllocationPolicy",
-        withdrawal_policy_type="FixedRealWithdrawalPolicy",
-    )
-
-    result = materialize_part3_plan(
-        manifest=manifest,
-        canonical_trajectory=dataset,
-        config=config,
-        initial_wealth=Money(Decimal(1000000), Currency.EUR),
-    )
-
-    assert len(result.cohorts) == 5
-    assert len(result.plan.units) == 5
-    assert result.get_cape_metadata(
-        CohortSpecification(start_date=date(2000, 4, 1))
-    ) == (None, "EXTREME")
-
-
 def test_four_regime_uses_previous_month_cape() -> None:
-    """Part 3 four-regime classification lags CAPE by one month."""
+    """The four-regime classification lags CAPE by one month."""
     manifest = _manifest(require_cape=False)
     entries = {entry.cohort_date: entry for entry in manifest.cohorts}
 

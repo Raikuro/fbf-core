@@ -30,14 +30,14 @@ Published anchors (see docs/ERN_METHODOLOGY.md section 2):
 The published 97% is the D/60Y/CAPE20-30 result, not the D overall-population
 result. D overall is retained as a diagnostic and is never compared with 97%.
 
-The canonical 2026 study uses the current canonical configuration. The
-historical 2016 replication uses the dedicated article-era configuration with
-a September 2016 cutoff and the Article Part 1 forward projections.
+The canonical 2026 study is ``examples/studies/ern_part3_replication.yaml``. The
+historical 2016 replication is ``ern_part3_2016.yaml``, with a September 2016
+cutoff and the Article Part 1 forward projections.
 """
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -45,37 +45,43 @@ from typing import Any
 
 import pytest
 
+from fbf.core import (
+    StudyConfiguration,
+    StudyDefinition,
+    cohort_start_states,
+    open_study,
+    run_cohort_batch,
+)
 from fbf.core.domain.model.money import Currency, Money
-from fbf.core.domain.policies.cape_regime import CapeRegime
-from fbf.core.execution import (
-    ExecutionOptions,
-    iter_execute_study_plan,
-)
-from fbf.core.research.part3_aggregation import aggregate_part3_results
-from fbf.core.research.part3_pipeline import adapt_part3_to_builtin
-from fbf.core.research.part3_planner import PART3_EXPENSE_RATIO
-from fbf.core.research.part3_study import (
-    build_part3_plan_from_configuration,
-    load_packaged_part3_configuration,
-)
+from fbf.core.domain.policies.cape_regime import CapeRegime, classify_cape_regime
+from fbf.core.study.builder import build_study_plan
+from tests.support.yaml import load_yaml
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 
-DATA_DIR = Path("data/inputs/ern")
+DATA_DIR = "data/inputs/ern"
 INITIAL_WEALTH = Money(Decimal(1000000), Currency.EUR)
+EXPENSE_RATIO = Decimal("0.0005")
+# Cohorts of one batch, to bound the memory of the plans.
+BATCH_COHORTS = 100
 
 # Tolerance for anchor comparison: 1 percentage point.
 ANCHOR_TOLERANCE = Decimal("0.01")
 
-_CANONICAL_CONFIG = load_packaged_part3_configuration()
-_HISTORICAL_2016_CONFIG = load_packaged_part3_configuration("part3_2016.json")
+
+def _load_study(name: str) -> StudyConfiguration:
+    return StudyConfiguration.from_mapping(load_yaml(Path("examples/studies") / name))
+
+
+_CANONICAL_CONFIG = _load_study("ern_part3_replication.yaml")
+_HISTORICAL_2016_CONFIG = _load_study("ern_part3_2016.yaml")
 
 
 def _experiment_pairs(config: Any) -> dict[str, tuple[Decimal, Decimal]]:
     if config.experiments is None:
-        raise RuntimeError("Packaged Part 3 configuration must define experiments")
+        raise RuntimeError("A Part 3 study must define experiments")
     return {
         experiment.id: (experiment.withdrawal_rate, experiment.final_value_target)
         for experiment in config.experiments
@@ -114,212 +120,86 @@ class _Part3Metrics:
     d60_overall: _CellResult
 
 
-@dataclass(frozen=True)
-class _StreamedPart3Result:
-    """Memory-bounded Part 3 execution result used by the E2E tests."""
-
-    results: tuple[Any, ...]
-    aggregation: Any
-
-    @property
-    def total_units(self) -> int:
-        return len(self.results)
-
-
-def _execute_part3_streaming(
-    plan_result: Any, options: ExecutionOptions
-) -> _StreamedPart3Result:
-    """Execute Part 3 in bounded slices and aggregate the summary results."""
-    builtin = adapt_part3_to_builtin(plan_result)
-    summary_results: list[Any] = []
-    for chunk in iter_execute_study_plan(builtin, options=options):
-        summary_results.extend(chunk.result.results)
-
-    n_cohorts = len(plan_result.cohorts)
-    n_params = len(plan_result.param_configs)
-    per_unit_cohorts = tuple(
-        cohort for cohort in plan_result.cohorts for _ in range(n_params)
-    )
-    per_unit_params = tuple(
-        param for _ in range(n_cohorts) for param in plan_result.param_configs
-    )
-    results = tuple(summary_results)
-    aggregation = aggregate_part3_results(
-        cohorts=per_unit_cohorts,
-        param_configs=per_unit_params,
-        simulation_results=results,
-        get_cape_metadata=plan_result.get_cape_metadata,
-    )
-    return _StreamedPart3Result(results=results, aggregation=aggregation)
-
-
-def _compute_overall_by_cell(
-    plan_result: Any,
-    execution_results: tuple[Any, ...],
-) -> dict[tuple[Decimal, Decimal, int, Decimal], tuple[int, int]]:
-    """Compute overall (all-cohort) success rates per parameter cell.
-
-    Returns a dict mapping (wr, fv, horizon, equity) -> (successes, total).
-    """
-    n_cohorts = len(plan_result.cohorts)
-    n_params = len(plan_result.param_configs)
-
-    cell_stats: dict[
-        tuple[Decimal, Decimal, int, Decimal], tuple[int, int]
-    ] = defaultdict(lambda: (0, 0))
-
-    idx = 0
-    for _cohort_idx in range(n_cohorts):
-        for param_idx in range(n_params):
-            pc = plan_result.param_configs[param_idx]
-            wr = Decimal(str(pc.values.get("withdrawal_rate", "0")))
-            raw_fv = pc.values.get("final_value_target")
-            fv = Decimal(str(raw_fv)) if raw_fv is not None else Decimal(0)
-            horizon = int(pc.values.get("horizon_years", 0))
-            equity = Decimal(str(pc.values.get("equity_allocation", "0")))
-
-            success = execution_results[idx].statistics.success
-            key = (wr, fv, horizon, equity)
-            s, t = cell_stats[key]
-            cell_stats[key] = (s + (1 if success else 0), t + 1)
-            idx += 1
-
-    return dict(cell_stats)
-
-
 def _rate(successes: int, total: int) -> Decimal:
     if total == 0:
         return Decimal(0)
     return Decimal(str(successes)) / Decimal(str(total))
 
 
-def _find_cape_row(
-    regime_aggregations: tuple[Any, ...],
-    wr: Decimal,
-    fv: Decimal,
-    horizon: int,
-    equity: Decimal,
-    cape_regime: CapeRegime,
-) -> Any:
-    """Find the single matching regime aggregation row."""
-    rows = [
-        r for r in regime_aggregations
-        if (
-            r.withdrawal_rate == wr
-            and r.terminal_target == fv
-            and r.horizon_years == horizon
-            and r.equity_allocation == equity
-            and r.cape_regime == cape_regime
-        )
-    ]
-    return rows[0] if len(rows) == 1 else None
-
-
-def _cape_cell(
-    regime_aggregations: tuple[Any, ...],
-    wr: Decimal,
-    fv: Decimal,
-    horizon: int,
-    equity: Decimal,
-    cape_regime: CapeRegime,
-) -> _CellResult:
-    row = _find_cape_row(
-        regime_aggregations, wr, fv, horizon, equity, cape_regime
-    )
-    if row is None:
-        raise AssertionError(
-            f"No {cape_regime} row for WR={wr}, FV={fv}, "
-            f"horizon={horizon}, equity={equity}"
-        )
-    return _CellResult(
-        rate=row.success_rate,
-        successes=row.successful_cohorts,
-        total=row.total_cohorts,
-    )
-
-
-def _overall_cell(
-    overall: dict[tuple[Decimal, Decimal, int, Decimal], tuple[int, int]],
-    wr: Decimal,
-    fv: Decimal,
-    horizon: int,
-    equity: Decimal,
-) -> _CellResult:
-    successes, total = overall[(wr, fv, horizon, equity)]
-    return _CellResult(
-        rate=_rate(successes, total),
-        successes=successes,
-        total=total,
-    )
-
-
 @pytest.fixture(scope="class")
 def part3_metrics(request: pytest.FixtureRequest) -> _Part3Metrics:
     """Execute Part 3 and retain only lightweight metrics for assertions."""
     assert request.cls is not None
-    config: Any = request.cls.CONFIG
+    config: StudyConfiguration = request.cls.CONFIG
     experiments: dict[str, tuple[Decimal, Decimal]] = request.cls.EXPERIMENTS
 
-    plan_result = build_part3_plan_from_configuration(
+    study = open_study(StudyDefinition(config, INITIAL_WEALTH), DATA_DIR)
+    states = cohort_start_states(study)
+    cells = tuple(
+        (
+            Decimal(str(pc.values["withdrawal_rate"])),
+            Decimal(str(pc.values["final_value_target"])),
+            int(str(pc.values["horizon_years"])),
+            Decimal(str(pc.values["equity_allocation"])),
+        )
+        for pc in study.param_configs
+    )
+
+    total_units = 0
+    totals: Counter[tuple[Any, ...]] = Counter()
+    successes: Counter[tuple[Any, ...]] = Counter()
+    high_totals: Counter[tuple[Any, ...]] = Counter()
+    high_successes: Counter[tuple[Any, ...]] = Counter()
+    for first in range(0, len(study.cohorts), BATCH_COHORTS):
+        batch = run_cohort_batch(
+            study, range(first, min(first + BATCH_COHORTS, len(study.cohorts)))
+        )
+        total_units += len(batch.outcomes)
+        for outcome in batch.outcomes:
+            cell = cells[outcome.configuration_index]
+            totals[cell] += 1
+            successes[cell] += outcome.success
+            cape = states[outcome.cohort_index].cape
+            if cape is not None and classify_cape_regime(cape) is CapeRegime.HIGH:
+                high_totals[cell] += 1
+                high_successes[cell] += outcome.success
+
+    def cell_result(
+        experiment_id: str, horizon: int, *, high: bool = True
+    ) -> _CellResult:
+        key = (*experiments[experiment_id], horizon, Decimal("1.0"))
+        total = (high_totals if high else totals)[key]
+        success = (high_successes if high else successes)[key]
+        assert total > 0, f"No cohorts for {key}"
+        return _CellResult(
+            rate=_rate(success, total), successes=success, total=total
+        )
+
+    first_cohort = study.cohorts[0].start_date
+    built = build_study_plan(
+        config,
         DATA_DIR,
         INITIAL_WEALTH,
-        configuration=config,
+        cohort_filter=lambda cohort: cohort.start_date == first_cohort,
     )
-    options = ExecutionOptions(
-    )
-    pipeline_result = _execute_part3_streaming(plan_result, options)
-    overall = _compute_overall_by_cell(plan_result, pipeline_result.results)
-
-    regimes = pipeline_result.aggregation.regime_aggregations
-    a_wr, a_fv = experiments["A"]
-    b_wr, b_fv = experiments["B"]
-    c_wr, c_fv = experiments["C"]
-    d_wr, d_fv = experiments["D"]
 
     return _Part3Metrics(
-        total_units=pipeline_result.total_units,
-        n_cohorts=len(plan_result.cohorts),
-        n_params=len(plan_result.param_configs),
-        equities=frozenset(
-            Decimal(str(pc.values.get("equity_allocation", "0")))
-            for pc in plan_result.param_configs
-        ),
-        horizons=frozenset(
-            int(pc.values.get("horizon_years", 0))
-            for pc in plan_result.param_configs
-        ),
-        wr_fv_pairs=frozenset(
-            (
-                Decimal(str(pc.values.get("withdrawal_rate", "0"))),
-                Decimal(str(pc.values.get("final_value_target", "0"))),
-            )
-            for pc in plan_result.param_configs
-        ),
+        total_units=total_units,
+        n_cohorts=len(study.cohorts),
+        n_params=len(study.param_configs),
+        equities=frozenset(equity for _, _, _, equity in cells),
+        horizons=frozenset(horizon for _, _, horizon, _ in cells),
+        wr_fv_pairs=frozenset((wr, fv) for wr, fv, _, _ in cells),
         all_units_have_configured_expense_ratio=all(
-            unit.expense_ratio == PART3_EXPENSE_RATIO
-            for unit in plan_result.plan
+            unit.expense_ratio == EXPENSE_RATIO for unit in built.plan
         ),
-        a30_high=_cape_cell(
-            regimes, a_wr, a_fv, 30, Decimal("1.0"), CapeRegime.HIGH
-        ),
-        a60_high=_cape_cell(
-            regimes, a_wr, a_fv, 60, Decimal("1.0"), CapeRegime.HIGH
-        ),
-        b60_high=_cape_cell(
-            regimes, b_wr, b_fv, 60, Decimal("1.0"), CapeRegime.HIGH
-        ),
-        c60_overall=_overall_cell(
-            overall, c_wr, c_fv, 60, Decimal("1.0")
-        ),
-        c60_high=_cape_cell(
-            regimes, c_wr, c_fv, 60, Decimal("1.0"), CapeRegime.HIGH
-        ),
-        d60_high=_cape_cell(
-            regimes, d_wr, d_fv, 60, Decimal("1.0"), CapeRegime.HIGH
-        ),
-        d60_overall=_overall_cell(
-            overall, d_wr, d_fv, 60, Decimal("1.0")
-        ),
+        a30_high=cell_result("A", 30),
+        a60_high=cell_result("A", 60),
+        b60_high=cell_result("B", 60),
+        c60_overall=cell_result("C", 60, high=False),
+        c60_high=cell_result("C", 60),
+        d60_high=cell_result("D", 60),
+        d60_overall=cell_result("D", 60, high=False),
     )
 
 
@@ -367,11 +247,11 @@ class _Part3ReplicationBase:
         self, part3_metrics: _Part3Metrics
     ) -> None:
         """The configured 0.05% annual fee reaches every planned unit."""
-        assert Decimal("0.0005") == PART3_EXPENSE_RATIO
+        assert self.CONFIG.expense_ratio == EXPENSE_RATIO
         assert part3_metrics.all_units_have_configured_expense_ratio
 
-    def test_manifest_cohort_count(self, part3_metrics: _Part3Metrics) -> None:
-        """1,739 canonical cohorts are present."""
+    def test_cohort_count(self, part3_metrics: _Part3Metrics) -> None:
+        """The 1,739 cohorts of the article are present."""
         assert part3_metrics.n_cohorts == 1739
 
     def test_equity_weight_count(self, part3_metrics: _Part3Metrics) -> None:
