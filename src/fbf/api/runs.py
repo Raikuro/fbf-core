@@ -656,7 +656,8 @@ def open_run_study(connection: psycopg.Connection, uuid: UUID, data_dir: Path) -
     study = open_study(definition, str(data_dir), files=files)
     if study.provenance.data_hash != run.data_hash:
         raise RunStudyChanged(
-            f"the data has changed since the run was created: its hash was {run.data_hash}, and "
+            "the data has changed since the run was created, or the run is older than the current "
+            f"way to calculate its hash: it was {run.data_hash}, and "
             f"now it is {study.provenance.data_hash}. Run the study again"
         )
     return study

@@ -408,6 +408,7 @@ need. They are listed in [`README.md`](README.md#settings).
 | `start_states.py` | Conditions on the market at the start, and the cohorts that meet them (D068) |
 | `queue.py` | Batches: claim, save, fail, and return to the queue |
 | `worker.py` | One worker process |
+| `core_source.py` | Hash of the code of Core that the process runs (D057) |
 | `supervisor.py` | Which workers to start and stop |
 | `trajectories.py` | Monthly values, calculated on request |
 | `exports.py` | The summary and the simulations of a completed run as CSV (D067) |
@@ -430,8 +431,8 @@ need. They are listed in [`README.md`](README.md#settings).
 Monthly values are not stored. They are calculated again for one configuration, and their outcomes are
 compared with the stored ones, because Core can change without a new version number (D057).
 
-`schema_version` has a single row. An empty database gets the tables, and one of version 2 or 3 is upgraded
-(D068, D070). One with another schema version, or with the tables of another program, is refused. There are no
+`schema_version` has a single row. An empty database gets the tables, and one of version 2, 3, or 4 is upgraded
+(D057, D068, D070). One with another schema version, or with the tables of another program, is refused. There are no
 other migrations while no version is published.
 
 ### 14.5 Life of a Run

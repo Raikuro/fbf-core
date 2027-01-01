@@ -784,7 +784,8 @@ about 3 ms. Trajectories do not need the same code, because their outcomes are c
 
 **Consequence:** After a change of data or of Core, the trajectories of an old run may be refused. Run the
 study again. Any change in a source file of Core, even in a comment, stops the unfinished runs, and a server that was running
-during the change must be restarted, or its new runs fail too. A run saved without the hash cannot be continued.
+during the change must be restarted, or its new runs fail too. A run saved without the hash cannot be continued,
+and, if its study does not read the federal funds rate, its data hash followed another rule and its trajectories are refused.
 
 ---
 

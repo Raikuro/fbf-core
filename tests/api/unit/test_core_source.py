@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fbf.api.core_source import source_hash
+import fbf.core
+from fbf.api.core_source import CORE_SOURCE_HASH, source_hash
 
 
 def test_the_hash_changes_with_the_code_and_not_with_other_files(tmp_path: Path) -> None:
@@ -22,3 +23,9 @@ def test_the_hash_changes_with_the_code_and_not_with_other_files(tmp_path: Path)
 
     module.rename(tmp_path / "kernel.py")
     assert source_hash(tmp_path) not in (first, changed)
+
+
+def test_the_hash_of_a_run_is_that_of_the_engine() -> None:
+    package = Path(fbf.core.__file__).parent
+    assert (package / "execution" / "strategies" / "numba_kernel.py").is_file()
+    assert source_hash(package) == CORE_SOURCE_HASH

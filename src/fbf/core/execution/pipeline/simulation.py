@@ -91,7 +91,7 @@ class SimulationStatistics:
     failure_month: int | None
     failure_state: str | None
     months_simulated: int
-    final_loan: float = 0.0
+    final_loan: Decimal = Decimal(0)
     execution_time_seconds: float = field(default=0.0, compare=False)
 
 
