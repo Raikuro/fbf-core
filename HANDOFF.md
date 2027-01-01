@@ -3,7 +3,7 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** studies with a pension or contributions run about ten times faster, with equal results. Before that, 20 more studies show what Parts 20, 42, 49, and 52 conclude; the [methodology](docs/ERN_METHODOLOGY.md#4-article-experiments)
+- **Done last:** the studies with a pension run about ten times faster, with equal results. Before that, 20 more studies show what Parts 20, 42, 49, and 52 conclude; the [methodology](docs/ERN_METHODOLOGY.md#4-article-experiments)
   says which one shows each experiment. Final targets share one simulation (D009), a run is not continued with other code of Core (D057),
   and the data hash leaves out the federal funds rate when a study does not read it (D001). 2,826 of 3,143
   published values are reproduced, and the rest have a [probable cause](docs/ERN_METHODOLOGY.md#what-is-left-and-why).
