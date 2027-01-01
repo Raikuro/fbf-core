@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from decimal import Decimal
 from itertools import product
 
 from fbf.core.domain.model.money import Money
@@ -46,6 +47,19 @@ class OpenStudy:
     cohorts: tuple[CohortSpecification, ...]
     param_configs: tuple[ParameterConfiguration, ...]
     provenance: StudyProvenance
+
+
+@dataclass(frozen=True, slots=True)
+class CohortStartState:
+    """State of the market in the first snapshot of the run of a cohort.
+
+    ``cape`` is None when that month has none, as in the projected months.
+    ``drawdown`` is the fall of the real equity index from its highest level so far:
+    0 at the peak, and 0.1 for 10% below it.
+    """
+
+    cape: Decimal | None
+    drawdown: Decimal
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +146,22 @@ def open_study(definition: StudyDefinition, data_dir: str) -> OpenStudy:
         param_configs=param_configs,
         provenance=study_provenance(definition, inputs.metadata),
     )
+
+
+def cohort_start_states(study: OpenStudy) -> tuple[CohortStartState, ...]:
+    """Return the start state of each cohort, in the order of ``study.cohorts``.
+
+    A study with one more year of work takes the start of the work, not of the retirement.
+    """
+    snapshots = {snapshot.date: snapshot for snapshot in study.inputs.dataset}
+    states = []
+    for cohort in study.cohorts:
+        snapshot = snapshots[cohort.start_date]
+        equity = next(
+            level for asset, level in snapshot.index_levels.items() if asset.id == "equity"
+        )
+        states.append(CohortStartState(snapshot.cape, 1 - equity / snapshot.running_ath))
+    return tuple(states)
 
 
 def split_cohorts(
@@ -274,9 +304,11 @@ def combine_cohort_batches(
 
 __all__ = [
     "CohortBatchResult",
+    "CohortStartState",
     "CohortTrajectory",
     "OpenStudy",
     "UnitOutcome",
+    "cohort_start_states",
     "combine_cohort_batches",
     "open_study",
     "run_cohort_batch",

@@ -317,6 +317,10 @@ The signatures and contracts are in the docstrings.
   values of one configuration over a range of cohorts. Core knows nothing of queues
   or databases: whoever owns the run decides where each batch runs and is stored.
   See [D045](./docs/DECISIONS.md#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations).
+* **State at the start** — `cohort_start_states(study)` gives, for each cohort of an
+  `OpenStudy`, the CAPE and the fall of the real index from its peak in the first
+  snapshot of the run, to group results by the market on the day of retirement. The
+  limits of the groups belong to the consumer.
 * **Memory of a run** — `estimate_memory()` and `plan_workers()`, see
   [D046](./docs/DECISIONS.md#d046-estimate-memory-from-fitted-costs).
 

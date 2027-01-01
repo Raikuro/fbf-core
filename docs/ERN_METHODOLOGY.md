@@ -89,7 +89,7 @@ real level of `spx_tr_real.csv` multiplied by the CPI.
 Part 52 uses the CPI-adjusted real index, with its peak since the start of the
 trajectory ([decision](DECISIONS.md#part-52-index-level-drawdown-and-repayment-triggers)).
 The state stored in each snapshot (`is_ath`, `is_underwater`, `running_ath`) uses the
-real index and its peak since 1871; neither rule reads it.
+real index and its peak since the base snapshot of 1871-01; neither rule reads it.
 
 The published evidence is:
 
@@ -126,6 +126,11 @@ which is constant by default. The nominal `spx_tr.csv` series is auxiliary: only
 `compare_published_tables.py` uses it, to check the rule without the engine.
 
 ### CAPE conditioning
+
+The results by the state of the market use the first snapshot of each run, which is the
+month before the first month of retirement: its CAPE, and the fall of the real index from
+its peak since 1871 (`cohort_start_states`). A study with one more year of work uses the
+start of the work, as Part 42 does. A run that starts in the projection has no CAPE.
 
 Four-level regimes: `BELOW_15` (<15), `MODERATE` (15-<20), `HIGH` (20-<30), and
 `EXTREME` (>=30). Part 3 states that cohorts are classified by CAPE at the start
