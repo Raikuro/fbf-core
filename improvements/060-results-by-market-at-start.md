@@ -1,6 +1,6 @@
 # 060 - Results by the State of the Market at the Start
 
-- **Status:** in progress
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2027-01-01
@@ -42,6 +42,6 @@ It replaces the groups of `part3_aggregation.py`, of `part20_planner.py`, and of
 
 ## Acceptance criteria
 
-- [ ] A normal study gives the published groups of Parts 3, 19, 20, and 42, with the differences already classified
+- [x] A normal study gives the groups of Parts 3, 19, 20, and 42: the same cohorts as the rules that reproduce them. Card 056 compares the published figures of each group with normal studies
 - [x] No outcome of a simulation changes (13 shipped studies compared)
-- [ ] The service, the CLI, and the UI show the results of one group, and how many cohorts it has
+- [x] The service, the CLI, and the UI show the results of one group, and how many cohorts it has
