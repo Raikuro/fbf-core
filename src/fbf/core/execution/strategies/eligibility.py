@@ -210,14 +210,7 @@ def _trajectory_clusters(
 
 def _initial_portfolio_value(context: SimulationContext) -> Decimal:
     """Return the portfolio value at the first dataset snapshot."""
-    snapshot = context.dataset[0]
-    return sum(
-        (
-            holding.units * snapshot.index_levels[holding.asset_class]
-            for holding in context.initial_portfolio.holdings
-        ),
-        Decimal(0),
-    )
+    return context.initial_portfolio.value(context.dataset[0].index_levels)
 
 
 def _effective_fixed_real_withdrawal_base(
