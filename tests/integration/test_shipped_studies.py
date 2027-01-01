@@ -41,6 +41,26 @@ EXPECTED_UNITS = {
     "ern_part42_2020.yaml": (1739, 45, 78255),
     "ern_part49.yaml": (1739, 6, 10434),
     "ern_part52.yaml": (1739, 6, 10434),
+    "ern_part20_failure_rates.yaml": (1739, 430, 747770),
+    "ern_part20_failure_rates_2017.yaml": (1739, 430, 747770),
+    "ern_part20_final_targets.yaml": (1739, 615, 1069485),
+    "ern_part20_final_targets_2017.yaml": (1739, 615, 1069485),
+    "ern_part42_30y_2020.yaml": (1739, 24, 41736),
+    "ern_part42_30y_contributions_2020.yaml": (1739, 24, 41736),
+    "ern_part42_30y_delay_2020.yaml": (1739, 24, 41736),
+    "ern_part42_50y_2020.yaml": (1739, 24, 41736),
+    "ern_part42_50y_contributions_2020.yaml": (1739, 24, 41736),
+    "ern_part42_50y_delay_2020.yaml": (1739, 24, 41736),
+    "ern_part42_50y_pension_2020.yaml": (1739, 24, 41736),
+    "ern_part42_50y_pension_contributions_2020.yaml": (1739, 24, 41736),
+    "ern_part42_50y_pension_delay_2020.yaml": (1739, 24, 41736),
+    "ern_part42_50y_pension_two_years_2020.yaml": (1739, 24, 41736),
+    "ern_part49_half_loan.yaml": (1739, 6, 10434),
+    "ern_part49_loan_only.yaml": (1739, 6, 10434),
+    "ern_part49_no_loan.yaml": (1739, 2, 3478),
+    "ern_part52_1929.yaml": (1, 3045, 3045),
+    "ern_part52_1965.yaml": (1, 5355, 5355),
+    "ern_part52_all_cohorts.yaml": (1739, 75, 130425),
 }
 
 
@@ -82,8 +102,9 @@ def test_every_shipped_study_builds_expected_filtered_plan(
     assert len(received) == expected_cohorts
     assert len(built.param_configs) == expected_configurations
     assert expected_cohorts * expected_configurations == expected_units
-    assert len(built.plan.units) == 2 * expected_configurations
-    assert {unit.cohort for unit in built.plan.units} == {received[0], received[-1]}
+    edges = {received[0], received[-1]}
+    assert len(built.plan.units) == len(edges) * expected_configurations
+    assert {unit.cohort for unit in built.plan.units} == edges
     assert all(unit.parameter_config in built.param_configs for unit in built.plan.units)
 
 
