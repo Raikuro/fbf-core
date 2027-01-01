@@ -31,10 +31,10 @@ from fbf.core.execution import (
     ExecutionOptions,
     NoOpProfiler,
     UnsupportedConfigurationError,
-    _extract_simulation_contexts,
     _select_numba_executor,
     execute_study_plan,
 )
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
 )
@@ -259,7 +259,7 @@ def test_annual_constant_nominal_rejected_by_monthly_only_kernel() -> None:
             Decimal("0.04"), frequency=WithdrawalFrequency.ANNUAL
         ),
     )
-    context = _extract_simulation_contexts(built.plan)[0]
+    context = translate_plan(built.plan)[0]
 
     assert not is_numba_context_eligible(context)
     with pytest.raises(UnsupportedConfigurationError):
@@ -321,7 +321,7 @@ def test_escalating_policy_is_rejected_by_generic_numba(
             frequency=frequency,
         ),
     )
-    context = _extract_simulation_contexts(built.plan)[0]
+    context = translate_plan(built.plan)[0]
 
     assert not is_numba_context_eligible(context)
     with pytest.raises(UnsupportedConfigurationError):
@@ -396,7 +396,7 @@ def test_fixed_real_static_uses_fixed_real_recurrence_regardless_of_target() -> 
         portfolio=portfolio,
         dataset=dataset,
     )
-    oracle_context = _extract_simulation_contexts(reference_built.plan)[0]
+    oracle_context = translate_plan(reference_built.plan)[0]
     assert is_constant_allocation_eligible(oracle_context)
     assert is_numba_context_eligible(oracle_context)
 
@@ -407,7 +407,7 @@ def test_fixed_real_static_uses_fixed_real_recurrence_regardless_of_target() -> 
         dataset=dataset,
         final_value_target=Decimal("0.5"),
     )
-    target_context = _extract_simulation_contexts(target_built.plan)[0]
+    target_context = translate_plan(target_built.plan)[0]
     assert is_constant_allocation_eligible(target_context)
     assert is_numba_context_eligible(target_context)
 
@@ -423,7 +423,7 @@ def test_executor_rejects_ineligible_context() -> None:
         portfolio=_three_asset_portfolio(),
         dataset=_make_dataset(include_gold=True),
     )
-    contexts = _extract_simulation_contexts(built.plan)
+    contexts = translate_plan(built.plan)
     definition = EngineExperimentDefinition(
         name="strict",
         description="strict",

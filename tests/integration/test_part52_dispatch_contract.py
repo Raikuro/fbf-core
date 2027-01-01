@@ -31,10 +31,10 @@ from fbf.core.execution import (
     ExecutionOptions,
     NoOpProfiler,
     UnsupportedConfigurationError,
-    _extract_simulation_contexts,
     _select_numba_executor,
     execute_study_plan,
 )
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
 from fbf.core.study.builder import BuiltStudy
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -153,7 +153,7 @@ class TestHorizonAgreement:
         unit = _part52_unit(date(1965, 11, 1), None, dataset)
         built = _built_plan((unit,), horizon_months=12)
 
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
         assert contexts[0].horizon_months == 12
 
         # A schedule of exactly ``experiment.horizon_months`` entries must be

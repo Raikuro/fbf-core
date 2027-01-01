@@ -478,11 +478,11 @@ class TestDebtInterestRateRealProductionPropagation:
 
     @pytest.mark.parametrize("is_real", [True, False])
     def test_dispatch_context_extraction_preserves_flag(self, is_real: bool) -> None:
-        from fbf.core.execution import _extract_simulation_contexts
+        from fbf.core.execution._unit_context import translate_plan
 
         built = _make_debt_study(debt_interest_rate_is_real=is_real)
 
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
 
         assert len(contexts) == 1
         ctx = contexts[0]

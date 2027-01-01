@@ -37,6 +37,21 @@ class MonthlyResult:
     # external cash-flow schedule was applied.
     net_cash_flow: Money | None = None
 
+    @property
+    def portfolio_value(self) -> Decimal:
+        """Value of the portfolio at the prices of the month, without any debt."""
+        return self.portfolio.value(self.market_snapshot.index_levels)
+
+    @property
+    def equity_weight(self) -> Decimal | None:
+        """Share of equity in the allocation, or ``None`` if there is none."""
+        if self.allocation is None:
+            return None
+        for asset_class, weight in self.allocation.weights.items():
+            if asset_class.id == "equity":
+                return weight
+        return None
+
 
 @dataclass(frozen=True)
 class DebtSnapshot:

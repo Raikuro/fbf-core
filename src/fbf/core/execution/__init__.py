@@ -129,10 +129,6 @@ class ExecutionOptions:
         return ExecutionOptions(profiler=ExecutionProfiler(), **kwargs)
 
 
-# The dispatch checks of the tests translate with this name too.
-_extract_simulation_contexts = translate_plan
-
-
 def _select_numba_executor(
     built: Any,
     opt: ExecutionOptions,
@@ -151,7 +147,7 @@ def _select_numba_executor(
     translated them.
     """
     if contexts is None:
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
     # Imported here because these modules load Numba, which `import fbf.core` does not need.
     from fbf.core.execution.strategies.loans_numba_executor import (
         LoansNumbaExecutor,
@@ -263,7 +259,7 @@ def execute_study_plan(
     profiler.start("total")
 
     profiler.start("context_translation")
-    contexts = _extract_simulation_contexts(built.plan)
+    contexts = translate_plan(built.plan)
     profiler.stop("context_translation")
 
     profiler.start("executor_selection")
@@ -344,7 +340,7 @@ def iter_execute_study_plan(
     profiler.start("total")
     try:
         profiler.start("context_translation")
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
         profiler.stop("context_translation")
 
         profiler.start("executor_selection")

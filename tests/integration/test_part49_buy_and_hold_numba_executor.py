@@ -33,10 +33,10 @@ from fbf.core.execution import (
     ExecutionOptions,
     NoOpProfiler,
     UnsupportedConfigurationError,
-    _extract_simulation_contexts,
     _select_numba_executor,
     execute_study_plan,
 )
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
     SimulationResult,
@@ -1033,7 +1033,7 @@ class TestPart49BuyAndHoldDispatchContract:
             horizon_months=12,
         )
         built = _built_plan((bh_unit, constant_unit))
-        contexts = _extract_simulation_contexts(built.plan)
+        contexts = translate_plan(built.plan)
         assert not all(is_part49_buy_and_hold_eligible(ctx) for ctx in contexts)
         with pytest.raises(UnsupportedConfigurationError):
             _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))

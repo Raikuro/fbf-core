@@ -21,8 +21,7 @@ from fbf.core.domain.model.portfolio import AssetHolding, Portfolio
 
 @dataclass(frozen=True)
 class AccumulationResult:
-    """Result of the accumulation phase.
-    """
+    """Result of the accumulation phase."""
 
     final_portfolio: Portfolio
 

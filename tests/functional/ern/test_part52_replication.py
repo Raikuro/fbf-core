@@ -16,7 +16,8 @@ import pytest
 
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
-from fbf.core.execution import ExecutionOptions, _extract_simulation_contexts, execute_study_plan
+from fbf.core.execution import ExecutionOptions, execute_study_plan
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.study import StudyConfiguration, build_study_plan
 from tests.support.ern.part52_conditions import part52_conditions
 
@@ -88,7 +89,7 @@ def _configuration(row: dict[str, Any]) -> StudyConfiguration:
 
 def _run(row: dict[str, Any]) -> ScenarioSummary:
     built = build_study_plan(_configuration(row), DATA_DIR, INITIAL)
-    contexts = _extract_simulation_contexts(built.plan)
+    contexts = translate_plan(built.plan)
     anchor = next(
         context
         for context in contexts

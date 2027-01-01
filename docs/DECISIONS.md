@@ -15,14 +15,13 @@ This document does not grow with history:
 
 ## Decision Index
 
-Cite decisions by number. A new decision takes the next number, D055, with the heading
+Cite decisions by number. A new decision takes the next number, D056, with the heading
 `## Dnnn. <Title>` and a row here. Numbers of deleted decisions are not reused.
 
 | No. | Decision |
 |---|---|
 | D001 | [Identity of a Study, Its Data, and Its Runs](#d001-identity-of-a-study-its-data-and-its-runs) |
 | D002 | [Optional Maximum Drawdown](#optional-maximum-drawdown) |
-| D003 | [Explicit Metric Direction in Strategy Ranking](#explicit-metric-direction-in-strategy-ranking) |
 | D004 | [Arrays-Only Configuration Model](#arrays-only-configuration-model) |
 | D005 | [Multi-Horizon Execution](#multi-horizon-execution) |
 | D006 | [Policy Instance Sharing](#policy-instance-sharing) |
@@ -49,6 +48,7 @@ Cite decisions by number. A new decision takes the next number, D055, with the h
 | D052 | [Loans with a Variable Rate](#d052-loans-with-a-variable-rate) |
 | D053 | [Separate Engines, One Package](#d053-separate-engines-one-package) |
 | D054 | [What Stays Repeated](#d054-what-stays-repeated) |
+| D055 | [Only the Service Uses Core](#d055-only-the-service-uses-core) |
 
 ---
 
@@ -91,29 +91,6 @@ establish a drawdown. Reporting them as zero would fabricate a measured value
 and distort cross-strategy comparisons.
 
 **Consequence:** Storage and presentation code must preserve `None`.
-
----
-
-## Explicit Metric Direction in Strategy Ranking
-
-**Decision:** `StrategyComparator` ranks each metric according to an explicit
-`MetricDirection` (`MAXIMIZE` or `MINIMIZE`) declared in its
-`MetricDefinition`. The comparator never infers direction from metric names and
-applies no implicit default. Metrics referenced by a `RankingRule` must be
-declared exactly once; unavailable (`None`) values sort after every measured
-value regardless of direction.
-
-**Why:** Descending numeric ordering is correct for metrics such as success
-rate or final wealth, but wrong for loss magnitudes such as maximum drawdown.
-A single global ordering would silently invert the meaning of some metrics.
-Explicit per-metric direction keeps the ranking contract auditable and avoids
-metric-specific special cases.
-
-**Consequence:** Callers must declare a direction for every metric they rank.
-`max_drawdown` is declared `MINIMIZE` because it is a positive loss magnitude.
-Each metric also declares its aggregation, mean or worst; worst takes the highest
-value for `MINIMIZE` and the lowest for `MAXIMIZE`. `None` observations are
-excluded and an all-unavailable aggregate remains `None`.
 
 ---
 
@@ -691,3 +668,16 @@ use the code of the articles, so no consumer installs it, and another package fo
 
 **Why:** A review of every module of the four repositories, on 2026-12-31, found them. In each one, the copies change for different
 reasons, or joining them changes a result.
+
+---
+
+## D055. Only the Service Uses Core
+
+**Decision:** `fbf-api` is the only consumer of Core in this project. `fbf-cli` and `fbf-ui` send the studies to it over HTTP
+(D014 of `fbf-api`). Core and the service stay two packages.
+
+**Why:** A client with its own Core could read a study differently from the Core that runs it, and installed NumPy and Numba
+without using them. The clients stopped first, because a change of Core then has one consumer to change.
+
+**Alternative rejected:** One package with Core and the service. Whoever uses Core as a library would install FastAPI and a
+PostgreSQL driver, and the tests of Core could come to need a database.

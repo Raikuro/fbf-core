@@ -27,6 +27,7 @@ from fbf.core.study.configuration import (
     OmyStudyConfiguration,
     StudyConfiguration,
     StudyExperiment,
+    given_debt_settings,
 )
 from fbf.core.study.interest_rates import (
     _prepare_ffr_rates,
@@ -194,41 +195,25 @@ def study_provenance(
     )
 
 
+# The messages of OMY studies name these two settings by their fields.
+_OMY_SETTING_NAMES = {
+    "debt.variable_rate": "ffr_spread",
+    "debt.variable_rate.inflation_adjustment": "ffr_inflation_adjustment",
+}
+
+
 def _validate_omy_settings(config: StudyConfiguration) -> None:
     """Reject settings that OMY studies do not support."""
     if len(config.horizon_years) != 1:
         raise ValueError("OMY studies require exactly one horizon_years value")
     if config.cohort_horizon_years is not None:
         raise ValueError("OMY studies do not support cohort_horizon_years")
-    debt_and_ffr_fields = (
-        ("debt_interest_rate", "debt.interest_rate"),
-        ("debt_interest_rate_values", "debt.interest_rate"),
-        ("debt_ltv_limit", "debt.ltv_limit"),
-        ("debt_loan_draw_rate", "debt.loan_draw_rate"),
-        ("debt_borrow_pct", "debt.borrow_pct"),
-        ("debt_borrow_pct_values", "debt.borrow_pct"),
-        ("debt_drawdown_threshold", "debt.drawdown_threshold"),
-        ("debt_drawdown_threshold_values", "debt.drawdown_threshold"),
-        ("debt_on_track", "debt.on_track"),
-        ("ffr_spread", "ffr_spread"),
-        ("ffr_inflation_adjustment", "ffr_inflation_adjustment"),
-    )
     unsupported = [
-        label
-        for name, label in debt_and_ffr_fields
-        if getattr(config, name) is not None
+        _OMY_SETTING_NAMES.get(setting, setting) for setting in given_debt_settings(config)
     ]
-    if config.debt_interest_rate_is_real:
-        unsupported.append("debt.interest_rate_is_real")
-    if not config.debt_repays:
-        unsupported.append("debt.repays")
-    if config.debt_ltv_enforcement is not True:
-        unsupported.append("debt.ltv_enforcement")
-    if config.debt_ltv_is_failure is not True:
-        unsupported.append("debt.ltv_is_failure")
     if unsupported:
         raise ValueError(
-            "OMY studies do not support: " + ", ".join(sorted(set(unsupported)))
+            "OMY studies do not support: " + ", ".join(sorted(unsupported))
         )
 
 
