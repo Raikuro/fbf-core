@@ -108,17 +108,16 @@ The published evidence is:
   (2024-11-04) states: "I did use the CPI-adjusted (real) S&P 500 TR returns
   for the replenish timing."
 - [Part 58, "Flexibility is Overrated"](https://earlyretirementnow.com/2023/06/16/flexibility-swr-series-part-58/)
-  (2023-06-16), section "Why 5.5% isn't the new 4%…", third methodology bullet,
-  states: "I use the S&P500 (and predecessors) total return index… I adjust the
-  equity index with CPI inflation to determine the real drawdowns… I base the
-  all-time high on the month-end values only."
+  (2023-06-16), section "Why 5.5% isn't the new 4%…", states: "I use the S&P500 (and
+  predecessors) total return index… I adjust the equity index with CPI inflation to
+  determine the real drawdowns". It also uses month-end values.
 
 The published tables of Parts 19 and 20 contradict the comment of 2025: active glidepaths fit
 much better with the nominal index and its peak since the retirement
 ([evidence](#parts-19-and-20-with-article-data)).
-So does the chart of active glidepaths of Part 19: 1.5 pixels of mean distance to its
-16 curves, against 48 with the real index and the same peak, and 74 with the real index
-since 1871.
+So does the chart of active glidepaths of Part 19: the mean distance to its 16 curves is
+about 1.5 pixels, against over 40 with the real index and the same peak, and over 60 with
+its peak since 1871.
 
 The sources do not explicitly specify projected-period ATH handling. FBF continues the same
 conventions through projected periods, using projected real returns and the CPI projection,
@@ -133,8 +132,8 @@ its peak since 1871 (`cohort_start_states`). A study with one more year of work 
 start of the work, as Part 42 does. A run that starts in the projection has no CAPE.
 
 Four-level regimes: `BELOW_15` (<15), `MODERATE` (15-<20), `HIGH` (20-<30), and
-`EXTREME` (>=30). Part 3 states that cohorts are classified by CAPE at the start
-of retirement but does not document a lag. Production uses the previous month's
+`EXTREME` (>=30), as in the chart legends of Part 3. It classifies cohorts by CAPE at the
+start of retirement but does not document a lag. Production uses the previous month's
 Shiller CAPE (`CAPE_{t-1}`): it follows the author's own calculations, not the
 text of an article. The binary Part 19/20 population also uses `CAPE at t-1 > 20`,
 falling back to the first cohort's own CAPE when no prior observation exists.
@@ -254,7 +253,7 @@ measure and defines the four CAPE buckets. The cash-flow timing is in
 | Withdrawal at the previous month's close, before the cohort-month return | Part 1; Part 8 beginning-of-month formula | Planner starts at `W-1`; kernel withdraws before growth |
 | Monthly target-weight rebalancing | Part 1 end-of-month rebalancing; Part 8 monthly return formulas | Constant-weight growth factor |
 | Annual fee drag | Part 1 specifies `0.05%` | Articles do not state monthly placement; production subtracts `0.0005/12` from the blended return, as the author's own calculations do |
-| CAPE buckets `<15`, `15-20`, `20-30`, `>30` | Part 3 | Production uses the prior month's CAPE and classifies exact `30` as `EXTREME`; Part 3 does not state the lag explicitly |
+| CAPE buckets `<15`, `15-20`, `20-30`, `>=30` | Part 3, chart legends | Production uses the [prior month's CAPE](#cape-conditioning); Part 3 does not state the lag |
 | Terminal wealth target | Parts 1, 3, and 8 | Success requires terminal wealth at least the target fraction of initial wealth; production applies the target at the end of the final month |
 
 #### Controlled decomposition of the canonical 2026 C divergence
@@ -345,7 +344,7 @@ against a calculation that does not use the engine. One unit is the last digit s
 | To 2017-07, real peak since 1871 | Active | 630 | 207 | 167 | 256 |
 
 - **Fixed and passive:** the data of the time removes about 75 % of the differences of more
-  than one unit. The rest are small: at most 0.06 points in a withdrawal rate and 1 point in a
+  than one unit. The rest are small: at most 0.05 points in a withdrawal rate and 1 point in a
   failure rate.
 - **Active:** they agree as well as the passive ones, but only with the nominal peak since the
   retirement: see [Active-glidepath ATH](#active-glidepath-ath). Of their 504 withdrawal rates in
@@ -355,9 +354,9 @@ against a calculation that does not use the engine. One unit is the last digit s
 
 **Percentiles:** the articles do not state the rule. This calculation uses that of `prctile` in Matlab, the
 program of the author: it interpolates between the cohorts, and the one in position `i` of `n` is the
-percentile `(i - 0.5) / n`. With the data to 2017-07 and the CAPE of 2017, 226 values are not reproduced,
-against 298 with the largest rate that fails in at most that share of the cohorts, and 233 to 492 with the other
-interpolations of NumPy. In the 1 % columns they fall from 79 to 16. The studies of the engine use the
+percentile `(i - 0.5) / n`. With the data to 2017-07, the CAPE of 2017, and the slope of 0.3 % in that row,
+226 values are not reproduced, against 298 with the largest rate that fails in at most that share of the
+cohorts, and 233 to 492 with the other interpolations of NumPy. In the 1 % columns they fall from 79 to 16. The studies of the engine use the
 largest rate that fails in at most that share
 ([D050](DECISIONS.md#d050-two-percentile-rules-one-for-studies-one-to-compare-with-the-articles)).
 
@@ -637,16 +636,15 @@ equal the article's two decimals, except the two on track.
 
 No study reproduces [Part 63](https://earlyretirementnow.com/2025/11/12/momentum-trend-following-swr-series-part-63/).
 Its table "Simulated return stats: 1871 to 2025" only checks the data and the drawdown calculation, with
-data to 2025-06 and monthly rebalancing. The bonds of the article lose 0.15 % a year, which it does not state:
+monthly rebalancing and the annual costs that the article states: 0.03 % for equity and 0.15 % for
+bonds. With data to 2025-09, every value below is equal except one. The article says June 2025, but the annual
+returns to that month are up to 0.04 points lower.
 
-| Portfolio | Value | Article | Our bonds | Ours minus 0.15 % a year |
-|---|---|---:|---:|---:|
-| Bonds | Annual return, nominal and real | 4.31 and 2.14 % | 4.46 and 2.29 % | 4.31 and 2.13 % |
-| Bonds | Worst drawdown, nominal and real | -26.45 and -60.66 % | -26.09 and -58.21 % | -26.45 and -60.67 % |
-| 75/25 | Annual return, nominal and real | 8.22 and 5.96 % | 8.25 and 6.00 % | 8.21 and 5.96 % |
-| 75/25 | Worst drawdown, nominal | -72.32 % | -72.27 % | -72.30 % |
-| 75/25 | Worst drawdown, real | **-61.72 %** | -64.99 % | -65.02 % |
-| Equity | Worst drawdown, nominal and real | -83.67 and -79.37 % | -83.66 and -79.35 % | The same |
+| Portfolio | Annual return, nominal and real | Worst drawdown, nominal and real |
+|---|---:|---:|
+| Equity | 9.16 and 6.89 % | -83.67 and -79.37 % |
+| Bonds | 4.31 and 2.14 % | -26.45 and -60.66 % |
+| 75/25 | 8.22 and 5.96 % | -72.32 and **-61.72 %**; ours, -65.05 % |
 
 The real -61.72 % of 75/25 is a mistake in the article: it is the value of the next column, the 70/20/10
 portfolio with gold. From 1929-08 to 1932-05 prices fell, and a real balance is 1.2628 times the nominal
@@ -680,7 +678,8 @@ Values read from a chart without printed numbers are approximate and marked `≈
 
 - **Run** is the study or research path that calculates the experiment; its Python files are in
   [`tests/support/ern/`](../tests/support/ern/). **Test** is the one that compares it with published values. Two tests cover most of the tables together:
-  - **C**, `test_article_classification.py`, compares every value and statement with
+  - **C**, `test_article_classification.py`, compares the values of the next table, and what the
+    articles say of the charts marked C, with
     [`compare_published_tables.py`](../tools/ern/compare_published_tables.py), which does not use
     the engine.
   - **E**, `test_article_rates.py`, checks that the engine gives the same largest withdrawal rate
@@ -690,8 +689,10 @@ Values read from a chart without printed numbers are approximate and marked `≈
 
 ### Classification of the published values
 
-A value is **reproduced** if ours is at most 0.01 points or $0.01 away before rounding, or half
-of the last digit in a table that shows fewer digits. It is **explained** if the probable data of the
+A value is **reproduced** if ours is at most 0.01 away before rounding, or half of the last digit
+in a table that shows fewer digits. It is **explained** if it is one of two mistakes of the article, the
+[slope of one row](#parts-19-and-20-with-article-data) of table 02 of Part 19 and
+[one loan ratio](#part-49--using-leverage-in-retirement) of Part 49, or if the probable data of the
 author reproduces it: his [returns of 2022](#part-42--one-more-year-syndrome) for Part 42, Part 49,
 and the updated table of Part 2, and the
 [CAPE of 2017](#parts-19-and-20-with-article-data) for Parts 19 and 20. The updated table
@@ -779,7 +780,7 @@ published values by `test_article_data_published_tables.py`, and that of Part 42
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 2.1 Constant return | 4 % real return, 30 and 60 years, targets 0, 50, and 100 % | 5.66, 4.79, 4.33, 4.12, 3.92 %; at 4.79 % the money lasts 520 months | Synthetic dataset | `test_part2_warmup.py` |
-| 2.2 Success table | As 1.1, 30 and 60 years, targets 0 to 100 % in steps of 25 | 450 values | `ern_part2.yaml`, `ern_part2_2016.yaml`, `ern_success_grid_2016.yaml` | `test_success_grid.py`, within one point; C, E |
+| 2.2 Success table | As 1.1, 30 and 60 years, targets 0 to 100 % in steps of 25 | 450 values | `ern_part2.yaml`, `ern_part2_2016.yaml`, `ern_success_grid_2016.yaml` | `test_success_grid.py`, within one point; C; E for the targets 0, 50, and 100 % |
 | 2.3 Success by equity share (two charts) | 3.5 and 4 %, 21 shares, 30 and 60 years, targets 0 and 100 % | ≈; the values at 5 shares are in 2.2 | `part20_planner.py` | C, E |
 | 2.4 Depletion against preservation (two charts) | 80/20, rate of each cohort, targets 0 and 100 %, 30 and 60 years | Median distance: about 1.25 points in 30 years and 0.19 in 60 | `part20_planner.py` | C, E |
 | 2.5 Updated table | As 1.1, data to 2023-05 | 20 failsafe rates and 180 success rates | `part20_planner.py` | C, E. All failsafe rates are reproduced |
@@ -791,9 +792,9 @@ All use 21 equity shares, 30 and 60 years, and four CAPE groups. The curves are 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 3.1 (A) | 4 %, target 0 | 89 and 72 % at 100 % equity and CAPE 20 to 30 | `ern_part3_2016.yaml`, `ern_success_grid_2016.yaml` | `test_part3_canonical_ern_replication.py`, `test_success_grid.py`; C, E |
-| 3.2 (B) | 4 %, target 50 % | 71 %, 60 years | Same | Same |
-| 3.3 (C) | 3.5 %, target 50 % | 96 % for all; 88 % for CAPE 20 to 30; 100 % below 20 | Same | Same. "100 %" is 99.6 to 99.9 %: one or two cohorts of 1,323 fail |
-| 3.4 (D) | 3.25 %, target 50 % | 97 %; close to 100 % with 80 to 90 % equity | Same | Same |
+| 3.2 (B) | 4 %, target 50 % | 71 %, 60 years | Same | The same two; E |
+| 3.3 (C) | 3.5 %, target 50 % | 96 % for all; 88 % for CAPE 20 to 30; 100 % below 20 | Same | As 3.1. "100 %" is 99.9 %: one cohort of 1,323 fails in 30 years, and two in 60 |
+| 3.4 (D) | 3.25 %, target 50 % | 97 %; close to 100 % with 80 to 90 % equity | Same | As 3.1 |
 
 ### Part 19
 
@@ -830,7 +831,7 @@ delay, with one more year, and with $5,000 a month in that year; the last also w
 | 42.2 Failures of the 4 % rule (table 01) | Ten scenarios, 10 groups by date, CAPE, and distance from the peak | 100 values | The same studies, grouped with `cohort_start_states` | C; `test_cohort_start_states.py` |
 | 42.3 Months of delay that make 4 % safe | 50 years with pension and contributions | 18 months | The same study with another delay | `test_part42_published_tables.py`: $79,842 with 17 months and $80,297 with 18 |
 
-`ern_part42.yaml` is a grid of our own, with rates and shares that the article does not use.
+`ern_part42.yaml` is a grid of our own: 9 fixed rates and 5 shares. The article has only 4 % and 75/25.
 
 ### Part 49
 
@@ -857,9 +858,12 @@ limit 50 %. The author's own results for each scenario, with more decimals than 
 | Experiment | Parameters | Published | Run | Test |
 |---|---|---|---|---|
 | 52.1 Loan spreads (charts 01 and 02) | 3 % and 1 % loan, 1965-11 and 1929-09, spreads of 0.5, 1.25, and 2.75 %, and a real 1.5 % | ≈ | Debt executor | `test_part52_author_trajectory.py`, every month of the balances behind the charts |
-| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | No timing, three triggers, repayment, and a test of whether the portfolio is on track | Rates from 3.73 to 3.94 %, borrowed share, balances, months | Debt executor | `test_part52_published_pairs.py`, rates and shares; `test_part52_replication.py`, balances |
+| 52.2 1965-11, eight scenarios (table 01, charts 03 to 06) | 4 % with a 25 % share; the largest rate with no timing, with triggers of 20, 25, 30, and 35 %, with 20 % and no repayment, and with the on-track test | Largest rates from 3.73 to 3.94 %, borrowed share, balances, months | Debt executor | `test_part52_published_pairs.py`, rates and shares; `test_part52_replication.py`, balances |
 | 52.3 1965-11, loan cost | 25 % trigger, spreads of 1.25 and 2.75 % | 3.87 and 3.75 % | Debt executor | `test_part52_published_pairs.py` |
-| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Rates from 4.39 to 4.93 % | Debt executor | Same as 52.2 |
+| 52.4 1929-09, eight scenarios (table 02) | As 52.2 | Largest rates from 4.39 to 4.93 % | Debt executor | Same as 52.2 |
+
+`ern_part52.yaml` is a grid of our own: 3.58 %, the rate of the article without a loan for 1965-11, with
+shares of 0 and 41.08 % and three triggers.
 
 ### Left out
 
@@ -869,3 +873,6 @@ limit 50 %. The author's own results for each scenario, with more decimals than 
 | Part 20, returns of neighboring 15-year periods | Same |
 | Part 19, charts of the passive glidepaths and of other authors | They are inputs or belong to others |
 | Parts 1, 2, and 20, charts of a table already listed | Same values |
+| Part 20, tables 01 and 05, the other balances of each year | They lead to the 18 chosen values |
+| Part 52, rates without a loan: 3.58 and 3.61 % | No test compares them; the independent calculation gives 3.583 and 3.614 % |
+| Part 52, "Improvement" and "Real IRR" | Derived from the results of the same scenarios |
