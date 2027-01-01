@@ -3,12 +3,12 @@
 Where things stand now. The coordinator rewrites this file at the end of each block and
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
-- **Done last:** 20 more studies show what Parts 20, 42, 49, and 52 conclude; the [methodology](docs/ERN_METHODOLOGY.md#4-article-experiments)
+- **Done last:** studies with a pension or contributions run about ten times faster, with equal results. Before that, 20 more studies show what Parts 20, 42, 49, and 52 conclude; the [methodology](docs/ERN_METHODOLOGY.md#4-article-experiments)
   says which one shows each experiment. Final targets share one simulation (D009), a run is not continued with other code of Core (D057),
   and the data hash leaves out the federal funds rate when a study does not read it (D001). 2,826 of 3,143
   published values are reproduced, and the rest have a [probable cause](docs/ERN_METHODOLOGY.md#what-is-left-and-why).
 - **In progress:** nothing.
-- **Waiting for the owner:** if [066](improvements/066-slow-studies-with-a-pension.md), which could make the studies with a pension several times faster, is approved.
+- **Waiting for the owner:** if [070](improvements/070-measure-the-workers-again.md), which measures the number of workers again, is approved.
 - **After this update:** run `tools/fetch_data.py` for `v2` of the data. A database of an older version is upgraded when it is opened. Do not
   resume runs of the studies of the articles: run them again.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
@@ -18,8 +18,8 @@ always before stopping. It holds one current state, not a log: Git keeps earlier
 
 ## Known test failures
 
-None that repeats. If the gate prints `FLAKY`, look for the `SystemError` of [062](improvements/062-rare-systemerror-of-numba.md)
-before another run deletes the logs.
+None that repeats. If the gate prints `FLAKY`, look for the `SystemError` of
+[D053](docs/DECISIONS.md#d053-separate-engines-one-package) before another run deletes the logs.
 
 ## Environment notes
 
