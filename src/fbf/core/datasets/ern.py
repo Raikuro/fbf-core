@@ -776,30 +776,6 @@ def prepare_ern_dataset(
     if not equity_returns or not bond_returns or not cpi_levels:
         raise ValueError("ERN historical source series must not be empty")
 
-    deflated_again = False
-    if "cpi" in given_rows and (
-        "equity" not in given_rows or "bonds" not in given_rows
-    ):
-        old_cpi_rows = _load_csv(data_dir / _CPI_CSV)
-        _validate_source_dates(old_cpi_rows, label="CPI", date_label="level")
-        if "equity" not in given_rows:
-            try:
-                equity_returns = deflate_again(
-                    equity_returns, old_cpi_rows, cpi_levels
-                )
-            except ValueError as exc:
-                raise ValueError(f"dataset.files.cpi: {exc}") from exc
-        if "bonds" not in given_rows:
-            try:
-                bond_returns = deflate_again(
-                    bond_returns, old_cpi_rows, cpi_levels
-                )
-            except ValueError as exc:
-                raise ValueError(f"dataset.files.cpi: {exc}") from exc
-        deflated_again = True
-    if not equity_returns or not bond_returns or not cpi_levels:
-        raise ValueError("ERN historical source series must not be empty")
-
     effective_config = config or ProjectionConfig()
 
     if effective_config.end_date is not None:
@@ -860,6 +836,23 @@ def prepare_ern_dataset(
         if "bonds" in given_rows:
             raise ValueError(f"dataset.files.bonds: {exc}") from exc
         raise
+
+    if "cpi" in given_rows and "1871-01-01" not in cpi_map:
+        raise ValueError("dataset.files.cpi: no observation for 1871-01-01, the first month")
+
+    # A study can bring one series that ends before the others.
+    equity_returns = [row for row in equity_returns if row[0] <= cutoff_key]
+    bond_returns = [row for row in bond_returns if row[0] <= cutoff_key]
+    deflated_again = "cpi" in given_rows and not {"equity", "bonds"} <= given_rows.keys()
+    if deflated_again:
+        current_cpi = _load_csv(data_dir / _CPI_CSV)
+        try:
+            if "equity" not in given_rows:
+                equity_returns = deflate_again(equity_returns, current_cpi, cpi_levels)
+            if "bonds" not in given_rows:
+                bond_returns = deflate_again(bond_returns, current_cpi, cpi_levels)
+        except ValueError as exc:
+            raise ValueError(f"dataset.files.cpi: {exc}") from exc
 
     projection_start = add_months(cutoff, 1)
     if effective_config.end_date is not None:
