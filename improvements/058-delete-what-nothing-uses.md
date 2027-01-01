@@ -1,6 +1,6 @@
 # 058 - Delete What Nothing Uses
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** medium
 - **Created:** 2026-12-31

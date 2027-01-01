@@ -8,7 +8,8 @@
 
 ## Motivation
 
-The kernels are different for a reason (D053), but the code around them is not. `part49_numba_executor.py:207-239`,
+The calculation is already shared: Part 49, its variant that never rebalances, and Part 52 call the same kernel, `_simulate_spending`, and only
+loans to invest have another, because they are another model (D053). What is repeated is the code around it. `part49_numba_executor.py:207-239`,
 `part49_buy_and_hold_numba_executor.py:205-237`, `part52_numba_executor.py:257-288`, and `loans_numba_executor.py:199-226` have the
 same constructor, `report`, and `execute`. `execution/__init__.py` repeats "all eligible, then construct" five times. A new kind of
 study needs a new class and a new block. The rule of the monthly real rate is written in the modules of Part 49 and Part 52.

@@ -1,6 +1,6 @@
 # 060 - Results by the State of the Market at the Start
 
-- **Status:** proposed
+- **Status:** in progress
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2027-01-01
@@ -31,7 +31,7 @@ Active glidepaths do not use this state: their peak is nominal and starts with t
 
 ## Proposal
 
-1. Fill `cape` from `cape_shiller.csv`, and find why the first two cohorts differ.
+1. Fill `cape` from `cape_shiller.csv`. The first two cohorts differ because the peak starts again at 1871-02, below the level of 1871-01.
 2. Core gives, for each cohort, its CAPE and its distance from the peak at the start.
 3. `fbf-api` saves both for each cohort of a run, and gives the results and the highest rates for one group.
 4. `fbf compare` and the results page offer the groups.

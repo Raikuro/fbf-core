@@ -1,6 +1,6 @@
 # 056 - Keep in the Package Only What a Study Uses
 
-- **Status:** proposed
+- **Status:** approved
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31

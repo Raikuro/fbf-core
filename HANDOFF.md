@@ -4,13 +4,13 @@ Where things stand now. The coordinator rewrites this file at the end of each bl
 always before stopping. It holds one current state, not a log: Git keeps earlier ones.
 
 - **Done last:** `fbf-ui` 019 and `fbf-api` 016. The cards that were not approved were checked against the eight articles: 056, 057, and 058 are corrected, and 060 is new.
-- **In progress:** `fbf-api` 015, in the worktrees `fbf-{api,cli,ui}_wt_api-015`.
-- **Waiting for the owner:** whether to do 056 to 060, `fbf-cli` 013, and `fbf-ui` 020.
-- **Approved:** `fbf-api` 014, after the other cards: the clients stop using Core, and then Core and the service may share a repository, as two packages.
+- **In progress:** `fbf-api` 015, in the worktrees `fbf-{api,cli,ui}_wt_api-015`; 060, in `fbf-core_wt_core-060`; `fbf-cli` 013, in `fbf-cli_wt_cli-013`.
+- **Waiting for the owner:** 057, with a question about D053, and 059.
+- **Approved, in this order:** 060, `fbf-cli` 013, 056, 058, `fbf-ui` 020, and `fbf-api` 014, after the other cards: the clients stop using Core, and then Core and the service may share a repository, as two packages.
 - **Decided:** two percentile rules, one for the studies and one to compare with the articles (D050). A configurable
   maximum LTV, 100 % by default, and a run that exceeds it fails (D023). PostgreSQL; no Airflow or Redis for now; `fbf-api` is the only entry point and
   returns a run UUID at once; Part 42 is compared with its published tables.
-- **Next step:** finish `fbf-api` 015, the cards that the owner chooses, `fbf-api` 014, and then step 56 of the [order of work](docs/ROADMAP.md#order-of-work).
+- **Next step:** finish `fbf-api` 015, the approved cards, and then step 56 of the [order of work](docs/ROADMAP.md#order-of-work).
   Steps 38 and 39 are deferred.
 
 ## Known test failures
