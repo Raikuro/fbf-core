@@ -20,13 +20,9 @@ clients only give figures for all the cohorts together.
 It changes the conclusion, not a detail: in Part 42, the 4 % rule fails in 6 % of all the cohorts, and in 18.8 % of those with a
 CAPE above 20.
 
-The snapshot has the fields for it, `running_ath` and `cape`, and nothing reads them:
+Steps 1 and 2 are done: `cohort_start_states(study)` of `fbf.core` gives the CAPE and the distance from the peak of each cohort. Its groups
+have exactly the cohorts of the rules that reproduce Parts 3, 20, and 42, all 1,739. Nothing outside Core uses it yet.
 
-- `running_ath` is right. With the snapshot of the start of each run, the five groups of Part 42 have the same cohorts as the
-  rule that reproduces the article, except 1871-02 and 1871-03, the first two of 1,739 (checked on 2027-01-01).
-- `cape` is empty in all 2,460 snapshots: `datasets/ern.py` never fills it. Only the code of `research/` reads `cape_shiller.csv`.
-
-A run starts in the month before the label of the article, so the CAPE of its first snapshot is already that of the month before.
 Active glidepaths do not use this state: their peak is nominal and starts with the retirement.
 
 ## Proposal
@@ -47,5 +43,5 @@ It replaces the groups of `part3_aggregation.py`, of `part20_planner.py`, and of
 ## Acceptance criteria
 
 - [ ] A normal study gives the published groups of Parts 3, 19, 20, and 42, with the differences already classified
-- [ ] No outcome of a simulation changes
+- [x] No outcome of a simulation changes (13 shipped studies compared)
 - [ ] The service, the CLI, and the UI show the results of one group, and how many cohorts it has
