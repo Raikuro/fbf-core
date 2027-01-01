@@ -1,6 +1,6 @@
 # 061 - Part 49, Table 01, with the Monthly Rule
 
-- **Status:** proposed
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2027-01-01
@@ -26,5 +26,9 @@ Use the monthly rule, and ask for the two published decimals without tolerance. 
 
 ## Acceptance criteria
 
-- [ ] The 18 cells are equal after rounding, and the document says so
-- [ ] A test compares both rates of Part 52
+- [x] The 18 cells are equal after rounding, and the document says so
+- [x] A test compares both rates of Part 52
+
+## Resolution
+
+The owner approved it on 2027-01-01. The audit leaves out a third cell of 60 years, 27.2 (60 to 100 %, 0.3 %, passive, 4 %), and its comment says so.

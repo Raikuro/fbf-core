@@ -1,6 +1,6 @@
 # 062 - A Rare SystemError When a Numba Kernel Receives a Tuple
 
-- **Status:** proposed
+- **Status:** deferred until it happens again
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2027-01-01
@@ -16,6 +16,12 @@ with an error and gives no wrong figure.
 It did not repeat in 138 runs of the file with the compiled kernels, in 61 with an empty cache, or in 68 million direct calls,
 of which every result was equal. The cause is not known. Only the calls with buy and hold or with a loan pass a tuple to a kernel. A possible cause,
 not confirmed, is how Numba 0.68 reads a tuple under Python 3.14.
+
+## If it happens again
+
+The gate prints `FLAKY` for a file that passed in the retry. Before another run, which deletes the logs, copy
+`build/test-logs/*.first.log`. If it has this `SystemError`, write here the date, the test, the policy, and the versions of
+Python and Numba, and tell the owner. A run of the service that fails with it counts too.
 
 ## Proposal
 

@@ -1,6 +1,6 @@
 # 054 - Review What to Join and What to Keep Abstract
 
-- **Status:** in progress
+- **Status:** done
 - **Version:** unassigned
 - **Priority:** high
 - **Created:** 2026-12-31
@@ -25,4 +25,8 @@ Core would still run without Docker or PostgreSQL. One package for both is rejec
 ## Acceptance criteria
 
 - [x] A decision says whether the clients use Core
-- [ ] A decision says whether Core and the service share a repository
+- [x] A decision says whether Core and the service share a repository
+
+## Resolution
+
+The owner approved it on 2027-01-01. `fbf-api` is in `api/`, with its history (D055). The two clients test against it there.
