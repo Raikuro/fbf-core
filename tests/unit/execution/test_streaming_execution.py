@@ -18,10 +18,11 @@ from fbf.core.errors import (
 )
 from fbf.core.execution import (
     ExecutionOptions,
+    _unit_context,
     execute_study_plan,
     iter_execute_study_plan,
 )
-from fbf.core.execution.executor import ResearchExecutor
+from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.study.builder import BuiltStudy
 from fbf.core.study.plan import ResearchPlan
 from tests.unit.execution.conftest import make_plan
@@ -201,10 +202,10 @@ class TestStreamingSafety:
         original = execution_api._select_numba_executor
         calls = 0
 
-        def counted(built_arg: Any, opt: ExecutionOptions) -> Any:
+        def counted(*args: Any) -> Any:
             nonlocal calls
             calls += 1
-            return original(built_arg, opt)
+            return original(*args)
 
         monkeypatch.setattr(execution_api, "_select_numba_executor", counted)
         list(
@@ -222,21 +223,19 @@ class TestStreamingSafety:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         built = _built(make_plan(cohorts=2, horizons=[12, 24]))
-        original = ResearchExecutor._create_context_for_unit
+        original = _unit_context.context_for_unit
         target_index = 3
         calls = 0
 
-        def failing(
-            self: ResearchExecutor, experiment_def: Any, unit: Any
-        ) -> Any:
+        def failing(experiment_def: Any, unit: Any) -> Any:
             nonlocal calls
             index = calls
             calls += 1
             if index == target_index:
                 raise InvalidResearchPlanError("late invalid unit")
-            return original(self, experiment_def, unit)
+            return original(experiment_def, unit)
 
-        monkeypatch.setattr(ResearchExecutor, "_create_context_for_unit", failing)
+        monkeypatch.setattr(_unit_context, "context_for_unit", failing)
         iterator = iter_execute_study_plan(
             built,
             ExecutionOptions(
@@ -245,6 +244,28 @@ class TestStreamingSafety:
         )
         with pytest.raises(InvalidResearchPlanError, match="late invalid unit"):
             next(iterator)
+
+    @pytest.mark.parametrize("streaming", [False, True])
+    def test_each_unit_is_translated_once(
+        self, monkeypatch: pytest.MonkeyPatch, streaming: bool
+    ) -> None:
+        built = _built(make_plan(cohorts=2, horizons=[12, 24]))
+        original = SimulationContext.__post_init__
+        translated: list[tuple[str, int]] = []
+
+        def counted(context: SimulationContext) -> None:
+            translated.append((context.cohort, context.horizon_months))
+            original(context)
+
+        monkeypatch.setattr(SimulationContext, "__post_init__", counted)
+        if streaming:
+            slices = iter_execute_study_plan(built, max_units_per_slice=2)
+            results = [result for chunk in slices for result in chunk.result.results]
+        else:
+            results = list(execute_study_plan(built).results)
+
+        assert len(results) == len(built.plan.units) == 4
+        assert len(translated) == 4
 
     def test_previous_slice_can_be_reclaimed(self) -> None:
         built = _built(make_plan(cohorts=2, horizons=[12, 24]))

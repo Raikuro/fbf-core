@@ -18,6 +18,7 @@ from fbf.core.execution.result import ResearchExecutionResult
 from fbf.core.study.plan import ResearchPlan
 
 if TYPE_CHECKING:
+    from fbf.core.execution.pipeline.simulation_context import SimulationContext
     from fbf.core.study.definition import StudyProvenance
 
 
@@ -56,6 +57,7 @@ def execute_plan(
     summary_only: bool = False,
     profiler: Profiler | None = None,
     provenance: StudyProvenance | None = None,
+    contexts: tuple[SimulationContext, ...] | None = None,
 ) -> ResearchExecutionResult:
     """Execute a research plan with the single production orchestration path.
 
@@ -74,6 +76,9 @@ def execute_plan(
         Optional profiler for timing.  Default is ``NoOpProfiler`` (zero overhead).
     provenance:
         Identity of the study, data, and Core version, stored in the result.
+    contexts:
+        The contexts of the units of ``plan``, in order, when the caller has
+        already translated them.
 
     Returns
     -------
@@ -89,7 +94,7 @@ def execute_plan(
 
     profiler.start("execution")
     research_executor = ResearchExecutor(simulation_executor, profiler=profiler)
-    result = research_executor.execute(plan)
+    result = research_executor.execute(plan, contexts)
     if progress_callback is not None:
         progress_callback(len(plan.units), len(plan.units))
     if provenance is not None:

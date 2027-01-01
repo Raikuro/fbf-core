@@ -388,15 +388,15 @@ class TestMaterializeResearchPlanDebt:
 
 
 # ---------------------------------------------------------------------------
-# ResearchExecutor context translation
+# Context translation
 # ---------------------------------------------------------------------------
 
 
-class TestResearchExecutorContextTranslation:
-    """ResearchExecutor must pass debt params to SimulationContext."""
+class TestContextTranslation:
+    """The translation must pass debt params to SimulationContext."""
 
     def test_debt_params_in_context(self) -> None:
-        from fbf.core.execution.executor import ResearchExecutor
+        from fbf.core.execution._unit_context import context_for_unit
 
         dataset = _make_dataset()
         exp_def = _make_experiment_def()
@@ -420,18 +420,15 @@ class TestResearchExecutorContextTranslation:
             loan_draw_rate=Decimal("0.01"),
         )
 
-        executor = ResearchExecutor(
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
-        )
         unit = plan.units[0]
-        ctx = executor._create_context_for_unit(plan.experiment_definition, unit)
+        ctx = context_for_unit(plan.experiment_definition, unit)
         assert isinstance(ctx, SimulationContext)
         assert ctx.interest_rate == Decimal("0.05")
         assert ctx.ltv_limit == Decimal("0.75")
         assert ctx.loan_draw_rate == Decimal("0.01")
 
     def test_debt_params_none_when_omitted(self) -> None:
-        from fbf.core.execution.executor import ResearchExecutor
+        from fbf.core.execution._unit_context import context_for_unit
 
         dataset = _make_dataset()
         exp_def = _make_experiment_def()
@@ -452,11 +449,8 @@ class TestResearchExecutorContextTranslation:
             ),
         )
 
-        executor = ResearchExecutor(
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
-        )
         unit = plan.units[0]
-        ctx = executor._create_context_for_unit(plan.experiment_definition, unit)
+        ctx = context_for_unit(plan.experiment_definition, unit)
         assert isinstance(ctx, SimulationContext)
         assert ctx.interest_rate is None
         assert ctx.ltv_limit is None
@@ -467,15 +461,12 @@ class TestDebtInterestRateRealProductionPropagation:
     """The real/nominal debt-rate flag must survive plan-to-context translation."""
 
     @pytest.mark.parametrize("is_real", [True, False])
-    def test_research_executor_context_preserves_flag(self, is_real: bool) -> None:
-        from fbf.core.execution.executor import ResearchExecutor
+    def test_context_preserves_flag(self, is_real: bool) -> None:
+        from fbf.core.execution._unit_context import context_for_unit
 
         built = _make_debt_study(debt_interest_rate_is_real=is_real)
-        executor = ResearchExecutor(
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
-        )
 
-        ctx = executor._create_context_for_unit(
+        ctx = context_for_unit(
             built.experiment_definition, built.plan.units[0]
         )
 
