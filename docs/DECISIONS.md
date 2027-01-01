@@ -957,20 +957,24 @@ The supervisor works as process 1, and ends in less than half a second with `doc
 **Decision:** By default, the service starts at most one worker for each core that the process may use, even if a core has two threads.
 Without the topology of the processor in `/sys`, it counts threads. `max_workers` sets another number.
 
-**Why:** On 8 cores with two threads each, 16 workers save 1 second in the largest study, and use twice the memory. Measured on
-2027-01-01, mean of two runs, or of three for `ern_grid` with 8 workers, with equal results:
+**Why:** On 8 cores with two threads each, more than 8 workers save at most 1 second in the largest study, and nothing in the
+other. Fewer are clearly slower. Measured on 2027-01-01, mean of two runs, with equal results in all of them:
 
 | Workers | `ern_grid`, 313,020 simulations | `ern_success_grid_2016`, 6,573,420 simulations | Memory of the workers and the supervisor in the second, MiB |
 |---:|---:|---:|---:|
-| 8 | 4.0 s | 41.1 s | 980 |
-| 10 | 4.1 s | 40.0 s | 1,170 |
-| 12 | 4.2 s | 39.8 s | 1,389 |
-| 16 | 4.0 s | 40.1 s | 1,850 |
+| 4 | 5.9 s | 26.0 s | 415 |
+| 6 | 4.7 s | 18.6 s | 596 |
+| 8 | 3.7 s | 15.8 s | 780 |
+| 10 | 4.0 s | 14.9 s | 954 |
+| 12 | 4.1 s | 14.8 s | 1,134 |
+| 16 | 3.9 s | 15.8 s | 1,511 |
 
-The cores are the limit, and not the database: the engine alone, in processes without the service, is only 4 % faster with 16 than
-with 8.
+The processor is the limit, and not the disk. In the second study with 8 workers, they use 6.4 processors and PostgreSQL 1.4, so
+the 8 cores are busy, and on average 0.1 connections wait for the disk. PostgreSQL uses 18 % of the processor time. With 16 workers, about two
+connections at a time wait for its internal locks. The engine alone, in processes without the service, takes 10.9 seconds with 8 and 10.2 with 12 or 16.
 
-**Alternative rejected:** 12 workers, 3 % faster in the largest study, with 40 % more memory. It is a number of this computer, and not a rule.
+**Alternative rejected:** 10 or 12 workers, 6 % faster in the largest study, with 22 or 45 % more memory, and 6 or 9 % slower in
+`ern_grid`. They are numbers of this computer, and not a rule.
 
 ---
 

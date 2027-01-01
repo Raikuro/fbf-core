@@ -1,6 +1,6 @@
 # 070 - Measure the Number of Workers Again
 
-- **Status:** proposed
+- **Status:** done on 2027-01-01: the default stays
 - **Version:** unassigned
 - **Priority:** low
 - **Created:** 2027-01-01
@@ -36,6 +36,6 @@ None new if the default stays. If it changes, those of the number of workers.
 
 ## Acceptance criteria
 
-- [ ] D066 has the new times and memory, with equal results in every run
-- [ ] D066 says whether the limit is the processor or the database
-- [ ] The default is confirmed, or the owner has decided another
+- [x] D066 has the new times and memory, with equal results in every run
+- [x] D066 says whether the limit is the processor or the database
+- [x] The default is confirmed, or the owner has decided another

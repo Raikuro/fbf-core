@@ -12,7 +12,7 @@ reused.
 
 | Card | Status | Priority |
 |---|---|---|
-| [070 - Measure the number of workers again](070-measure-the-workers-again.md) | proposed | low |
+| [070 - Measure the number of workers again](070-measure-the-workers-again.md) | done | low |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
