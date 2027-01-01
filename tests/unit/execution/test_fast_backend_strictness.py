@@ -265,7 +265,9 @@ def test_annual_constant_nominal_rejected_by_monthly_only_kernel() -> None:
     with pytest.raises(UnsupportedConfigurationError):
         execute_study_plan(built, _fast_options())
     with pytest.raises(UnsupportedConfigurationError):
-        _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))
+        _select_numba_executor(
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
+        )
 
 
 def test_annual_part52_frequency_rejected_by_dispatch() -> None:
@@ -329,7 +331,9 @@ def test_escalating_policy_is_rejected_by_generic_numba(
     with pytest.raises(UnsupportedConfigurationError):
         execute_study_plan(built, ExecutionOptions())
     with pytest.raises(UnsupportedConfigurationError):
-        _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))
+        _select_numba_executor(
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
+        )
 
 
 def test_auto_routes_constant_nominal() -> None:
@@ -376,7 +380,9 @@ def test_auto_rejects_unsupported_workload() -> None:
     )
 
     with pytest.raises(UnsupportedConfigurationError):
-        _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))
+        _select_numba_executor(
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
+        )
 
 
 def test_fixed_real_static_uses_fixed_real_recurrence_regardless_of_target() -> None:

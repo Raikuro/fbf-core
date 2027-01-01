@@ -21,6 +21,7 @@ from fbf.core.execution import (
     _select_numba_executor,
     execute_study_plan,
 )
+from fbf.core.execution._unit_context import translate_plan
 from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.study.builder import (
     StudyInputs,
@@ -116,7 +117,7 @@ def _require_supported_study(
         param_configs=param_configs,
     )
     try:
-        _select_numba_executor(plan, ExecutionOptions())
+        _select_numba_executor(translate_plan(plan.plan), ExecutionOptions())
     except UnsupportedConfigurationError as exc:
         raise UnsupportedConfigurationError(
             f"The engine does not support this study yet: {exc}"

@@ -130,76 +130,31 @@ class ExecutionOptions:
 
 
 def _select_numba_executor(
-    built: Any,
+    contexts: tuple[SimulationContext, ...],
     opt: ExecutionOptions,
-    contexts: tuple[SimulationContext, ...] | None = None,
 ) -> Any:
     """Select the single validated Numba executor for the complete plan.
 
-    Plans made entirely of Part 52, Part 49, or Part 49 buy-and-hold units use
-    the dedicated executor for that workload.  Any other plan is admitted only
-    when every unit is eligible for the generic Numba kernels, which may mix
+    A plan made entirely of loans, Part 52, or Part 49 units runs with
+    ``DebtExecutor`` and the family of that study.  Any other plan is admitted
+    only when every unit is eligible for the generic Numba kernels, which may mix
     generic policy families in one executor.  Otherwise
     ``UnsupportedConfigurationError`` is raised.  There is no fallback to a
     different numerical implementation.
-
-    ``contexts`` are those of ``built.plan``, when the caller has already
-    translated them.
     """
-    if contexts is None:
-        contexts = translate_plan(built.plan)
     # Imported here because these modules load Numba, which `import fbf.core` does not need.
-    from fbf.core.execution.strategies.loans_numba_executor import (
-        LoansNumbaExecutor,
-        is_loans_eligible,
-    )
+    from fbf.core.execution.strategies._debt_execution import DebtExecutor
+    from fbf.core.execution.strategies.loans_numba_executor import LOANS
+    from fbf.core.execution.strategies.part49_numba_executor import PART49
+    from fbf.core.execution.strategies.part52_numba_executor import PART52
 
-    if all(is_loans_eligible(ctx) for ctx in contexts):
-        return LoansNumbaExecutor(
-            profiler=opt.profiler,
-            materialize_timeline=opt.materialize_timeline,
-        )
-
-    from fbf.core.execution.strategies.part52_numba_executor import (
-        Part52NumbaExecutor,
-        is_part52_eligible,
-    )
-
-    all_part52 = all(is_part52_eligible(ctx) for ctx in contexts)
-
-    if all_part52:
-        return Part52NumbaExecutor(
-            profiler=opt.profiler,
-            materialize_timeline=opt.materialize_timeline,
-        )
-
-    from fbf.core.execution.strategies.part49_numba_executor import (
-        Part49NumbaExecutor,
-        is_part49_eligible,
-    )
-
-    all_part49 = all(is_part49_eligible(ctx) for ctx in contexts)
-
-    if all_part49:
-        return Part49NumbaExecutor(
-            profiler=opt.profiler,
-            materialize_timeline=opt.materialize_timeline,
-        )
-
-    from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
-        Part49BuyAndHoldNumbaExecutor,
-        is_part49_buy_and_hold_eligible,
-    )
-
-    all_part49_buy_and_hold = all(
-        is_part49_buy_and_hold_eligible(ctx) for ctx in contexts
-    )
-
-    if all_part49_buy_and_hold:
-        return Part49BuyAndHoldNumbaExecutor(
-            profiler=opt.profiler,
-            materialize_timeline=opt.materialize_timeline,
-        )
+    for family in (LOANS, PART52, PART49):
+        if all(family.is_eligible(ctx) for ctx in contexts):
+            return DebtExecutor(
+                family,
+                profiler=opt.profiler,
+                materialize_timeline=opt.materialize_timeline,
+            )
 
     from fbf.core.execution.strategies.numba_executor import (
         NumbaSimulationExecutor,
@@ -218,8 +173,8 @@ def _select_numba_executor(
         "Part 52, Part 49 (monthly), fixed investment loans, "
         "fixed-real constant-allocation, glidepath, and buy-and-hold policies "
         "(monthly or annual), and constant-nominal policies (monthly); "
-        "spending debt and LTV configurations belong to the dedicated "
-        "Part 49/52 executors."
+        "spending debt and LTV configurations belong to the Part 49 and "
+        "Part 52 studies."
     )
 
 
@@ -263,7 +218,7 @@ def execute_study_plan(
     profiler.stop("context_translation")
 
     profiler.start("executor_selection")
-    sim_executor = _select_numba_executor(built, opt, contexts)
+    sim_executor = _select_numba_executor(contexts, opt)
     profiler.stop("executor_selection")
 
     profiler.start("execution_dispatch")
@@ -344,7 +299,7 @@ def iter_execute_study_plan(
         profiler.stop("context_translation")
 
         profiler.start("executor_selection")
-        sim_executor = _select_numba_executor(built, opt, contexts)
+        sim_executor = _select_numba_executor(contexts, opt)
         profiler.stop("executor_selection")
 
         # Reversed, so that each slice takes its contexts from the end.

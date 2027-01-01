@@ -17,9 +17,12 @@ from fbf.core.domain.policies.part52_withdrawal import OnTrackRule
 from fbf.core.errors import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.simulation import ExperimentDefinition
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+    real_monthly_rates,
+)
 from fbf.core.execution.strategies.part52_numba_executor import (
-    Part52NumbaExecutor,
-    _compute_monthly_rates,
+    PART52,
 )
 from tests.support.ern.part52_author_data import author_context, read_rows
 
@@ -32,7 +35,7 @@ def _run(context: SimulationContext) -> list[tuple[float, float, float, bool]]:
 
     The flows of a month are in the next row of the timeline.  The last month has none.
     """
-    run = Part52NumbaExecutor(materialize_timeline=True).execute(
+    run = DebtExecutor(PART52, materialize_timeline=True).execute(
         ExperimentDefinition(
             name="part52-author", description="", simulation_contexts=(context,)
         )
@@ -107,10 +110,18 @@ def test_fixed_real_interest_rate_bypasses_cpi_adjustment() -> None:
         interest_rate=annual,
         debt_interest_rate_is_real=True,
     )
-    assert _compute_monthly_rates(context, 3) == (monthly, monthly, monthly)
-    scheduled = replace(context, interest_rate_schedule=(Decimal("0.02"),) * 3)
-    with pytest.raises(UnsupportedConfigurationError):
-        _compute_monthly_rates(scheduled, 3)
+    assert real_monthly_rates(context, 3) == (monthly, monthly, monthly)
+    scheduled = replace(
+        context, interest_rate_schedule=(Decimal("0.02"),) * context.horizon_months
+    )
+    with pytest.raises(UnsupportedConfigurationError, match="without an interest rate schedule"):
+        DebtExecutor(PART52).execute(
+            ExperimentDefinition(
+                name="part52-real-schedule",
+                description="",
+                simulation_contexts=(scheduled,),
+            )
+        )
 
 
 def test_on_track_horizons_do_not_share_a_trajectory() -> None:
@@ -126,7 +137,7 @@ def test_on_track_horizons_do_not_share_a_trajectory() -> None:
     long = replace(base, horizon_months=36)
 
     def run(*contexts: SimulationContext) -> tuple[tuple[object, ...], ...]:
-        result = Part52NumbaExecutor().execute(
+        result = DebtExecutor(PART52).execute(
             ExperimentDefinition(
                 name="part52-horizons", description="", simulation_contexts=contexts
             )

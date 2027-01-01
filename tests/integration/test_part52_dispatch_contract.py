@@ -35,7 +35,12 @@ from fbf.core.execution import (
     execute_study_plan,
 )
 from fbf.core.execution._unit_context import translate_plan
-from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part52_numba_executor import (
+    PART52,
+)
 from fbf.core.study.builder import BuiltStudy
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
@@ -158,12 +163,11 @@ class TestHorizonAgreement:
 
         # A schedule of exactly ``experiment.horizon_months`` entries must be
         # accepted, so AUTO routes this plan to the Part 52 Numba executor.
-        assert isinstance(
-            _select_numba_executor(
-                built, ExecutionOptions(profiler=NoOpProfiler())
-            ),
-            Part52NumbaExecutor,
+        executor = _select_numba_executor(
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
         )
+        assert isinstance(executor, DebtExecutor)
+        assert executor.family is PART52
 
 
 class TestFastStrictness:
@@ -211,9 +215,8 @@ class TestFastStrictness:
         unit = _part52_unit(date(1965, 11, 1), 12, dataset, schedule=None)
         built = _built_plan((unit,))
 
-        assert isinstance(
-            _select_numba_executor(
-                built, ExecutionOptions(profiler=NoOpProfiler())
-            ),
-            Part52NumbaExecutor,
+        executor = _select_numba_executor(
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
         )
+        assert isinstance(executor, DebtExecutor)
+        assert executor.family is PART52

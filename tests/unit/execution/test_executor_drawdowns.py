@@ -34,17 +34,21 @@ from fbf.core.execution.pipeline.simulation import (
     SimulationResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
 from fbf.core.execution.strategies.drawdown import FlowTiming
 from fbf.core.execution.strategies.drawdown_adapter import (
     compute_optional_drawdown,
     withdrawals_as_contribution_flows,
 )
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
-from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
-    Part49BuyAndHoldNumbaExecutor,
+from fbf.core.execution.strategies.part49_numba_executor import (
+    PART49,
 )
-from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
-from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
+from fbf.core.execution.strategies.part52_numba_executor import (
+    PART52,
+)
 
 EQ = AssetClass(id="equity", name="", description="")
 BD = AssetClass(id="bond", name="", description="")
@@ -389,8 +393,8 @@ def test_part49_drawdowns_use_net_worth_and_total_spending() -> None:
         ltv_enforcement=False,
     )
 
-    summary_executor = Part49NumbaExecutor(materialize_timeline=False)
-    timeline_executor = Part49NumbaExecutor(materialize_timeline=True)
+    summary_executor = DebtExecutor(PART49, materialize_timeline=False)
+    timeline_executor = DebtExecutor(PART49, materialize_timeline=True)
     summary = _run_executor(summary_executor, context)
     materialized = _run_executor(timeline_executor, context)
     net_worth = _observed_net_worth(materialized)
@@ -457,7 +461,7 @@ def test_part49_buy_and_hold_drawdowns_use_net_worth() -> None:
     )
 
     materialized = _run_executor(
-        Part49BuyAndHoldNumbaExecutor(materialize_timeline=True), context
+        DebtExecutor(PART49, materialize_timeline=True), context
     )
     net_worth = _observed_net_worth(materialized)
     total_spending = (
@@ -527,9 +531,9 @@ def test_part52_drawdowns_use_net_worth_and_consumption() -> None:
         ltv_enforcement=False,
     )
 
-    summary = _run_executor(Part52NumbaExecutor(materialize_timeline=False), context)
+    summary = _run_executor(DebtExecutor(PART52, materialize_timeline=False), context)
     materialized = _run_executor(
-        Part52NumbaExecutor(materialize_timeline=True), context
+        DebtExecutor(PART52, materialize_timeline=True), context
     )
     net_worth = _observed_net_worth(materialized)
     withdrawal = Decimal(1000000) * Decimal("0.04") / Decimal(12)

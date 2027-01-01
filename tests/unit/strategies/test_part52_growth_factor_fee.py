@@ -1,6 +1,6 @@
 """Focused validation of the additive fee convention used by the Part 52 executor.
 
-``Part52NumbaExecutor`` derives its growth factors by delegating to
+The Part 52 family derives its growth factors by delegating to
 ``_compute_growth_factors_numpy`` and passing the context's ``expense_ratio`` as
 ``fee_annual`` (see ``part52_numba_executor.py``).  The documented convention is
 additive: ``g_m = Σ_j w_j · P_{j,m}/P_{j,m-1} − fee/12``, not multiplicative

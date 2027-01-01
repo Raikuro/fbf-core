@@ -1,4 +1,4 @@
-"""Numba-accelerated executor for studies with investment loans."""
+"""The family of the studies with investment loans, for ``DebtExecutor``."""
 
 from __future__ import annotations
 
@@ -14,14 +14,8 @@ from fbf.core.domain.policies import (
     WithdrawalFrequency,
     allocation_identity,
 )
-from fbf.core.execution.pipeline.executor import SimulationExecutor
-from fbf.core.execution.pipeline.simulation import (
-    ExperimentDefinition as EngineExperimentDefinition,
-    ExperimentRun,
-)
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.profiling import NoOpProfiler, Profiler
-from fbf.core.execution.strategies._debt_execution import DebtFamily, execute_debt_study
+from fbf.core.execution.strategies._debt_execution import DebtFamily
 from fbf.core.execution.strategies._market_cache import MarketCache, gf_cache_key
 from fbf.core.execution.strategies._numba_results import SimulatedPath
 from fbf.core.execution.strategies.drawdown import FlowTiming
@@ -32,7 +26,7 @@ from fbf.core.execution.strategies.eligibility import (
 
 
 def is_loans_eligible(context: SimulationContext) -> bool:
-    """Return True when *context* can use the loans Numba executor."""
+    """Return True when *context* can run with the loans kernel."""
     if not context.loans:
         return False
     if any(loan.variable_rate is not None for loan in context.loans) and (
@@ -94,7 +88,7 @@ def _loan_monthly_rates(
 
 def _unsupported_message(context: SimulationContext) -> str:
     return (
-        "LoansNumbaExecutor received an unsupported configuration "
+        "A study with investment loans received an unsupported configuration "
         f"(cohort={context.cohort!r}, "
         f"start_date={context.start_date.isoformat()!r}). "
         "Loans execution requires a ConstantAllocationPolicy, a "
@@ -185,7 +179,7 @@ def _simulate(
     )
 
 
-_FAMILY = DebtFamily(
+LOANS = DebtFamily(
     prefix="loans",
     is_eligible=is_loans_eligible,
     unsupported_message=_unsupported_message,
@@ -194,25 +188,3 @@ _FAMILY = DebtFamily(
     ensure_growth=MarketCache.ensure_static_growth,
     simulate=_simulate,
 )
-
-
-class LoansNumbaExecutor(SimulationExecutor):
-    """Numba executor for investment loans."""
-
-    def __init__(
-        self,
-        profiler: Profiler | None = None,
-        materialize_timeline: bool = False,
-    ) -> None:
-        self._profiler = profiler or NoOpProfiler()
-        self._materialize_timeline = materialize_timeline
-        self._market = MarketCache()
-
-    def execute(self, definition: EngineExperimentDefinition) -> ExperimentRun:
-        return execute_debt_study(
-            _FAMILY,
-            definition,
-            self._market,
-            self._profiler,
-            self._materialize_timeline,
-        )

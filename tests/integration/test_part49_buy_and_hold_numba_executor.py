@@ -43,9 +43,12 @@ from fbf.core.execution.pipeline.simulation import (
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.profiling import ExecutionProfiler
-from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
-    Part49BuyAndHoldNumbaExecutor,
-    is_part49_buy_and_hold_eligible,
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part49_numba_executor import (
+    PART49,
+    is_part49_eligible,
 )
 from fbf.core.study.builder import BuiltStudy
 from fbf.core.study.internal.cohort.specification import CohortSpecification
@@ -195,7 +198,7 @@ def _make_context(
 
 
 def _numba_result(ctx: SimulationContext) -> SimulationResult:
-    run = Part49BuyAndHoldNumbaExecutor().execute(
+    run = DebtExecutor(PART49).execute(
         EngineExperimentDefinition(name="numba", description="numba", simulation_contexts=(ctx,))
     )
     return run.simulation_results[0]
@@ -458,7 +461,7 @@ class TestPart49BuyAndHoldKernelHandCalculated:
 
     def test_361_points_have_360_withdrawals_and_draws(self) -> None:
         ctx = _make_context(_create_flat_dataset(361), 361)
-        result = Part49BuyAndHoldNumbaExecutor(materialize_timeline=True).execute(
+        result = DebtExecutor(PART49, materialize_timeline=True).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
             )
@@ -492,7 +495,7 @@ class TestPart49BuyAndHoldKernelHandCalculated:
             interest_rate=Decimal("0.12"),
             expense_ratio=Decimal("0.0005"),
         )
-        result = Part49BuyAndHoldNumbaExecutor(materialize_timeline=True).execute(
+        result = DebtExecutor(PART49, materialize_timeline=True).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
             )
@@ -763,7 +766,7 @@ class TestPart49BuyAndHoldIndependentReference:
 class TestPart49BuyAndHoldExecutor:
     def test_does_not_invoke_reference_executor(self) -> None:
         ctx = _make_context(_create_decline_dataset(24), 24)
-        executor = Part49BuyAndHoldNumbaExecutor()
+        executor = DebtExecutor(PART49)
 
         assert not hasattr(executor, "_reference")
         run = executor.execute(
@@ -778,7 +781,7 @@ class TestPart49BuyAndHoldExecutor:
             _make_context(dataset, 24),
         )
         profiler = ExecutionProfiler()
-        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
+        executor = DebtExecutor(PART49, profiler=profiler)
         run = executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=contexts
@@ -786,13 +789,13 @@ class TestPart49BuyAndHoldExecutor:
         )
         assert len(run.simulation_results) == 2
         report = profiler.get_report().metrics
-        assert report["part49_bh_month_work"] == 12 + 24
+        assert report["part49_month_work"] == 12 + 24
 
     def test_executor_accepts_expense_ratio(self) -> None:
         ctx = _make_context(
             _create_flat_dataset(12), 12, expense_ratio=Decimal("0.005")
         )
-        run = Part49BuyAndHoldNumbaExecutor().execute(
+        run = DebtExecutor(PART49).execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(ctx,)
             )
@@ -804,42 +807,43 @@ class TestPart49BuyAndHoldExecutor:
         long_ctx = _make_context(base, 120)
         short_ctx = _make_context(base, 60)
         profiler = ExecutionProfiler()
-        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
+        executor = DebtExecutor(PART49, profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(long_ctx, short_ctx)
             )
         )
         report = profiler.get_report().metrics
-        assert report["part49_bh_groups"] == 1
+        assert report["part49_groups"] == 1
 
     def test_different_allocations_are_separate_groups(self) -> None:
         base = _create_growth_dataset(61, Decimal("0.006"), Decimal("0.002"))
         a = _make_context(base, 60, equity_weight=Decimal("0.25"))
         b = _make_context(base, 60, equity_weight=Decimal("0.75"))
         profiler = ExecutionProfiler()
-        executor = Part49BuyAndHoldNumbaExecutor(profiler=profiler)
+        executor = DebtExecutor(PART49, profiler=profiler)
         executor.execute(
             EngineExperimentDefinition(
                 name="t", description="t", simulation_contexts=(a, b)
             )
         )
         report = profiler.get_report().metrics
-        assert report["part49_bh_groups"] == 2
+        assert report["part49_groups"] == 2
 
 
 class TestPart49BuyAndHoldEligibility:
     def test_eligible_context_returns_true(self) -> None:
-        assert is_part49_buy_and_hold_eligible(
+        assert is_part49_eligible(
             _make_context(_create_flat_dataset(12), 12)
         )
 
-    def test_constant_allocation_ineligible(self) -> None:
-        ctx = replace(
-            _make_context(_create_flat_dataset(12), 12),
-            allocation_policy=ConstantAllocationPolicy(Decimal("0.75")),
+    def test_constant_allocation_has_its_own_group(self) -> None:
+        held = _make_context(_create_flat_dataset(12), 12)
+        rebalanced = replace(
+            held, allocation_policy=ConstantAllocationPolicy(EQUITY_ALLOCATION)
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is False
+        assert is_part49_eligible(rebalanced) is True
+        assert PART49.group_key(rebalanced) != PART49.group_key(held)
 
     def test_non_part49_withdrawal_ineligible(self) -> None:
         ctx = replace(
@@ -848,7 +852,7 @@ class TestPart49BuyAndHoldEligibility:
                 withdrawal_rate=Decimal("0.04")
             ),
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is False
+        assert is_part49_eligible(ctx) is False
 
     def test_annual_frequency_ineligible(self) -> None:
         ctx = _make_context(
@@ -856,13 +860,13 @@ class TestPart49BuyAndHoldEligibility:
             12,
             frequency=WithdrawalFrequency.ANNUAL,
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is False
+        assert is_part49_eligible(ctx) is False
 
     def test_nonzero_expense_ratio_eligible(self) -> None:
         ctx = _make_context(
             _create_flat_dataset(12), 12, expense_ratio=Decimal("0.005")
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is True
+        assert is_part49_eligible(ctx) is True
 
     def test_no_rate_source_ineligible(self) -> None:
         ctx = replace(
@@ -870,7 +874,7 @@ class TestPart49BuyAndHoldEligibility:
             interest_rate=None,
             interest_rate_schedule=None,
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is False
+        assert is_part49_eligible(ctx) is False
 
     def test_schedule_covering_horizon_eligible(self) -> None:
         ctx = _make_context(
@@ -878,7 +882,7 @@ class TestPart49BuyAndHoldEligibility:
             12,
             interest_rate_schedule=tuple(Decimal("0.02") for _ in range(12)),
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is True
+        assert is_part49_eligible(ctx) is True
 
     def test_single_holding_ineligible(self) -> None:
         ctx = replace(
@@ -889,14 +893,14 @@ class TestPart49BuyAndHoldEligibility:
                 )
             ),
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is False
+        assert is_part49_eligible(ctx) is False
 
     def test_dataset_too_short_ineligible(self) -> None:
         ctx = replace(
             _make_context(_create_flat_dataset(6), 6),
             horizon_months=12,
         )
-        assert is_part49_buy_and_hold_eligible(ctx) is False
+        assert is_part49_eligible(ctx) is False
 
 
 # ---------------------------------------------------------------------------
@@ -973,12 +977,11 @@ class TestPart49BuyAndHoldDispatchContract:
         dataset = _create_flat_dataset(12)
         unit = _bh_unit(date(1965, 11, 1), 12, dataset)
         built = _built_plan((unit,))
-        assert isinstance(
-            _select_numba_executor(
-                built, ExecutionOptions(profiler=NoOpProfiler())
-            ),
-            Part49BuyAndHoldNumbaExecutor,
+        executor = _select_numba_executor(
+            translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
         )
+        assert isinstance(executor, DebtExecutor)
+        assert executor.family is PART49
 
     def test_fast_runs_part49_buy_and_hold_through_study_plan(self) -> None:
         dataset = _create_growth_dataset(12, Decimal("0.005"), Decimal("0.002"))
@@ -1034,15 +1037,46 @@ class TestPart49BuyAndHoldDispatchContract:
         )
         built = _built_plan((bh_unit, constant_unit))
         contexts = translate_plan(built.plan)
-        assert not all(is_part49_buy_and_hold_eligible(ctx) for ctx in contexts)
+        assert not all(is_part49_eligible(ctx) for ctx in contexts)
         with pytest.raises(UnsupportedConfigurationError):
-            _select_numba_executor(built, ExecutionOptions(profiler=NoOpProfiler()))
+            _select_numba_executor(
+                translate_plan(built.plan), ExecutionOptions(profiler=NoOpProfiler())
+            )
+
+
+class TestPart49BothAllocationsInOnePlan:
+    def test_each_unit_gives_the_same_as_in_its_own_plan(self) -> None:
+        dataset = _create_trend_dataset(60)
+        held = tuple(_make_context(dataset, horizon) for horizon in (60, 24))
+        rebalanced = tuple(
+            replace(ctx, allocation_policy=ConstantAllocationPolicy(EQUITY_ALLOCATION))
+            for ctx in held
+        )
+
+        def run(*contexts: SimulationContext) -> tuple[SimulationResult, ...]:
+            executor = _select_numba_executor(
+                contexts, ExecutionOptions(materialize_timeline=True)
+            )
+            definition = EngineExperimentDefinition(
+                name="both", description="both", simulation_contexts=contexts
+            )
+            results: tuple[SimulationResult, ...] = executor.execute(definition).simulation_results
+            return results
+
+        together = run(*held, *rebalanced)
+
+        for ctx, result in zip((*held, *rebalanced), together, strict=True):
+            (alone,) = run(ctx)
+            assert result.statistics == alone.statistics
+            assert result.timeline == alone.timeline
+        # The two allocations differ, so a shared group would show.
+        assert together[0].statistics.final_wealth != together[2].statistics.final_wealth
 
 
 class TestPart49BuyAndHoldTimelineSpendingReporting:
     def test_timeline_reports_total_spending_without_changing_cash_flows(self) -> None:
         ctx = _make_context(_create_flat_dataset(12), 12)
-        run = Part49BuyAndHoldNumbaExecutor(materialize_timeline=True).execute(
+        run = DebtExecutor(PART49, materialize_timeline=True).execute(
             EngineExperimentDefinition(
                 name="timeline", description="timeline", simulation_contexts=(ctx,)
             )
@@ -1084,7 +1118,7 @@ class TestPart49BuyAndHoldTimelineSpendingReporting:
         assert month1.debt_snapshot is not None
         assert month1.debt_snapshot.loan_balance > loan_draw
 
-        baseline = Part49BuyAndHoldNumbaExecutor(materialize_timeline=False).execute(
+        baseline = DebtExecutor(PART49, materialize_timeline=False).execute(
             EngineExperimentDefinition(
                 name="baseline", description="baseline", simulation_contexts=(ctx,)
             )

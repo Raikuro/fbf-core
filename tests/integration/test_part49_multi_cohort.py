@@ -7,7 +7,7 @@ accidental sharing of cohort-specific portfolio state.
 This test exercises the ACTUAL production research-layer path:
     StudyConfiguration -> build_study_plan -> materialize_research_plan
     -> PlannedSimulationUnit -> ResearchExecutor -> SimulationContext
-    -> Part49NumbaExecutor (materialized timeline)
+    -> DebtExecutor, PART49 (materialized timeline)
 
 It does NOT manually construct `SimulationContext` or `Portfolio`.
 """
@@ -28,7 +28,12 @@ from fbf.core.domain.policies.part49_withdrawal import Part49WithdrawalPolicy
 from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.pipeline.simulation import SimulationResult
 from fbf.core.execution.plan_executor import execute_plan
-from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part49_numba_executor import (
+    PART49,
+)
 from fbf.core.study.internal.cohort.specification import CohortSpecification
 from fbf.core.study.internal.experiment.definition import ExperimentDefinition
 from fbf.core.study.internal.parameter.configuration import ParameterConfiguration
@@ -160,7 +165,7 @@ def _build_plan(
 def _execute_plan(plan: ResearchPlan) -> list[tuple[PlannedSimulationUnit, SimulationResult]]:
     """Execute a plan through the real production pipeline and return results."""
     executor = ResearchExecutor(
-        simulation_executor=Part49NumbaExecutor(materialize_timeline=True)
+        simulation_executor=DebtExecutor(PART49, materialize_timeline=True)
     )
     result = executor.execute(plan)
     return list(zip(plan.units, result.results, strict=True))
@@ -576,11 +581,11 @@ class TestRepeatedExecutionEquivalence:
 
         first_result = execute_plan(
             plan,
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True),
+            simulation_executor=DebtExecutor(PART49, materialize_timeline=True),
         )
         second_result = execute_plan(
             plan,
-            simulation_executor=Part49NumbaExecutor(materialize_timeline=True),
+            simulation_executor=DebtExecutor(PART49, materialize_timeline=True),
         )
 
         assert len(first_result.results) == len(second_result.results)

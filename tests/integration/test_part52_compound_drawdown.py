@@ -27,7 +27,12 @@ from fbf.core.execution.pipeline.simulation import (
     MonthlyResult,
 )
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
-from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part52_numba_executor import (
+    PART52,
+)
 
 # ---------------------------------------------------------------------------
 # Test parameters (matching A3 config)
@@ -244,7 +249,7 @@ class TestCompoundDrawdownPipeline:
             description="Compound drawdown integration test",
             simulation_contexts=(sim_context,),
         )
-        executor = Part52NumbaExecutor(materialize_timeline=True)
+        executor = DebtExecutor(PART52, materialize_timeline=True)
         result = executor.execute(definition).simulation_results[0]
         return result.timeline.monthly_results[decision_month + 1]
 

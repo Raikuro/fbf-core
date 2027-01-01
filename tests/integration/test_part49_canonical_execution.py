@@ -41,7 +41,12 @@ from fbf.core.execution.executor import ResearchExecutor
 from fbf.core.execution.pipeline.simulation import (
     ExperimentDefinition as EngineExperimentDefinition,
 )
-from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
+from fbf.core.execution.strategies.part49_numba_executor import (
+    PART49,
+)
 from fbf.core.study import StudyConfiguration, build_study_plan
 
 # ---------------------------------------------------------------------------
@@ -129,7 +134,7 @@ def _measure_execution() -> dict[str, Any]:
         cell_keys.add((eq, ir))
 
     # Phase 2: Execution
-    simulation_executor = Part49NumbaExecutor(materialize_timeline=True)
+    simulation_executor = DebtExecutor(PART49, materialize_timeline=True)
     executor = ResearchExecutor(simulation_executor=simulation_executor)
 
     rss_before = _get_peak_rss_mb()

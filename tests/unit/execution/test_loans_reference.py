@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal, localcontext
+from functools import partial
 from types import SimpleNamespace
 from typing import Any
 
@@ -35,18 +36,20 @@ from fbf.core.domain.policies import (
 )
 from fbf.core.execution.pipeline.simulation import ExperimentDefinition, SimulationResult
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
 from fbf.core.execution.strategies.loans_numba_executor import (
-    LoansNumbaExecutor,
+    LOANS,
     is_loans_eligible,
 )
 from fbf.core.execution.strategies.numba_executor import (
     NumbaSimulationExecutor,
     is_numba_context_eligible,
 )
-from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
-    is_part49_buy_and_hold_eligible,
+from fbf.core.execution.strategies.part49_numba_executor import (
+    is_part49_eligible,
 )
-from fbf.core.execution.strategies.part49_numba_executor import is_part49_eligible
 from fbf.core.study.builder import build_initial_portfolio
 
 _EQ = AssetClass(id="equity", name="", description="")
@@ -351,7 +354,7 @@ def _run(case: _Case, *others: int, executor: Any = None) -> list[SimulationResu
             )
         )
     if executor is None:
-        executor = LoansNumbaExecutor if case.loans else NumbaSimulationExecutor
+        executor = partial(DebtExecutor, LOANS) if case.loans else NumbaSimulationExecutor
     run = executor(materialize_timeline=True).execute(
         ExperimentDefinition(
             name="loans", description="loans", simulation_contexts=tuple(contexts)
@@ -675,5 +678,5 @@ def test_every_other_executor_refuses_loans() -> None:
     assert not is_part49_eligible(debt)
     assert not is_loans_eligible(debt)
     drifting = replace(debt, allocation_policy=BuyAndHoldAllocationPolicy(Decimal("0.6")))
-    assert is_part49_buy_and_hold_eligible(replace(drifting, loans=()))
-    assert not is_part49_buy_and_hold_eligible(drifting)
+    assert is_part49_eligible(replace(drifting, loans=()))
+    assert not is_part49_eligible(drifting)

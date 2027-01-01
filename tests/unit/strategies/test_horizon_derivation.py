@@ -45,6 +45,9 @@ from fbf.core.execution.strategies import (
     part49_numba_executor as part49_numba_executor_module,
     part52_numba_executor as part52_numba_executor_module,
 )
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
 from fbf.core.execution.strategies._market_cache import MarketCache
 from fbf.core.execution.strategies._numba_results import (
     SimulatedPath,
@@ -60,11 +63,6 @@ from fbf.core.execution.strategies.drawdown_adapter import (
     withdrawals_as_contribution_flows,
 )
 from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
-from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
-    Part49BuyAndHoldNumbaExecutor,
-)
-from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
-from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
 from fbf.core.study.builder import build_initial_portfolio
 from tests.integration.test_part49_buy_and_hold_numba_executor import (
     _create_varying_dataset as _bh_varying_dataset,
@@ -271,19 +269,16 @@ def _new_debt_executor(
     materialize_timeline: bool = True,
     profiler: ExecutionProfiler | None = None,
 ) -> SimulationExecutor:
-    if family == "part49":
-        return Part49NumbaExecutor(
-            materialize_timeline=materialize_timeline, profiler=profiler
-        )
-    if family == "part49-buy-and-hold":
-        return Part49BuyAndHoldNumbaExecutor(
-            materialize_timeline=materialize_timeline, profiler=profiler
-        )
-    if family == "part52":
-        return Part52NumbaExecutor(
-            materialize_timeline=materialize_timeline, profiler=profiler
-        )
-    raise AssertionError(f"unknown debt family: {family}")
+    # Read from the module at each call, so that a test can replace a family.
+    if family in ("part49", "part49-buy-and-hold"):
+        debt_family = part49_numba_executor_module.PART49
+    elif family == "part52":
+        debt_family = part52_numba_executor_module.PART52
+    else:
+        raise AssertionError(f"unknown debt family: {family}")
+    return DebtExecutor(
+        debt_family, materialize_timeline=materialize_timeline, profiler=profiler
+    )
 
 
 def _debt_contexts(
@@ -359,9 +354,9 @@ def test_debt_rate_clusters_match_kernel_float_precision(
         replace(base, interest_rate_schedule=tuple(second_schedule)),
     )
     family_definition = (
-        part49_numba_executor_module._FAMILY
+        part49_numba_executor_module.PART49
         if family == "part49"
-        else part52_numba_executor_module._FAMILY
+        else part52_numba_executor_module.PART52
     )
     first_rates = np.array(
         [float(rate) for rate in family_definition.monthly_rates(contexts[0], 12)],
@@ -392,7 +387,8 @@ def test_debt_simulation_receives_float64_monthly_rates(
         if family == "part49"
         else part52_numba_executor_module
     )
-    original_family: _debt_execution.DebtFamily = family_module._FAMILY
+    name = family.upper()
+    original_family: _debt_execution.DebtFamily = getattr(family_module, name)
     received: dict[int, NDArray[np.float64]] = {}
 
     def recording_simulate(
@@ -409,7 +405,7 @@ def test_debt_simulation_receives_float64_monthly_rates(
 
     monkeypatch.setattr(
         family_module,
-        "_FAMILY",
+        name,
         replace(original_family, simulate=recording_simulate),
     )
     _execute(_new_debt_executor(family), contexts)

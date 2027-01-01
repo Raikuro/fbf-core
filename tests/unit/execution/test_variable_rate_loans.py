@@ -22,8 +22,11 @@ from fbf.core.domain.policies import ConstantAllocationPolicy, FixedRealWithdraw
 from fbf.core.execution import UnsupportedConfigurationError
 from fbf.core.execution.pipeline.simulation import ExperimentDefinition, SimulationResult
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
 from fbf.core.execution.strategies.loans_numba_executor import (
-    LoansNumbaExecutor,
+    LOANS,
     is_loans_eligible,
 )
 from fbf.core.study.builder import build_initial_portfolio
@@ -106,7 +109,7 @@ def _context(
 
 
 def _run(*contexts: SimulationContext) -> list[SimulationResult]:
-    run = LoansNumbaExecutor(materialize_timeline=True).execute(
+    run = DebtExecutor(LOANS, materialize_timeline=True).execute(
         ExperimentDefinition(
             name="loans", description="loans", simulation_contexts=contexts
         )
@@ -185,7 +188,7 @@ def test_missing_or_short_reference_rates_are_refused() -> None:
     context = _context(loans=(loan,), reference_rates=None)
     assert not is_loans_eligible(context)
     with pytest.raises(UnsupportedConfigurationError):
-        LoansNumbaExecutor().execute(
+        DebtExecutor(LOANS).execute(
             ExperimentDefinition(
                 name="loans", description="loans", simulation_contexts=(context,)
             )

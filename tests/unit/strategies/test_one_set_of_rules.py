@@ -7,9 +7,11 @@ test of the rows.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from functools import partial
 from typing import Any
 
 import pytest
@@ -34,12 +36,16 @@ from fbf.core.execution.pipeline.executor import SimulationExecutor
 from fbf.core.execution.pipeline.simulation import ExperimentDefinition, SimulationResult
 from fbf.core.execution.pipeline.simulation_context import SimulationContext
 from fbf.core.execution.strategies import numba_executor
-from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
-from fbf.core.execution.strategies.part49_buy_and_hold_numba_executor import (
-    Part49BuyAndHoldNumbaExecutor,
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
 )
-from fbf.core.execution.strategies.part49_numba_executor import Part49NumbaExecutor
-from fbf.core.execution.strategies.part52_numba_executor import Part52NumbaExecutor
+from fbf.core.execution.strategies.numba_executor import NumbaSimulationExecutor
+from fbf.core.execution.strategies.part49_numba_executor import (
+    PART49,
+)
+from fbf.core.execution.strategies.part52_numba_executor import (
+    PART52,
+)
 from fbf.core.study.builder import build_initial_portfolio
 
 _EQ = AssetClass(id="equity", name="", description="")
@@ -53,7 +59,7 @@ _NO_LOAN: dict[str, Any] = {"interest_rate": Decimal(0), "ltv_limit": _ONE}
 class _Policy:
     allocation: AllocationPolicy
     withdrawal: type[WithdrawalPolicy]
-    executor: type[SimulationExecutor] = NumbaSimulationExecutor
+    executor: Callable[..., SimulationExecutor] = NumbaSimulationExecutor
     parameters: dict[str, Any] = field(default_factory=dict)
     context: dict[str, Any] = field(default_factory=dict)
 
@@ -68,19 +74,19 @@ _SAME_AMOUNT = {
     "part49": _Policy(
         _CONSTANT,
         Part49WithdrawalPolicy,
-        Part49NumbaExecutor,
+        partial(DebtExecutor, PART49),
         context={"loan_draw_rate": Decimal(0), **_NO_LOAN},
     ),
     "part49-buy-and-hold": _Policy(
         _HOLD,
         Part49WithdrawalPolicy,
-        Part49BuyAndHoldNumbaExecutor,
+        partial(DebtExecutor, PART49),
         context={"loan_draw_rate": Decimal(0), **_NO_LOAN},
     ),
     "part52": _Policy(
         _CONSTANT,
         Part52WithdrawalPolicy,
-        Part52NumbaExecutor,
+        partial(DebtExecutor, PART52),
         parameters={"borrow_pct": Decimal(0), "drawdown_threshold": Decimal("0.2")},
         context=_NO_LOAN,
     ),

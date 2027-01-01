@@ -21,8 +21,11 @@ from fbf.core.datasets import load_canonical_dataset
 from fbf.core.domain.model.dataset import Dataset
 from fbf.core.domain.model.money import Currency, Money
 from fbf.core.execution import ExecutionOptions
+from fbf.core.execution.strategies._debt_execution import (
+    DebtExecutor,
+)
 from fbf.core.execution.strategies.part49_numba_executor import (
-    Part49NumbaExecutor,
+    PART49,
 )
 from fbf.core.study import StudyConfiguration
 
@@ -97,17 +100,18 @@ def canonical_execution(
     )
 
     numba_executor_calls = 0
-    original_execute = Part49NumbaExecutor.execute
+    original_execute = DebtExecutor.execute
 
     def tracked_execute(
-        executor: Part49NumbaExecutor, definition: Any
+        executor: DebtExecutor, definition: Any
     ) -> Any:
         nonlocal numba_executor_calls
+        assert executor.family is PART49
         numba_executor_calls += 1
         return original_execute(executor, definition)
 
     t_exec_start = time.perf_counter()
-    with patch.object(Part49NumbaExecutor, "execute", tracked_execute):
+    with patch.object(DebtExecutor, "execute", tracked_execute):
         result = run_study(
             config=StudyConfiguration.from_mapping(
                 yaml.safe_load(PART49_YAML.read_text(encoding="utf-8"))
@@ -228,7 +232,7 @@ def test_part49_canonical_app_current_data(
     )
     assert canonical_execution["numba_executor_calls"] == 1, (
         "expected the full plan to be executed exactly once by "
-        "Part49NumbaExecutor, got "
+        "DebtExecutor, got "
         f"{canonical_execution['numba_executor_calls']} call(s)"
     )
 

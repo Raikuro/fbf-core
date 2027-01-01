@@ -35,7 +35,9 @@ from fbf.core.execution.strategies.numba_executor import (
     NumbaSimulationExecutor,
     _is_constant_nominal_eligible,
 )
-from fbf.core.execution.strategies.part52_numba_executor import is_part52_eligible
+from fbf.core.execution.strategies.part52_numba_executor import (
+    is_part52_eligible,
+)
 from fbf.core.study.builder import build_initial_portfolio
 
 _EQ = AssetClass(id="equity", name="", description="")

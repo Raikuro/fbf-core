@@ -258,7 +258,7 @@ class _Family:
 def _admitted_family(context: SimulationContext) -> _Family | None:
     """Return the first family that admits *context*, or None.
 
-    Debt and LTV fields belong to the dedicated Part 49/52 executors; the
+    Debt and LTV fields belong to the Part 49 and Part 52 studies; the
     generic kernels would ignore them, so contexts that set them are rejected.
     """
     if (
