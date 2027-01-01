@@ -83,10 +83,10 @@ so a change in a file that the study does not read also changes it.
 
 **Decision:** Maximum drawdown and per-month drawdown are optional values.
 `None` denotes unavailable; `0.0` denotes a measured path with no decline.
-Aggregation excludes unavailable observations and returns `None` when no
-observation is usable. Consumers display `N/A`.
+Core does not aggregate it. Whoever aggregates, as `fbf-api` does, leaves out the
+unavailable values and returns `None` when there is none.
 
-**Why:** Some simulation shapes, such as single-month or empty paths, cannot
+**Why:** Some paths, such as a path of one month, cannot
 establish a drawdown. Reporting them as zero would fabricate a measured value
 and distort cross-strategy comparisons.
 
@@ -109,20 +109,22 @@ tuples so each slope matches its spread.
 
 **Public API:** The parameter-configuration and sweep surface exposed at Tier 1
 is `StudyConfiguration`, `ParameterConfiguration`, `ParameterAxis`, and
-`ParameterSweepEngine` (all re-exported from `fbf.core.study`). Study YAML is
-the sole source of study-definition parameters: `StudyConfiguration` interprets it,
-and `build_study_plan` turns that into a `ResearchPlan` of
-`PlannedSimulationUnit` values.
+`ParameterSweepEngine` (all re-exported from `fbf.core.study`). The study
+mapping, from a YAML file or from JSON, is the sole source of study-definition
+parameters: `StudyConfiguration` interprets it, and `build_study_plan` turns
+that into a `ResearchPlan` of `PlannedSimulationUnit` values.
 
 ---
 
 ## Multi-Horizon Execution
 
-**Decision:** The generic executor simulates only the longest horizon of each path and cuts
-the shorter ones, with their drawdown, from it. The debt executor (Parts 49 and 52) runs the
-kernel once for each horizon, but prepare the market data and the interest rates once. A Numba
-kernel calculates the drawdown from flows that each path already holds as floats, and its monthly
-values become Python objects only when the timeline is requested. Work is split into cohort-aligned slices and merged in plan order.
+**Decision:** The generic executor simulates only the longest horizon of each path and cuts the
+shorter ones, with their drawdown, from it. The debt executor (Parts 49 and 52, and loans to invest)
+runs the kernel once for each horizon, but prepares the market data and the interest rates once. A
+Numba kernel calculates the drawdown from flows that each path already holds as floats, and its
+monthly values become Python objects only when the timeline is requested. A caller can run a study
+in parts of whole cohorts ([D045](#d045-split-a-study-by-cohorts-in-batches-of-20000-simulations));
+the results keep the plan order.
 
 **Why:** In the generic families a shorter horizon is an exact prefix of the longest one. In the
 debt families it is not: the last month of each horizon has no withdrawal, loan draw, or
@@ -137,13 +139,13 @@ expensive part is preparing the rates. Seconds for 60 cohorts, with equal result
 | Part 49 | 2 | 1.28 | 0.88 | 0.66 | 0.52 |
 | Part 49, buy and hold | 2 | 1.26 | 0.88 | 0.64 | 0.51 |
 | Part 52 | 2 | 3.72 | 1.31 | 1.12 | 0.99 |
-| Rate search | 1 | 5.10 | 5.14 | 2.67 | 1.29 |
+| Percentile search | 1 | 5.10 | 5.14 | 2.67 | 1.29 |
 
-A rate search has a single horizon, so it gains only from the drawdown. Converting the `Decimal`
-withdrawals month by month cost more than the drawdown itself. Nominal withdrawals and external
-cash flows still do it, because their amounts are calculated in `Decimal`. Monthly values
-take about 2 KB for each month of each path, roughly 400 GB for the full ERN grid; sliced dispatch
-bounds peak memory.
+The percentile search of the articles has a single horizon, so it gains only from the drawdown.
+Converting the `Decimal` withdrawals month by month cost more than the drawdown itself. Nominal
+withdrawals and external cash flows still do it, because their amounts are calculated in `Decimal`.
+Monthly values are much larger than the rest ([D046](#d046-estimate-memory-from-fitted-costs)), so a
+study with them runs in small parts.
 
 **Consequence:** Each Core call executes sequentially in one process. A consumer
 may run multiple calls in separate processes.
@@ -155,9 +157,9 @@ may run multiple calls in separate processes.
 **Decision:** Reuse one policy instance per distinct parameter value rather
 than creating a fresh object per simulation unit.
 
-**Why:** Parameterized studies repeat policy values across units. Sharing
-replaces about 626k objects with roughly 14 instances and cuts plan-build RSS by
-about 46%.
+**Why:** Parameterized studies repeat policy values across units. In an ERN grid of
+313,020 simulations (5 equity shares, 9 rates, 4 horizons), sharing replaces 626,040
+objects with 14, and building the plan takes 338 MiB instead of 473 (2027-01-01).
 
 **Consequence:** Policies must remain stateless for sharing to be safe.
 
@@ -182,8 +184,9 @@ production through a second engine.
 production and an independent oracle is a defect. A difference from a published
 article value is classified under [D016](#d016-differences-from-published-values-are-expected-and-classified).
 
-**Consequence:** ERN E2E gates are opt-in. Float boundary divergences are
-documented and pinned. A comparison based on T+1 terms and a multiplicative fee
+**Consequence:** ERN E2E gates are opt-in. The comparisons of the float kernels with the
+Decimal references allow a small difference in the final value, and one month in the
+failure month. A comparison based on T+1 terms and a multiplicative fee
 is not a validation target and must not determine production expected values.
 
 ---
@@ -201,7 +204,9 @@ classification check; it does not affect monthly state.
 
 The executor deduplicates contexts that share trajectory parameters but differ
 only in target. The final-value check runs per target after path evaluation.
-Compute time is therefore nearly constant in the number of targets.
+More targets add no path, but each simulation still has its plan and its result:
+an ERN grid of 313,020 simulations takes 17 seconds with one target and 55 with
+five (2027-01-01).
 
 **Alternatives rejected:** Separating `TrajectoryPlan` from `EvaluationPlan`
 was rejected because the measured overhead did not justify the API complexity
@@ -233,8 +238,8 @@ The four-level model classifies `CAPE=20` as HIGH, while the binary model
 classifies it as LOW. The difference is intentional.
 
 **Consequence:** `CapeBinary`/`classify_cape_binary()` and
-`CapeRegime`/`classify_cape_regime()` coexist independently. Missing CAPE
-values fail fast rather than defaulting to a regime.
+`CapeRegime`/`classify_cape_regime()` coexist independently. Both take a CAPE
+value: a cohort without one gets no regime, never a default one.
 
 ---
 
@@ -290,7 +295,7 @@ a condition on its results, not this setting.
 ## Part 52: Index-Level Drawdown and Repayment Triggers
 
 **Decision:** Both the drawdown trigger and the fresh-ATH repayment trigger use
-the S&P 500 TR index, not the simulated portfolio.
+the real S&P 500 TR index, not the simulated portfolio.
 
 **Why:** ERN defines the triggers against the real S&P 500 TR ATH.
 
@@ -306,9 +311,9 @@ so a peak before retirement does not count.
 **Decision:** Borrow% is the share of the monthly budget funded by the loan,
 where `budget = initial_wealth × withdrawal_rate / 12`.
 
-**Why:** ERN calibrates the withdrawal rate against the initial portfolio, and
-the solver maximizes WR subject to constraints, which requires a fixed budget
-base.
+**Why:** ERN calibrates the withdrawal rate against the initial portfolio and
+looks for the highest rate that meets his constraints, which requires a fixed
+budget base.
 
 **Consequence:** Budget is computed from initial wealth, not current portfolio
 value, so it stays constant across periods.
@@ -317,19 +322,17 @@ value, so it stays constant across periods.
 
 ## Debt Known-Answer Cases Live with the Independent Recurrence Reference
 
-**Decision:** Known-answer debt transitions and sequences live with the
-independent Decimal recurrence reference in
+**Decision:** The independent Decimal recurrences of Parts 49 and 52 are in
 `tests/unit/execution/debt_recurrence_reference.py`, and executor tests compare
-production kernels against it or against a hand calculation.
+the production kernels against them or against a hand calculation.
 
 **Why:** A test that never calls production proves nothing about it. The reference uses the
 kernel's monthly order, so it checks the arithmetic, not whether the order is right. For
 Part 52, `test_part52_author_trajectory.py` checks the order against the author's own
 monthly balances.
 
-**Consequence:** Add debt known-answer cases to that reference and its comparison
-tests. The reference is maintained independently and is never derived from
-production code.
+**Consequence:** Check a new debt case against that reference or by hand. The
+reference is maintained independently and is never derived from production code.
 
 ---
 
@@ -367,15 +370,16 @@ automatically. Start the workflow by hand after a risky dependency or packaging 
 
 ## D043. One Public Builder for Every Study
 
-**Decision:** A study declares its kind through its sections, including `omy`;
-there is no kind field. Consumers build all shipped studies through
-`build_study_plan` and never detect the study kind. The CAPE regime of a cohort
-comes from the state of the market at its start (`cohort_start_states`) and is
-used only to group results. The articles label a cohort with its retirement
-month, one month after the start date that the builder gives to it.
+**Decision:** A study declares its kind through its sections, including `omy`; there is no
+kind field. `build_study_plan` builds every kind from its configuration, and `open_study`
+and `run_cohort_batch` do it from its definition with the same code, so a consumer never
+detects the study kind. The CAPE of a cohort comes from the state of the market at its
+start (`cohort_start_states`) and is used only to group results. The articles label a
+cohort with its retirement month, one month after the start date that the builder gives to
+it.
 
 **Why:** Simulation inputs can be derived from the study configuration and
-market data; CAPE regime metadata does not change windows, portfolios, or results.
+market data; the CAPE of a cohort does not change windows, portfolios, or results.
 
 **Consequence:** An `omy` study uses its own original wealth, also as the withdrawal
 base, instead of the `initial_wealth` argument. A setting that an `omy` study does not
@@ -386,45 +390,44 @@ support, such as debt, raises `ValueError`.
 ## D045. Split a Study by Cohorts, in Batches of 20,000 Simulations
 
 **Decision:** A study is divided only by cohort. A batch takes whole cohorts, with all their
-parameters, until it has about 20,000 simulations. In a withdrawal-rate search, each iteration
-of each strategy and cohort counts as one simulation, and all the iterations of a cohort stay in
-the same batch. A worker process runs many batches; it is not started again for each one.
+parameters, until it has about 20,000 simulations. A worker process runs many batches; it is not
+started again for each one.
 
-**Why:** Only the split by cohort repeats no work, and it gives equal results in every executor.
-Measured on 2026-12-29 with `tools/benchmark_split.py --cohorts 60`, as time against the whole
-study:
+**Why:** A split by cohort repeats no simulated month and no growth series in any executor, and it
+gives equal results. Measured on 2027-01-01 with `tools/benchmark_split.py --cohorts 60`, as time
+against the whole study:
 
-| Split | Constant | Glidepath | Part 49 | Part 49, buy and hold | Part 52 | Rate search |
+| Split | Constant | Glidepath | Part 49 | Part 49, buy and hold | Part 52 | Percentile search |
 |---|---|---|---|---|---|---|
-| 1 cohort | 1.05 | 1.09 | 1.22 | 1.20 | 1.28 | 1.35 |
-| 10 cohorts | 0.96 | 0.99 | 0.99 | 0.98 | 1.01 | 1.01 |
-| 30 cohorts | 0.95 | 1.00 | 1.01 | 0.99 | 1.01 | 1.01 |
-| Allocation, glidepath, or strategy | 1.25 | 2.02 | 1.13 | 1.15 | - | 2.23 |
-| Withdrawal rate | 1.61 | 1.55 | 1.12 | 1.15 | 1.19 | - |
-| Horizon | 1.23 | 1.29 | 1.04 | 1.06 | 1.07 | - |
-| Final target | 1.40 | 2.23 | 1.78 | 1.80 | 1.34 | - |
-| Debt parameters | - | - | 1.11 | 1.13 | 1.20 to 1.38 | - |
-| Search iteration | - | - | - | - | - | 2.92 |
+| 1 cohort | 1.13 | 0.86 | 1.73 | 1.80 | 2.09 | 2.10 |
+| 10 cohorts | 0.99 | 0.76 | 1.07 | 1.05 | 1.04 | 1.16 |
+| 30 cohorts | 1.00 | 0.78 | 1.02 | 1.04 | 0.95 | 1.03 |
+| Allocation, glidepath, or strategy | 1.23 | 1.26 | 1.26 | 1.30 | - | 1.69 |
+| Withdrawal rate | 1.49 | 1.20 | 1.25 | 1.29 | 1.40 | - |
+| Horizon | 1.28 | 1.05 | 1.06 | 1.08 | 0.98 | - |
+| Final target | 1.59 | 2.04 | 1.60 | 1.61 | 1.63 | - |
+| Debt parameters | - | - | 1.30 | 1.38 | 1.39 to 1.81 | - |
+| Search iteration | - | - | - | - | - | 4.03 |
 
 A batch of 20,000 simulations takes from 0.8 seconds (constant) to about 6.5 (Part 52), so
-stopping a run loses little work. With 108,000 constant simulations, these batches took 7 % less
-time than the whole study and lowered the peak memory from 347 to 209 MB, of which about 160 MB
-are the process itself. Batches of half or double the size differed by about 3 % or less, and those of
-Part 52 by 1 %. A new worker costs about 0.35 seconds, about 45 % of the shortest batch.
+stopping a run loses little work. With 108,000 constant simulations, these batches took 11 % less
+time than the whole study and lowered the peak memory from 347 to 210 MB, of which about 160 MB
+are the process itself. Batches of half or double the size differed by about 7 % or less, and those of
+Part 52 by 2 %. A new worker costs about 0.35 seconds, about 40 % of the shortest batch.
 
 **Alternatives rejected:** Splitting by horizon, because it repeats the work that
 [D005](#multi-horizon-execution) saves and gives very few batches. One cohort for each batch,
-because it costs up to 35 %.
+because it takes up to twice as much time.
 
 **Consequence:** The size applies to results without monthly trajectories; those need a
 smaller batch, of 500 ([D046](#d046-estimate-memory-from-fitted-costs)). A study with fewer
 simulations is one batch.
-`open_study` and `run_cohort_batch` apply the split to a study definition. Every shipped study gives
-in batches exactly the results of the whole one, and the peak memory follows the batch: 782,550
-simulations of Part 2 need 197 MB instead of 1,567. Combining refuses missing, repeated, or incomplete
-batches, and those of another study, data, or Core version, because a partial result would look
-complete. The percentile search of the articles has no study definition: it splits by passing part of the
-cohort dates to `run_percentile_search`.
+`open_study`, `split_cohorts`, and `run_cohort_batch` apply the split to a study definition. Every shipped
+study gives in batches exactly the results of the whole one, and the peak memory follows the batch: 782,550
+simulations of Part 2 need 200 MiB instead of 1,500. Combining refuses missing, repeated, or incomplete
+batches, and those of another study, data, or Core version, because a partial result would look complete. The
+percentile search of the articles has no study definition: it splits by passing part of the cohort dates to
+`run_percentile_search`.
 
 ---
 
@@ -451,31 +454,31 @@ useless. An estimate that is too low stops a worker that has a hard limit, and o
 only uses fewer workers, so every doubt is resolved upwards. One of them is the fixed part: the kernel
 and the file system decide how much of the libraries stays resident. `libllvmlite.so` takes 70 MiB on
 the owner's computer and 108 on those of GitHub, and the rest of the process takes the same on both. The
-fixed part covers the higher one. Measured on 2026-12-30 on the owner's computer with
+fixed part covers the higher one. Measured on 2027-01-01 on the owner's computer with
 `tools/measure_memory.py`, which always starts without compiled kernels, as MiB estimated and measured,
 and the error:
 
 | Study | Default batch | | Whole study | | Monthly values, 500 simulations | |
 |---|---|---|---|---|---|---|
-| Part 1 grid | 272 / 212 | +28 % | 1,033 / 919 | +12 % | 929 / 718 | +29 % |
-| Part 2 | 259 / 199 | +31 % | 1,732 / 1,509 | +15 % | 458 / 349 | +31 % |
-| Part 3 | 285 / 223 | +28 % | 1,157 / 1,034 | +12 % | 717 / 552 | +30 % |
-| Part 19 | 375 / 296 | +27 % | 1,384 / 1,135 | +22 % | 597 / 457 | +31 % |
-| Part 20 | 341 / 271 | +26 % | 1,958 / 1,765 | +11 % | 1,121 / 869 | +29 % |
-| Part 42 | 278 / 217 | +28 % | 492 / 424 | +16 % | 678 / 520 | +30 % |
-| Part 49 | 303 / 239 | +27 % | 303 / 240 | +26 % | 825 / 644 | +28 % |
-| Part 52 | 377 / 307 | +23 % | 377 / 307 | +23 % | 674 / 542 | +24 % |
+| Part 1 grid | 272 / 214 | +28 % | 1,033 / 914 | +13 % | 929 / 719 | +29 % |
+| Part 2 | 259 / 200 | +30 % | 1,732 / 1,500 | +16 % | 458 / 351 | +31 % |
+| Part 3 | 285 / 224 | +27 % | 1,157 / 1,029 | +12 % | 717 / 554 | +30 % |
+| Part 19 | 375 / 296 | +27 % | 1,384 / 1,131 | +22 % | 597 / 458 | +30 % |
+| Part 20 | 341 / 270 | +26 % | 1,958 / 1,769 | +11 % | 1,121 / 870 | +29 % |
+| Part 42 | 278 / 217 | +28 % | 492 / 419 | +17 % | 678 / 521 | +30 % |
+| Part 49 | 303 / 234 | +29 % | 303 / 235 | +29 % | 825 / 647 | +28 % |
+| Part 52 | 377 / 300 | +26 % | 377 / 299 | +26 % | 674 / 543 | +24 % |
 
 The studies with the data of each article's date differ by less than 1 % from these, except that of Part
-42, which has fewer cohorts: 445 / 374 whole.
+42, which has fewer cohorts: 445 / 371 whole.
 
-**Consequence:** The first run of an installation compiles the kernels, which takes about 10 MiB, and
-60 with glidepaths. The estimate always includes it, so it is higher than needed in later runs, most of all for Parts 19 and 20. A worker
-that runs many batches needs no more than for one, but a process that keeps the outcomes of many
-batches needs memory for them that the estimate does not count. A change in an executor or in the
-Python or Numba version can change the costs: run the tool again. The estimate needs an open study,
-because the number of cohorts depends on the data. A withdrawal-rate search has no study definition,
-and so no estimate.
+**Consequence:** The first run of an installation compiles the kernels, which takes about 10 MiB, and 60
+with glidepaths. The estimate always includes it, so it is higher than needed in later runs, most of all
+for Parts 19 and 20. A worker that runs many batches needs no more than for one, but a process that keeps
+the outcomes of many batches needs memory for them that the estimate does not count. A change in an
+executor or in the Python or Numba version can change the costs: run the tool again. The estimate needs
+an open study, because the number of cohorts depends on the data. The percentile search of the articles
+has no study definition, and so no estimate.
 
 **Alternatives rejected:** Measuring a small batch of each study before running it, because it takes
 seconds and the fixed part hides the rest.
@@ -491,13 +494,13 @@ separate studies stay, and so do the withdrawal rate of each cohort, the constan
 its updated table, which uses other data.
 
 **Why:** One run answers for the three articles and also gives the cells that none of them has. It
-equals the separate studies in every common cell and cohort. Measured on 2026-12-29, in batches of
+equals the separate studies in every common cell and cohort. Measured on 2027-01-01, in batches of
 22,680 simulations:
 
 | Run | Simulations | Processor time | Time with 4 workers | Peak of a worker |
 |---|---:|---:|---:|---:|
-| Success grid | 6,573,420 | 251 s | 63 s | 198 MiB, estimated 261 |
-| The three separate studies | 1,387,722 | 73 s | 19 s | 221 MiB |
+| Success grid | 6,573,420 | 245 s | 61 s | 199 MiB, estimated 261 |
+| The three separate studies | 1,387,722 | 70 s | 18 s | 220 MiB |
 
 **Consequence:** The cells that no separate study has, 3,112 of 3,780, have no other check.
 The grid does not replace a separate study to save time: for the cells of the articles
@@ -515,7 +518,8 @@ strategy and rate, and a grid of all their strategies and rates needs 265.
 
 **Decision:** The highest withdrawal rate that a share of all the cohorts survives is read from a study
 with a grid of rates, by `highest_withdrawal_rates`. It is the highest tested rate for which it and every
-lower one reach the target. A client sends the rates from 0 to 10 % in steps of 0.001.
+lower one reach the target. When a client asks for a search, `fbf-api` gives the study the rates from
+0 to 10 % in steps of 0.001.
 
 **Why:** Each attempt of a search needs every cohort, so it cannot be split by cohorts. The study can, and
 it has a definition, a memory estimate, and batches, which a search has not. One study answers every target
@@ -562,9 +566,10 @@ away from the code.
 
 ## D050. Two Percentile Rules: One for Studies, One to Compare with the Articles
 
-**Decision:** The percentile of a study is the largest withdrawal rate that fails in at most that share of the cohorts
-(`percentile_swrs`). The interpolated percentile of the articles is only in
-`tools/ern/compare_published_tables.py`, which compares with their tables.
+**Decision:** The percentile of a study is the largest withdrawal rate that fails in at most that share of the cohorts.
+`highest_withdrawal_rates` gives it from a grid of rates, for a target of one minus that share, and `percentile_swrs`,
+in `tests/support/ern/`, from the rates of the percentile search of the articles. The interpolated percentile of the
+articles is only in `tools/ern/compare_published_tables.py`, which compares with their tables.
 
 **Why:** The purpose of the project is what its engine can do, not to copy the articles; their studies are its natural
 end-to-end tests. The rule of the studies answers the question of a user, and its limit on failures is exact for the
@@ -603,13 +608,15 @@ is invested.
 ## D052. Loans with a Variable Rate
 
 **Decision:** A loan can have a `variable_rate` instead of a fixed `interest_rate`: a reference rate plus a spread above
--100%. The spread may be negative. The loans to invest and the loan for spending use the same format.
+-100%. The spread may be negative. The loans to invest and the loan for spending use the same format; only the loan
+for spending also accepts `inflation_adjustment`.
 
 - The study names the reference, and there is no default. `federal_funds` is the only one with data; another one needs
   its file.
 - The interest of a month uses the rate published in the month before it, as Part 52 does. The debt is converted to real
   money as with a fixed nominal rate, so `interest_rate_is_real` is refused.
 - If the reference plus the spread is below 0, that rate is applied as it is and the debt goes down; there is no floor.
+  With `inflation_adjustment`, the rate of the loan for spending is `max(0, reference - inflation_adjustment) + spread`.
 - Without instalments, the rate changes each month. With instalments, the study says every how many months the loan is
   reviewed, `review_months`. A review takes the last published rate and calculates the instalment again over the months
   that are left. Between reviews, both stay the same, except that a forced sale lowers the instalment.
@@ -644,8 +651,8 @@ use the code of the articles, so no consumer installs it, and another package fo
   the arguments by name: each adds 0.3 to 0.8 microseconds to a call.
 - One function for the forced sale of both kernels, or calculating the withdrawal of Part 49 from its whole spending:
   the order of the operations changes the last digits.
-- Splitting `study/configuration.py`, `compare`, and `_encode` for their size. They are one sequence of sections or
-  cases, without a defect that the split would prevent.
+- Splitting `study/configuration.py` and `_encode` for their size. They are one sequence of sections or cases,
+  without a defect that the split would prevent.
 
 ---
 
@@ -658,11 +665,12 @@ use the code of the articles, so no consumer installs it, and another package fo
 - **The recurrences of `tools/ern/compare_published_tables.py` and `swr_grid_oracle.py`.** They check the engine, so they must not use it.
 - **The amount of a fixed withdrawal, for loans and for the generic kernel.** `own * rate * 12 / 12` and `base * rate` differ in the
   last digit.
-- **`_simulate_loans` and `_sell_to_ltv_limit`** next to those of spending, for the reasons of
-  [D053](#d053-separate-engines-one-package).
-- **The percentile search of the articles (`run_percentile_search`),** next to `highest_withdrawal_rates`. It finds the
-  largest rate of each cohort to 0.001 points. Through `open_study`, a grid with that step takes about a minute for each
-  strategy and 0.5 points of rates, and the whole check of the 45 strategies of Part 19 takes under three minutes.
+- **`_simulate_loans` and `_portfolio_after_forced_sales`,** next to `_simulate_spending` and `_sell_to_ltv_limit`,
+  for the reasons of [D053](#d053-separate-engines-one-package).
+- **The percentile search of the articles (`run_percentile_search`, in `tests/support/ern/`),** next to
+  `highest_withdrawal_rates`. It finds the largest rate of each cohort to 0.001 points. Through `open_study`, a grid
+  with that step takes about a minute for each strategy and 0.5 points of rates, and the whole check of the 45
+  strategies of Part 19 takes under three minutes.
 - **A CAPE of exactly 20,** which is high in Part 3 and low in Part 20, because the articles define it so.
 - **The policies with equal constructors** (`FixedReal`, `Constant`, and `Part49`). Their type chooses how the study runs.
 
@@ -676,8 +684,8 @@ reasons, or joining them changes a result.
 **Decision:** `fbf-api` is the only consumer of Core in this project. `fbf-cli` and `fbf-ui` send the studies to it over HTTP
 (D014 of `fbf-api`). Core and the service stay two packages.
 
-**Why:** A client with its own Core could read a study differently from the Core that runs it, and installed NumPy and Numba
-without using them. The clients stopped first, because a change of Core then has one consumer to change.
+**Why:** A client with its own Core could read a study differently from the Core that runs it, and had to install NumPy
+and Numba without using them. With one consumer, a change of Core has only one place to change.
 
 **Alternative rejected:** One package with Core and the service. Whoever uses Core as a library would install FastAPI and a
 PostgreSQL driver, and the tests of Core could come to need a database.
