@@ -13,9 +13,6 @@ reused.
 | Card | Status | Priority |
 |---|---|---|
 | [062 - A rare SystemError when a Numba kernel receives a tuple](062-rare-systemerror-of-numba.md) | deferred | low |
-| [067 - Do Not Continue a Run with Other Code of Core](067-do-not-mix-codes-of-core.md) | done | medium |
-| [068 - Hash Only the Data That a Study Reads](068-hash-only-the-data-that-a-study-reads.md) | done | medium |
-| [069 - Share One Simulation Between Final Targets](069-share-the-simulation-of-final-targets.md) | done | medium |
 
 The order of work is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#order-of-work).
 
