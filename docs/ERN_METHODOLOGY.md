@@ -202,7 +202,7 @@ CAPE failure threshold from 20 to 15; it does not change the four regime
 boundaries.
 
 The published D value is the `CAPE 20-30` result. The D overall-population
-result (`99.08%`, `1723/1739` with the 2016 configuration) is a diagnostic only and must not
+result (`99.02%`, `1722/1739` with the 2016 configuration) is a diagnostic only and must not
 be compared with 97%.
 
 #### 2016 historical replication configuration
@@ -228,7 +228,7 @@ percentage-point tolerance:
 | A/60Y/CAPE20-30 | `72.07%` (`258/358`) | 72% |
 | B/60Y/CAPE20-30 | `71.23%` (`255/358`) | 71% |
 | C/60Y/overall | `96.26%` (`1674/1739`) | 96% |
-| C/60Y/CAPE20-30 | `88.83%` (`318/358`) | 88% |
+| C/60Y/CAPE20-30 | `88.55%` (`317/358`) | 88% |
 | D/60Y/CAPE20-30 | `97.21%` (`348/358`) | 97% |
 
 Under prior-month CAPE, the 20-30 denominator is `358` and `BELOW_15` has `803` cohorts.

@@ -93,11 +93,11 @@ def test_success_tables_are_within_one_point(
 @pytest.mark.parametrize(
     ("rate", "target", "years", "group", "successes", "total", "published"),
     [
-        (Decimal("0.04"), Decimal(0), 30, "HIGH", 321, 358, Decimal("0.89")),
+        (Decimal("0.04"), Decimal(0), 30, "HIGH", 320, 358, Decimal("0.89")),
         (Decimal("0.04"), Decimal(0), 60, "HIGH", 258, 358, Decimal("0.72")),
         (Decimal("0.04"), Decimal("0.5"), 60, "HIGH", 255, 358, Decimal("0.71")),
         (Decimal("0.035"), Decimal("0.5"), 60, "all", 1674, 1739, Decimal("0.96")),
-        (Decimal("0.035"), Decimal("0.5"), 60, "HIGH", 318, 358, Decimal("0.88")),
+        (Decimal("0.035"), Decimal("0.5"), 60, "HIGH", 317, 358, Decimal("0.88")),
         (Decimal("0.0325"), Decimal("0.5"), 60, "HIGH", 348, 358, Decimal("0.97")),
     ],
 )

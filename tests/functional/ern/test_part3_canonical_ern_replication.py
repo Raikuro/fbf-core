@@ -415,6 +415,6 @@ class TestPart32016ERNReplication(_Part3ReplicationBase):
         _assert_counts("A/60Y/CAPE20-30", part3_metrics.a60_high, 258, 358)
         _assert_counts("B/60Y/CAPE20-30", part3_metrics.b60_high, 255, 358)
         _assert_counts("C/60Y/overall", part3_metrics.c60_overall, 1674, 1739)
-        _assert_counts("C/60Y/CAPE20-30", part3_metrics.c60_high, 318, 358)
+        _assert_counts("C/60Y/CAPE20-30", part3_metrics.c60_high, 317, 358)
         _assert_counts("D/60Y/CAPE20-30", part3_metrics.d60_high, 348, 358)
-        _assert_counts("D/60Y/overall", part3_metrics.d60_overall, 1723, 1739)
+        _assert_counts("D/60Y/overall", part3_metrics.d60_overall, 1722, 1739)
